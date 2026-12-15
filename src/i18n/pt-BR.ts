@@ -63,6 +63,47 @@ export const ptBR = {
     cancel: 'Cancelar',
     close: 'Fechar',
     retry: 'Tentar de novo',
+    confirm: 'Confirmar',
+    undo: 'Desfazer',
+  },
+  /** Componentes base (FE-006). */
+  components: {
+    loadError: 'Não foi possível carregar a lista.',
+    moneyInput: {
+      /** `= R$ 280,63`, o resultado da expressão enquanto digita. */
+      preview: '= {value}',
+      negative: 'Valor negativo não é permitido aqui.',
+    },
+    categoryPicker: {
+      label: 'Categoria',
+      placeholder: 'Código ou nome',
+      empty: 'Nenhuma categoria encontrada.',
+    },
+    accountPicker: {
+      label: 'Conta',
+      placeholder: 'Escolha a conta',
+      empty: 'Nenhuma conta cadastrada.',
+      groups: {
+        cards: 'Cartões',
+        accounts: 'Contas',
+        loans: 'Empréstimos',
+        other: 'Outros',
+      },
+    },
+    personPicker: {
+      label: 'Pessoa',
+      placeholder: 'Escolha a pessoa',
+      empty: 'Nenhuma pessoa cadastrada.',
+      self: '{name} (eu)',
+    },
+    toast: {
+      success: 'Pronto',
+      error: 'Não deu certo',
+    },
+    dataTable: {
+      total: 'Total',
+      empty: 'Nada por aqui ainda.',
+    },
   },
   auth: {
     signInTitle: 'Entrar',
@@ -153,10 +194,15 @@ type Leaves<T, Prefix extends string = ''> = {
 
 export type MessageKey = Leaves<Messages>;
 
-export function t(key: MessageKey): string {
+/** Texto da chave. `vars` troca os `{nome}` do texto: `t('x', { name: 'Ana' })`. */
+export function t(key: MessageKey, vars?: Record<string, string | number>): string {
   let node: unknown = ptBR;
   for (const part of key.split('.')) {
     node = (node as Record<string, unknown>)[part];
   }
-  return node as string;
+  const text = node as string;
+  if (!vars) return text;
+  return text.replace(/\{(\w+)\}/g, (match, name: string) =>
+    name in vars ? String(vars[name]) : match,
+  );
 }
