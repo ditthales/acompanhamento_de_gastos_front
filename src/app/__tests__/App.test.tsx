@@ -3,7 +3,9 @@ import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { afterEach, describe, expect, it } from 'vitest';
 import { axe } from 'vitest-axe';
-import { apiUrl, makeCycle, mockAuth, MOCK_WS, setMockCycles } from '@/test/handlers';
+import { apiUrl, MOCK_WS } from '@/test/handlers';
+import { db, setCycles } from '@/test/db';
+import { makeCycle } from '@/test/factories';
 import { createSessionStore, type SessionStore } from '@/features/auth/session-store';
 import { server } from '@/test/server';
 import { createChannelHub } from '@/test/session';
@@ -42,13 +44,13 @@ describe('rota /', () => {
   });
 
   it('sem nenhum ciclo vai para o onboarding', async () => {
-    setMockCycles([]);
+    setCycles([]);
     renderAt('/');
     await expectPath('/bem-vindo');
   });
 
   it('com ciclos e sem ciclo atual vai para /ciclos', async () => {
-    setMockCycles([
+    setCycles([
       makeCycle({
         id: CLOSED,
         label: 'nov-dez-26',
@@ -63,7 +65,7 @@ describe('rota /', () => {
   });
 
   it('anônimo vai para /entrar', async () => {
-    mockAuth.signedIn = false;
+    db.auth.signedIn = false;
     renderAt('/');
     await expectPath('/entrar');
   });
@@ -140,7 +142,7 @@ describe('moldura', () => {
 describe('seletor de ciclo', () => {
   it('mostra os quatro selos', async () => {
     const REOPENED = 'e4000000-0000-4000-8000-000000000000';
-    setMockCycles([
+    setCycles([
       makeCycle({ id: REOPENED, label: 'out-nov-26', reference_month: '2026-10-01' }),
       makeCycle({
         id: CLOSED,
@@ -168,7 +170,7 @@ describe('seletor de ciclo', () => {
   });
 
   it('sem ciclo atual, todo planned é Planejado', async () => {
-    setMockCycles([
+    setCycles([
       makeCycle({ id: CLOSED, label: 'out-nov-26', reference_month: '2026-10-01' }),
       makeCycle({ id: PLANNED, label: 'jan-fev-27', reference_month: '2027-01-01' }),
     ]);

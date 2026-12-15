@@ -1,0 +1,129 @@
+import type { Account } from '@/features/accounts/types';
+import type { MeWorkspace, Role, SessionUser } from '@/features/auth/types';
+import type { Category } from '@/features/categories/types';
+import type { Cycle, Statement } from '@/features/cycles/types';
+import type { InstallmentPlan } from '@/features/installments/types';
+import type { Person } from '@/features/people/types';
+import type { RecurringTemplate } from '@/features/recurring/types';
+import type { Settlement } from '@/features/settlements/types';
+import type { SplitRule } from '@/features/split-rules/types';
+import type { Transaction } from '@/features/transactions/types';
+import { resetFactories } from './factories';
+import { seed, SEED_WS } from './seed';
+
+/**
+ * Banco em memória dos mocks (FE-007). Os handlers leem e escrevem aqui, então `POST` seguido de
+ * `GET` funciona nos testes de tela. `reset()` (no `afterEach` do setup) volta ao cenário do seed.
+ *
+ * Os dados de um workspace levam `workspace_id`, que não faz parte do contrato: os handlers tiram
+ * com `unscoped()` antes de responder.
+ */
+
+export type Scoped<T> = T & { workspace_id: string };
+
+export interface DbUser extends SessionUser {
+  password: string;
+}
+
+export interface DbWorkspace {
+  id: string;
+  name: string;
+  currency: string;
+  created_at: string;
+}
+
+export interface DbMember {
+  workspace_id: string;
+  user_id: string;
+  role: Role;
+}
+
+export interface Db {
+  /**
+   * "Cookie de refresh" simulado: `signedIn` diz se o navegador tem o cookie, e `userId` de quem.
+   * Começa logado, para o app abrir direto com os mocks.
+   */
+  auth: { signedIn: boolean; userId: string };
+  users: DbUser[];
+  workspaces: DbWorkspace[];
+  members: DbMember[];
+  cycles: Scoped<Cycle>[];
+  accounts: Scoped<Account>[];
+  categories: Scoped<Category>[];
+  people: Scoped<Person>[];
+  splitRules: Scoped<SplitRule>[];
+  transactions: Scoped<Transaction>[];
+  plans: Scoped<InstallmentPlan>[];
+  recurring: Scoped<RecurringTemplate>[];
+  settlements: Scoped<Settlement>[];
+  statements: Scoped<Statement & { cycle_id: string }>[];
+}
+
+function empty(): Db {
+  return {
+    auth: { signedIn: true, userId: '' },
+    users: [],
+    workspaces: [],
+    members: [],
+    cycles: [],
+    accounts: [],
+    categories: [],
+    people: [],
+    splitRules: [],
+    transactions: [],
+    plans: [],
+    recurring: [],
+    settlements: [],
+    statements: [],
+  };
+}
+
+/** O banco. O objeto é sempre o mesmo: `reset()` troca o conteúdo, não a referência. */
+export const db: Db = empty();
+
+/** Volta ao cenário do seed (`seed.ts`) e reinicia os ids das fábricas. */
+export function reset(): void {
+  resetFactories();
+  Object.assign(db, empty());
+  seed(db);
+}
+
+/** Acrescenta `workspace_id` a cada item. */
+export function scoped<T extends object>(ws: string, items: T[]): Scoped<T>[] {
+  return items.map((item) => ({ ...item, workspace_id: ws }));
+}
+
+/** Tira o `workspace_id` interno antes de responder. */
+export function unscoped<T extends object>(row: Scoped<T>): T {
+  const copy: Partial<Scoped<T>> = { ...row };
+  delete copy.workspace_id;
+  return copy as T;
+}
+
+/** Itens de uma tabela que são do workspace, já sem `workspace_id`. */
+export function inWorkspace<T extends object>(rows: Scoped<T>[], ws: string): T[] {
+  return rows.filter((row) => row.workspace_id === ws).map((row) => unscoped<T>(row));
+}
+
+/** Troca os ciclos de um workspace (padrão: o do seed). */
+export function setCycles(items: Cycle[], ws: string = SEED_WS): void {
+  db.cycles = [...db.cycles.filter((c) => c.workspace_id !== ws), ...scoped(ws, items)];
+}
+
+/** Workspaces do usuário, como em `GET /v1/me` (BE-015) e `GET /v1/workspaces` (BE-020). */
+export function workspacesOf(userId: string): MeWorkspace[] {
+  return db.members
+    .filter((m) => m.user_id === userId)
+    .flatMap((m) => {
+      const ws = db.workspaces.find((w) => w.id === m.workspace_id);
+      return ws ? [{ id: ws.id, name: ws.name, currency: ws.currency, role: m.role }] : [];
+    });
+}
+
+/** O primeiro workspace em que o usuário é `owner` (BE-012). */
+export function defaultWorkspaceOf(userId: string): string {
+  const own = workspacesOf(userId).find((w) => w.role === 'owner');
+  return own?.id ?? '';
+}
+
+reset();

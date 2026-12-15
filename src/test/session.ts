@@ -1,6 +1,7 @@
 import { http, HttpResponse } from 'msw';
 import type { SessionChannel, SessionMessage } from '@/features/auth/channel';
-import { apiUrl, MOCK_ACCESS_TOKEN, mockAuth } from './handlers';
+import { db } from './db';
+import { apiUrl, MOCK_ACCESS_TOKEN } from './handlers';
 import { server } from './server';
 
 /**
@@ -41,7 +42,7 @@ export function spyRefresh(fail?: () => 'unauthorized' | 'network' | null) {
   server.use(
     http.post(apiUrl('/v1/auth/refresh'), () => {
       spy.calls += 1;
-      const failure = fail?.() ?? (mockAuth.signedIn ? null : 'unauthorized');
+      const failure = fail?.() ?? (db.auth.signedIn ? null : 'unauthorized');
       if (failure === 'network') return HttpResponse.error();
       if (failure === 'unauthorized') {
         return HttpResponse.json(

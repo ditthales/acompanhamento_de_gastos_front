@@ -2,7 +2,7 @@ import '@testing-library/jest-dom/vitest';
 import { cleanup } from '@testing-library/react';
 import { afterAll, afterEach, beforeAll, expect, vi } from 'vitest';
 import * as axeMatchers from 'vitest-axe/matchers';
-import { resetMockAuth, resetMockCycles } from './handlers';
+import { reset as resetDb } from './db';
 import { server } from './server';
 
 expect.extend(axeMatchers);
@@ -36,8 +36,7 @@ beforeAll(() => server.listen({ onUnhandledFrame: 'error' }));
 afterEach(() => {
   cleanup();
   server.resetHandlers();
-  resetMockAuth();
-  resetMockCycles();
+  resetDb();
   window.history.replaceState(null, '', '/');
 });
 afterAll(() => server.close());

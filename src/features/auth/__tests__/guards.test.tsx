@@ -3,7 +3,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { createMemoryRouter, RouterProvider, useLocation } from 'react-router';
-import { mockAuth, mockAuthResponse, mockMe } from '@/test/handlers';
+import { mockAuthResponse, mockMe } from '@/test/handlers';
+import { db } from '@/test/db';
 import { createChannelHub } from '@/test/session';
 import { Can, RequireAnonymous, RequireAuth } from '../guards';
 import { SessionProvider } from '../session';
@@ -63,7 +64,7 @@ describe('RequireAuth', () => {
   });
 
   it('refresh 401: rota protegida redireciona para /entrar com next', async () => {
-    mockAuth.signedIn = false;
+    db.auth.signedIn = false;
     setup('/ciclos?conta=nubank');
 
     expect(await screen.findByRole('heading', { name: 'Entrar' })).toBeVisible();
@@ -73,11 +74,11 @@ describe('RequireAuth', () => {
   });
 
   it('depois do login volta para a rota protegida do next', async () => {
-    mockAuth.signedIn = false;
+    db.auth.signedIn = false;
     setup('/ciclos?conta=nubank');
     await screen.findByRole('heading', { name: 'Entrar' });
 
-    mockAuth.signedIn = true;
+    db.auth.signedIn = true;
     await act(() => store.login(mockAuthResponse));
 
     expect(await screen.findByRole('heading', { name: 'Ciclos' })).toBeVisible();

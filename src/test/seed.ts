@@ -1,0 +1,323 @@
+import type { AuthResponse, MeResponse } from '@/features/auth/types';
+import type { Db } from './db';
+import {
+  EXAMPLE_USER_ID,
+  makeAccount,
+  makeCategory,
+  makeCycle,
+  makePerson,
+  makePlan,
+  makeRecurring,
+  makeSettlement,
+  makeSplitRule,
+  makeStatement,
+  makeTransaction,
+  mockId,
+} from './factories';
+
+/**
+ * Cenário dos mocks (FE-007), o mesmo no navegador (`VITE_USE_MOCKS=true`) e no começo de cada
+ * teste: Ana logada, 3 ciclos (fechado, atual e planejado), cartões Inter e Nubank, conta
+ * corrente, Parceira e Mãe, regra 60/40 e alguns lançamentos no ciclo atual.
+ */
+
+/** Workspace pessoal da Ana. */
+export const SEED_WS = '4c1d2e3f-5a6b-4c7d-8e9f-0a1b2c3d4e5f';
+/** Workspace de outra pessoa em que a Ana é `viewer`. */
+export const SHARED_WS = '7e8f9a0b-1c2d-4e3f-8a4b-5c6d7e8f9a0b';
+/** Senha da Ana nos mocks. */
+export const SEED_PASSWORD = 'uma-senha-longa';
+
+/** Ids fixos do cenário, para os testes não dependerem da ordem. */
+export const SEED = {
+  user: EXAMPLE_USER_ID,
+  cycles: { closed: mockId('cycle', 1), open: mockId('cycle', 2), planned: mockId('cycle', 3) },
+  accounts: {
+    inter: mockId('account', 1),
+    nubank: mockId('account', 2),
+    checking: mockId('account', 3),
+  },
+  people: { self: mockId('person', 1), partner: mockId('person', 2), mother: mockId('person', 3) },
+  splitRule: mockId('splitRule', 1),
+} as const;
+
+const cat = (n: number) => mockId('category', n);
+
+/** `GET /v1/me` (BE-015) da Ana no começo do cenário. */
+export const mockMe: MeResponse = {
+  id: SEED.user,
+  email: 'ana@exemplo.com',
+  display_name: 'Ana',
+  locale: 'pt-BR',
+  timezone: 'America/Sao_Paulo',
+  workspaces: [
+    { id: SEED_WS, name: 'Minhas finanças', currency: 'BRL', role: 'owner' },
+    { id: SHARED_WS, name: 'Finanças da família', currency: 'BRL', role: 'viewer' },
+  ],
+  default_workspace_id: SEED_WS,
+};
+
+/** Token de acesso da Ana nos mocks. */
+export const MOCK_ACCESS_TOKEN = 'mock-access-token';
+
+/** Resposta de login e cadastro (BE-011, BE-012) da Ana. */
+export const mockAuthResponse: AuthResponse = {
+  access_token: MOCK_ACCESS_TOKEN,
+  token_type: 'Bearer',
+  expires_in: 900,
+  user: {
+    id: mockMe.id,
+    email: mockMe.email,
+    display_name: mockMe.display_name,
+    locale: mockMe.locale,
+    timezone: mockMe.timezone,
+  },
+  default_workspace_id: SEED_WS,
+};
+
+/** Os 3 ciclos do cenário: um fechado, o atual e um planejado. */
+export function seedCycles() {
+  return [
+    makeCycle({
+      id: SEED.cycles.closed,
+      label: 'nov-dez-26',
+      reference_month: '2026-11-01',
+      start_date: '2026-11-05',
+      end_date: '2026-12-04',
+      status: 'closed',
+      created_at: '2026-11-05T10:00:00Z',
+      closed_at: '2026-12-05T09:00:00Z',
+    }),
+    makeCycle({
+      id: SEED.cycles.open,
+      label: 'dez-26-jan-27',
+      reference_month: '2026-12-01',
+      start_date: '2026-12-05',
+      end_date: '2027-01-04',
+      status: 'open',
+    }),
+    makeCycle({
+      id: SEED.cycles.planned,
+      label: 'jan-fev-27',
+      reference_month: '2027-01-01',
+      start_date: '2027-01-05',
+      end_date: '2027-02-04',
+      status: 'planned',
+      created_at: '2026-12-10T10:00:00Z',
+    }),
+  ];
+}
+
+export function seed(db: Db): void {
+  const ws = SEED_WS;
+  const add = <T extends object>(items: T[]) =>
+    items.map((item) => ({ ...item, workspace_id: ws }));
+  const { cycles, accounts, people } = SEED;
+
+  db.auth = { signedIn: true, userId: SEED.user };
+  db.users = [
+    { ...mockAuthResponse.user, password: SEED_PASSWORD },
+    {
+      id: mockId('user', 2),
+      email: 'bia@exemplo.com',
+      display_name: 'Bia',
+      locale: 'pt-BR',
+      timezone: 'America/Sao_Paulo',
+      password: SEED_PASSWORD,
+    },
+  ];
+  db.workspaces = [
+    { id: SEED_WS, name: 'Minhas finanças', currency: 'BRL', created_at: '2026-12-01T12:00:00Z' },
+    {
+      id: SHARED_WS,
+      name: 'Finanças da família',
+      currency: 'BRL',
+      created_at: '2026-12-02T12:00:00Z',
+    },
+  ];
+  db.members = [
+    { workspace_id: SEED_WS, user_id: SEED.user, role: 'owner' },
+    { workspace_id: SHARED_WS, user_id: mockId('user', 2), role: 'owner' },
+    { workspace_id: SHARED_WS, user_id: SEED.user, role: 'viewer' },
+  ];
+
+  db.cycles = add(seedCycles());
+
+  db.accounts = add([
+    makeAccount({ id: accounts.inter }),
+    makeAccount({
+      id: accounts.nubank,
+      name: 'Nubank',
+      institution: 'Nubank',
+      closing_day: 5,
+      due_day: 12,
+      credit_limit_cents: 1200000,
+      color: '#820AD1',
+      sort_order: 2,
+    }),
+    makeAccount({
+      id: accounts.checking,
+      name: 'Conta corrente',
+      kind: 'checking',
+      institution: 'Banco Inter',
+      closing_day: null,
+      due_day: null,
+      credit_limit_cents: null,
+      color: '#4A86E8',
+      sort_order: 3,
+    }),
+  ]);
+
+  db.categories = add([
+    makeCategory({ id: cat(1), code: 'MC', name: 'Mercado', color: '#93C47D', sort_order: 1 }),
+    makeCategory({ id: cat(2), code: 'CA', name: 'Casa', color: '#6FA8DC', sort_order: 2 }),
+    makeCategory({ id: cat(3), code: 'T', name: 'Transporte', color: '#F6B26B', sort_order: 6 }),
+    makeCategory({ id: cat(4), code: 'CO', name: 'Compras', color: '#8E7CC3', sort_order: 4 }),
+    makeCategory({ id: cat(5), code: 'V', name: 'Viagem', color: '#76A5AF', sort_order: 5 }),
+    makeCategory({ id: cat(7) }),
+    makeCategory({
+      id: cat(10),
+      parent_id: cat(3),
+      code: 'TG',
+      name: 'Gasolina',
+      color: '#F6B26B',
+      sort_order: 0,
+    }),
+    makeCategory({
+      id: cat(11),
+      parent_id: cat(3),
+      code: 'TU',
+      name: 'Uber',
+      color: '#F6B26B',
+      sort_order: 1,
+    }),
+    makeCategory({
+      id: cat(14),
+      code: 'ME',
+      name: 'Mesada',
+      scope: 'income',
+      color: '#FFD966',
+      sort_order: 14,
+    }),
+    makeCategory({
+      id: cat(15),
+      code: 'SA',
+      name: 'Salário',
+      scope: 'income',
+      color: '#FFD966',
+      sort_order: 15,
+    }),
+  ]);
+
+  db.people = add([
+    makePerson({ id: people.self, name: 'Ana', is_self: true }),
+    makePerson({ id: people.partner, name: 'Parceira' }),
+    makePerson({ id: people.mother, name: 'Mãe' }),
+  ]);
+  db.people.push({
+    ...makePerson({ id: mockId('person', 4), name: 'Ana', is_self: true }),
+    workspace_id: SHARED_WS,
+  });
+
+  db.splitRules = add([makeSplitRule({ id: SEED.splitRule })]);
+
+  db.transactions = add([
+    makeTransaction({
+      id: mockId('transaction', 1),
+      split_rule_id: SEED.splitRule,
+      shares: [{ person_id: people.partner, person_name: 'Parceira', amount_cents: 9600 }],
+      my_amount_cents: 14400,
+    }),
+    makeTransaction({
+      id: mockId('transaction', 2),
+      account_id: accounts.nubank,
+      category_id: cat(1),
+      description: 'Mercado',
+      amount_cents: 45230,
+      my_amount_cents: 45230,
+      occurred_on: '2026-12-08',
+      created_at: '2026-12-08T19:00:00Z',
+      updated_at: '2026-12-08T19:00:00Z',
+    }),
+    makeTransaction({
+      id: mockId('transaction', 3),
+      account_id: accounts.checking,
+      category_id: cat(2),
+      description: 'Condomínio',
+      amount_cents: 65000,
+      my_amount_cents: 65000,
+      occurred_on: '2026-12-05',
+      due_date: '2026-12-10',
+      recurring_template_id: mockId('recurring', 1),
+      created_at: '2026-12-05T10:00:00Z',
+      updated_at: '2026-12-05T10:00:00Z',
+    }),
+    makeTransaction({
+      id: mockId('transaction', 4),
+      category_id: cat(11),
+      description: 'Uber mãe',
+      amount_cents: 2350,
+      shares: [{ person_id: people.mother, person_name: 'Mãe', amount_cents: 2350 }],
+      my_amount_cents: 0,
+      occurred_on: '2026-12-13',
+      created_at: '2026-12-13T08:30:00Z',
+      updated_at: '2026-12-13T08:30:00Z',
+    }),
+    makeTransaction({
+      id: mockId('transaction', 5),
+      type: 'income',
+      account_id: accounts.checking,
+      category_id: cat(15),
+      description: 'Salário',
+      amount_cents: 900000,
+      my_amount_cents: 900000,
+      occurred_on: '2026-12-05',
+      settled_at: '2026-12-05T12:00:00Z',
+      is_settled: true,
+      created_at: '2026-12-05T12:00:00Z',
+      updated_at: '2026-12-05T12:00:00Z',
+    }),
+    makeTransaction({
+      id: mockId('transaction', 6),
+      cycle_id: cycles.closed,
+      account_id: accounts.nubank,
+      category_id: cat(1),
+      description: 'Mercado',
+      amount_cents: 38000,
+      my_amount_cents: 38000,
+      occurred_on: '2026-11-20',
+      is_settled: true,
+      created_at: '2026-11-20T19:00:00Z',
+      updated_at: '2026-11-20T19:00:00Z',
+    }),
+  ]);
+
+  db.statements = add([
+    {
+      ...makeStatement({ id: mockId('statement', 1), amount_cents: 26350, transactions_count: 2 }),
+      cycle_id: cycles.open,
+    },
+    {
+      ...makeStatement({
+        id: mockId('statement', 2),
+        account_id: accounts.nubank,
+        account_name: 'Nubank',
+        closing_date: '2027-01-05',
+        due_date: '2027-01-12',
+        amount_cents: 45230,
+        transactions_count: 1,
+      }),
+      cycle_id: cycles.open,
+    },
+  ]);
+
+  db.plans = add([makePlan({ id: mockId('plan', 1) })]);
+  db.recurring = add([makeRecurring({ id: mockId('recurring', 1) })]);
+  db.settlements = add([
+    makeSettlement({
+      id: mockId('settlement', 1),
+      cycle_id: cycles.closed,
+      settled_on: '2026-12-01',
+    }),
+  ]);
+}
