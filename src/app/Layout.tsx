@@ -1,19 +1,195 @@
-import { AppShell, Title } from '@mantine/core';
-import { Outlet } from 'react-router';
-import { t } from '@/i18n/pt-BR';
+import {
+  AppShell,
+  Button,
+  Group,
+  Menu,
+  Modal,
+  NavLink,
+  Text,
+  Title,
+  UnstyledButton,
+} from '@mantine/core';
+import { useState } from 'react';
+import { Link, Outlet, useLocation, useMatch, useNavigate } from 'react-router';
+import { Can } from '@/features/auth/guards';
+import { useCycle } from '@/features/cycles/api';
+import { CycleSelector } from '@/features/cycles/CycleSelector';
+import { SelectedCycleProvider } from '@/features/cycles/selected-cycle';
+import { useWorkspace } from '@/features/workspace/api';
+import { t, type MessageKey } from '@/i18n/pt-BR';
+import classes from './Layout.module.css';
 
-/** Moldura do app. O menu e o seletor de ciclo chegam no FE-004. */
+interface NavItem {
+  label: MessageKey;
+  to: string;
+  active: boolean;
+}
+
+/**
+ * Moldura do app (FE-004): menu (barra lateral no computador, barra inferior no celular),
+ * cabeçalho com o seletor de ciclo e o botão "+ Lançamento".
+ */
 export function Layout() {
+  const { pathname } = useLocation();
+  const navigate = useNavigate();
+  const cycleMatch = useMatch('/ciclos/:cycleId/*');
+  const urlCycleId = cycleMatch?.params.cycleId ?? null;
+  const subPath = cycleMatch?.params['*'] ?? '';
+  const workspace = useWorkspace();
+
+  // O último ciclo aberto pela URL continua selecionado nas telas sem ciclo (Prestações…).
+  const [remembered, setRemembered] = useState<string | null>(null);
+  if (urlCycleId && urlCycleId !== remembered) setRemembered(urlCycleId);
+  const selectedId = urlCycleId ?? remembered ?? workspace.data?.open_cycle_id ?? null;
+  const cycle = useCycle(selectedId).data;
+  const readOnly = cycle?.status === 'closed';
+  const [entryOpen, setEntryOpen] = useState(false);
+
+  /** Trocar de ciclo mantém a sub-tela (painel ou lançamentos). */
+  const selectCycle = (id: string) => {
+    const sub = urlCycleId && subPath ? `/${subPath}` : '';
+    void navigate(`/ciclos/${encodeURIComponent(id)}${sub}`);
+  };
+
+  const cycleBase = selectedId ? `/ciclos/${encodeURIComponent(selectedId)}` : null;
+  const inCycle = urlCycleId !== null;
+  const nav = {
+    dashboard: {
+      label: 'nav.dashboard',
+      to: cycleBase ?? '/',
+      active: inCycle && subPath === '',
+    },
+    transactions: {
+      label: 'nav.transactions',
+      to: cycleBase ? `${cycleBase}/lancamentos` : '/ciclos',
+      active: inCycle && subPath.startsWith('lancamentos'),
+    },
+    installments: {
+      label: 'nav.installments',
+      to: '/prestacoes',
+      active: isUnder(pathname, '/prestacoes'),
+    },
+    people: { label: 'nav.people', to: '/pessoas', active: isUnder(pathname, '/pessoas') },
+    cycles: {
+      label: 'nav.cycles',
+      to: '/ciclos',
+      active: pathname.replace(/\/$/, '') === '/ciclos',
+    },
+    registers: {
+      label: 'nav.registers',
+      to: '/cadastros/contas',
+      active: isUnder(pathname, '/cadastros'),
+    },
+    settings: {
+      label: 'nav.settings',
+      to: '/configuracoes',
+      active: isUnder(pathname, '/configuracoes'),
+    },
+  } satisfies Record<string, NavItem>;
+  const all: NavItem[] = Object.values(nav);
+  const bottom = [nav.dashboard, nav.transactions, nav.installments, nav.people];
+  const more = [nav.cycles, nav.registers, nav.settings];
+
   return (
-    <AppShell header={{ height: 56 }} padding="md">
-      <AppShell.Header px="md" style={{ display: 'flex', alignItems: 'center' }}>
-        <Title order={1} size="h4">
-          {t('app.name')}
-        </Title>
-      </AppShell.Header>
-      <AppShell.Main>
-        <Outlet />
-      </AppShell.Main>
-    </AppShell>
+    <SelectedCycleProvider value={{ cycleId: selectedId, cycle, readOnly }}>
+      <AppShell
+        header={{ height: 56 }}
+        navbar={{ width: 220, breakpoint: 'sm', collapsed: { mobile: true } }}
+        footer={{ height: { base: 60, sm: 0 } }}
+        padding="md"
+      >
+        <AppShell.Header px={{ base: 'xs', sm: 'md' }}>
+          <Group h="100%" justify="space-between" wrap="nowrap" gap="xs">
+            <Group gap="lg" wrap="nowrap" style={{ minWidth: 0 }}>
+              <Title order={1} size="h4" visibleFrom="md">
+                {t('app.name')}
+              </Title>
+              <CycleSelector selectedId={selectedId} onSelect={selectCycle} />
+            </Group>
+            <Can role="editor">
+              <Button
+                aria-label={t('quickEntry.label')}
+                disabled={!cycle || readOnly}
+                onClick={() => setEntryOpen(true)}
+                px={{ base: 'sm', sm: 'md' }}
+                style={{ flexShrink: 0 }}
+              >
+                <span aria-hidden="true">+</span>
+                <Text span inherit visibleFrom="sm" ml={6}>
+                  {t('quickEntry.action')}
+                </Text>
+              </Button>
+            </Can>
+          </Group>
+        </AppShell.Header>
+
+        <AppShell.Navbar p="xs" visibleFrom="sm" component="nav" aria-label={t('nav.main')}>
+          {all.map((item) => (
+            <NavLink
+              key={item.label}
+              component={Link}
+              to={item.to}
+              label={t(item.label)}
+              active={item.active}
+              aria-current={item.active ? 'page' : undefined}
+            />
+          ))}
+        </AppShell.Navbar>
+
+        <AppShell.Main>
+          <Outlet />
+        </AppShell.Main>
+
+        <AppShell.Footer hiddenFrom="sm" component="nav" aria-label={t('nav.bottom')}>
+          <Group h="100%" gap={0} grow wrap="nowrap">
+            {bottom.map((item) => (
+              <UnstyledButton
+                key={item.label}
+                component={Link}
+                to={item.to}
+                className={classes.bottomLink}
+                data-active={item.active || undefined}
+                aria-current={item.active ? 'page' : undefined}
+              >
+                {t(item.label)}
+              </UnstyledButton>
+            ))}
+            <Menu position="top-end" withinPortal>
+              <Menu.Target>
+                <UnstyledButton
+                  className={classes.bottomLink}
+                  data-active={more.some((i) => i.active) || undefined}
+                >
+                  {t('nav.more')}
+                </UnstyledButton>
+              </Menu.Target>
+              <Menu.Dropdown>
+                {more.map((item) => (
+                  <Menu.Item key={item.label} component={Link} to={item.to}>
+                    {t(item.label)}
+                  </Menu.Item>
+                ))}
+              </Menu.Dropdown>
+            </Menu>
+          </Group>
+        </AppShell.Footer>
+      </AppShell>
+
+      {/* Lugar do formulário de lançamento (FE-051), aberto no ciclo selecionado. */}
+      <Modal
+        opened={entryOpen}
+        onClose={() => setEntryOpen(false)}
+        title={t('quickEntry.title')}
+        centered
+      >
+        <Text size="sm" c="dimmed">
+          {t('quickEntry.comingSoon')}
+        </Text>
+      </Modal>
+    </SelectedCycleProvider>
   );
+}
+
+function isUnder(pathname: string, prefix: string): boolean {
+  return pathname === prefix || pathname.startsWith(`${prefix}/`);
 }

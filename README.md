@@ -110,6 +110,13 @@ Alias `@/` aponta para `src/`.
   (anônimo → `/entrar?next=…`, com `next` validado como caminho interno) e `/entrar`/`/cadastro`
   sob `RequireAnonymous`. Botões de escrita usam `<Can role="editor">` ou `useCan('editor')`.
   Nos mocks, o usuário começa logado; o logout mockado desliga o refresh até recarregar o MSW.
+- **Moldura** (`src/app/Layout.tsx`, FE-004): menu lateral no computador e barra inferior no
+  celular (Painel, Lançamentos, Prestações, Pessoas e "Mais"). O ciclo selecionado vem da URL
+  (`/ciclos/:cycleId/…`); nas telas sem ciclo fica o último aberto, ou o atual. Trocar de ciclo
+  mantém a sub-tela. As telas leem o ciclo com `useSelectedCycle()` e desabilitam botões de
+  escrita com `useCanWriteCycle()` (papel `editor` e ciclo não fechado). O selo de cada ciclo
+  vem de `cycleBadge()` (`src/lib/cycles.ts`). `/` lê `open_cycle_id` de `GET {ws}` e
+  redireciona.
 - **Erros** (`src/api/errors.ts`): toda falha vira `ApiError { status, code, message, details,
 requestId, retryAfter }`. `errorMessage(e)` traduz pelo `details[0].issue`, depois pelo
   `code`, depois usa o `message` do servidor; `applyFieldErrors(e, setError)` liga os erros por
