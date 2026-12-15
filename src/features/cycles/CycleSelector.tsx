@@ -3,7 +3,7 @@ import { useMemo } from 'react';
 import { CycleBadge } from '@/components/CycleBadge';
 import { useWorkspace } from '@/features/workspace/api';
 import { t } from '@/i18n/pt-BR';
-import { cycleBadge, type CycleBadgeKind } from '@/lib/cycles';
+import { cycleBadge, type CycleBadgeKind } from '@/lib/dates';
 import { useCycle, useRecentCycles } from './api';
 import type { Cycle } from './types';
 

@@ -74,6 +74,15 @@ export const ptBR = {
     notFound: 'Página não encontrada.',
     backToHome: 'Voltar para o início',
   },
+  /** Erros de leitura de valor e de expressão (`parseMoney`, `evalMoneyExpression`, FE-005). */
+  money: {
+    errors: {
+      empty: 'Informe um valor.',
+      syntax: 'Valor ou expressão inválida.',
+      division_by_zero: 'Divisão por zero.',
+      too_long: 'Expressão muito longa (máximo de 200 caracteres).',
+    },
+  },
   /** Mensagens dos erros da API (FE-002). `errorMessage()` procura o `issue`, depois o `code`. */
   apiErrors: {
     codes: {

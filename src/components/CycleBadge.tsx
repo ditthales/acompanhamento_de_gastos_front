@@ -1,6 +1,6 @@
 import { Badge } from '@mantine/core';
 import { t } from '@/i18n/pt-BR';
-import type { CycleBadgeKind } from '@/lib/cycles';
+import type { CycleBadgeKind } from '@/lib/dates';
 
 const COLORS: Record<CycleBadgeKind, string> = {
   current: 'teal',

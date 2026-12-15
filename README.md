@@ -124,5 +124,12 @@ requestId, retryAfter }`. `errorMessage(e)` traduz pelo `details[0].issue`, depo
 - **Cache** (`src/api/keys.ts`): toda chave do workspace começa por `['ws', ws]`.
   `invalidateCycle(qc, ws, cycleId)` invalida tudo do ciclo e as listas de lançamentos. O
   `QueryClient` não repete erros 4xx.
+- **Dinheiro** (`src/lib/money.ts`, FE-005): sempre centavos inteiros. Texto só com
+  `formatMoney`/`percent` na exibição e `parseMoney`/`evalMoneyExpression` na entrada, que devolvem
+  `{ ok, cents }` ou `{ ok: false, error }` (mensagem em `moneyErrorMessage`), nunca `NaN`. A
+  expressão (`=3367,51/12`) é calculada com frações exatas em `BigInt`, sem `eval`, e arredondada
+  ao centavo só no final, meio para longe do zero.
+- **Datas** (`src/lib/dates.ts`): `YYYY-MM-DD` é data civil, lida como texto, nunca com
+  `new Date(iso)`. `defaultLabel` e `clampDay` seguem as mesmas regras do backend.
 - **Testes**: Vitest + Testing Library; mock só na fronteira HTTP, com MSW. Requisição sem
   handler falha o teste. `vitest-axe` para acessibilidade.
