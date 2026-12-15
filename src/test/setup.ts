@@ -2,7 +2,7 @@ import '@testing-library/jest-dom/vitest';
 import { cleanup } from '@testing-library/react';
 import { afterAll, afterEach, beforeAll, expect, vi } from 'vitest';
 import * as axeMatchers from 'vitest-axe/matchers';
-import { resetMockAuth } from './handlers';
+import { resetMockAuth, resetMockCycles } from './handlers';
 import { server } from './server';
 
 expect.extend(axeMatchers);
@@ -21,6 +21,10 @@ Object.defineProperty(window, 'matchMedia', {
     dispatchEvent: vi.fn(),
   })),
 });
+// Nem scrollIntoView, que o Combobox do Mantine chama ao navegar pelas opções.
+if (!('scrollIntoView' in Element.prototype)) {
+  Object.defineProperty(Element.prototype, 'scrollIntoView', { value: () => undefined });
+}
 window.ResizeObserver ??= class {
   observe() {}
   unobserve() {}
@@ -33,6 +37,7 @@ afterEach(() => {
   cleanup();
   server.resetHandlers();
   resetMockAuth();
+  resetMockCycles();
   window.history.replaceState(null, '', '/');
 });
 afterAll(() => server.close());
