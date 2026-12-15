@@ -1,0 +1,87 @@
+import { http, HttpResponse, type RequestHandler } from 'msw';
+import type { AuthResponse, SessionUser } from '@/features/auth/types';
+import { loginSchema, logoutSchema, registerSchema } from '@/features/auth/schemas';
+import { db, defaultWorkspaceOf, type DbUser } from '../db';
+import { makePerson, nextId } from '../factories';
+import { apiUrl, created, errorResponse, noContent, now, parseBody, tokenFor } from './shared';
+
+export function toSessionUser(user: DbUser): SessionUser {
+  const copy: Partial<DbUser> = { ...user };
+  delete copy.password;
+  return copy as SessionUser;
+}
+
+function authBody(user: DbUser): AuthResponse {
+  return {
+    access_token: tokenFor(user.id),
+    token_type: 'Bearer',
+    expires_in: 900,
+    user: toSessionUser(user),
+    default_workspace_id: defaultWorkspaceOf(user.id),
+  };
+}
+
+/** `refresh` e `logout` exigem `X-Requested-With: fetch` (BE-013, BE-014). */
+const missingCsrfHeader = (request: Request) =>
+  request.headers.get('X-Requested-With') !== 'fetch'
+    ? errorResponse(400, 'VALIDATION_ERROR', [{ issue: 'missing X-Requested-With' }])
+    : null;
+
+/** Rotas de `/v1/auth` (BE-011 a BE-014). O cookie de refresh é `db.auth`. */
+export const authHandlers: RequestHandler[] = [
+  http.post(apiUrl('/v1/auth/register'), async ({ request }) => {
+    const body = await parseBody(request, registerSchema);
+    if ('error' in body) return body.error;
+    const email = body.data.email.toLowerCase();
+    if (db.users.some((u) => u.email === email)) {
+      return errorResponse(409, 'EMAIL_TAKEN', [{ field: 'email', issue: 'users_email_key' }]);
+    }
+    // bootstrap_user (BE-003): usuário, workspace pessoal, membro owner e a pessoa "eu".
+    const user: DbUser = {
+      id: nextId('user'),
+      email,
+      display_name: body.data.display_name,
+      locale: 'pt-BR',
+      timezone: 'America/Sao_Paulo',
+      password: body.data.password,
+    };
+    const ws = nextId('workspace');
+    db.users.push(user);
+    db.workspaces.push({ id: ws, name: 'Minhas finanças', currency: 'BRL', created_at: now() });
+    db.members.push({ workspace_id: ws, user_id: user.id, role: 'owner' });
+    db.people.push({ ...makePerson({ name: user.display_name, is_self: true }), workspace_id: ws });
+    db.auth = { signedIn: true, userId: user.id };
+    return created(authBody(user), '/v1/me');
+  }),
+
+  http.post(apiUrl('/v1/auth/login'), async ({ request }) => {
+    const body = await parseBody(request, loginSchema);
+    if ('error' in body) return body.error;
+    const email = body.data.email.toLowerCase();
+    const user = db.users.find((u) => u.email === email && u.password === body.data.password);
+    if (!user) return errorResponse(401, 'INVALID_CREDENTIALS');
+    db.auth = { signedIn: true, userId: user.id };
+    return HttpResponse.json(authBody(user));
+  }),
+
+  http.post(apiUrl('/v1/auth/refresh'), ({ request }) => {
+    const csrf = missingCsrfHeader(request);
+    if (csrf) return csrf;
+    const user = db.users.find((u) => u.id === db.auth.userId);
+    if (!db.auth.signedIn || !user) return errorResponse(401, 'INVALID_REFRESH_TOKEN');
+    return HttpResponse.json({
+      access_token: tokenFor(user.id),
+      token_type: 'Bearer',
+      expires_in: 900,
+    });
+  }),
+
+  http.post(apiUrl('/v1/auth/logout'), async ({ request }) => {
+    const csrf = missingCsrfHeader(request);
+    if (csrf) return csrf;
+    const body = await parseBody(request, logoutSchema, { optional: true });
+    if ('error' in body) return body.error;
+    db.auth.signedIn = false;
+    return noContent();
+  }),
+];

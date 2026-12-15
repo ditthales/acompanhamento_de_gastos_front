@@ -1,7 +1,8 @@
 import { http, HttpResponse } from 'msw';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { api } from '@/api/client';
-import { apiUrl, MOCK_ACCESS_TOKEN, mockAuth, mockAuthResponse, mockMe } from '@/test/handlers';
+import { apiUrl, MOCK_ACCESS_TOKEN, mockAuthResponse, mockMe } from '@/test/handlers';
+import { db } from '@/test/db';
 import { server } from '@/test/server';
 import { createChannelHub, spyRefresh } from '@/test/session';
 import { createSessionStore, REFRESH_RETRY_MS, type SessionStore } from '../session-store';
@@ -44,7 +45,7 @@ describe('boot', () => {
   });
 
   it('refresh 401 → anonymous, sem chamar /v1/me', async () => {
-    mockAuth.signedIn = false;
+    db.auth.signedIn = false;
     let meCalls = 0;
     server.use(
       http.get(apiUrl('/v1/me'), () => {
@@ -115,7 +116,7 @@ describe('ponte com o cliente HTTP', () => {
     await store.start();
     const signedOut = vi.fn();
     store.onSignedOut(signedOut);
-    mockAuth.signedIn = false;
+    db.auth.signedIn = false;
     server.use(
       http.get(apiUrl('/v1/x'), () =>
         HttpResponse.json(
@@ -157,7 +158,7 @@ describe('renovação proativa', () => {
     const store = newStore();
     await store.start();
 
-    mockAuth.signedIn = false;
+    db.auth.signedIn = false;
     await vi.advanceTimersByTimeAsync(840_000);
 
     expect(store.getState().status).toBe('anonymous');
@@ -222,7 +223,7 @@ describe('várias abas', () => {
   });
 
   it('login noutra aba faz a aba anônima rodar o boot de novo', async () => {
-    mockAuth.signedIn = false;
+    db.auth.signedIn = false;
     const hub = createChannelHub();
     const tabA = newStore(hub);
     const tabB = newStore(hub);
@@ -231,7 +232,7 @@ describe('várias abas', () => {
     await tabA.start();
     expect(tabB.getState().status).toBe('anonymous');
 
-    mockAuth.signedIn = true; // o login gravou o cookie
+    db.auth.signedIn = true; // o login gravou o cookie
     await tabA.login(mockAuthResponse);
 
     await vi.waitFor(() => expect(tabB.getState().status).toBe('authenticated'));
@@ -241,7 +242,7 @@ describe('várias abas', () => {
 
 describe('login e logout', () => {
   it('login grava usuário e workspace da resposta e o papel de /v1/me', async () => {
-    mockAuth.signedIn = false;
+    db.auth.signedIn = false;
     const store = newStore();
     await store.start();
 

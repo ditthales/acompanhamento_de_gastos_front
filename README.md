@@ -23,7 +23,9 @@ npm run dev            # http://localhost:5173
 ```
 
 Com `VITE_USE_MOCKS=true` o [MSW](https://mswjs.io) intercepta as chamadas no navegador usando os
-mesmos handlers dos testes (`src/test/handlers.ts`). O MSW só entra no build quando os mocks
+mesmos handlers dos testes (`src/test/handlers/`), com o cenário de `src/test/seed.ts`: Ana já
+logada (senha `uma-senha-longa`), 3 ciclos (fechado, atual e planejado), cartões Inter e Nubank,
+conta corrente, Parceira e Mãe, regra 60/40 e alguns lançamentos. O MSW só entra no build quando os mocks
 estão ligados.
 
 ### Contra a API real
@@ -109,7 +111,7 @@ Alias `@/` aponta para `src/`.
   `role`, `status`, `login()` e `logout()`. Rotas logadas ficam sob `RequireAuth`
   (anônimo → `/entrar?next=…`, com `next` validado como caminho interno) e `/entrar`/`/cadastro`
   sob `RequireAnonymous`. Botões de escrita usam `<Can role="editor">` ou `useCan('editor')`.
-  Nos mocks, o usuário começa logado; o logout mockado desliga o refresh até recarregar o MSW.
+  Nos mocks, o usuário começa logado; o logout mockado desliga o refresh até recarregar a página.
 - **Moldura** (`src/app/Layout.tsx`, FE-004): menu lateral no computador e barra inferior no
   celular (Painel, Lançamentos, Prestações, Pessoas e "Mais"). O ciclo selecionado vem da URL
   (`/ciclos/:cycleId/…`); nas telas sem ciclo fica o último aberto, ou o atual. Trocar de ciclo
@@ -133,3 +135,22 @@ requestId, retryAfter }`. `errorMessage(e)` traduz pelo `details[0].issue`, depo
   `new Date(iso)`. `defaultLabel` e `clampDay` seguem as mesmas regras do backend.
 - **Testes**: Vitest + Testing Library; mock só na fronteira HTTP, com MSW. Requisição sem
   handler falha o teste. `vitest-axe` para acessibilidade.
+- **Mocks da API** (`src/test/`, FE-007): MSW nos testes (`server.ts`) e no navegador
+  (`browser.ts`), com os mesmos handlers.
+  - `handlers/<módulo>.ts`: um arquivo por módulo da API, registrado em `handlers/index.ts`. As
+    respostas seguem os exemplos do backend: envelope `items`, `201` com corpo e `Location`, `204`
+    sem corpo, erro `{ error: { code, message, details, request_id } }`. Token, workspace e papel
+    são conferidos como no backend (`401`, `404 WORKSPACE_NOT_FOUND`, `403 FORBIDDEN`).
+  - O corpo de `POST`/`PATCH` é validado com os schemas Zod dos formulários
+    (`src/features/<área>/schemas.ts`); fora do schema, `400 VALIDATION_ERROR` com um `details`
+    por campo.
+  - `db.ts`: banco em memória (`POST` seguido de `GET` funciona), com `reset()` no `afterEach`.
+    `setCycles([...])` troca os ciclos do workspace.
+  - `factories.ts`: `makeCycle()`, `makeTransaction()`, `makeAccount()`, `makePlan()`… com os
+    exemplos do backend e sobrescrita parcial. `mockId('cycle', 2)` monta os ids no padrão dos
+    exemplos.
+  - `errors.ts`: `errorOnce('POST', '/transactions', 409, 'CYCLE_CLOSED')` faz só a próxima
+    chamada falhar (caminho relativo ao workspace, ou completo começando por `/v1`).
+  - Cada issue de tela acrescenta os handlers dos endpoints que usa. Hoje existem auth, perfil,
+    workspaces (M1 e M2), os ciclos da moldura (lista, detalhe e reabrir) e lançamentos
+    (`GET`/`POST`, o mínimo do teste do FE-007).

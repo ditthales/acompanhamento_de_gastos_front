@@ -83,6 +83,26 @@ export const ptBR = {
       too_long: 'Expressão muito longa (máximo de 200 caracteres).',
     },
   },
+  /**
+   * Mensagens dos schemas Zod dos formulários (`schemas.ts` de cada feature). Os mesmos schemas validam
+   * o corpo nos mocks da API (FE-007).
+   */
+  validation: {
+    required: 'Campo obrigatório.',
+    invalid: 'Valor inválido.',
+    email: 'Informe um e-mail válido.',
+    password: 'A senha precisa ter de 10 a 128 caracteres.',
+    passwordPair: 'Informe a senha atual e a nova senha.',
+    name80: 'Use de 1 a 80 caracteres.',
+    trimmed: 'Tire os espaços do começo e do fim.',
+    timezone: 'Fuso horário inválido.',
+    description: 'Use de 1 a 140 caracteres.',
+    amount: 'Informe um valor diferente de zero.',
+    integerCents: 'Valor em centavos precisa ser inteiro.',
+    amountTooBig: 'Valor alto demais.',
+    date: 'Data inválida.',
+    notes: 'Notas muito longas.',
+  },
   /** Mensagens dos erros da API (FE-002). `errorMessage()` procura o `issue`, depois o `code`. */
   apiErrors: {
     codes: {

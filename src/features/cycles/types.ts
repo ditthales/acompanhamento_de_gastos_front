@@ -29,3 +29,16 @@ export interface CycleDetail extends Cycle {
 export interface CycleList {
   items: Cycle[];
 }
+
+/** Fatura de um cartão num ciclo (BE-061). */
+export interface Statement {
+  id: string;
+  account_id: string;
+  account_name: string;
+  closing_date: string;
+  due_date: string;
+  amount_cents: number;
+  transactions_count: number;
+  settled_at: string | null;
+  settled_amount_cents: number | null;
+}
