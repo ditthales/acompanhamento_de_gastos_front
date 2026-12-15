@@ -9,6 +9,18 @@ import {
   Title,
   UnstyledButton,
 } from '@mantine/core';
+import {
+  IconCalendarDollar,
+  IconCalendarEvent,
+  IconDots,
+  IconFolders,
+  IconLayoutDashboard,
+  IconPlus,
+  IconReceipt,
+  IconSettings,
+  IconUsers,
+  type Icon,
+} from '@tabler/icons-react';
 import { useState } from 'react';
 import { Link, Outlet, useLocation, useMatch, useNavigate } from 'react-router';
 import { Can } from '@/features/auth/guards';
@@ -23,6 +35,7 @@ interface NavItem {
   label: MessageKey;
   to: string;
   active: boolean;
+  icon: Icon;
 }
 
 /**
@@ -56,32 +69,43 @@ export function Layout() {
   const nav = {
     dashboard: {
       label: 'nav.dashboard',
+      icon: IconLayoutDashboard,
       to: cycleBase ?? '/',
       active: inCycle && subPath === '',
     },
     transactions: {
       label: 'nav.transactions',
+      icon: IconReceipt,
       to: cycleBase ? `${cycleBase}/lancamentos` : '/ciclos',
       active: inCycle && subPath.startsWith('lancamentos'),
     },
     installments: {
       label: 'nav.installments',
+      icon: IconCalendarDollar,
       to: '/prestacoes',
       active: isUnder(pathname, '/prestacoes'),
     },
-    people: { label: 'nav.people', to: '/pessoas', active: isUnder(pathname, '/pessoas') },
+    people: {
+      label: 'nav.people',
+      icon: IconUsers,
+      to: '/pessoas',
+      active: isUnder(pathname, '/pessoas'),
+    },
     cycles: {
       label: 'nav.cycles',
+      icon: IconCalendarEvent,
       to: '/ciclos',
       active: pathname.replace(/\/$/, '') === '/ciclos',
     },
     registers: {
       label: 'nav.registers',
+      icon: IconFolders,
       to: '/cadastros/contas',
       active: isUnder(pathname, '/cadastros'),
     },
     settings: {
       label: 'nav.settings',
+      icon: IconSettings,
       to: '/configuracoes',
       active: isUnder(pathname, '/configuracoes'),
     },
@@ -114,7 +138,7 @@ export function Layout() {
                 px={{ base: 'sm', sm: 'md' }}
                 style={{ flexShrink: 0 }}
               >
-                <span aria-hidden="true">+</span>
+                <IconPlus size={18} aria-hidden="true" />
                 <Text span inherit visibleFrom="sm" ml={6}>
                   {t('quickEntry.action')}
                 </Text>
@@ -130,6 +154,7 @@ export function Layout() {
               component={Link}
               to={item.to}
               label={t(item.label)}
+              leftSection={<item.icon size={18} stroke={1.6} aria-hidden="true" />}
               active={item.active}
               aria-current={item.active ? 'page' : undefined}
             />
@@ -151,7 +176,8 @@ export function Layout() {
                 data-active={item.active || undefined}
                 aria-current={item.active ? 'page' : undefined}
               >
-                {t(item.label)}
+                <item.icon size={20} stroke={1.6} aria-hidden="true" />
+                <span>{t(item.label)}</span>
               </UnstyledButton>
             ))}
             <Menu position="top-end" withinPortal>
@@ -160,12 +186,18 @@ export function Layout() {
                   className={classes.bottomLink}
                   data-active={more.some((i) => i.active) || undefined}
                 >
-                  {t('nav.more')}
+                  <IconDots size={20} stroke={1.6} aria-hidden="true" />
+                  <span>{t('nav.more')}</span>
                 </UnstyledButton>
               </Menu.Target>
               <Menu.Dropdown>
                 {more.map((item) => (
-                  <Menu.Item key={item.label} component={Link} to={item.to}>
+                  <Menu.Item
+                    key={item.label}
+                    component={Link}
+                    to={item.to}
+                    leftSection={<item.icon size={16} stroke={1.6} aria-hidden="true" />}
+                  >
                     {t(item.label)}
                   </Menu.Item>
                 ))}

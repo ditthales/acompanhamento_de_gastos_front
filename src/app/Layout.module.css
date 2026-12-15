@@ -1,7 +1,9 @@
 .bottomLink {
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
+  gap: 2px;
   height: 100%;
   padding: 0 2px;
   font-size: 11px;

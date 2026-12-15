@@ -31,6 +31,19 @@ export function formatMoney(cents: number, { sign = 'auto' }: { sign?: 'auto' | 
   return currency[sign].format(cents / 100 || 0);
 }
 
+const plainNumber = new Intl.NumberFormat('pt-BR', {
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+});
+
+/**
+ * Centavos → `1.234,56`, sem `R$`: o texto que um campo de valor mostra para ser editado (e que
+ * `parseMoney`/`evalMoneyExpression` leem de volta).
+ */
+export function formatMoneyInput(cents: number): string {
+  return plainNumber.format(cents / 100 || 0);
+}
+
 const percentFormat = new Intl.NumberFormat('pt-BR', {
   style: 'percent',
   maximumFractionDigits: 1,

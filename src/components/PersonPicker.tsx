@@ -1,0 +1,48 @@
+import { Loader, Select, type SelectProps } from '@mantine/core';
+import { useMemo } from 'react';
+import { usePeople } from '@/features/people/api';
+import type { Person } from '@/features/people/types';
+import { t } from '@/i18n/pt-BR';
+
+export interface PersonPickerProps extends Omit<SelectProps, 'data' | 'value' | 'onChange'> {
+  value: string | null;
+  onChange: (id: string | null, person: Person | null) => void;
+  /** Sem a pessoa "eu", quando o contexto pede "outras pessoas" (acerto, "Tudo de…"). */
+  excludeSelf?: boolean;
+}
+
+/** Pessoas ativas (BE-023). "Eu" aparece como "Ana (eu)", ou some com `excludeSelf`. */
+export function PersonPicker({
+  value,
+  onChange,
+  excludeSelf = false,
+  label = t('components.personPicker.label'),
+  placeholder = t('components.personPicker.placeholder'),
+  error,
+  ...props
+}: PersonPickerProps) {
+  const query = usePeople();
+  const people = useMemo(
+    () => (query.data ?? []).filter((p) => p.archived_at === null && !(excludeSelf && p.is_self)),
+    [query.data, excludeSelf],
+  );
+  const data = people.map((p) => ({
+    value: p.id,
+    label: p.is_self ? t('components.personPicker.self', { name: p.name }) : p.name,
+  }));
+
+  return (
+    <Select
+      {...props}
+      label={label}
+      placeholder={placeholder}
+      data={data}
+      value={value}
+      onChange={(id) => onChange(id, people.find((p) => p.id === id) ?? null)}
+      searchable
+      nothingFoundMessage={t('components.personPicker.empty')}
+      error={error ?? (query.isError ? t('components.loadError') : undefined)}
+      rightSection={query.isPending ? <Loader size={14} /> : undefined}
+    />
+  );
+}

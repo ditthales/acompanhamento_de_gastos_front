@@ -94,8 +94,34 @@ Alias `@/` aponta para `src/`.
   componentes que as telas usam (diálogos, menus, selects com busca, `AppShell` responsivo,
   notificações e campos de data), sem precisar de Tailwind nem copiar código de componentes para
   o repositório. O tema fica em `src/app/theme.ts`.
+- **Ícones: [Tabler](https://tabler.io/icons) (`@tabler/icons-react`)**, a biblioteca que o
+  Mantine usa nos exemplos. Importação nomeada por ícone (`import { IconPlus } from
+'@tabler/icons-react'`): o pacote é `sideEffects: false` e o build leva só os ícones usados.
+  Ícone decorativo leva `aria-hidden="true"`; o nome acessível fica no botão (`aria-label`).
+- **Componentes base** (`src/components/`, FE-006), um arquivo por componente:
+  - `MoneyInput`: guarda o texto livre, lê com `evalMoneyExpression` e entrega centavos ou `null`
+    (`value`/`onChange`, pronto para o `Controller` do React Hook Form). Mostra `= R$ 280,63`
+    numa região `aria-live`. Negativo só com `allowNegative`. O texto digitado (a expressão) fica
+    como está ao sair do campo; valor novo vindo de fora vira `1.234,56` (`formatMoneyInput`).
+  - `MoneyText`: o único jeito de mostrar dinheiro (`formatMoney`); `tone="auto"` deixa negativo
+    vermelho e receita (`income`) verde.
+  - `CategoryPicker`: código exato + Enter seleciona na hora, mesmo com outra opção destacada;
+    busca por código ou nome sem acentos; árvore `pai › filha` com o chip. Lê todas as categorias
+    uma vez (`keys.categories`) e filtra o `scope` no cliente (`both` entra sempre).
+  - `CategoryChip`: texto preto ou branco pela luminância (`src/lib/color.ts`); sem cor, cinza
+    neutro.
+  - `AccountPicker` (agrupado em Cartões, Contas, Empréstimos e Outros; `kinds` filtra) e
+    `PersonPicker` (`excludeSelf`), sobre o `Select` do Mantine.
+  - `ConfirmDialog`: foco no Cancelar, Esc cancela, botão vermelho por padrão.
+  - `Toast`: `toast.success(msg, { onUndo })` e `toast.error(msg)`, com `@mantine/notifications`
+    (até 3 na tela, o resto em fila). O `<Toaster />` fica em `AppProviders`.
+  - `DataTable`: colunas declarativas, `sum` na coluna põe a soma no rodapé; até 640 px vira
+    lista de cartões. Sem linha clicável: para abrir um item, ponha um link na célula.
+  - `EmptyState`: ícone, título, texto e ação principal.
+  - Nos testes, `renderWithProviders(ui)` (`src/test/render.tsx`) monta os providers com a sessão
+    logada pelos mocks.
 - **Textos** só em `src/i18n/pt-BR.ts`, com o helper `t('chave')` tipado (chave errada não
-  compila). Sem biblioteca de i18n no MVP.
+  compila). `t(chave, { nome })` troca os `{nome}` do texto. Sem biblioteca de i18n no MVP.
 - **`fetch` direto é proibido** fora de `src/api/` (regra `no-restricted-globals` do ESLint):
   toda chamada passa pelo cliente HTTP (FE-002).
 - **Cliente HTTP** (`src/api/client.ts`): `api.get/post/patch/put/delete`. Manda o Bearer da
@@ -152,5 +178,6 @@ requestId, retryAfter }`. `errorMessage(e)` traduz pelo `details[0].issue`, depo
   - `errors.ts`: `errorOnce('POST', '/transactions', 409, 'CYCLE_CLOSED')` faz só a próxima
     chamada falhar (caminho relativo ao workspace, ou completo começando por `/v1`).
   - Cada issue de tela acrescenta os handlers dos endpoints que usa. Hoje existem auth, perfil,
-    workspaces (M1 e M2), os ciclos da moldura (lista, detalhe e reabrir) e lançamentos
-    (`GET`/`POST`, o mínimo do teste do FE-007).
+    workspaces (M1 e M2), os ciclos da moldura (lista, detalhe e reabrir), lançamentos
+    (`GET`/`POST`, o mínimo do teste do FE-007) e as listas de contas, categorias e pessoas dos
+    seletores (`handlers/registers.ts`, FE-006).

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   formatMoney,
+  formatMoneyInput,
   moneyErrorMessage,
   parseDecimal,
   parseMoney,
@@ -10,6 +11,15 @@ import {
 
 /** O `Intl` pt-BR usa espaço não separável entre `R$` e o número. */
 const plain = (text: string) => text.replace(/\s/g, ' ');
+
+describe('formatMoneyInput', () => {
+  it('formata sem R$, no formato que a leitura aceita de volta', () => {
+    expect(formatMoneyInput(123456)).toBe('1.234,56');
+    expect(formatMoneyInput(-3333)).toBe('-33,33');
+    expect(formatMoneyInput(-0)).toBe('0,00');
+    expect(parseMoney(formatMoneyInput(123456789))).toEqual({ ok: true, cents: 123456789 });
+  });
+});
 
 describe('formatMoney', () => {
   it('formata centavos em reais', () => {

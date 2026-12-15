@@ -2,6 +2,7 @@ import { MantineProvider } from '@mantine/core';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
 import { createQueryClient } from '@/api/query-client';
+import { Toaster } from '@/components/Toast';
 import { SessionProvider } from '@/features/auth/session';
 import type { SessionStore } from '@/features/auth/session-store';
 import { theme } from './theme';
@@ -19,6 +20,7 @@ export function AppProviders({
   const [queryClient] = useState(createQueryClient);
   return (
     <MantineProvider theme={theme} env={MANTINE_ENV}>
+      <Toaster />
       <QueryClientProvider client={queryClient}>
         <SessionProvider store={sessionStore}>{children}</SessionProvider>
       </QueryClientProvider>

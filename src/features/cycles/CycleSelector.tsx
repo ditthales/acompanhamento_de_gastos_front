@@ -1,4 +1,5 @@
 import { ActionIcon, Group, Select, type ComboboxItem } from '@mantine/core';
+import { IconChevronLeft, IconChevronRight } from '@tabler/icons-react';
 import { useMemo } from 'react';
 import { CycleBadge } from '@/components/CycleBadge';
 import { useWorkspace } from '@/features/workspace/api';
@@ -53,7 +54,7 @@ export function CycleSelector({
         disabled={!previousId}
         onClick={() => previousId && onSelect(previousId)}
       >
-        <span aria-hidden="true">◀</span>
+        <IconChevronLeft size={20} aria-hidden="true" />
       </ActionIcon>
       <Select
         aria-label={t('cycles.selector.label')}
@@ -85,7 +86,7 @@ export function CycleSelector({
         disabled={!nextId}
         onClick={() => nextId && onSelect(nextId)}
       >
-        <span aria-hidden="true">▶</span>
+        <IconChevronRight size={20} aria-hidden="true" />
       </ActionIcon>
     </Group>
   );
