@@ -1,0 +1,24 @@
+import { StrictMode } from 'react';
+import { createRoot } from 'react-dom/client';
+import { App } from '@/app/App';
+// Valida as variáveis VITE_* no boot: sem elas o app nem renderiza.
+import '@/config';
+
+async function enableMocks(): Promise<void> {
+  // A comparação direta com import.meta.env deixa o Vite remover o MSW do bundle de produção
+  // quando os mocks estão desligados.
+  if (import.meta.env.VITE_USE_MOCKS !== 'true') return;
+  const { worker } = await import('@/test/browser');
+  await worker.start({ onUnhandledFrame: 'bypass' });
+}
+
+const root = document.getElementById('root');
+if (!root) throw new Error('Elemento #root não encontrado em index.html');
+
+await enableMocks();
+
+createRoot(root).render(
+  <StrictMode>
+    <App />
+  </StrictMode>,
+);

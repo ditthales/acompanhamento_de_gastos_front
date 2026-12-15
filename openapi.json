@@ -1,0 +1,160 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Acompanhamento de gastos API",
+    "description": "API do Acompanhamento de gastos. Valores em centavos (inteiros), datas `YYYY-MM-DD` e erros no formato único `{ \"error\": { … } }`.",
+    "version": "0.1.0"
+  },
+  "components": {
+    "securitySchemes": {
+      "bearer": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
+      }
+    },
+    "schemas": {}
+  },
+  "paths": {
+    "/health": {
+      "get": {
+        "summary": "Saúde da API e do banco",
+        "tags": ["health"],
+        "description": "Usado pelo healthcheck do container e por monitoramento externo. Faz `SELECT 1` no banco com timeout de 1 s e responde em até ~1 s mesmo com o banco fora.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "API e banco de pé.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "enum": ["ok", "degraded"]
+                    },
+                    "db": {
+                      "type": "string",
+                      "enum": ["ok", "error"]
+                    },
+                    "version": {
+                      "type": "string"
+                    }
+                  },
+                  "required": ["status", "db", "version"],
+                  "additionalProperties": false,
+                  "description": "API e banco de pé."
+                },
+                "example": {
+                  "status": "ok",
+                  "db": "ok",
+                  "version": "0.1.0"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Banco fora ou lento demais (mais de 1 s).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "enum": ["ok", "degraded"]
+                    },
+                    "db": {
+                      "type": "string",
+                      "enum": ["ok", "error"]
+                    },
+                    "version": {
+                      "type": "string"
+                    }
+                  },
+                  "required": ["status", "db", "version"],
+                  "additionalProperties": false,
+                  "description": "Banco fora ou lento demais (mais de 1 s)."
+                },
+                "example": {
+                  "status": "degraded",
+                  "db": "error",
+                  "version": "0.1.0"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "servers": [
+    {
+      "url": "/"
+    }
+  ],
+  "security": [
+    {
+      "bearer": []
+    }
+  ],
+  "tags": [
+    {
+      "name": "health",
+      "description": "Saúde da API"
+    },
+    {
+      "name": "auth",
+      "description": "Cadastro, login e sessão"
+    },
+    {
+      "name": "me",
+      "description": "Usuário logado"
+    },
+    {
+      "name": "workspaces",
+      "description": "Espaços de trabalho"
+    },
+    {
+      "name": "people",
+      "description": "Pessoas"
+    },
+    {
+      "name": "accounts",
+      "description": "Contas"
+    },
+    {
+      "name": "categories",
+      "description": "Categorias"
+    },
+    {
+      "name": "split-rules",
+      "description": "Regras de divisão"
+    },
+    {
+      "name": "cycles",
+      "description": "Ciclos"
+    },
+    {
+      "name": "statements",
+      "description": "Faturas"
+    },
+    {
+      "name": "transactions",
+      "description": "Lançamentos"
+    },
+    {
+      "name": "installments",
+      "description": "Parcelamentos"
+    },
+    {
+      "name": "recurring",
+      "description": "Recorrentes"
+    },
+    {
+      "name": "settlements",
+      "description": "Acertos e saldos"
+    }
+  ]
+}

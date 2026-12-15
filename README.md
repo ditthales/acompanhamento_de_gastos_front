@@ -1,0 +1,100 @@
+# Acompanhamento de gastos · App web
+
+App web do acompanhamento de gastos: React + TypeScript + Vite, TanStack Query, React Router,
+Mantine e MSW. Consome a API de
+[`acompanhamento_de_gastos_back`](https://github.com/ditthales/acompanhamento_de_gastos_back).
+
+A especificação de cada tela está no repositório de documentação
+[`acompanhamento_de_gastos`](https://github.com/ditthales/acompanhamento_de_gastos), em
+`frontend/`. Cada issue deste repositório (`FE-xxx`) aponta para a seção correspondente.
+
+## Requisitos
+
+- Node.js 26 (`nvm use` lê o `.nvmrc`)
+
+## Rodando
+
+### Sem backend (mocks)
+
+```sh
+cp .env.example .env   # já vem com VITE_USE_MOCKS=true
+npm install
+npm run dev            # http://localhost:5173
+```
+
+Com `VITE_USE_MOCKS=true` o [MSW](https://mswjs.io) intercepta as chamadas no navegador usando os
+mesmos handlers dos testes (`src/test/handlers.ts`). O MSW só entra no build quando os mocks
+estão ligados.
+
+### Contra a API real
+
+```sh
+# .env
+VITE_API_URL=/
+VITE_USE_MOCKS=false
+API_PROXY_TARGET=http://localhost:3000
+```
+
+O Vite repassa `/v1` e `/health` para `API_PROXY_TARGET`, então app e API ficam na mesma origem.
+Isso é necessário porque o cookie de refresh é `SameSite=Strict; Path=/v1/auth` (BE-013). Em
+produção, app e API precisam estar no mesmo site (por exemplo `app.exemplo.com` e
+`api.exemplo.com`).
+
+## Variáveis
+
+| Variável           | Onde      | O que faz                                                                                            |
+| ------------------ | --------- | ---------------------------------------------------------------------------------------------------- |
+| `VITE_API_URL`     | bundle    | Base da API: URL absoluta ou `/` (mesma origem). Obrigatória quando os mocks estão desligados.       |
+| `VITE_USE_MOCKS`   | bundle    | `true` liga o MSW no navegador.                                                                      |
+| `API_PROXY_TARGET` | só no dev | Para onde o `npm run dev` repassa `/v1` e `/health`. Não vai para o bundle (não começa com `VITE_`). |
+
+O app valida as variáveis `VITE_*` no boot (`src/config.ts`) e não renderiza se faltar alguma: a
+mensagem lista todos os problemas.
+
+## Scripts
+
+| Script               | O que faz                                                             |
+| -------------------- | --------------------------------------------------------------------- |
+| `npm run dev`        | Servidor de desenvolvimento                                           |
+| `npm run build`      | Typecheck + build de produção em `dist/`                              |
+| `npm run preview`    | Serve o `dist/`                                                       |
+| `npm run lint`       | ESLint + Prettier                                                     |
+| `npm run format`     | Formata tudo com Prettier                                             |
+| `npm run typecheck`  | `tsc -b --noEmit`                                                     |
+| `npm test`           | Vitest (`npm test -- --run` roda uma vez, como no CI)                 |
+| `npm run test:watch` | Vitest em modo watch                                                  |
+| `npm run api:types`  | Gera `src/api/types.ts` a partir do `openapi.json` (não editar à mão) |
+
+## Contrato da API
+
+O `openapi.json` na raiz é copiado do backend (`npm run openapi` lá) a cada marco. Depois de
+copiar, rode `npm run api:types` e faça commit dos dois arquivos. O CI gera os tipos de novo e
+falha se `src/api/types.ts` estiver diferente do que o `openapi.json` produz.
+
+## Estrutura
+
+```
+src/
+  app/            # roteador, providers, layout, tema
+  api/            # cliente HTTP, tipos gerados, chaves de cache
+  features/<área>/{components,hooks,pages,__tests__}
+  components/     # componentes base (MoneyInput, CategoryChip…)
+  lib/            # money.ts, dates.ts, expression.ts
+  i18n/pt-BR.ts   # todos os textos da interface, lidos com t('chave')
+  test/           # setup do Vitest, handlers do MSW, fábricas de dados
+```
+
+Alias `@/` aponta para `src/`.
+
+## Decisões
+
+- **Biblioteca de componentes: [Mantine](https://mantine.dev).** Traz prontos e acessíveis os
+  componentes que as telas usam (diálogos, menus, selects com busca, `AppShell` responsivo,
+  notificações e campos de data), sem precisar de Tailwind nem copiar código de componentes para
+  o repositório. O tema fica em `src/app/theme.ts`.
+- **Textos** só em `src/i18n/pt-BR.ts`, com o helper `t('chave')` tipado (chave errada não
+  compila). Sem biblioteca de i18n no MVP.
+- **`fetch` direto é proibido** fora de `src/api/` (regra `no-restricted-globals` do ESLint):
+  toda chamada passa pelo cliente HTTP (FE-002).
+- **Testes**: Vitest + Testing Library; mock só na fronteira HTTP, com MSW. Requisição sem
+  handler falha o teste. `vitest-axe` para acessibilidade.
