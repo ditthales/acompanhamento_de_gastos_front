@@ -1,4 +1,4 @@
-import { Anchor, Stack, Text, Title } from '@mantine/core';
+import { Anchor, Container, Stack, Text, Title } from '@mantine/core';
 import { Link } from 'react-router';
 import { t } from '@/i18n/pt-BR';
 
@@ -19,5 +19,17 @@ export function NotFoundPage() {
         {t('errors.backToHome')}
       </Anchor>
     </Stack>
+  );
+}
+
+/** Lugar de `/entrar` (FE-011) e `/cadastro` (FE-010) até as telas chegarem. */
+export function AuthPlaceholderPage({ title }: { title: string }) {
+  return (
+    <Container size="xs" py="xl">
+      <Stack gap="xs">
+        <Title order={1}>{title}</Title>
+        <Text c="dimmed">{t('auth.comingSoon')}</Text>
+      </Stack>
+    </Container>
   );
 }

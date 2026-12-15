@@ -11,6 +11,11 @@ export const ptBR = {
     title: 'Em construção',
     description: 'As telas do app chegam nas próximas issues.',
   },
+  auth: {
+    signInTitle: 'Entrar',
+    signUpTitle: 'Criar conta',
+    comingSoon: 'Esta tela chega nas próximas issues.',
+  },
   errors: {
     generic: 'Algo deu errado. Tente de novo.',
     notFound: 'Página não encontrada.',

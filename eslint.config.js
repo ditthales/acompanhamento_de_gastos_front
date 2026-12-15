@@ -36,6 +36,11 @@ export default tseslint.config(
     ...jsxA11y.flatConfigs.recommended,
   },
   {
+    // `<Can role="editor">` (FE-003) é papel no workspace, não papel ARIA: só checa elementos DOM.
+    files: ['src/**/*.tsx'],
+    rules: { 'jsx-a11y/aria-role': ['error', { ignoreNonDOM: true }] },
+  },
+  {
     files: ['src/**/*.test.{ts,tsx}'],
     ...testingLibrary.configs['flat/react'],
   },

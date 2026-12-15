@@ -1,13 +1,27 @@
 import type { RouteObject } from 'react-router';
+import { RequireAnonymous, RequireAuth } from '@/features/auth/guards';
+import { t } from '@/i18n/pt-BR';
 import { Layout } from './Layout';
-import { HomePage, NotFoundPage } from './pages';
+import { AuthPlaceholderPage, HomePage, NotFoundPage } from './pages';
 
 export const routes: RouteObject[] = [
   {
-    element: <Layout />,
+    element: <RequireAnonymous />,
     children: [
-      { index: true, element: <HomePage /> },
-      { path: '*', element: <NotFoundPage /> },
+      { path: 'entrar', element: <AuthPlaceholderPage title={t('auth.signInTitle')} /> },
+      { path: 'cadastro', element: <AuthPlaceholderPage title={t('auth.signUpTitle')} /> },
+    ],
+  },
+  {
+    element: <RequireAuth />,
+    children: [
+      {
+        element: <Layout />,
+        children: [
+          { index: true, element: <HomePage /> },
+          { path: '*', element: <NotFoundPage /> },
+        ],
+      },
     ],
   },
 ];
