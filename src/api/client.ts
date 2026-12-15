@@ -1,0 +1,187 @@
+import { config } from '@/config';
+import { ptBR } from '@/i18n/pt-BR';
+import { ApiError, isApiErrorBody } from './errors';
+
+/**
+ * Ponte com a sessão (FE-003). O cliente não importa a sessão, para não criar dependência
+ * circular: a sessão se registra aqui com `registerSession`.
+ */
+export interface SessionBridge {
+  /** Access token em memória, ou `null` sem sessão. */
+  getAccessToken(): string | null;
+  /** Renova o access token (`POST /v1/auth/refresh`). Rejeita se não conseguir. */
+  refresh(): Promise<void>;
+  /** Apaga a sessão local (chamado quando a renovação falha). */
+  clear(): void;
+}
+
+const noSession: SessionBridge = {
+  getAccessToken: () => null,
+  refresh: () => Promise.reject(new Error('Nenhuma sessão registrada')),
+  clear: () => undefined,
+};
+
+let session: SessionBridge = noSession;
+let refreshPromise: Promise<void> | null = null;
+
+/** Registra a sessão. Devolve uma função que desfaz o registro. */
+export function registerSession(bridge: SessionBridge): () => void {
+  session = bridge;
+  return () => {
+    if (session === bridge) session = noSession;
+  };
+}
+
+export type QueryValue = string | number | boolean | null | undefined;
+export type QueryParams = Record<string, QueryValue | readonly QueryValue[]>;
+
+export interface RequestOptions {
+  body?: unknown;
+  query?: QueryParams;
+  signal?: AbortSignal;
+}
+
+export type HttpMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
+
+const AUTH_PREFIX = '/v1/auth/';
+/** Rotas que o backend recusa sem `X-Requested-With: fetch` (BE-013, BE-014). */
+const CSRF_PATHS = new Set(['/v1/auth/refresh', '/v1/auth/logout']);
+
+/** `{ a: ['x', 'y'], b: undefined, c: 1 }` → `?a=x&a=y&c=1` (listas repetem a chave). */
+export function buildQuery(query: QueryParams | undefined): string {
+  if (!query) return '';
+  const params = new URLSearchParams();
+  for (const [key, raw] of Object.entries(query)) {
+    const values = Array.isArray(raw) ? (raw as readonly QueryValue[]) : [raw as QueryValue];
+    for (const value of values) {
+      if (value === undefined || value === null) continue;
+      params.append(key, String(value));
+    }
+  }
+  const text = params.toString();
+  return text ? `?${text}` : '';
+}
+
+function buildHeaders(method: HttpMethod, path: string, hasBody: boolean): Headers {
+  const headers = new Headers({ Accept: 'application/json' });
+  if (hasBody) headers.set('Content-Type', 'application/json');
+  if (path.startsWith(AUTH_PREFIX)) {
+    if (method === 'POST' && CSRF_PATHS.has(path)) headers.set('X-Requested-With', 'fetch');
+  } else {
+    const token = session.getAccessToken();
+    if (token) headers.set('Authorization', `Bearer ${token}`);
+  }
+  return headers;
+}
+
+function parseRetryAfter(res: Response): number | undefined {
+  const header = res.headers.get('Retry-After');
+  if (header === null) return undefined;
+  const seconds = Number(header);
+  if (Number.isFinite(seconds)) return Math.max(0, seconds);
+  const date = Date.parse(header);
+  return Number.isNaN(date) ? undefined : Math.max(0, Math.ceil((date - Date.now()) / 1000));
+}
+
+async function toApiError(res: Response): Promise<ApiError> {
+  const body: unknown = await res.json().catch(() => undefined);
+  const headerRequestId = res.headers.get('X-Request-Id') ?? undefined;
+  if (!isApiErrorBody(body)) {
+    // Resposta de erro sem o formato da API (proxy, gateway, página HTML).
+    return new ApiError({
+      status: res.status,
+      code: 'NETWORK',
+      message: ptBR.apiErrors.codes.NETWORK,
+      requestId: headerRequestId,
+    });
+  }
+  const { code, message, details, request_id } = body.error;
+  return new ApiError({
+    status: res.status,
+    code,
+    message,
+    details,
+    requestId: request_id ?? headerRequestId,
+    retryAfter: parseRetryAfter(res),
+  });
+}
+
+async function send(method: HttpMethod, path: string, options: RequestOptions): Promise<Response> {
+  const hasBody = options.body !== undefined;
+  try {
+    return await fetch(`${config.apiUrl}${path}${buildQuery(options.query)}`, {
+      method,
+      headers: buildHeaders(method, path, hasBody),
+      body: hasBody ? JSON.stringify(options.body) : undefined,
+      credentials: path.startsWith(AUTH_PREFIX) ? 'include' : 'same-origin',
+      signal: options.signal,
+    });
+  } catch (cause) {
+    // Cancelamento segue como está, para o TanStack Query reconhecer.
+    if (cause instanceof DOMException && cause.name === 'AbortError') throw cause;
+    throw new ApiError({ status: 0, code: 'NETWORK', message: ptBR.apiErrors.codes.NETWORK });
+  }
+}
+
+/** Uma renovação por vez: requisições simultâneas com `TOKEN_EXPIRED` esperam a mesma. */
+function refreshOnce(): Promise<void> {
+  refreshPromise ??= session.refresh().finally(() => {
+    refreshPromise = null;
+  });
+  return refreshPromise;
+}
+
+async function parse<T>(res: Response): Promise<T> {
+  if (res.status === 204) return undefined as T;
+  const text = await res.text();
+  return (text ? JSON.parse(text) : undefined) as T;
+}
+
+/**
+ * Chama a API. `401 TOKEN_EXPIRED` fora de `/v1/auth/*` renova a sessão uma vez e repete a
+ * requisição; se a renovação falhar, limpa a sessão e lança `UNAUTHENTICATED`.
+ */
+export async function apiFetch<T>(
+  method: HttpMethod,
+  path: string,
+  options: RequestOptions = {},
+): Promise<T> {
+  let res = await send(method, path, options);
+
+  if (!res.ok) {
+    const error = await toApiError(res);
+    const canRefresh =
+      error.status === 401 && error.code === 'TOKEN_EXPIRED' && !path.startsWith(AUTH_PREFIX);
+    if (!canRefresh) throw error;
+
+    try {
+      await refreshOnce();
+    } catch {
+      session.clear();
+      throw new ApiError({
+        status: 401,
+        code: 'UNAUTHENTICATED',
+        message: ptBR.apiErrors.codes.UNAUTHENTICATED,
+        requestId: error.requestId,
+      });
+    }
+    res = await send(method, path, options);
+    if (!res.ok) throw await toApiError(res);
+  }
+
+  return parse<T>(res);
+}
+
+type Options = Omit<RequestOptions, 'body'>;
+
+/** Atalhos de `apiFetch`. */
+export const api = {
+  get: <T>(path: string, options?: Options) => apiFetch<T>('GET', path, options),
+  post: <T>(path: string, body?: unknown, options?: Options) =>
+    apiFetch<T>('POST', path, { ...options, body }),
+  put: <T>(path: string, body?: unknown, options?: Options) =>
+    apiFetch<T>('PUT', path, { ...options, body }),
+  patch: <T>(path: string, body?: unknown, options?: Options) =>
+    apiFetch<T>('PATCH', path, { ...options, body }),
+  delete: <T = void>(path: string, options?: Options) => apiFetch<T>('DELETE', path, options),
+};

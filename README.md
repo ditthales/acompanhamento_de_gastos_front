@@ -96,5 +96,17 @@ Alias `@/` aponta para `src/`.
   compila). Sem biblioteca de i18n no MVP.
 - **`fetch` direto é proibido** fora de `src/api/` (regra `no-restricted-globals` do ESLint):
   toda chamada passa pelo cliente HTTP (FE-002).
+- **Cliente HTTP** (`src/api/client.ts`): `api.get/post/patch/put/delete`. Manda o Bearer da
+  sessão, `credentials: 'include'` só em `/v1/auth/*` e `X-Requested-With: fetch` no refresh e
+  no logout. Um `401 TOKEN_EXPIRED` renova a sessão uma vez (um refresh só para várias
+  requisições ao mesmo tempo) e repete a requisição. A sessão (FE-003) se liga ao cliente com
+  `registerSession`.
+- **Erros** (`src/api/errors.ts`): toda falha vira `ApiError { status, code, message, details,
+requestId, retryAfter }`. `errorMessage(e)` traduz pelo `details[0].issue`, depois pelo
+  `code`, depois usa o `message` do servidor; `applyFieldErrors(e, setError)` liga os erros por
+  campo ao formulário. As tabelas de mensagens ficam em `apiErrors` no `pt-BR.ts`.
+- **Cache** (`src/api/keys.ts`): toda chave do workspace começa por `['ws', ws]`.
+  `invalidateCycle(qc, ws, cycleId)` invalida tudo do ciclo e as listas de lançamentos. O
+  `QueryClient` não repete erros 4xx.
 - **Testes**: Vitest + Testing Library; mock só na fronteira HTTP, com MSW. Requisição sem
   handler falha o teste. `vitest-axe` para acessibilidade.
