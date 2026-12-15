@@ -101,6 +101,15 @@ Alias `@/` aponta para `src/`.
   no logout. Um `401 TOKEN_EXPIRED` renova a sessão uma vez (um refresh só para várias
   requisições ao mesmo tempo) e repete a requisição. A sessão (FE-003) se liga ao cliente com
   `registerSession`.
+- **Sessão** (`src/features/auth/`): o access token fica só em memória, dentro do store
+  (`session-store.ts`), nunca em `localStorage`/`sessionStorage`; o refresh é o cookie `HttpOnly`
+  do backend. Ao abrir, o app chama `POST /v1/auth/refresh` e `GET /v1/me`; renova 60 s antes do
+  vencimento; avisa as outras abas de login e logout por `BroadcastChannel('session')` (ou pelo
+  evento `storage`, só com um carimbo de tempo). `useSession()` expõe `user`, `workspaceId`,
+  `role`, `status`, `login()` e `logout()`. Rotas logadas ficam sob `RequireAuth`
+  (anônimo → `/entrar?next=…`, com `next` validado como caminho interno) e `/entrar`/`/cadastro`
+  sob `RequireAnonymous`. Botões de escrita usam `<Can role="editor">` ou `useCan('editor')`.
+  Nos mocks, o usuário começa logado; o logout mockado desliga o refresh até recarregar o MSW.
 - **Erros** (`src/api/errors.ts`): toda falha vira `ApiError { status, code, message, details,
 requestId, retryAfter }`. `errorMessage(e)` traduz pelo `details[0].issue`, depois pelo
   `code`, depois usa o `message` do servidor; `applyFieldErrors(e, setError)` liga os erros por
