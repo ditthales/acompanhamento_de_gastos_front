@@ -1,0 +1,183 @@
+# Acompanhamento de gastos · App web
+
+App web do acompanhamento de gastos: React + TypeScript + Vite, TanStack Query, React Router,
+Mantine e MSW. Consome a API de
+[`acompanhamento_de_gastos_back`](https://github.com/ditthales/acompanhamento_de_gastos_back).
+
+A especificação de cada tela está no repositório de documentação
+[`acompanhamento_de_gastos`](https://github.com/ditthales/acompanhamento_de_gastos), em
+`frontend/`. Cada issue deste repositório (`FE-xxx`) aponta para a seção correspondente.
+
+## Requisitos
+
+- Node.js 26 (`nvm use` lê o `.nvmrc`)
+
+## Rodando
+
+### Sem backend (mocks)
+
+```sh
+cp .env.example .env   # já vem com VITE_USE_MOCKS=true
+npm install
+npm run dev            # http://localhost:5173
+```
+
+Com `VITE_USE_MOCKS=true` o [MSW](https://mswjs.io) intercepta as chamadas no navegador usando os
+mesmos handlers dos testes (`src/test/handlers/`), com o cenário de `src/test/seed.ts`: Ana já
+logada (senha `uma-senha-longa`), 3 ciclos (fechado, atual e planejado), cartões Inter e Nubank,
+conta corrente, Parceira e Mãe, regra 60/40 e alguns lançamentos. O MSW só entra no build quando os mocks
+estão ligados.
+
+### Contra a API real
+
+```sh
+# .env
+VITE_API_URL=/
+VITE_USE_MOCKS=false
+API_PROXY_TARGET=http://localhost:3000
+```
+
+O Vite repassa `/v1` e `/health` para `API_PROXY_TARGET`, então app e API ficam na mesma origem.
+Isso é necessário porque o cookie de refresh é `SameSite=Strict; Path=/v1/auth` (BE-013). Em
+produção, app e API precisam estar no mesmo site (por exemplo `app.exemplo.com` e
+`api.exemplo.com`).
+
+## Variáveis
+
+| Variável           | Onde      | O que faz                                                                                            |
+| ------------------ | --------- | ---------------------------------------------------------------------------------------------------- |
+| `VITE_API_URL`     | bundle    | Base da API: URL absoluta ou `/` (mesma origem). Obrigatória quando os mocks estão desligados.       |
+| `VITE_USE_MOCKS`   | bundle    | `true` liga o MSW no navegador.                                                                      |
+| `API_PROXY_TARGET` | só no dev | Para onde o `npm run dev` repassa `/v1` e `/health`. Não vai para o bundle (não começa com `VITE_`). |
+
+O app valida as variáveis `VITE_*` no boot (`src/config.ts`) e não renderiza se faltar alguma: a
+mensagem lista todos os problemas.
+
+## Scripts
+
+| Script               | O que faz                                                             |
+| -------------------- | --------------------------------------------------------------------- |
+| `npm run dev`        | Servidor de desenvolvimento                                           |
+| `npm run build`      | Typecheck + build de produção em `dist/`                              |
+| `npm run preview`    | Serve o `dist/`                                                       |
+| `npm run lint`       | ESLint + Prettier                                                     |
+| `npm run format`     | Formata tudo com Prettier                                             |
+| `npm run typecheck`  | `tsc -b --noEmit`                                                     |
+| `npm test`           | Vitest (`npm test -- --run` roda uma vez, como no CI)                 |
+| `npm run test:watch` | Vitest em modo watch                                                  |
+| `npm run api:types`  | Gera `src/api/types.ts` a partir do `openapi.json` (não editar à mão) |
+
+## Contrato da API
+
+O `openapi.json` na raiz é copiado do backend (`npm run openapi` lá) a cada marco. Depois de
+copiar, rode `npm run api:types` e faça commit dos dois arquivos. O CI gera os tipos de novo e
+falha se `src/api/types.ts` estiver diferente do que o `openapi.json` produz.
+
+## Estrutura
+
+```
+src/
+  app/            # roteador, providers, layout, tema
+  api/            # cliente HTTP, tipos gerados, chaves de cache
+  features/<área>/{components,hooks,pages,__tests__}
+  components/     # componentes base (MoneyInput, CategoryChip…)
+  lib/            # money.ts, dates.ts, expression.ts
+  i18n/pt-BR.ts   # todos os textos da interface, lidos com t('chave')
+  test/           # setup do Vitest, handlers do MSW, fábricas de dados
+```
+
+Alias `@/` aponta para `src/`.
+
+## Decisões
+
+- **Biblioteca de componentes: [Mantine](https://mantine.dev).** Traz prontos e acessíveis os
+  componentes que as telas usam (diálogos, menus, selects com busca, `AppShell` responsivo,
+  notificações e campos de data), sem precisar de Tailwind nem copiar código de componentes para
+  o repositório. O tema fica em `src/app/theme.ts`.
+- **Ícones: [Tabler](https://tabler.io/icons) (`@tabler/icons-react`)**, a biblioteca que o
+  Mantine usa nos exemplos. Importação nomeada por ícone (`import { IconPlus } from
+'@tabler/icons-react'`): o pacote é `sideEffects: false` e o build leva só os ícones usados.
+  Ícone decorativo leva `aria-hidden="true"`; o nome acessível fica no botão (`aria-label`).
+- **Componentes base** (`src/components/`, FE-006), um arquivo por componente:
+  - `MoneyInput`: guarda o texto livre, lê com `evalMoneyExpression` e entrega centavos ou `null`
+    (`value`/`onChange`, pronto para o `Controller` do React Hook Form). Mostra `= R$ 280,63`
+    numa região `aria-live`. Negativo só com `allowNegative`. O texto digitado (a expressão) fica
+    como está ao sair do campo; valor novo vindo de fora vira `1.234,56` (`formatMoneyInput`).
+  - `MoneyText`: o único jeito de mostrar dinheiro (`formatMoney`); `tone="auto"` deixa negativo
+    vermelho e receita (`income`) verde.
+  - `CategoryPicker`: código exato + Enter seleciona na hora, mesmo com outra opção destacada;
+    busca por código ou nome sem acentos; árvore `pai › filha` com o chip. Lê todas as categorias
+    uma vez (`keys.categories`) e filtra o `scope` no cliente (`both` entra sempre).
+  - `CategoryChip`: texto preto ou branco pela luminância (`src/lib/color.ts`); sem cor, cinza
+    neutro.
+  - `AccountPicker` (agrupado em Cartões, Contas, Empréstimos e Outros; `kinds` filtra) e
+    `PersonPicker` (`excludeSelf`), sobre o `Select` do Mantine.
+  - `ConfirmDialog`: foco no Cancelar, Esc cancela, botão vermelho por padrão.
+  - `Toast`: `toast.success(msg, { onUndo })` e `toast.error(msg)`, com `@mantine/notifications`
+    (até 3 na tela, o resto em fila). O `<Toaster />` fica em `AppProviders`.
+  - `DataTable`: colunas declarativas, `sum` na coluna põe a soma no rodapé; até 640 px vira
+    lista de cartões. Sem linha clicável: para abrir um item, ponha um link na célula.
+  - `EmptyState`: ícone, título, texto e ação principal.
+  - Nos testes, `renderWithProviders(ui)` (`src/test/render.tsx`) monta os providers com a sessão
+    logada pelos mocks.
+- **Textos** só em `src/i18n/pt-BR.ts`, com o helper `t('chave')` tipado (chave errada não
+  compila). `t(chave, { nome })` troca os `{nome}` do texto. Sem biblioteca de i18n no MVP.
+- **`fetch` direto é proibido** fora de `src/api/` (regra `no-restricted-globals` do ESLint):
+  toda chamada passa pelo cliente HTTP (FE-002).
+- **Cliente HTTP** (`src/api/client.ts`): `api.get/post/patch/put/delete`. Manda o Bearer da
+  sessão, `credentials: 'include'` só em `/v1/auth/*` e `X-Requested-With: fetch` no refresh e
+  no logout. Um `401 TOKEN_EXPIRED` renova a sessão uma vez (um refresh só para várias
+  requisições ao mesmo tempo) e repete a requisição. A sessão (FE-003) se liga ao cliente com
+  `registerSession`.
+- **Sessão** (`src/features/auth/`): o access token fica só em memória, dentro do store
+  (`session-store.ts`), nunca em `localStorage`/`sessionStorage`; o refresh é o cookie `HttpOnly`
+  do backend. Ao abrir, o app chama `POST /v1/auth/refresh` e `GET /v1/me`; renova 60 s antes do
+  vencimento; avisa as outras abas de login e logout por `BroadcastChannel('session')` (ou pelo
+  evento `storage`, só com um carimbo de tempo). `useSession()` expõe `user`, `workspaceId`,
+  `role`, `status`, `login()` e `logout()`. Rotas logadas ficam sob `RequireAuth`
+  (anônimo → `/entrar?next=…`, com `next` validado como caminho interno) e `/entrar`/`/cadastro`
+  sob `RequireAnonymous`. Botões de escrita usam `<Can role="editor">` ou `useCan('editor')`.
+  Nos mocks, o usuário começa logado; o logout mockado desliga o refresh até recarregar a página.
+- **Moldura** (`src/app/Layout.tsx`, FE-004): menu lateral no computador e barra inferior no
+  celular (Painel, Lançamentos, Prestações, Pessoas e "Mais"). O ciclo selecionado vem da URL
+  (`/ciclos/:cycleId/…`); nas telas sem ciclo fica o último aberto, ou o atual. Trocar de ciclo
+  mantém a sub-tela. As telas leem o ciclo com `useSelectedCycle()` e desabilitam botões de
+  escrita com `useCanWriteCycle()` (papel `editor` e ciclo não fechado). O selo de cada ciclo
+  vem de `cycleBadge()` (`src/lib/cycles.ts`). `/` lê `open_cycle_id` de `GET {ws}` e
+  redireciona.
+- **Erros** (`src/api/errors.ts`): toda falha vira `ApiError { status, code, message, details,
+requestId, retryAfter }`. `errorMessage(e)` traduz pelo `details[0].issue`, depois pelo
+  `code`, depois usa o `message` do servidor; `applyFieldErrors(e, setError)` liga os erros por
+  campo ao formulário. As tabelas de mensagens ficam em `apiErrors` no `pt-BR.ts`.
+- **Cache** (`src/api/keys.ts`): toda chave do workspace começa por `['ws', ws]`.
+  `invalidateCycle(qc, ws, cycleId)` invalida tudo do ciclo e as listas de lançamentos. O
+  `QueryClient` não repete erros 4xx.
+- **Dinheiro** (`src/lib/money.ts`, FE-005): sempre centavos inteiros. Texto só com
+  `formatMoney`/`percent` na exibição e `parseMoney`/`evalMoneyExpression` na entrada, que devolvem
+  `{ ok, cents }` ou `{ ok: false, error }` (mensagem em `moneyErrorMessage`), nunca `NaN`. A
+  expressão (`=3367,51/12`) é calculada com frações exatas em `BigInt`, sem `eval`, e arredondada
+  ao centavo só no final, meio para longe do zero.
+- **Datas** (`src/lib/dates.ts`): `YYYY-MM-DD` é data civil, lida como texto, nunca com
+  `new Date(iso)`. `defaultLabel` e `clampDay` seguem as mesmas regras do backend.
+- **Testes**: Vitest + Testing Library; mock só na fronteira HTTP, com MSW. Requisição sem
+  handler falha o teste. `vitest-axe` para acessibilidade.
+- **Mocks da API** (`src/test/`, FE-007): MSW nos testes (`server.ts`) e no navegador
+  (`browser.ts`), com os mesmos handlers.
+  - `handlers/<módulo>.ts`: um arquivo por módulo da API, registrado em `handlers/index.ts`. As
+    respostas seguem os exemplos do backend: envelope `items`, `201` com corpo e `Location`, `204`
+    sem corpo, erro `{ error: { code, message, details, request_id } }`. Token, workspace e papel
+    são conferidos como no backend (`401`, `404 WORKSPACE_NOT_FOUND`, `403 FORBIDDEN`).
+  - O corpo de `POST`/`PATCH` é validado com os schemas Zod dos formulários
+    (`src/features/<área>/schemas.ts`); fora do schema, `400 VALIDATION_ERROR` com um `details`
+    por campo.
+  - `db.ts`: banco em memória (`POST` seguido de `GET` funciona), com `reset()` no `afterEach`.
+    `setCycles([...])` troca os ciclos do workspace.
+  - `factories.ts`: `makeCycle()`, `makeTransaction()`, `makeAccount()`, `makePlan()`… com os
+    exemplos do backend e sobrescrita parcial. `mockId('cycle', 2)` monta os ids no padrão dos
+    exemplos.
+  - `errors.ts`: `errorOnce('POST', '/transactions', 409, 'CYCLE_CLOSED')` faz só a próxima
+    chamada falhar (caminho relativo ao workspace, ou completo começando por `/v1`).
+  - Cada issue de tela acrescenta os handlers dos endpoints que usa. Hoje existem auth, perfil,
+    workspaces (M1 e M2), os ciclos da moldura (lista, detalhe e reabrir), lançamentos
+    (`GET`/`POST`, o mínimo do teste do FE-007) e as listas de contas, categorias e pessoas dos
+    seletores (`handlers/registers.ts`, FE-006).

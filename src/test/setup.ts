@@ -1,0 +1,42 @@
+import '@testing-library/jest-dom/vitest';
+import { cleanup } from '@testing-library/react';
+import { afterAll, afterEach, beforeAll, expect, vi } from 'vitest';
+import * as axeMatchers from 'vitest-axe/matchers';
+import { reset as resetDb } from './db';
+import { server } from './server';
+
+expect.extend(axeMatchers);
+
+// O jsdom não tem matchMedia nem ResizeObserver, que o Mantine usa.
+Object.defineProperty(window, 'matchMedia', {
+  writable: true,
+  value: vi.fn().mockImplementation((query: string) => ({
+    matches: false,
+    media: query,
+    onchange: null,
+    addListener: vi.fn(),
+    removeListener: vi.fn(),
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+    dispatchEvent: vi.fn(),
+  })),
+});
+// Nem scrollIntoView, que o Combobox do Mantine chama ao navegar pelas opções.
+if (!('scrollIntoView' in Element.prototype)) {
+  Object.defineProperty(Element.prototype, 'scrollIntoView', { value: () => undefined });
+}
+window.ResizeObserver ??= class {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+};
+
+// Requisição sem handler é erro: o teste precisa declarar o que a tela chama.
+beforeAll(() => server.listen({ onUnhandledFrame: 'error' }));
+afterEach(() => {
+  cleanup();
+  server.resetHandlers();
+  resetDb();
+  window.history.replaceState(null, '', '/');
+});
+afterAll(() => server.close());
