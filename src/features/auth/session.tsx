@@ -7,19 +7,20 @@ import {
   useSyncExternalStore,
   type ReactNode,
 } from 'react';
-import { sessionStore, type SessionStore } from './session-store';
-import type { AuthResponse, SessionState } from './types';
+import { sessionStore, type LogoutOptions, type SessionStore } from './session-store';
+import type { AuthResponse, SessionState, SessionUser } from './types';
 
 export interface SessionContextValue extends SessionState {
   login(res: AuthResponse): Promise<void>;
-  logout(): Promise<void>;
+  logout(options?: LogoutOptions): Promise<void>;
+  updateUser(user: SessionUser): void;
 }
 
 const SessionContext = createContext<SessionContextValue | null>(null);
 
 /**
  * Liga o store de sessão ao React: faz o boot ao montar, limpa todo o cache do TanStack Query
- * quando a sessão acaba e expõe `user`, `workspaceId`, `role`, `status`, `login()` e `logout()`.
+ * quando a sessão acaba e expõe `user`, `workspaceId`, `role`, `status`, `login()`, `logout()` e `updateUser()`.
  */
 export function SessionProvider({
   children,
@@ -41,7 +42,7 @@ export function SessionProvider({
   useEffect(() => reloadFromBfcacheWhenSignedOut(store), [store]);
 
   const value = useMemo<SessionContextValue>(
-    () => ({ ...state, login: store.login, logout: store.logout }),
+    () => ({ ...state, login: store.login, logout: store.logout, updateUser: store.updateUser }),
     [state, store],
   );
 
