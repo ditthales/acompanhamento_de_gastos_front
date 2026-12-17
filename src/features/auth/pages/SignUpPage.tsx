@@ -10,27 +10,14 @@ import {
   TextInput,
   Title,
 } from '@mantine/core';
-import { useEffect, useId, useState } from 'react';
+import { useId, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { Link } from 'react-router';
 import { applyFieldErrors, errorMessage, isApiError } from '@/api/errors';
 import { t } from '@/i18n/pt-BR';
+import { useCountdown } from '../hooks/useCountdown';
 import { useSignUp } from '../hooks/useSignUp';
 import { signUpSchema, type SignUpData, type SignUpValues } from '../schemas';
-
-/** Segundos de espera quando o `429` não traz `Retry-After`. */
-const DEFAULT_RETRY_AFTER = 60;
-
-/** Conta os segundos até poder enviar de novo depois de um `429`. */
-function useCountdown() {
-  const [seconds, setSeconds] = useState(0);
-  useEffect(() => {
-    if (seconds <= 0) return;
-    const id = setTimeout(() => setSeconds((s) => s - 1), 1000);
-    return () => clearTimeout(id);
-  }, [seconds]);
-  return [seconds, setSeconds] as const;
-}
 
 /**
  * `/cadastro` (FE-010): cria a conta (BE-011) e leva ao primeiro acesso. O backend já cria o
@@ -69,8 +56,7 @@ export function SignUpPage() {
         return;
       }
       if (error.code === 'RATE_LIMITED') {
-        const seconds = error.retryAfter ?? DEFAULT_RETRY_AFTER;
-        setRetryIn(Math.max(1, Math.ceil(seconds)));
+        setRetryIn(error.retryAfter);
         return;
       }
       if (error.code === 'VALIDATION_ERROR' && applyFieldErrors(error, setError) > 0) return;

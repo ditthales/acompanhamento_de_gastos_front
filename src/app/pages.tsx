@@ -73,15 +73,3 @@ export function WelcomePlaceholderPage() {
     </Container>
   );
 }
-
-/** Lugar de `/entrar` (FE-011) até a tela chegar. */
-export function AuthPlaceholderPage({ title }: { title: string }) {
-  return (
-    <Container size="xs" py="xl">
-      <Stack gap="xs">
-        <Title order={1}>{title}</Title>
-        <Text c="dimmed">{t('auth.comingSoon')}</Text>
-      </Stack>
-    </Container>
-  );
-}
