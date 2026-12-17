@@ -56,7 +56,25 @@ export function NotFoundPage() {
   );
 }
 
-/** Lugar de `/entrar` (FE-011), `/cadastro` (FE-010) e `/bem-vindo` (FE-014) até as telas chegarem. */
+/**
+ * `/bem-vindo` provisória (decidido em 15/12/2026): o cadastro (FE-010) cai aqui até o primeiro
+ * acesso (FE-014) chegar, com um link para `/ciclos`.
+ */
+export function WelcomePlaceholderPage() {
+  return (
+    <Container size="xs" py="xl">
+      <Stack gap="xs" align="flex-start">
+        <Title order={1}>{t('pages.welcome')}</Title>
+        <Text c="dimmed">{t('auth.welcome.body')}</Text>
+        <Anchor component={Link} to="/ciclos">
+          {t('auth.welcome.goToCycles')}
+        </Anchor>
+      </Stack>
+    </Container>
+  );
+}
+
+/** Lugar de `/entrar` (FE-011) até a tela chegar. */
 export function AuthPlaceholderPage({ title }: { title: string }) {
   return (
     <Container size="xs" py="xl">

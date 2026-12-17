@@ -109,6 +109,26 @@ export const ptBR = {
     signInTitle: 'Entrar',
     signUpTitle: 'Criar conta',
     comingSoon: 'Esta tela chega nas próximas issues.',
+    /** `/cadastro` (FE-010). */
+    signUp: {
+      subtitle: 'Seu espaço já vem com as categorias padrão.',
+      name: 'Nome',
+      email: 'E-mail',
+      password: 'Senha',
+      passwordHint: 'De 10 a 128 caracteres.',
+      confirm: 'Confirmar senha',
+      showPassword: 'Mostrar senha',
+      submit: 'Criar conta',
+      hasAccount: 'Já tenho conta',
+      emailTaken: 'Este e-mail já tem conta.',
+      signInLink: 'Entrar',
+      rateLimited: 'Muitas tentativas. Tente de novo em {seconds} s.',
+    },
+    /** `/bem-vindo` provisória, até o primeiro acesso (FE-014). */
+    welcome: {
+      body: 'Sua conta está pronta. O primeiro acesso guiado chega em breve.',
+      goToCycles: 'Ir para os ciclos',
+    },
   },
   errors: {
     generic: 'Algo deu errado. Tente de novo.',
@@ -133,6 +153,7 @@ export const ptBR = {
     invalid: 'Valor inválido.',
     email: 'Informe um e-mail válido.',
     password: 'A senha precisa ter de 10 a 128 caracteres.',
+    passwordConfirm: 'As senhas não são iguais.',
     passwordPair: 'Informe a senha atual e a nova senha.',
     name80: 'Use de 1 a 80 caracteres.',
     trimmed: 'Tire os espaços do começo e do fim.',

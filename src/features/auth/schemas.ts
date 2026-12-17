@@ -38,6 +38,24 @@ export const registerSchema = z.object({
 });
 export type RegisterBody = z.infer<typeof registerSchema>;
 
+/**
+ * Formulário de cadastro (FE-010): o corpo de `register` mais a confirmação da senha. O nome é
+ * aparado antes de validar, para o usuário não ver erro por um espaço sobrando.
+ */
+export const signUpSchema = z
+  .object({
+    display_name: z.string().trim().min(1, t('validation.name80')).max(80, t('validation.name80')),
+    email,
+    password,
+    confirm: z.string(),
+  })
+  .refine((v) => v.confirm === v.password, {
+    message: t('validation.passwordConfirm'),
+    path: ['confirm'],
+  });
+export type SignUpValues = z.input<typeof signUpSchema>;
+export type SignUpData = z.output<typeof signUpSchema>;
+
 /** `POST /v1/auth/login` (BE-012). A senha não tem regra de tamanho aqui: errada é `401`. */
 export const loginSchema = z.object({
   email: z.string().trim().min(1, t('validation.required')),
