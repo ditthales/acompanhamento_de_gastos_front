@@ -1,6 +1,6 @@
 import { Center, Loader } from '@mantine/core';
-import type { ReactNode } from 'react';
-import { Navigate, Outlet, useLocation, useSearchParams } from 'react-router';
+import { useMemo, useState, type ReactNode } from 'react';
+import { Navigate, Outlet, useLocation, useOutletContext, useSearchParams } from 'react-router';
 import { t } from '@/i18n/pt-BR';
 import { safeNext, signInPath } from './next';
 import { useSession } from './session';
@@ -25,14 +25,36 @@ export function RequireAuth() {
   return <Outlet />;
 }
 
-/** `/entrar` e `/cadastro`. Logado vai para o `next` (se for caminho interno) ou para `/`. */
+/** O que `RequireAnonymous` passa às telas de `/entrar` e `/cadastro` pelo `<Outlet context>`. */
+export interface AnonymousOutletContext {
+  /**
+   * Destino depois que a sessão começar, no lugar do `next`. O cadastro (FE-010) usa para cair em
+   * `/bem-vindo`. Chamar dentro de `flushSync`, antes do `login()`, para o guarda já ver o destino
+   * quando a sessão mudar.
+   */
+  setAfterAuth(path: string | null): void;
+}
+
+/**
+ * `/entrar` e `/cadastro`. Logado vai para o destino que a tela pediu (`setAfterAuth`), senão para
+ * o `next`, senão para `/`. Os dois só valem se forem caminho interno.
+ */
 export function RequireAnonymous() {
   const { status } = useSession();
   const [params] = useSearchParams();
+  const [afterAuth, setAfterAuth] = useState<string | null>(null);
+  const context = useMemo<AnonymousOutletContext>(() => ({ setAfterAuth }), []);
   if (status === 'loading') return <SessionLoading />;
-  if (status === 'authenticated')
-    return <Navigate to={safeNext(params.get('next')) ?? '/'} replace />;
-  return <Outlet />;
+  if (status === 'authenticated') {
+    const to = safeNext(afterAuth) ?? safeNext(params.get('next')) ?? '/';
+    return <Navigate to={to} replace />;
+  }
+  return <Outlet context={context} />;
+}
+
+/** Contexto de `RequireAnonymous`, ou `null` fora dele (testes de componente isolado). */
+export function useAnonymousOutlet(): AnonymousOutletContext | null {
+  return useOutletContext<AnonymousOutletContext | undefined>() ?? null;
 }
 
 const RANK: Record<Role, number> = { viewer: 1, editor: 2, owner: 3 };
