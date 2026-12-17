@@ -18,6 +18,11 @@ const ANONYMOUS: SessionState = {
 };
 const LOADING: SessionState = { ...ANONYMOUS, status: 'loading' };
 
+export interface LogoutOptions {
+  /** Sai de todos os dispositivos (`{ "all_sessions": true }`, BE-014). */
+  allSessions?: boolean;
+}
+
 export interface SessionStoreOptions {
   /** Canal entre abas. Padrão: `BroadcastChannel('session')`, criado em `start()`. */
   createChannel?: () => SessionChannel;
@@ -228,13 +233,23 @@ export function createSessionStore(options: SessionStoreOptions = {}) {
     },
 
     /**
+     * Troca o usuário da sessão depois de `PATCH /v1/me` (FE-013): o cabeçalho e o menu mostram
+     * o nome novo na hora. Fora de uma sessão ativa não faz nada.
+     */
+    updateUser: (user: SessionUser): void => {
+      if (state.status !== 'authenticated') return;
+      setState({ ...state, user });
+    },
+
+    /**
      * Sai (FE-012): chama `POST /v1/auth/logout` (BE-014) e, mesmo se a API falhar, apaga as
      * preferências do app no `localStorage`, limpa a sessão (o `SessionProvider` limpa todo o
      * cache do TanStack Query) e avisa as outras abas. O guarda leva para `/entrar`.
+     * `allSessions` (FE-013) manda `{ all_sessions: true }` e encerra todos os dispositivos.
      */
-    logout: async (): Promise<void> => {
+    logout: async ({ allSessions = false }: LogoutOptions = {}): Promise<void> => {
       try {
-        await api.post('/v1/auth/logout');
+        await api.post('/v1/auth/logout', allSessions ? { all_sessions: true } : undefined);
       } catch {
         // A sessão local é limpa de qualquer jeito.
       } finally {

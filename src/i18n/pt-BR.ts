@@ -25,6 +25,46 @@ export const ptBR = {
     settings: 'Configurações',
     signOut: 'Sair',
   },
+  /** `/configuracoes` (FE-013 Perfil; FE-025 Espaço). */
+  settings: {
+    title: 'Configurações',
+    profile: {
+      title: 'Perfil',
+      description:
+        'Seu nome também é como você aparece nos gastos divididos, como a pessoa "eu" dos espaços que são seus.',
+      asSelf: 'Nos gastos divididos:',
+      name: 'Nome',
+      email: 'E-mail',
+      emailHint: 'O e-mail não pode ser trocado por enquanto.',
+      timezone: 'Fuso horário',
+      timezoneSearch: 'Busque por cidade, como Sao_Paulo',
+      timezoneEmpty: 'Nenhum fuso com esse nome.',
+      save: 'Salvar alterações',
+      saved: 'Perfil salvo.',
+      loadError: 'Não foi possível carregar o seu perfil.',
+    },
+    password: {
+      title: 'Senha',
+      description: 'Ao trocar a senha, as outras sessões são encerradas. Esta continua aberta.',
+      current: 'Senha atual',
+      new: 'Nova senha',
+      newHint: 'De 10 a 128 caracteres.',
+      confirm: 'Confirmar nova senha',
+      show: 'Mostrar senha',
+      submit: 'Trocar senha',
+      changed: 'Senha alterada. As outras sessões foram encerradas.',
+      wrongCurrent: 'Senha atual incorreta.',
+    },
+    sessions: {
+      title: 'Sessões',
+      description:
+        'Encerra o acesso em todos os computadores e celulares, inclusive neste. Use se perdeu um aparelho ou entrou num computador que não é seu.',
+      signOutAll: 'Sair de todos os dispositivos',
+      confirmTitle: 'Sair de todos os dispositivos?',
+      confirmMessage: 'Você vai precisar entrar de novo em todos os aparelhos, inclusive neste.',
+      confirm: 'Sair de todos',
+    },
+  },
   cycles: {
     badge: {
       current: 'Atual',
