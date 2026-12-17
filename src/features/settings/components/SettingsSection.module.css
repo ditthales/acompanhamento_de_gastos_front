@@ -1,0 +1,13 @@
+.section {
+  padding-block: var(--mantine-spacing-xl);
+  border-top: 1px solid var(--mantine-color-default-border);
+}
+
+.section:first-of-type {
+  border-top: 0;
+  padding-top: var(--mantine-spacing-md);
+}
+
+.body {
+  max-width: 440px;
+}

@@ -1,5 +1,6 @@
 import { api, registerSession } from '@/api/client';
 import { ApiError } from '@/api/errors';
+import { clearAppStorage } from '@/lib/storage';
 import { createSessionChannel, type SessionChannel, type SessionMessage } from './channel';
 import type { AuthResponse, MeResponse, SessionState, SessionUser, TokenResponse } from './types';
 
@@ -16,6 +17,11 @@ const ANONYMOUS: SessionState = {
   workspaces: [],
 };
 const LOADING: SessionState = { ...ANONYMOUS, status: 'loading' };
+
+export interface LogoutOptions {
+  /** Sai de todos os dispositivos (`{ "all_sessions": true }`, BE-014). */
+  allSessions?: boolean;
+}
 
 export interface SessionStoreOptions {
   /** Canal entre abas. Padrão: `BroadcastChannel('session')`, criado em `start()`. */
@@ -75,14 +81,17 @@ export function createSessionStore(options: SessionStoreOptions = {}) {
     scheduleFromExpiry();
   }
 
-  /** Apaga a sessão local. Não chama a API nem avisa as outras abas. */
-  function clearLocal() {
+  /**
+   * Apaga a sessão local. Não chama a API nem avisa as outras abas. `reason` marca o estado
+   * anônimo quando alguém clicou em Sair.
+   */
+  function clearLocal(reason?: 'logout') {
     const wasSignedIn = state.status === 'authenticated';
     generation += 1;
     accessToken = null;
     expiresAt = null;
     cancelTimer();
-    setState(ANONYMOUS);
+    setState(reason ? { ...ANONYMOUS, signedOutBy: reason } : ANONYMOUS);
     if (wasSignedIn) signedOutListeners.forEach((listener) => listener());
   }
 
@@ -146,6 +155,7 @@ export function createSessionStore(options: SessionStoreOptions = {}) {
 
   function onMessage(message: SessionMessage) {
     if (message.type === 'logout') {
+      // Outra aba saiu: esta guarda a rota no `next`, como quando a sessão vence (FE-003).
       clearLocal();
     } else if (state.status === 'anonymous') {
       // Outra aba entrou: o cookie de refresh agora vale aqui também.
@@ -182,7 +192,7 @@ export function createSessionStore(options: SessionStoreOptions = {}) {
         const unregister = registerSession({
           getAccessToken: () => accessToken,
           refresh,
-          clear: clearLocal,
+          clear: () => clearLocal(),
         });
         detach = () => {
           unsubscribe();
@@ -223,17 +233,30 @@ export function createSessionStore(options: SessionStoreOptions = {}) {
     },
 
     /**
-     * Sai: chama `POST /v1/auth/logout` (BE-014), limpa a sessão mesmo se a API falhar e avisa
-     * as outras abas. O FE-012 liga isso ao menu.
+     * Troca o usuário da sessão depois de `PATCH /v1/me` (FE-013): o cabeçalho e o menu mostram
+     * o nome novo na hora. Fora de uma sessão ativa não faz nada.
      */
-    logout: async (): Promise<void> => {
+    updateUser: (user: SessionUser): void => {
+      if (state.status !== 'authenticated') return;
+      setState({ ...state, user });
+    },
+
+    /**
+     * Sai (FE-012): chama `POST /v1/auth/logout` (BE-014) e, mesmo se a API falhar, apaga as
+     * preferências do app no `localStorage`, limpa a sessão (o `SessionProvider` limpa todo o
+     * cache do TanStack Query) e avisa as outras abas. O guarda leva para `/entrar`.
+     * `allSessions` (FE-013) manda `{ all_sessions: true }` e encerra todos os dispositivos.
+     */
+    logout: async ({ allSessions = false }: LogoutOptions = {}): Promise<void> => {
       try {
-        await api.post('/v1/auth/logout');
+        await api.post('/v1/auth/logout', allSessions ? { all_sessions: true } : undefined);
       } catch {
         // A sessão local é limpa de qualquer jeito.
+      } finally {
+        clearAppStorage();
+        clearLocal('logout');
+        channel?.post({ type: 'logout' });
       }
-      clearLocal();
-      channel?.post({ type: 'logout' });
     },
   };
 

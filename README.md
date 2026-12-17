@@ -1,6 +1,6 @@
 # Acompanhamento de gastos · App web
 
-App web do acompanhamento de gastos: React + TypeScript + Vite, TanStack Query, React Router,
+App web do acompanhamento de gastos: React + TypeScript + Vite, TanStack Query, React Router, React Hook Form + Zod,
 Mantine e MSW. Consome a API de
 [`acompanhamento_de_gastos_back`](https://github.com/ditthales/acompanhamento_de_gastos_back).
 

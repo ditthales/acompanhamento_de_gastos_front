@@ -19,6 +19,52 @@ export const ptBR = {
     settings: 'Configurações',
     more: 'Mais',
   },
+  /** Menu do usuário no cabeçalho (FE-012). */
+  userMenu: {
+    label: 'Conta de {name}',
+    settings: 'Configurações',
+    signOut: 'Sair',
+  },
+  /** `/configuracoes` (FE-013 Perfil; FE-025 Espaço). */
+  settings: {
+    title: 'Configurações',
+    profile: {
+      title: 'Perfil',
+      description:
+        'Seu nome também é como você aparece nos gastos divididos, como a pessoa "eu" dos espaços que são seus.',
+      asSelf: 'Nos gastos divididos:',
+      name: 'Nome',
+      email: 'E-mail',
+      emailHint: 'O e-mail não pode ser trocado por enquanto.',
+      timezone: 'Fuso horário',
+      timezoneSearch: 'Busque por cidade, como Sao_Paulo',
+      timezoneEmpty: 'Nenhum fuso com esse nome.',
+      save: 'Salvar alterações',
+      saved: 'Perfil salvo.',
+      loadError: 'Não foi possível carregar o seu perfil.',
+    },
+    password: {
+      title: 'Senha',
+      description: 'Ao trocar a senha, as outras sessões são encerradas. Esta continua aberta.',
+      current: 'Senha atual',
+      new: 'Nova senha',
+      newHint: 'De 10 a 128 caracteres.',
+      confirm: 'Confirmar nova senha',
+      show: 'Mostrar senha',
+      submit: 'Trocar senha',
+      changed: 'Senha alterada. As outras sessões foram encerradas.',
+      wrongCurrent: 'Senha atual incorreta.',
+    },
+    sessions: {
+      title: 'Sessões',
+      description:
+        'Encerra o acesso em todos os computadores e celulares, inclusive neste. Use se perdeu um aparelho ou entrou num computador que não é seu.',
+      signOutAll: 'Sair de todos os dispositivos',
+      confirmTitle: 'Sair de todos os dispositivos?',
+      confirmMessage: 'Você vai precisar entrar de novo em todos os aparelhos, inclusive neste.',
+      confirm: 'Sair de todos',
+    },
+  },
   cycles: {
     badge: {
       current: 'Atual',
@@ -108,7 +154,39 @@ export const ptBR = {
   auth: {
     signInTitle: 'Entrar',
     signUpTitle: 'Criar conta',
-    comingSoon: 'Esta tela chega nas próximas issues.',
+    /** `/entrar` (FE-011). */
+    signIn: {
+      subtitle: 'Use o e-mail e a senha da sua conta.',
+      email: 'E-mail',
+      password: 'Senha',
+      showPassword: 'Mostrar senha',
+      submit: 'Entrar',
+      invalidCredentials: 'E-mail ou senha incorretos.',
+      rateLimited: 'Muitas tentativas. Tente de novo em alguns minutos.',
+      retryIn: 'O botão Entrar volta a funcionar em {time}.',
+      noAccount: 'Ainda não tem conta?',
+      signUpLink: 'Criar conta',
+    },
+    /** `/cadastro` (FE-010). */
+    signUp: {
+      subtitle: 'Seu espaço já vem com as categorias padrão.',
+      name: 'Nome',
+      email: 'E-mail',
+      password: 'Senha',
+      passwordHint: 'De 10 a 128 caracteres.',
+      confirm: 'Confirmar senha',
+      showPassword: 'Mostrar senha',
+      submit: 'Criar conta',
+      hasAccount: 'Já tenho conta',
+      emailTaken: 'Este e-mail já tem conta.',
+      signInLink: 'Entrar',
+      rateLimited: 'Muitas tentativas. Tente de novo em {seconds} s.',
+    },
+    /** `/bem-vindo` provisória, até o primeiro acesso (FE-014). */
+    welcome: {
+      body: 'Sua conta está pronta. O primeiro acesso guiado chega em breve.',
+      goToCycles: 'Ir para os ciclos',
+    },
   },
   errors: {
     generic: 'Algo deu errado. Tente de novo.',
@@ -133,6 +211,7 @@ export const ptBR = {
     invalid: 'Valor inválido.',
     email: 'Informe um e-mail válido.',
     password: 'A senha precisa ter de 10 a 128 caracteres.',
+    passwordConfirm: 'As senhas não são iguais.',
     passwordPair: 'Informe a senha atual e a nova senha.',
     name80: 'Use de 1 a 80 caracteres.',
     trimmed: 'Tire os espaços do começo e do fim.',
