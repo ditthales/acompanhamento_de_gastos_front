@@ -14,13 +14,18 @@ function SessionLoading() {
   );
 }
 
-/** Rotas logadas. Anônimo vai para `/entrar?next=<rota>`. */
+/**
+ * Rotas logadas. Anônimo vai para `/entrar?next=<rota>`. Depois de Sair (FE-012) vai para
+ * `/entrar` sem `next`: quem entrar depois começa do início, não na tela do usuário anterior.
+ */
 export function RequireAuth() {
-  const { status } = useSession();
+  const { status, signedOutBy } = useSession();
   const location = useLocation();
   if (status === 'loading') return <SessionLoading />;
   if (status === 'anonymous') {
-    return <Navigate to={signInPath(location.pathname + location.search)} replace />;
+    const to =
+      signedOutBy === 'logout' ? '/entrar' : signInPath(location.pathname + location.search);
+    return <Navigate to={to} replace />;
   }
   return <Outlet />;
 }

@@ -30,6 +30,7 @@ import { SelectedCycleProvider } from '@/features/cycles/selected-cycle';
 import { useWorkspace } from '@/features/workspace/api';
 import { t, type MessageKey } from '@/i18n/pt-BR';
 import classes from './Layout.module.css';
+import { UserMenu } from './UserMenu';
 
 interface NavItem {
   label: MessageKey;
@@ -130,20 +131,23 @@ export function Layout() {
               </Title>
               <CycleSelector selectedId={selectedId} onSelect={selectCycle} />
             </Group>
-            <Can role="editor">
-              <Button
-                aria-label={t('quickEntry.label')}
-                disabled={!cycle || readOnly}
-                onClick={() => setEntryOpen(true)}
-                px={{ base: 'sm', sm: 'md' }}
-                style={{ flexShrink: 0 }}
-              >
-                <IconPlus size={18} aria-hidden="true" />
-                <Text span inherit visibleFrom="sm" ml={6}>
-                  {t('quickEntry.action')}
-                </Text>
-              </Button>
-            </Can>
+            <Group gap="sm" wrap="nowrap" style={{ flexShrink: 0 }}>
+              <Can role="editor">
+                <Button
+                  aria-label={t('quickEntry.label')}
+                  disabled={!cycle || readOnly}
+                  onClick={() => setEntryOpen(true)}
+                  px={{ base: 'sm', sm: 'md' }}
+                  style={{ flexShrink: 0 }}
+                >
+                  <IconPlus size={18} aria-hidden="true" />
+                  <Text span inherit visibleFrom="sm" ml={6}>
+                    {t('quickEntry.action')}
+                  </Text>
+                </Button>
+              </Can>
+              <UserMenu />
+            </Group>
           </Group>
         </AppShell.Header>
 
