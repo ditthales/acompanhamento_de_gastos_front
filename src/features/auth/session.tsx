@@ -38,12 +38,30 @@ export function SessionProvider({
 
   useEffect(() => store.onSignedOut(() => queryClient.clear()), [store, queryClient]);
 
+  useEffect(() => reloadFromBfcacheWhenSignedOut(store), [store]);
+
   const value = useMemo<SessionContextValue>(
     () => ({ ...state, login: store.login, logout: store.logout }),
     [state, store],
   );
 
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
+}
+
+/**
+ * Página que volta do cache de navegação (bfcache) reaparece como estava, sem rodar o boot. Se a
+ * sessão já não está ativa (saiu nesta aba ou noutra), recarrega para não mostrar dados antigos
+ * (FE-012).
+ */
+export function reloadFromBfcacheWhenSignedOut(
+  store: Pick<SessionStore, 'getState'>,
+  reload: () => void = () => window.location.reload(),
+): () => void {
+  const onPageShow = (event: PageTransitionEvent) => {
+    if (event.persisted && store.getState().status !== 'authenticated') reload();
+  };
+  window.addEventListener('pageshow', onPageShow);
+  return () => window.removeEventListener('pageshow', onPageShow);
 }
 
 export function useSession(): SessionContextValue {

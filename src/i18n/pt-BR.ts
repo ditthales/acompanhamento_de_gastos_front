@@ -19,6 +19,12 @@ export const ptBR = {
     settings: 'Configurações',
     more: 'Mais',
   },
+  /** Menu do usuário no cabeçalho (FE-012). */
+  userMenu: {
+    label: 'Conta de {name}',
+    settings: 'Configurações',
+    signOut: 'Sair',
+  },
   cycles: {
     badge: {
       current: 'Atual',

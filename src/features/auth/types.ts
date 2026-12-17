@@ -48,4 +48,10 @@ export interface SessionState {
   workspaceId: string | null;
   role: Role | null;
   workspaces: MeWorkspace[];
+  /**
+   * `'logout'` quando a sessão acabou porque clicaram em Sair nesta aba (FE-012).
+   * O guarda manda para `/entrar` sem `?next=`, para quem entrar depois não cair na tela do
+   * usuário anterior. Ausente no boot anônimo, quando a sessão venceu e quando outra aba saiu.
+   */
+  signedOutBy?: 'logout';
 }
