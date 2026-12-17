@@ -21,6 +21,10 @@ function authBody(user: DbUser): AuthResponse {
   };
 }
 
+/** BE-010: depois de 5 falhas seguidas, o e-mail fica bloqueado por 15 minutos. */
+const LOGIN_MAX_FAILURES = 5;
+const LOGIN_LOCK_SECONDS = 15 * 60;
+
 /** `refresh` e `logout` exigem `X-Requested-With: fetch` (BE-013, BE-014). */
 const missingCsrfHeader = (request: Request) =>
   request.headers.get('X-Requested-With') !== 'fetch'
@@ -58,8 +62,17 @@ export const authHandlers: RequestHandler[] = [
     const body = await parseBody(request, loginSchema);
     if ('error' in body) return body.error;
     const email = body.data.email.toLowerCase();
+    if ((db.loginFailures[email] ?? 0) >= LOGIN_MAX_FAILURES) {
+      const res = errorResponse(429, 'RATE_LIMITED');
+      res.headers.set('Retry-After', String(LOGIN_LOCK_SECONDS));
+      return res;
+    }
     const user = db.users.find((u) => u.email === email && u.password === body.data.password);
-    if (!user) return errorResponse(401, 'INVALID_CREDENTIALS');
+    if (!user) {
+      db.loginFailures[email] = (db.loginFailures[email] ?? 0) + 1;
+      return errorResponse(401, 'INVALID_CREDENTIALS');
+    }
+    delete db.loginFailures[email];
     db.auth = { signedIn: true, userId: user.id };
     return HttpResponse.json(authBody(user));
   }),

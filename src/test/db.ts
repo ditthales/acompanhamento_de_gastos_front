@@ -44,6 +44,8 @@ export interface Db {
    * Começa logado, para o app abrir direto com os mocks.
    */
   auth: { signedIn: boolean; userId: string };
+  /** Falhas seguidas de login por e-mail (BE-010): a 6ª tentativa depois de 5 falhas é `429`. */
+  loginFailures: Record<string, number>;
   users: DbUser[];
   workspaces: DbWorkspace[];
   members: DbMember[];
@@ -62,6 +64,7 @@ export interface Db {
 function empty(): Db {
   return {
     auth: { signedIn: true, userId: '' },
+    loginFailures: {},
     users: [],
     workspaces: [],
     members: [],

@@ -1,0 +1,140 @@
+import { zodResolver } from '@hookform/resolvers/zod';
+import {
+  Alert,
+  Anchor,
+  Button,
+  Container,
+  PasswordInput,
+  Stack,
+  Text,
+  TextInput,
+  Title,
+} from '@mantine/core';
+import { useId, useState } from 'react';
+import { useForm } from 'react-hook-form';
+import { Link } from 'react-router';
+import { errorMessage, isApiError } from '@/api/errors';
+import { t } from '@/i18n/pt-BR';
+import { formatCountdown, useCountdown } from '../hooks/useCountdown';
+import { useLogin } from '../hooks/useLogin';
+import { loginSchema, type LoginBody } from '../schemas';
+
+/**
+ * `/entrar` (FE-011): e-mail e senha (BE-012). Depois do login o `RequireAnonymous` leva ao `next`
+ * (se veio de uma rota protegida) ou a `/`. Erro de credencial tem uma mensagem só, que não diz se
+ * o e-mail existe. Sem "Esqueci a senha" no MVP.
+ */
+export function SignInPage() {
+  const login = useLogin();
+  const [visible, setVisible] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
+  const [retryIn, startRetry] = useCountdown();
+
+  const {
+    register,
+    handleSubmit,
+    resetField,
+    setFocus,
+    formState: { errors },
+  } = useForm<LoginBody>({
+    resolver: zodResolver(loginSchema),
+    defaultValues: { email: '', password: '' },
+  });
+
+  const onSubmit = handleSubmit(async (body) => {
+    setFormError(null);
+    try {
+      await login.mutateAsync(body);
+    } catch (error) {
+      if (isApiError(error) && error.code === 'RATE_LIMITED') {
+        startRetry(error.retryAfter);
+        return;
+      }
+      if (isApiError(error) && error.code === 'INVALID_CREDENTIALS') {
+        // Mantém o e-mail, limpa a senha e devolve o foco a ela.
+        setFormError(t('auth.signIn.invalidCredentials'));
+        resetField('password');
+        setFocus('password');
+        return;
+      }
+      setFormError(errorMessage(error));
+    }
+  });
+
+  // O `PasswordInput` do Mantine não liga o erro ao campo (`aria-invalid`, `aria-describedby`).
+  const ids = useId();
+  const passwordErrorId = `${ids}-password-error`;
+  const pending = login.isPending;
+  const blocked = retryIn > 0;
+
+  return (
+    <Container size={420} py="xl" component="main">
+      <Stack gap="lg">
+        <Stack gap={4}>
+          <Title order={1}>{t('auth.signInTitle')}</Title>
+          <Text c="dimmed">{t('auth.signIn.subtitle')}</Text>
+        </Stack>
+
+        {blocked && (
+          <Alert color="yellow" role="alert" title={t('auth.signIn.rateLimited')}>
+            {/* A contagem muda a cada segundo: fora da região viva, para o leitor de tela não repetir. */}
+            <span aria-live="off">
+              {t('auth.signIn.retryIn', { time: formatCountdown(retryIn) })}
+            </span>
+          </Alert>
+        )}
+        {formError && !blocked && (
+          <Alert color="red" role="alert">
+            {formError}
+          </Alert>
+        )}
+
+        {/* `method="post"`: se o JavaScript falhar, a senha não vai para a URL como GET. */}
+        <form
+          method="post"
+          noValidate
+          aria-label={t('auth.signInTitle')}
+          onSubmit={(event) => void onSubmit(event)}
+        >
+          <Stack gap="md">
+            <TextInput
+              label={t('auth.signIn.email')}
+              type="email"
+              autoComplete="email"
+              required
+              error={errors.email?.message}
+              {...register('email')}
+            />
+            <PasswordInput
+              label={t('auth.signIn.password')}
+              autoComplete="current-password"
+              required
+              visible={visible}
+              onVisibilityChange={setVisible}
+              visibilityToggleFocusable
+              visibilityToggleButtonProps={{
+                'aria-label': t('auth.signIn.showPassword'),
+                'aria-pressed': visible,
+              }}
+              aria-invalid={Boolean(errors.password) || undefined}
+              aria-describedby={errors.password ? passwordErrorId : undefined}
+              errorProps={{ id: passwordErrorId }}
+              error={errors.password?.message}
+              {...register('password')}
+            />
+            <Button type="submit" loading={pending} disabled={pending || blocked} fullWidth>
+              {t('auth.signIn.submit')}
+            </Button>
+          </Stack>
+        </form>
+
+        <Text ta="center" size="sm">
+          {t('auth.signIn.noAccount')}{' '}
+          <Anchor component={Link} to="/cadastro">
+            {t('auth.signIn.signUpLink')}
+          </Anchor>
+        </Text>
+      </Stack>
+    </Container>
+  );
+}

@@ -108,7 +108,19 @@ export const ptBR = {
   auth: {
     signInTitle: 'Entrar',
     signUpTitle: 'Criar conta',
-    comingSoon: 'Esta tela chega nas próximas issues.',
+    /** `/entrar` (FE-011). */
+    signIn: {
+      subtitle: 'Use o e-mail e a senha da sua conta.',
+      email: 'E-mail',
+      password: 'Senha',
+      showPassword: 'Mostrar senha',
+      submit: 'Entrar',
+      invalidCredentials: 'E-mail ou senha incorretos.',
+      rateLimited: 'Muitas tentativas. Tente de novo em alguns minutos.',
+      retryIn: 'O botão Entrar volta a funcionar em {time}.',
+      noAccount: 'Ainda não tem conta?',
+      signUpLink: 'Criar conta',
+    },
     /** `/cadastro` (FE-010). */
     signUp: {
       subtitle: 'Seu espaço já vem com as categorias padrão.',
