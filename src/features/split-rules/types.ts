@@ -1,25 +1,14 @@
 /**
- * Tipos copiados dos contratos do backend. O `openapi.json` ainda não tem essas rotas; quando tiver,
- * trocar pelos tipos gerados (#43).
+ * Tipos gerados do `openapi.json` do backend (`npm run api:types`, #43). Não escreva à mão os
+ * campos daqui: copie o `openapi.json` novo e gere de novo.
  */
+import type { components } from '@/api/types';
 
-export type SplitMethod = 'equal' | 'percent' | 'income_proportional';
-
-export interface SplitParticipant {
-  person_id: string;
-  person_name: string;
-  is_self: boolean;
-  percent: number | null;
-  income_cents: number | null;
-  /** De `split_rule_ratios(id)`, só leitura. */
-  ratio: number;
-}
+type Schemas = components['schemas'];
 
 /** Objeto Regra (BE-040). */
-export interface SplitRule {
-  id: string;
-  name: string;
-  method: SplitMethod;
-  archived_at: string | null;
-  participants: SplitParticipant[];
-}
+export type SplitRule = Schemas['SplitRule'];
+
+export type SplitMethod = SplitRule['method'];
+
+export type SplitParticipant = Schemas['SplitRuleParticipant'];

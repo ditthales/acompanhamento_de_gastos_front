@@ -1,20 +1,12 @@
 /**
- * Tipos copiados dos contratos do backend. O `openapi.json` ainda não tem essas rotas; quando tiver,
- * trocar pelos tipos gerados (#43).
+ * Tipos gerados do `openapi.json` do backend (`npm run api:types`, #43). Não escreva à mão os
+ * campos daqui: copie o `openapi.json` novo e gere de novo.
  */
+import type { components } from '@/api/types';
 
-export type CategoryScope = 'expense' | 'income' | 'both';
+type Schemas = components['schemas'];
 
 /** Objeto Categoria (BE-035). */
-export interface Category {
-  id: string;
-  parent_id: string | null;
-  /** Código curto da planilha (`CF`, `MC`), em maiúsculas. Opcional no backend (BE-036). */
-  code: string | null;
-  name: string;
-  scope: CategoryScope;
-  /** `#RRGGBB`. Subcategoria sem cor própria chega com a cor do pai (BE-036). */
-  color: string | null;
-  sort_order: number;
-  archived_at: string | null;
-}
+export type Category = Schemas['Category'];
+
+export type CategoryScope = Category['scope'];
