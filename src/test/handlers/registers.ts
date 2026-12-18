@@ -4,8 +4,15 @@ import type { Account } from '@/features/accounts/types';
 import { createCategorySchema, updateCategorySchema } from '@/features/categories/schemas';
 import type { Category } from '@/features/categories/types';
 import { createPersonSchema, updatePersonSchema } from '@/features/people/schemas';
+import {
+  createSplitRuleSchema,
+  updateSplitRuleSchema,
+  type ParticipantIn,
+} from '@/features/split-rules/schemas';
+import type { SplitRule } from '@/features/split-rules/types';
+import { percentSum, ratiosOf, splitAmount, weightsFromRule } from '@/lib/split';
 import { addMonths, clampDay, parseIsoDate, toIsoDate } from '@/lib/dates';
-import { db, inWorkspace, unscoped } from '../db';
+import { db, inWorkspace, unscoped, type Scoped } from '../db';
 import { makeStatement } from '../factories';
 import {
   access,
@@ -378,6 +385,227 @@ const peopleHandlers: RequestHandler[] = [
   }),
 ];
 
+type RuleRow = Scoped<SplitRule>;
+
+/** Participantes com nome, "eu" e `ratio` (BE-040): "eu" primeiro, depois por nome. */
+function ruleParticipants(ws: string, method: SplitRule['method'], list: ParticipantIn[]) {
+  const rows = list.map((p) => {
+    const person = db.people.find((x) => x.workspace_id === ws && x.id === p.person_id)!;
+    return {
+      person_id: p.person_id,
+      person_name: person.name,
+      is_self: person.is_self,
+      percent: method === 'percent' ? (p.percent ?? 0) : null,
+      income_cents: method === 'income_proportional' ? (p.income_cents ?? 0) : null,
+    };
+  });
+  rows.sort(
+    (a, b) =>
+      Number(b.is_self) - Number(a.is_self) ||
+      a.person_name.toLowerCase().localeCompare(b.person_name.toLowerCase(), 'pt-BR'),
+  );
+  const ratios = ratiosOf(method, rows);
+  return rows.map((r, i) => ({ ...r, ratio: ratios[i] ?? 0 }));
+}
+
+/**
+ * Validações de BE-041: pessoa inexistente → `422 INVALID_REFERENCE`; os demais problemas, todos
+ * juntos num `422 BUSINESS_RULE`.
+ */
+function ruleProblems(ws: string, method: SplitRule['method'], list: ParticipantIn[]) {
+  const field = (i: number, name: string) => `participants.${i}.${name}`;
+  const people = list.map((p) =>
+    db.people.find((x) => x.workspace_id === ws && x.id === p.person_id),
+  );
+  const missing = people.flatMap((p, i) =>
+    p ? [] : [{ field: field(i, 'person_id'), issue: 'not_found' }],
+  );
+  if (missing.length) return errorResponse(422, 'INVALID_REFERENCE', missing);
+  const problems: { field: string; issue: string; [k: string]: unknown }[] = [];
+  people.forEach((p, i) => {
+    if (p?.archived_at) problems.push({ field: field(i, 'person_id'), issue: 'person_archived' });
+    if (method === 'percent' && list[i]?.percent === undefined) {
+      problems.push({ field: field(i, 'percent'), issue: 'percent_missing' });
+    }
+    if (method === 'income_proportional' && list[i]?.income_cents === undefined) {
+      problems.push({ field: field(i, 'income_cents'), issue: 'income_missing' });
+    }
+  });
+  const sum = percentSum(list.map((p) => ({ ...p, is_self: false })));
+  if (method === 'percent' && Math.abs(sum - 100) > 0.0001) {
+    problems.push({ field: 'participants', issue: 'percent_sum', sum });
+  }
+  if (
+    method === 'income_proportional' &&
+    list.reduce((s, p) => s + (p.income_cents ?? 0), 0) === 0
+  ) {
+    problems.push({ field: 'participants', issue: 'income_zero' });
+  }
+  if (method !== 'percent' && list.length < 2) {
+    problems.push({ field: 'participants', issue: 'min_participants', min: 2 });
+  }
+  if (method !== 'percent' && !people.some((p) => p?.is_self)) {
+    problems.push({ field: 'participants', issue: 'self_required' });
+  }
+  return problems.length ? errorResponse(422, 'BUSINESS_RULE', problems) : null;
+}
+
+/** Parcelamentos e recorrentes ativos que usam a regra (BE-042/BE-044). */
+function ruleUsage(ws: string, id: string) {
+  const plans = db.plans.filter(
+    (p) =>
+      p.workspace_id === ws &&
+      p.split_rule_id === id &&
+      p.cancelled_at === null &&
+      (p.status.state === 'active' || p.status.state === 'not_started'),
+  );
+  const recurring = db.recurring.filter(
+    (r) =>
+      r.workspace_id === ws && r.split_rule_id === id && r.archived_at === null && r.is_active_now,
+  );
+  return { plans: plans.map((p) => p.id), recurring: recurring.map((r) => r.id) };
+}
+
+/** Recalcula as partes dos lançamentos da regra em ciclos `open` e `planned` (BE-043). */
+function reapplyRule(ws: string, rule: RuleRow): number {
+  let count = 0;
+  for (const tx of db.transactions) {
+    if (tx.workspace_id !== ws || tx.split_rule_id !== rule.id) continue;
+    const cycle = db.cycles.find((c) => c.id === tx.cycle_id);
+    if (!cycle || cycle.status === 'closed') continue;
+    const { shares, my_amount_cents } = splitAmount(
+      tx.amount_cents,
+      weightsFromRule(rule.method, rule.participants),
+    );
+    tx.shares = shares
+      .filter((s) => !s.is_self && s.amount_cents !== 0)
+      .map((s) => ({
+        person_id: s.person_id,
+        person_name: rule.participants.find((p) => p.person_id === s.person_id)?.person_name ?? '',
+        amount_cents: s.amount_cents,
+      }));
+    tx.my_amount_cents = my_amount_cents;
+    count += 1;
+  }
+  return count;
+}
+
+const findRule = (ws: string, id: unknown) =>
+  db.splitRules.find((r) => r.workspace_id === ws && r.id === id);
+
+/** Regras de divisão (BE-040 a BE-045): lista, criar, detalhe, editar, arquivar e pré-visualizar. */
+const splitRuleHandlers: RequestHandler[] = [
+  http.get(wsUrl('/split-rules'), ({ request, params }) => {
+    const auth = access(request, params.ws);
+    if ('error' in auth) return auth.error;
+    const url = new URL(request.url);
+    const items = inWorkspace(db.splitRules, auth.ws)
+      .filter((r) => includeArchived(url) || r.archived_at === null)
+      .sort((a, b) => a.name.toLowerCase().localeCompare(b.name.toLowerCase(), 'pt-BR'));
+    return HttpResponse.json({ items });
+  }),
+
+  http.post(wsUrl('/split-rules'), async ({ request, params }) => {
+    const auth = access(request, params.ws, 'editor');
+    if ('error' in auth) return auth.error;
+    const body = await parseBody(request, createSplitRuleSchema);
+    if ('error' in body) return body.error;
+    const { id, name, method, participants } = body.data;
+    if (id && db.splitRules.some((r) => r.id === id)) {
+      return errorResponse(409, 'DUPLICATE_ID', [{ field: 'id', issue: 'taken' }]);
+    }
+    const problem = ruleProblems(auth.ws, method, participants);
+    if (problem) return problem;
+    const row: RuleRow = {
+      id: id ?? crypto.randomUUID(),
+      name,
+      method,
+      archived_at: null,
+      participants: ruleParticipants(auth.ws, method, participants),
+      workspace_id: auth.ws,
+    };
+    db.splitRules.push(row);
+    return created(unscoped(row), `/v1/workspaces/${auth.ws}/split-rules/${row.id}`);
+  }),
+
+  http.get(wsUrl('/split-rules/:id'), ({ request, params }) => {
+    const auth = access(request, params.ws);
+    if ('error' in auth) return auth.error;
+    const row = findRule(auth.ws, params.id);
+    if (!row) return notFound();
+    const usage = ruleUsage(auth.ws, row.id);
+    return HttpResponse.json({
+      ...unscoped(row),
+      usage: { installment_plans: usage.plans.length, recurring_templates: usage.recurring.length },
+    });
+  }),
+
+  http.patch(wsUrl('/split-rules/:id'), async ({ request, params }) => {
+    const auth = access(request, params.ws, 'editor');
+    if ('error' in auth) return auth.error;
+    const row = findRule(auth.ws, params.id);
+    if (!row) return notFound();
+    const body = await parseBody(request, updateSplitRuleSchema);
+    if ('error' in body) return body.error;
+    const { name, method, participants, reapply_to_open_cycles, archived } = body.data;
+    if (method && method !== row.method && !participants) {
+      return errorResponse(400, 'VALIDATION_ERROR', [
+        { field: 'participants', issue: 'required when method changes' },
+      ]);
+    }
+    const nextMethod = method ?? row.method;
+    if (participants) {
+      const problem = ruleProblems(auth.ws, nextMethod, participants);
+      if (problem) return problem;
+    }
+    if (name !== undefined) row.name = name;
+    row.method = nextMethod;
+    if (participants) row.participants = ruleParticipants(auth.ws, nextMethod, participants);
+    if (archived === false) row.archived_at = null;
+    const out: Record<string, unknown> = { ...unscoped(row) };
+    if (reapply_to_open_cycles) out.reapplied_transactions = reapplyRule(auth.ws, row);
+    return HttpResponse.json(out);
+  }),
+
+  http.delete(wsUrl('/split-rules/:id'), ({ request, params }) => {
+    const auth = access(request, params.ws, 'editor');
+    if ('error' in auth) return auth.error;
+    const row = findRule(auth.ws, params.id);
+    if (!row) return notFound();
+    if (row.archived_at) return noContent();
+    const usage = ruleUsage(auth.ws, row.id);
+    if (usage.plans.length || usage.recurring.length) {
+      return businessRule('rule_in_use', {
+        installment_plan_ids: usage.plans,
+        recurring_template_ids: usage.recurring,
+      });
+    }
+    row.archived_at = now();
+    return noContent();
+  }),
+
+  http.get(wsUrl('/split-rules/:id/preview'), ({ request, params }) => {
+    const auth = access(request, params.ws);
+    if ('error' in auth) return auth.error;
+    const row = findRule(auth.ws, params.id);
+    if (!row) return notFound();
+    const raw = new URL(request.url).searchParams.get('amount_cents');
+    const amount = raw === null ? NaN : Number(raw);
+    if (!Number.isSafeInteger(amount)) {
+      return errorResponse(400, 'VALIDATION_ERROR', [{ field: 'amount_cents', issue: 'required' }]);
+    }
+    const { shares, my_amount_cents } = splitAmount(
+      amount,
+      weightsFromRule(row.method, row.participants),
+    );
+    return HttpResponse.json({
+      amount_cents: amount,
+      shares: shares.map((s, i) => ({ ...s, person_name: row.participants[i]?.person_name ?? '' })),
+      my_amount_cents,
+    });
+  }),
+];
+
 /**
  * Listas de cadastro que os componentes base usam (FE-006): contas (BE-030), categorias (BE-035) e
  * pessoas (BE-023), com os filtros de query. As telas de cadastro (M3) acrescentam o resto.
@@ -386,6 +614,7 @@ export const registerHandlers: RequestHandler[] = [
   ...accountHandlers,
   ...categoryHandlers,
   ...peopleHandlers,
+  ...splitRuleHandlers,
 
   http.get(wsUrl('/accounts'), ({ request, params }) => {
     const auth = access(request, params.ws);
@@ -424,18 +653,6 @@ export const registerHandlers: RequestHandler[] = [
           a.name.toLowerCase().localeCompare(b.name.toLowerCase(), 'pt-BR'),
       )
       .map((p) => ({ ...p, balance_cents: p.balance_cents ?? 0 }));
-    return HttpResponse.json({ items });
-  }),
-
-  // Só a lista, para dar nome às regras que impedem arquivar uma pessoa (FE-022). A tela de
-  // regras (FE-023) completa.
-  http.get(wsUrl('/split-rules'), ({ request, params }) => {
-    const auth = access(request, params.ws);
-    if ('error' in auth) return auth.error;
-    const url = new URL(request.url);
-    const items = inWorkspace(db.splitRules, auth.ws).filter(
-      (r) => includeArchived(url) || r.archived_at === null,
-    );
     return HttpResponse.json({ items });
   }),
 

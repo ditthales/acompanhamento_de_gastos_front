@@ -1,0 +1,39 @@
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-md);
+  background: var(--mantine-color-body);
+  overflow: hidden;
+}
+
+.row {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--mantine-spacing-sm);
+  padding: 14px var(--mantine-spacing-md);
+}
+
+.row + .row {
+  border-top: 1px solid var(--mantine-color-default-border);
+}
+
+.body {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.actions {
+  flex-shrink: 0;
+}
+
+/* Arquivada: a fita perde a cor, para não competir com as regras em uso. */
+.row[data-archived] {
+  color: var(--mantine-color-dimmed);
+}
+
+.row[data-archived] .body > :last-child {
+  filter: grayscale(1);
+  opacity: 0.6;
+}

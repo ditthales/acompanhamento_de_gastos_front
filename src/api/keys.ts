@@ -27,6 +27,12 @@ export const keys = {
   peopleAll: (ws: string) => ['ws', ws, 'people', 'all'] as const,
   personBalances: (ws: string, id: string) => ['ws', ws, 'people', id, 'balances'] as const,
   splitRules: (ws: string) => ['ws', ws, 'split-rules'] as const,
+  /** Todas as regras, arquivadas inclusive (tela de divisão, FE-023). */
+  splitRulesAll: (ws: string) => ['ws', ws, 'split-rules', 'all'] as const,
+  /** Uma regra com o `usage` (BE-042). */
+  splitRule: (ws: string, id: string) => ['ws', ws, 'split-rules', id] as const,
+  splitPreview: (ws: string, id: string, amountCents: number) =>
+    ['ws', ws, 'split-rules', id, 'preview', amountCents] as const,
   plans: (ws: string, f: object) => ['ws', ws, 'installment-plans', f] as const,
   projection: (ws: string, f: object) => ['ws', ws, 'installments', 'projection', f] as const,
   byAccount: (ws: string, f: object) => ['ws', ws, 'installments', 'by-account', f] as const,

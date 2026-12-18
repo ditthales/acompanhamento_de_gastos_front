@@ -1,0 +1,40 @@
+.list {
+  display: grid;
+  gap: 6px;
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(120px, 160px) 28px;
+  align-items: start;
+  gap: var(--mantine-spacing-xs);
+}
+
+.name {
+  padding-top: 7px;
+}
+
+.value {
+  min-width: 0;
+}
+
+.equal {
+  padding-top: 7px;
+  text-align: right;
+}
+
+.remove {
+  margin-top: 4px;
+}
+
+.total {
+  font-variant-numeric: tabular-nums;
+  padding-right: calc(28px + var(--mantine-spacing-xs));
+}
+
+.listError {
+  margin-top: 6px;
+}

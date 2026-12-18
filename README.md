@@ -164,6 +164,21 @@ Alias `@/` aponta para `src/`.
   `409 DUPLICATE_NAME` mostra a mensagem no próprio item. Toda escrita invalida `people`, o
   `GET {ws}` (`people_count`) e `split-rules` (nomes dos participantes). O nome vira link para o
   extrato com a FE-070.
+- **Regras de divisão** (`/cadastros/divisao`, FE-023): a lista lê
+  `GET {ws}/split-rules?include_archived=true` (`keys.splitRulesAll`, abaixo de
+  `keys.splitRules`) e mostra cada regra como uma fita cortada na proporção de cada pessoa, com a
+  % lida do `ratio` do servidor. A cor de cada pessoa é a mesma em todas as regras (posição na
+  lista de pessoas). O formulário (React Hook Form + `useFieldArray` + Zod) espelha as
+  validações do BE-041 (% somando 100 com "faltam/sobram X%", ao menos 2 em Igual e
+  Proporcional, renda total > 0, "você" obrigatório salvo no Percentual) e manda só o campo do
+  método (`toParticipantsIn`). A pré-visualização de R$ 100,00 usa `splitAmount`
+  (`src/lib/split.ts`, cópia do algoritmo do BE-045: outros arredondados meio para longe do zero,
+  "você" fica com o resto); com a divisão igual à da regra salva, mostra o
+  `GET …/{id}/preview` do servidor. Editar participantes, rendas, % ou método mostra o `usage`
+  (BE-042), quando houver, e sempre a caixa `reapply_to_open_cycles`; mudar só o nome, não. Com
+  reaplicação, o toast diz quantos lançamentos mudaram e invalida ciclos, lançamentos e pessoas.
+  Arquivar recusado com `rule_in_use` lista parcelamentos e recorrentes com links.
+  `?editar=<id>` abre a regra no formulário (é o link do bloqueio de pessoas).
 - **Textos** só em `src/i18n/pt-BR.ts`, com o helper `t('chave')` tipado (chave errada não
   compila). `t(chave, { nome })` troca os `{nome}` do texto. Sem biblioteca de i18n no MVP.
 - **`fetch` direto é proibido** fora de `src/api/` (regra `no-restricted-globals` do ESLint):
@@ -230,5 +245,7 @@ requestId, retryAfter }`. `errorMessage(e)` traduz pelo `details[0].issue`, depo
     (FE-021: `DUPLICATE_CODE`, `max_depth`, `scope_in_use`, `archived_reference`; arquivar o pai
     arquiva as filhas; subcategoria sem cor devolve a do pai), o CRUD de pessoas (FE-022:
     `DUPLICATE_NAME`, `self_person`, `used_in_split_rule` e `DELETE ?dry_run=true`; o seed dá
-    saldo de R$ 682,10 à Parceira e R$ 450,00 à Mãe) e as listas de regras de divisão,
+    saldo de R$ 682,10 à Parceira e R$ 450,00 à Mãe), o CRUD de regras de divisão (FE-023:
+    validações do BE-041, `usage`, `reapply_to_open_cycles` recalculando as partes dos
+    lançamentos de ciclos não fechados, `rule_in_use` e `GET …/preview`) e as listas de
     parcelamentos e recorrentes, sem filtros.
