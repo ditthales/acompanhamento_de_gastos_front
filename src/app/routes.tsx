@@ -8,6 +8,7 @@ import { SignUpPage } from '@/features/auth/pages/SignUpPage';
 import { CycleOutlet } from '@/features/cycles/CycleOutlet';
 import { PeoplePage } from '@/features/people/pages/PeoplePage';
 import { SettingsPage } from '@/features/settings/pages/SettingsPage';
+import { SplitRulesPage } from '@/features/split-rules/pages/SplitRulesPage';
 import { Layout } from './Layout';
 import { HomeRedirect, NotFoundPage, PlaceholderPage, WelcomePlaceholderPage } from './pages';
 
@@ -46,7 +47,7 @@ export const routes: RouteObject[] = [
               { index: true, element: <Navigate to="contas" replace /> },
               { path: 'contas', element: <AccountsPage /> },
               { path: 'categorias', element: <CategoriesPage /> },
-              { path: 'divisao', element: <PlaceholderPage title="pages.splitRules" /> },
+              { path: 'divisao', element: <SplitRulesPage /> },
               { path: 'recorrentes', element: <PlaceholderPage title="pages.recurring" /> },
               { path: '*', element: <NotFoundPage /> },
             ],

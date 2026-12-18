@@ -267,6 +267,109 @@ export const ptBR = {
       used_in_split_rule: 'Esta pessoa participa de uma regra de divisão ativa.',
     },
   },
+  /** `/cadastros/divisao` (FE-023). */
+  splitRules: {
+    title: 'Regras de divisão',
+    description:
+      'Como cada gasto dividido se reparte entre você e os outros. Era a aba divisão da planilha, agora com quantas regras precisar.',
+    listLabel: 'Regras de divisão',
+    new: 'Nova regra',
+    newTitle: 'Nova regra de divisão',
+    editTitle: 'Editar {name}',
+    created: '{name} criada.',
+    saved: '{name} salva.',
+    reapplied: '{count} lançamentos atualizados.',
+    reappliedOne: '1 lançamento atualizado.',
+    loadError: 'Não foi possível carregar as regras.',
+    you: 'você',
+    selfSuffix: '(você)',
+    methods: {
+      income_proportional: 'Proporcional à renda',
+      percent: 'Percentual',
+      equal: 'Igual',
+    },
+    methodHints: {
+      income_proportional: 'Cada um paga na proporção da renda: quem ganha mais paga mais.',
+      percent: 'Você define a % de cada um. A soma precisa dar 100%.',
+      equal: 'Todos pagam a mesma parte.',
+    },
+    ratioLabel: '{name}: {percent}',
+    ribbonLabel: 'Divisão de {name}',
+    archiveBody:
+      'Some da lista e do seletor "como dividir", mas os lançamentos antigos continuam com as partes que já tinham. Dá para restaurar depois.',
+    empty: {
+      title: 'Nenhuma regra ainda',
+      body: 'Crie uma regra como "Casal proporcional à renda" ou "100% Mãe" para dividir gastos nos lançamentos.',
+    },
+    fields: {
+      name: 'Nome',
+      nameHint: 'Como aparece na hora de escolher como dividir um lançamento.',
+      method: 'Método',
+      participants: 'Participantes',
+      income: 'Renda de {name}',
+      percent: '% de {name}',
+      equalShare: 'parte igual',
+      addPerson: 'Adicionar pessoa',
+      addPersonPlaceholder: 'Escolha uma pessoa',
+      noMorePeople: 'Todas as pessoas já estão na regra.',
+      remove: 'Tirar {name} da regra',
+      percentTotal: 'Total: {value}',
+    },
+    preview: {
+      title: 'Pré-visualização',
+      sentence: 'Num gasto de {amount}: {parts}',
+      lead: 'Num gasto de {amount}, cada um paga:',
+      server: 'Valores calculados pelo servidor para a regra salva.',
+      local: 'Calculado aqui com o mesmo arredondamento do servidor.',
+      incomplete:
+        'Preencha o valor de cada participante (no Percentual, somando 100%) para ver a divisão.',
+    },
+    edit: {
+      usage:
+        'Esta regra é usada em {usage}. As próximas parcelas e repetições já saem com a divisão nova.',
+      reapply: 'Atualizar também os lançamentos do ciclo atual, dos planejados e dos reabertos',
+      reapplyHint:
+        'Sem marcar, a divisão nova vale só para lançamentos novos. Ciclos fechados nunca mudam.',
+    },
+    usage: {
+      plansOne: '1 parcelamento',
+      plans: '{count} parcelamentos',
+      recurringOne: '1 recorrente',
+      recurring: '{count} recorrentes',
+      and: ' e ',
+    },
+    blocked: {
+      title: 'Não dá para arquivar {name} ainda',
+      body: 'Esta regra é usada por parcelamentos ou recorrentes ativos. Troque a regra deles ou encerre-os antes.',
+      plans: 'Parcelamentos',
+      recurring: 'Recorrentes',
+      loading: 'Buscando os nomes…',
+      unknownPlan: 'Parcelamento {id}',
+      unknownRecurring: 'Recorrente {id}',
+    },
+    validation: {
+      percentMissing: 'Faltam {value} para fechar 100%.',
+      percentOver: 'Sobram {value}: a soma passa de 100%.',
+      percentRequired: 'Informe a %.',
+      incomeRequired: 'Informe a renda.',
+      incomeZero: 'A soma das rendas precisa ser maior que zero.',
+      minParticipants: 'Este método precisa de ao menos 2 participantes.',
+      selfRequired:
+        'Você precisa participar desta regra. Só no método Percentual dá para ficar de fora.',
+      empty: 'Adicione ao menos um participante.',
+      maxParticipants: 'Use até 10 participantes.',
+    },
+    errors: {
+      self_required: 'Você precisa participar desta regra.',
+      percent_sum: 'Os percentuais precisam somar 100%.',
+      percent_missing: 'Informe a %.',
+      income_missing: 'Informe a renda.',
+      income_zero: 'A soma das rendas precisa ser maior que zero.',
+      min_participants: 'Este método precisa de ao menos 2 participantes.',
+      person_archived: 'Esta pessoa está arquivada.',
+      rule_in_use: 'Esta regra é usada por parcelamentos ou recorrentes ativos.',
+    },
+  },
   cycles: {
     badge: {
       current: 'Atual',
@@ -437,6 +540,8 @@ export const ptBR = {
     categoryCode: 'Use de 1 a 8 letras ou números, sem espaços nem acentos.',
     personName: 'Use de 1 a 60 caracteres.',
     notes500: 'Use até 500 caracteres.',
+    ruleName: 'Use de 1 a 60 caracteres.',
+    percent: 'Use de 0 a 100.',
   },
   /** Mensagens dos erros da API (FE-002). `errorMessage()` procura o `issue`, depois o `code`. */
   apiErrors: {

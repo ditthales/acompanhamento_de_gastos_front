@@ -1,0 +1,9 @@
+/* Um recibo de exemplo: fundo levemente tingido e borda tracejada, para ler como simulação. */
+.preview {
+  display: grid;
+  gap: 8px;
+  padding: var(--mantine-spacing-sm) var(--mantine-spacing-md);
+  border: 1px dashed var(--mantine-color-teal-3);
+  border-radius: var(--mantine-radius-md);
+  background: var(--mantine-color-teal-0);
+}

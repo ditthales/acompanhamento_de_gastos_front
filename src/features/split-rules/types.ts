@@ -12,3 +12,12 @@ export type SplitRule = Schemas['SplitRule'];
 export type SplitMethod = SplitRule['method'];
 
 export type SplitParticipant = Schemas['SplitRuleParticipant'];
+
+/** Regra com o uso (BE-042): parcelamentos e recorrentes ativos. */
+export type SplitRuleDetail = Schemas['SplitRuleDetail'];
+
+/** Regra editada (BE-043), com `reapplied_transactions` quando reaplicou. */
+export type UpdatedSplitRule = Schemas['UpdatedSplitRule'];
+
+/** Pré-visualização do servidor (BE-045). */
+export type SplitPreview = Schemas['SplitPreview'];

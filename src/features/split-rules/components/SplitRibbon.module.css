@@ -1,0 +1,76 @@
+.ribbon {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+/* As fatias encostam umas nas outras com um fio branco entre elas, como um rolo cortado. */
+.bar {
+  display: flex;
+  gap: 2px;
+  height: 8px;
+  border-radius: 4px;
+  overflow: hidden;
+  background: var(--mantine-color-gray-2);
+}
+
+.ribbon[data-size='lg'] .bar {
+  height: 14px;
+  border-radius: 7px;
+}
+
+.slice {
+  flex-basis: 0;
+  min-width: 3px;
+  background: var(--tone);
+  transition: flex-grow 180ms ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .slice {
+    transition: none;
+  }
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px var(--mantine-spacing-md);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--mantine-font-size-sm);
+}
+
+.item {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+}
+
+.swatch {
+  align-self: center;
+  width: 8px;
+  height: 8px;
+  flex-shrink: 0;
+  border-radius: 2px;
+  background: var(--tone);
+}
+
+.name {
+  color: var(--mantine-color-dimmed);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.value {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.ribbon[data-size='lg'] .legend {
+  font-size: var(--mantine-font-size-md);
+}
