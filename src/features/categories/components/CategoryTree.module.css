@@ -1,0 +1,97 @@
+.tree {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-md);
+  background: var(--mantine-color-body);
+  overflow: hidden;
+}
+
+.branch + .branch {
+  border-top: 1px solid var(--mantine-color-default-border);
+}
+
+/* Subcategorias: recuadas até debaixo do nome do pai, presas a um trilho na cor dele. */
+.children {
+  list-style: none;
+  margin: 0 0 10px 30px;
+  padding: 0 0 0 14px;
+  border-left: 3px solid var(--parent-color);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--mantine-spacing-sm);
+  min-height: 56px;
+  padding: 8px var(--mantine-spacing-sm);
+}
+
+.row[data-child] {
+  min-height: 44px;
+  padding-block: 4px;
+}
+
+/* A célula do código: a coluna Tipo da planilha, pintada pela formatação condicional. */
+.code {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 52px;
+  height: 34px;
+  border-radius: var(--mantine-radius-sm);
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 10%);
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.row[data-child] .code {
+  width: 44px;
+  height: 26px;
+  font-size: var(--mantine-font-size-xs);
+}
+
+.row[data-archived] {
+  color: var(--mantine-color-dimmed);
+}
+
+.row[data-archived] .code {
+  opacity: 0.55;
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 25%);
+  outline: 1px dashed var(--mantine-color-default-border);
+  outline-offset: 2px;
+}
+
+.body {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.scope {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.actions {
+  flex-shrink: 0;
+}
+
+@media (max-width: 40em) {
+  .children {
+    margin-left: 16px;
+    padding-left: 8px;
+  }
+
+  .row {
+    gap: 8px;
+    padding-inline: 8px;
+  }
+
+  .scope {
+    font-size: var(--mantine-font-size-xs);
+  }
+}

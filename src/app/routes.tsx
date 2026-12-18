@@ -1,5 +1,6 @@
 import { Navigate, type RouteObject } from 'react-router';
 import { AccountsPage } from '@/features/accounts/pages/AccountsPage';
+import { CategoriesPage } from '@/features/categories/pages/CategoriesPage';
 import { RegistersLayout } from '@/components/registry/RegistersLayout';
 import { RequireAnonymous, RequireAuth } from '@/features/auth/guards';
 import { SignInPage } from '@/features/auth/pages/SignInPage';
@@ -42,7 +43,7 @@ export const routes: RouteObject[] = [
             children: [
               { index: true, element: <Navigate to="contas" replace /> },
               { path: 'contas', element: <AccountsPage /> },
-              { path: 'categorias', element: <PlaceholderPage title="pages.categories" /> },
+              { path: 'categorias', element: <CategoriesPage /> },
               { path: 'divisao', element: <PlaceholderPage title="pages.splitRules" /> },
               { path: 'recorrentes', element: <PlaceholderPage title="pages.recurring" /> },
               { path: '*', element: <NotFoundPage /> },

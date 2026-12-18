@@ -20,6 +20,8 @@ export const keys = {
   /** Todas as contas, arquivadas inclusive (tela de cadastro, FE-020). */
   accountsAll: (ws: string) => ['ws', ws, 'accounts', 'all'] as const,
   categories: (ws: string) => ['ws', ws, 'categories'] as const,
+  /** Todas as categorias, arquivadas inclusive (tela de cadastro, FE-021). */
+  categoriesAll: (ws: string) => ['ws', ws, 'categories', 'all'] as const,
   people: (ws: string) => ['ws', ws, 'people'] as const,
   personBalances: (ws: string, id: string) => ['ws', ws, 'people', id, 'balances'] as const,
   splitRules: (ws: string) => ['ws', ws, 'split-rules'] as const,
