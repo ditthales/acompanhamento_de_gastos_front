@@ -120,6 +120,24 @@ Alias `@/` aponta para `src/`.
   - `EmptyState`: ícone, título, texto e ação principal.
   - Nos testes, `renderWithProviders(ui)` (`src/test/render.tsx`) monta os providers com a sessão
     logada pelos mocks.
+- **Telas de cadastro** (`src/components/registry/`, FE-020, reaproveitadas de FE-021 a FE-024):
+  - `RegistersLayout`: abas de `/cadastros/*` (Contas e cartões, Categorias, Divisão, Recorrentes);
+    `/cadastros` abre Contas.
+  - `RegistryPage`: título, explicação, busca, "Mostrar arquivados" e o botão "Novo" (só
+    `editor`; `viewer` vê um aviso de somente leitura).
+  - `SidePanelForm`: formulário em painel lateral à direita no computador e em diálogo de tela
+    cheia no celular (até 48em).
+  - `ArchiveAction`: "Arquivar" com confirmação que explica que o histórico continua; arquivados
+    têm "Restaurar" (`PATCH { archived: false }`). Quem chama trata a recusa do servidor.
+- **Contas e cartões** (`/cadastros/contas`, FE-020): a lista lê `GET {ws}/accounts?include_archived=true`
+  (`keys.accountsAll`, abaixo de `keys.accounts`, então os seletores e a tela invalidam juntos).
+  Reordenar é por arrastar, com [`@dnd-kit/sortable`](https://dndkit.com) (alça com teclado:
+  espaço, setas, espaço; anúncios em português). A ordem é global, a dos blocos da tela de
+  lançamentos: ao soltar, as contas ativas são renumeradas de 1 a n e vai um `PATCH { sort_order }`
+  para cada conta cuja posição mudou (`reorderAccounts`, em `features/accounts/order.ts`), com
+  atualização otimista. Conta nova entra no fim (`sort_order` = maior + 1). Arquivar recusado por
+  parcelamento ou recorrente abre um diálogo com os bloqueios e links, com os nomes buscados em
+  `GET {ws}/installment-plans?state=all` e `GET {ws}/recurring-templates` só nessa hora.
 - **Textos** só em `src/i18n/pt-BR.ts`, com o helper `t('chave')` tipado (chave errada não
   compila). `t(chave, { nome })` troca os `{nome}` do texto. Sem biblioteca de i18n no MVP.
 - **`fetch` direto é proibido** fora de `src/api/` (regra `no-restricted-globals` do ESLint):
@@ -179,5 +197,8 @@ requestId, retryAfter }`. `errorMessage(e)` traduz pelo `details[0].issue`, depo
     chamada falhar (caminho relativo ao workspace, ou completo começando por `/v1`).
   - Cada issue de tela acrescenta os handlers dos endpoints que usa. Hoje existem auth, perfil,
     workspaces (M1 e M2), os ciclos da moldura (lista, detalhe e reabrir), lançamentos
-    (`GET`/`POST`, o mínimo do teste do FE-007) e as listas de contas, categorias e pessoas dos
-    seletores (`handlers/registers.ts`, FE-006).
+    (`GET`/`POST`, o mínimo do teste do FE-007) as listas de contas, categorias e pessoas dos
+    seletores (`handlers/registers.ts`, FE-006), o CRUD de contas (FE-020: cartão novo ganha
+    fatura nos ciclos `open`/`planned`; recusas `DUPLICATE_NAME`, `account_has_transactions`,
+    `account_has_active_installments` e `account_has_active_recurring`) e as listas de
+    parcelamentos e recorrentes, sem filtros.
