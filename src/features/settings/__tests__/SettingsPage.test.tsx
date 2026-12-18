@@ -10,8 +10,8 @@ import { createQueryClient } from '@/api/query-client';
 import { keys } from '@/api/keys';
 import { createSessionStore, type SessionStore } from '@/features/auth/session-store';
 import { apiUrl } from '@/test/handlers';
-import { db } from '@/test/db';
-import { SEED, SEED_PASSWORD, SEED_WS } from '@/test/seed';
+import { db, workspacesOf } from '@/test/db';
+import { mockMe, SEED, SEED_PASSWORD, SEED_WS } from '@/test/seed';
 import { server } from '@/test/server';
 import { createChannelHub } from '@/test/session';
 import { timezoneOptions } from '../schemas';
@@ -127,6 +127,130 @@ describe('Perfil (FE-013)', () => {
       await screen.findByText(/Não foi possível carregar o seu perfil/, {}, { timeout: 4000 }),
     ).toBeVisible();
     expect(screen.getByRole('button', { name: 'Tentar de novo' })).toBeVisible();
+  });
+});
+
+/** Grava o corpo de cada `PATCH {ws}`. */
+function spyPatchWorkspace() {
+  const bodies: unknown[] = [];
+  server.events.on('request:start', ({ request }) => {
+    if (
+      request.method === 'PATCH' &&
+      new URL(request.url).pathname === `/v1/workspaces/${SEED_WS}`
+    ) {
+      void request
+        .clone()
+        .json()
+        .then((body: unknown) => bodies.push(body));
+    }
+  });
+  return bodies;
+}
+
+/** Troca o papel no workspace padrão. O `/v1/me` do mock só aponta workspace em que é `owner`. */
+function setRole(role: 'owner' | 'editor' | 'viewer') {
+  db.members.find((m) => m.workspace_id === SEED_WS && m.user_id === SEED.user)!.role = role;
+  server.use(
+    http.get(apiUrl('/v1/me'), () =>
+      HttpResponse.json({
+        ...mockMe,
+        workspaces: workspacesOf(SEED.user),
+        default_workspace_id: SEED_WS,
+      }),
+    ),
+  );
+}
+
+describe('Espaço (FE-025)', () => {
+  it('owner salva o nome: PATCH só com name, invalida workspace e me', async () => {
+    const bodies = spyPatchWorkspace();
+    const { user, queryClient } = await renderSettings();
+    const form = await screen.findByRole('form', { name: 'Espaço' });
+    const name = within(form).getByLabelText(/^Nome do espaço/);
+    await waitFor(() => expect(name).toHaveValue('Minhas finanças'));
+    expect(within(form).getByLabelText(/^Moeda/)).toBeDisabled();
+    expect(within(form).getByLabelText(/^Moeda/)).toHaveValue('Real brasileiro (BRL)');
+    expect(within(form).getByText('Outras moedas em breve.')).toBeVisible();
+    expect(screen.getByText('Dono')).toBeVisible();
+    expect(await axe(form)).toHaveNoViolations();
+
+    await user.clear(name);
+    await user.type(name, 'Finanças da casa');
+    const meBefore = queryClient.getQueryState(keys.me)?.dataUpdatedAt ?? 0;
+    await user.click(within(form).getByRole('button', { name: 'Salvar nome' }));
+
+    expect(await screen.findByText('Nome do espaço salvo.')).toBeVisible();
+    expect(bodies).toEqual([{ name: 'Finanças da casa' }]);
+    expect(bodies[0]).not.toHaveProperty('currency');
+    expect(db.workspaces.find((w) => w.id === SEED_WS)?.name).toBe('Finanças da casa');
+    await waitFor(() =>
+      expect(queryClient.getQueryData<{ name: string }>(keys.workspace(SEED_WS))?.name).toBe(
+        'Finanças da casa',
+      ),
+    );
+    await waitFor(() =>
+      expect(queryClient.getQueryState(keys.me)?.dataUpdatedAt ?? 0).toBeGreaterThan(meBefore),
+    );
+    expect(
+      within(screen.getByRole('form', { name: 'Espaço' })).getByLabelText(/^Nome do espaço/),
+    ).toHaveValue('Finanças da casa');
+  });
+
+  it('nome vazio não envia', async () => {
+    const bodies = spyPatchWorkspace();
+    const { user } = await renderSettings();
+    const form = await screen.findByRole('form', { name: 'Espaço' });
+    const name = within(form).getByLabelText(/^Nome do espaço/);
+    await waitFor(() => expect(name).toHaveValue('Minhas finanças'));
+    await user.clear(name);
+    await user.click(within(form).getByRole('button', { name: 'Salvar nome' }));
+    expect(await within(form).findByText('Use de 1 a 80 caracteres.')).toBeVisible();
+    expect(bodies).toEqual([]);
+  });
+
+  it.each(['editor', 'viewer'] as const)('%s vê o nome com o campo desabilitado', async (role) => {
+    setRole(role);
+    await renderSettings();
+    const form = await screen.findByRole('form', { name: 'Espaço' });
+    const name = within(form).getByLabelText(/^Nome do espaço/);
+    await waitFor(() => expect(name).toHaveValue('Minhas finanças'));
+    expect(name).toBeDisabled();
+    expect(name).toHaveAccessibleDescription('Só o dono do espaço pode mudar o nome.');
+    expect(within(form).queryByRole('button', { name: 'Salvar nome' })).not.toBeInTheDocument();
+    expect(screen.getByText(role === 'editor' ? 'Editor' : 'Leitor')).toBeVisible();
+    expect(await axe(form)).toHaveNoViolations();
+  });
+
+  it('403 vira mensagem amigável', async () => {
+    server.use(
+      http.patch(apiUrl(`/v1/workspaces/${SEED_WS}`), () =>
+        HttpResponse.json({ error: { code: 'FORBIDDEN', message: 'x' } }, { status: 403 }),
+      ),
+    );
+    const { user } = await renderSettings();
+    const form = await screen.findByRole('form', { name: 'Espaço' });
+    const name = within(form).getByLabelText(/^Nome do espaço/);
+    await waitFor(() => expect(name).toHaveValue('Minhas finanças'));
+    await user.type(name, '!');
+    await user.click(within(form).getByRole('button', { name: 'Salvar nome' }));
+    expect(await within(form).findByRole('alert')).toHaveTextContent(
+      'Você não tem mais permissão para mudar o nome deste espaço. Só o dono pode fazer isso.',
+    );
+  });
+
+  it('erro ao carregar o espaço mostra "tentar de novo"', async () => {
+    let calls = 0;
+    server.use(
+      http.get(apiUrl(`/v1/workspaces/${SEED_WS}`), () => {
+        calls += 1;
+        return HttpResponse.json({ error: { code: 'INTERNAL', message: 'x' } }, { status: 500 });
+      }),
+    );
+    await renderSettings();
+    expect(
+      await screen.findByText(/Não foi possível carregar o espaço/, {}, { timeout: 4000 }),
+    ).toBeVisible();
+    expect(calls).toBeGreaterThan(0);
   });
 });
 

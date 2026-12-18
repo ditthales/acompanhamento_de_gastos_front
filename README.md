@@ -179,6 +179,11 @@ Alias `@/` aponta para `src/`.
   reaplicação, o toast diz quantos lançamentos mudaram e invalida ciclos, lançamentos e pessoas.
   Arquivar recusado com `rule_in_use` lista parcelamentos e recorrentes com links.
   `?editar=<id>` abre a regra no formulário (é o link do bloqueio de pessoas).
+- **Configurações do espaço** (`/configuracoes`, seção Espaço, FE-025): lê `GET {ws}` (nome,
+  moeda e `role`). Só o `owner` edita o nome (1 a 80); `editor` e `viewer` veem o campo
+  desabilitado, com o papel ao lado. Moeda "Real brasileiro (BRL)" sempre desabilitada ("outras
+  moedas em breve"). `PATCH {ws}` manda só `{ name }`, nunca `currency`, e invalida
+  `keys.workspace(ws)` e `keys.me`; um `403` vira "você não tem mais permissão".
 - **Textos** só em `src/i18n/pt-BR.ts`, com o helper `t('chave')` tipado (chave errada não
   compila). `t(chave, { nome })` troca os `{nome}` do texto. Sem biblioteca de i18n no MVP.
 - **`fetch` direto é proibido** fora de `src/api/` (regra `no-restricted-globals` do ESLint):
