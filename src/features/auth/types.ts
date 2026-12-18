@@ -1,43 +1,24 @@
 /**
- * Tipos da sessão, copiados dos contratos do backend (BE-011, BE-012, BE-013, BE-015). O
- * `openapi.json` ainda não tem essas rotas; quando tiver, trocar pelos tipos gerados.
+ * Tipos da sessão gerados do `openapi.json` do backend (BE-011, BE-012, BE-013, BE-015; #43).
  */
+import type { components } from '@/api/types';
 
-export type Role = 'owner' | 'editor' | 'viewer';
+type Schemas = components['schemas'];
 
-export interface SessionUser {
-  id: string;
-  email: string;
-  display_name: string;
-  locale: string;
-  timezone: string;
-}
+export type SessionUser = Schemas['User'];
 
 /** `POST /v1/auth/refresh` (BE-013). `expires_in` em segundos. */
-export interface TokenResponse {
-  access_token: string;
-  token_type: 'Bearer';
-  expires_in: number;
-}
+export type TokenResponse = Schemas['RefreshSession'];
 
 /** `POST /v1/auth/login` (BE-012) e `POST /v1/auth/register` (BE-011). */
-export interface AuthResponse extends TokenResponse {
-  user: SessionUser;
-  default_workspace_id: string;
-}
+export type AuthResponse = Schemas['AuthSession'];
 
-export interface MeWorkspace {
-  id: string;
-  name: string;
-  currency: string;
-  role: Role;
-}
+export type MeWorkspace = Schemas['WorkspaceMembership'];
+
+export type Role = MeWorkspace['role'];
 
 /** `GET /v1/me` (BE-015). */
-export interface MeResponse extends SessionUser {
-  workspaces: MeWorkspace[];
-  default_workspace_id: string;
-}
+export type MeResponse = Schemas['Me'];
 
 export type SessionStatus = 'loading' | 'authenticated' | 'anonymous';
 

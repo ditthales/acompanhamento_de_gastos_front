@@ -78,10 +78,4274 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/v1/auth/register': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Criar conta
+     * @description Cria o usuário com workspace pessoal, a pessoa "eu" e as 14 categorias padrão, e já abre a sessão: devolve o access token e grava o refresh token no cookie `refresh_token`. Limite de 10 cadastros por minuto por IP.
+     */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          /**
+           * @example {
+           *       "email": "ana@exemplo.com",
+           *       "password": "uma-senha-longa",
+           *       "display_name": "Ana"
+           *     }
+           */
+          'application/json': {
+            /** @example ana@exemplo.com */
+            email: string;
+            /** @example uma-senha-longa */
+            password: string;
+            /** @example Ana */
+            display_name: string;
+          };
+        };
+      };
+      responses: {
+        /** @description Default Response */
+        201: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['AuthSession'];
+          };
+        };
+        /** @description Default Response */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        429: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/auth/login': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Entrar
+     * @description Entra com e-mail e senha. Devolve o access token e grava o refresh token no cookie `refresh_token`; cada login abre uma sessão nova, sem derrubar as de outros navegadores. E-mail inexistente e senha errada têm a mesma resposta (`401 INVALID_CREDENTIALS`). Limites: 10 tentativas por minuto por IP e, depois de 5 falhas seguidas do mesmo e-mail, 15 minutos de bloqueio (`429`).
+     */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          /**
+           * @example {
+           *       "email": "ana@exemplo.com",
+           *       "password": "uma-senha-longa"
+           *     }
+           */
+          'application/json': {
+            /** @example ana@exemplo.com */
+            email: string;
+            /** @example uma-senha-longa */
+            password: string;
+          };
+        };
+      };
+      responses: {
+        /** @description Default Response */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['AuthSession'];
+          };
+        };
+        /** @description Default Response */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        429: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/auth/refresh': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Renovar a sessão
+     * @description Troca o refresh token do cookie `refresh_token` por um access token novo, sem pedir senha, e grava no cookie o próximo refresh token (rotação). Corpo vazio; exige o cabeçalho `X-Requested-With: fetch`. A sessão continua terminando 30 dias depois do login, por mais que renove. Um refresh já usado que volta depois de 10 segundos é tratado como roubo: a sessão inteira é revogada. Cookie ausente, desconhecido, vencido ou revogado → `401 INVALID_REFRESH_TOKEN`, e o cookie é apagado.
+     */
+    post: {
+      parameters: {
+        query?: never;
+        header: {
+          /** @description Sempre `fetch`: defesa contra CSRF. */
+          'x-requested-with': 'fetch';
+        };
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Default Response */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['RefreshSession'];
+          };
+        };
+        /** @description Default Response */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        429: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/auth/logout': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Sair
+     * @description Encerra a sessão deste navegador: revoga o refresh token do cookie `refresh_token` (e os outros da mesma sessão) e apaga o cookie. Com `{ "all_sessions": true }`, encerra todas as sessões do usuário, em todos os dispositivos. Exige o cabeçalho `X-Requested-With: fetch`. Sempre `204`, mesmo sem cookie ou com cookie inválido. Access tokens já emitidos continuam válidos até vencer (até 15 minutos).
+     */
+    post: {
+      parameters: {
+        query?: never;
+        header: {
+          /** @description Sempre `fetch`: defesa contra CSRF. */
+          'x-requested-with': 'fetch';
+        };
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: {
+        content: {
+          /**
+           * @example {
+           *       "all_sessions": true
+           *     }
+           */
+          'application/json': {
+            /** @description `true` encerra todas as sessões do usuário, não só a deste navegador. */
+            all_sessions?: boolean;
+          } | null;
+        };
+      };
+      responses: {
+        /** @description Sessão encerrada. `Set-Cookie` apaga o `refresh_token`. */
+        204: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+        /** @description Default Response */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        429: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/me': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Usuário logado
+     * @description Dados do usuário logado e os workspaces não arquivados em que ele é membro, com o papel em cada um. O frontend chama ao iniciar.
+     */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Default Response */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['Me'];
+          };
+        };
+        /** @description Default Response */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        429: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /**
+     * Alterar o usuário logado
+     * @description Muda nome, idioma, fuso e senha; todos os campos são opcionais e o e-mail não muda por aqui. O nome novo também vale para a pessoa "eu" de cada workspace em que o usuário é owner. Para trocar a senha, mande `current_password` e `new_password` juntos: senha atual errada devolve `401 INVALID_CREDENTIALS`, e a troca derruba as outras sessões (os refresh tokens delas param de valer), mantendo a atual.
+     */
+    patch: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': {
+            /**
+             * @description Também muda o nome da pessoa "eu" de cada workspace em que o usuário é owner.
+             * @example Ana
+             */
+            display_name?: string;
+            /**
+             * @description Idioma da interface.
+             * @enum {string}
+             */
+            locale?: 'pt-BR' | 'en-US';
+            /**
+             * @description Fuso horário IANA.
+             * @example America/Sao_Paulo
+             */
+            timezone?: string;
+            /** @description Senha atual. Obrigatória junto com `new_password`. */
+            current_password?: string;
+            /**
+             * @description Senha nova, 10 a 128 caracteres. Derruba as outras sessões; a atual continua.
+             * @example uma-senha-longa
+             */
+            new_password?: string;
+          };
+        };
+      };
+      responses: {
+        /** @description Default Response */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['User'];
+          };
+        };
+        /** @description Default Response */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        429: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    trace?: never;
+  };
+  '/v1/workspaces': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Listar workspaces
+     * @description Workspaces não arquivados em que o usuário logado é membro, com o papel dele em cada um, do mais antigo ao mais novo. No MVP cada usuário tem um só.
+     */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Default Response */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['WorkspaceList'];
+          };
+        };
+        /** @description Default Response */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        429: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/workspaces/{workspaceId}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Detalhar workspace
+     * @description Dados do workspace, papel do usuário nele e contadores úteis ao onboarding: contas e pessoas não arquivadas (a pessoa "eu" não conta), ciclos e o ciclo atual (`open_cycle_id`, ou `null`).
+     */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          workspaceId: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Default Response */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['WorkspaceDetail'];
+          };
+        };
+        /** @description Default Response */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        429: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /**
+     * Renomear workspace
+     * @description Muda o nome do workspace. Só o owner pode (`editor` e `viewer` recebem `403 FORBIDDEN`). A moeda fica fixa em BRL no MVP: mandar `currency` dá `400`.
+     */
+    patch: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          workspaceId: string;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['UpdateWorkspaceInput'];
+        };
+      };
+      responses: {
+        /** @description Default Response */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['WorkspaceMembership'];
+          };
+        };
+        /** @description Default Response */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        429: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    trace?: never;
+  };
+  '/v1/workspaces/{workspaceId}/people': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Listar pessoas
+     * @description Pessoas do workspace, incluindo "eu" (sempre a primeira), com o saldo total de cada uma em todos os ciclos (`balance_cents`). As demais vêm em ordem alfabética. Arquivadas ficam de fora, a menos que `include_archived=true`.
+     */
+    get: {
+      parameters: {
+        query?: {
+          /** @description `true` inclui as pessoas arquivadas. Padrão `false`. */
+          include_archived?: 'true' | 'false';
+        };
+        header?: never;
+        path: {
+          workspaceId: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Default Response */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['PersonList'];
+          };
+        };
+        /** @description Default Response */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        429: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    put?: never;
+    /**
+     * Cadastrar pessoa
+     * @description Cadastra alguém com quem o dinheiro é dividido (parceira, mãe, pai, amigo). O nome é único entre as pessoas não arquivadas, sem diferenciar maiúsculas (`409 DUPLICATE_NAME`). `is_self` não é aceito: "eu" só é criada no cadastro. Devolve `201` com o cabeçalho `Location`.
+     */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          workspaceId: string;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['CreatePersonInput'];
+        };
+      };
+      responses: {
+        /** @description Default Response */
+        201: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['Person'];
+          };
+        };
+        /** @description Default Response */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        429: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/workspaces/{workspaceId}/people/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /**
+     * Arquivar pessoa
+     * @description Arquiva a pessoa: ela some das listas e dos seletores, mas o histórico (partes e acertos antigos) continua. Devolve `204`; arquivar de novo também dá `204`. "Eu" não pode ser arquivada (`422 BUSINESS_RULE`, `issue: "self_person"`), nem quem participa de uma regra de divisão ativa (`422`, `issue: "used_in_split_rule"`, com `split_rule_ids`). Saldo em aberto não impede: com `dry_run=true` a rota não arquiva e devolve `200` com `open_balance_cents` e as regras, para o frontend confirmar antes. Desarquivar é pelo `PATCH` (`"archived": false`).
+     */
+    delete: {
+      parameters: {
+        query?: {
+          /** @description `true` não arquiva: devolve `200` com o saldo em aberto e as regras ativas que usam a pessoa, para o frontend confirmar antes. Padrão `false`. */
+          dry_run?: 'true' | 'false';
+        };
+        header?: never;
+        path: {
+          workspaceId: string;
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Default Response */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ArchivePersonPreview'];
+          };
+        };
+        /** @description Pessoa arquivada. */
+        204: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+        /** @description Default Response */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        422: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        429: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    options?: never;
+    head?: never;
+    /**
+     * Editar pessoa
+     * @description Renomeia a pessoa, edita as notas (`null` apaga) ou a desarquiva (`"archived": false`). Só os campos enviados mudam; `{}` devolve a pessoa como está. Renomear "eu" é permitido. Nome repetido entre as ativas, ao renomear ou ao desarquivar, dá `409 DUPLICATE_NAME`. Arquivar é pelo `DELETE` (`archived: true` dá `400`).
+     */
+    patch: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          workspaceId: string;
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['UpdatePersonInput'];
+        };
+      };
+      responses: {
+        /** @description Default Response */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['Person'];
+          };
+        };
+        /** @description Default Response */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        429: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    trace?: never;
+  };
+  '/v1/workspaces/{workspaceId}/accounts': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Listar contas
+     * @description Contas, cartões e credores do workspace, usados em todos os seletores de conta. Ordenados por `sort_order` e depois por nome, sem diferenciar maiúsculas. `kind` filtra por tipo e aceita vários (`kind=credit_card&kind=loan`). Arquivadas ficam de fora, a menos que `include_archived=true`.
+     */
+    get: {
+      parameters: {
+        query?: {
+          /** @description `true` inclui as contas arquivadas. Padrão `false`. */
+          include_archived?: 'true' | 'false';
+          /** @description Filtra pelo tipo. Aceita vários: `kind=credit_card&kind=loan`. Sem o parâmetro, todos. */
+          kind?: ('credit_card' | 'checking' | 'cash' | 'loan' | 'other')[];
+        };
+        header?: never;
+        path: {
+          workspaceId: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Default Response */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['AccountList'];
+          };
+        };
+        /** @description Default Response */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        429: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    put?: never;
+    /**
+     * Cadastrar conta
+     * @description Cadastra um cartão, conta ou credor. O nome é único entre as contas não arquivadas, sem diferenciar maiúsculas (`409 DUPLICATE_NAME`). Cartão (`credit_card`) exige `due_day` (`400 VALIDATION_ERROR`). Se for cartão e houver ciclo `open` ou `planned`, cria a fatura dele em cada um (fechamento pelo `closing_day`, vencimento pelo `due_day`), para que o cartão já apareça no checklist do ciclo com valor 0. Devolve `201` com o cabeçalho `Location`.
+     */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          workspaceId: string;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['CreateAccountInput'];
+        };
+      };
+      responses: {
+        /** @description Default Response */
+        201: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['Account'];
+          };
+        };
+        /** @description Default Response */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        429: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/workspaces/{workspaceId}/accounts/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Detalhar conta
+     * @description Uma conta, cartão ou credor do workspace, usado na tela de edição. Contas arquivadas também são devolvidas, com `archived_at` preenchido. Conta inexistente ou de outro workspace → `404 NOT_FOUND`.
+     */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          workspaceId: string;
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Default Response */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['Account'];
+          };
+        };
+        /** @description Default Response */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        429: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    /**
+     * Arquivar conta
+     * @description Arquiva a conta: ela some das listas e dos seletores, mas os lançamentos antigos continuam apontando para ela. Devolve `204`; arquivar de novo também dá `204`. Não arquiva se algo futuro depende da conta, a partir do mês do ciclo aberto (ou do mês corrente, sem ciclo aberto): parcelamento não cancelado com parcelas futuras (`422 BUSINESS_RULE`, `issue: "account_has_active_installments"`, com `installment_plan_ids`) ou recorrente ativo (`422`, `issue: "account_has_active_recurring"`, com `recurring_template_ids`). As faturas sem lançamentos da conta em ciclos `planned` são apagadas. Desarquivar é pelo `PATCH` (`"archived": false`).
+     */
+    delete: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          workspaceId: string;
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Conta arquivada. */
+        204: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+        /** @description Default Response */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        422: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        429: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    options?: never;
+    head?: never;
+    /**
+     * Editar conta
+     * @description Edita uma conta, cartão ou credor, ou a desarquiva (`"archived": false`). Só os campos enviados mudam (`null` apaga um opcional); `{}` devolve a conta como está. Cartão precisa de `due_day` no resultado (`400 VALIDATION_ERROR`). Trocar `kind` de ou para `credit_card` só é permitido se a conta não tiver lançamentos (`422 BUSINESS_RULE`, `issue: "account_has_transactions"`); a conta que vira cartão ganha fatura nos ciclos `open`/`planned`, e a que deixa de ser perde as faturas dos ciclos não fechados. Mudar `closing_day`/`due_day` de um cartão recalcula `closing_date`/`due_date` das faturas não pagas de ciclos não fechados. Nome repetido entre as ativas, ao renomear ou ao desarquivar, dá `409 DUPLICATE_NAME`. Arquivar é pelo `DELETE` (`archived: true` dá `400`).
+     */
+    patch: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          workspaceId: string;
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['UpdateAccountInput'];
+        };
+      };
+      responses: {
+        /** @description Default Response */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['Account'];
+          };
+        };
+        /** @description Default Response */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        422: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        429: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    trace?: never;
+  };
+  '/v1/workspaces/{workspaceId}/categories': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Listar categorias
+     * @description Categorias e subcategorias do workspace numa lista plana, ordenada por `sort_order` e depois por nome, sem diferenciar maiúsculas. Subcategorias têm `parent_id`; o cliente monta a árvore. Subcategoria sem cor própria devolve a cor do pai. `scope` filtra por escopo e sempre inclui as `both`. Arquivadas ficam de fora, a menos que `include_archived=true`.
+     */
+    get: {
+      parameters: {
+        query?: {
+          /** @description `true` inclui as categorias arquivadas. Padrão `false`. */
+          include_archived?: 'true' | 'false';
+          /** @description Filtra pelo escopo. `expense` traz `expense` e `both`; `income` traz `income` e `both`. Sem o parâmetro, todas. */
+          scope?: 'expense' | 'income';
+        };
+        header?: never;
+        path: {
+          workspaceId: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Default Response */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['CategoryList'];
+          };
+        };
+        /** @description Default Response */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        429: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    put?: never;
+    /**
+     * Criar categoria
+     * @description Cria uma categoria ou subcategoria. `code` é opcional, gravado em maiúsculas e único entre as não arquivadas (`409 DUPLICATE_CODE`). `scope` padrão `expense`. Com `parent_id`, o pai precisa ser uma categoria ativa e **sem pai** do mesmo workspace: inexistente dá `422 INVALID_REFERENCE`, arquivada `422 BUSINESS_RULE` (`issue: "archived_reference"`) e subcategoria `422 BUSINESS_RULE` (`issue: "max_depth"`), pois o MVP tem só dois níveis. Subcategoria sem cor devolve a do pai. Devolve `201` com o cabeçalho `Location`.
+     */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          workspaceId: string;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['CreateCategoryInput'];
+        };
+      };
+      responses: {
+        /** @description Default Response */
+        201: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['Category'];
+          };
+        };
+        /** @description Default Response */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        422: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        429: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/workspaces/{workspaceId}/categories/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /**
+     * Arquivar categoria
+     * @description Arquiva a categoria: ela some das listas e dos seletores, mas os lançamentos antigos continuam apontando para ela, e os gráficos de ciclos antigos ainda a mostram. Arquivar uma categoria-pai arquiva as subcategorias junto; arquivar uma subcategoria não mexe no pai. Parcelamentos e recorrentes ativos não impedem: as próximas parcelas continuam com a categoria (troque no plano, se quiser). Devolve `204`; arquivar de novo também dá `204`. Desarquivar é pelo `PATCH` (`"archived": false`).
+     */
+    delete: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          workspaceId: string;
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Categoria arquivada. */
+        204: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+        /** @description Default Response */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        429: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    options?: never;
+    head?: never;
+    /**
+     * Editar categoria
+     * @description Edita uma categoria: renomeia, troca código, cor, ordem ou escopo, move para baixo de outra (`parent_id`) ou para a raiz (`parent_id: null`), ou a desarquiva (`"archived": false`). Só os campos enviados mudam; `{}` devolve a categoria como está. Código repetido entre as ativas, ao trocar ou ao desarquivar, dá `409 DUPLICATE_CODE`. O novo pai precisa existir no workspace (`422 INVALID_REFERENCE`), estar ativo (`422 BUSINESS_RULE`, `issue: "archived_reference"`) e ser raiz; a própria categoria, um pai que é subcategoria ou uma categoria que tem subcategorias dão `422 BUSINESS_RULE` (`issue: "max_depth"`). Trocar `scope` para `income` com despesas na categoria, ou para `expense` com receitas, dá `422 BUSINESS_RULE` (`issue: "scope_in_use"`); `both` sempre pode. Desarquivar uma subcategoria cujo pai está arquivado dá `422 archived_reference`. Arquivar é pelo `DELETE` (`archived: true` dá `400`).
+     */
+    patch: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          workspaceId: string;
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['UpdateCategoryInput'];
+        };
+      };
+      responses: {
+        /** @description Default Response */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['Category'];
+          };
+        };
+        /** @description Default Response */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        422: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        429: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    trace?: never;
+  };
+  '/v1/workspaces/{workspaceId}/split-rules': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Listar regras de divisão
+     * @description Regras de divisão do workspace, por nome sem diferenciar maiúsculas, cada uma com os participantes ("eu" primeiro) e a proporção (`ratio`) de cada um, calculada por `split_rule_ratios` e arredondada a 6 casas (só leitura). Alimenta o seletor "como dividir" do lançamento. Arquivadas ficam de fora, a menos que `include_archived=true`.
+     */
+    get: {
+      parameters: {
+        query?: {
+          /** @description `true` inclui as regras arquivadas. Padrão `false`. */
+          include_archived?: 'true' | 'false';
+        };
+        header?: never;
+        path: {
+          workspaceId: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Default Response */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['SplitRuleList'];
+          };
+        };
+        /** @description Default Response */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        429: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    put?: never;
+    /**
+     * Criar regra de divisão
+     * @description Cria uma regra de divisão com 1 a 10 participantes, sem pessoa repetida (`400`). `income_proportional` exige `income_cents` de cada um; `percent` exige `percent` (até 4 casas, soma 100); `equal` não pede nada. Campo de outro método é ignorado (gravado como `NULL`). Pessoa que não existe no workspace dá `422 INVALID_REFERENCE`. Os demais problemas voltam todos juntos num `422 BUSINESS_RULE`, um item por problema em `details`: `person_archived`, `percent_missing`, `income_missing`, `percent_sum`, `income_zero`, `min_participants` (`equal` e `income_proportional` pedem 2) e `self_required` (a pessoa "eu" precisa participar, exceto em `percent`, onde omiti-la equivale a 0%, como em "100% Mãe"). Devolve `201` com a regra, as proporções (`ratio`) e o cabeçalho `Location`.
+     */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          workspaceId: string;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['CreateSplitRuleInput'];
+        };
+      };
+      responses: {
+        /** @description Default Response */
+        201: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['SplitRule'];
+          };
+        };
+        /** @description Default Response */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        422: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        429: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/workspaces/{workspaceId}/split-rules/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Detalhar regra de divisão
+     * @description Uma regra de divisão (arquivada também), com participantes e proporções, mais `usage`: quantos parcelamentos e recorrentes **ativos** a usam. Ativo é o mesmo critério do arquivamento de contas, a partir do mês atual (o do ciclo aberto, ou o mês corrente): parcelamento não cancelado com parcelas desse mês em diante, recorrente não arquivado sem fim ou com fim desse mês em diante. O frontend avisa antes de editar a regra. Inexistente ou de outro workspace dá `404 NOT_FOUND`.
+     */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          workspaceId: string;
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Default Response */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['SplitRuleDetail'];
+          };
+        };
+        /** @description Default Response */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        429: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    /**
+     * Arquivar regra de divisão
+     * @description Arquiva a regra: ela some da lista e do seletor "como dividir", mas os lançamentos antigos mantêm a referência. Regra usada por parcelamento ou recorrente **ativo** (mesmo critério do detalhe da regra: a partir do mês atual) dá `422 BUSINESS_RULE` com `issue: "rule_in_use"`, `installment_plan_ids` e `recurring_template_ids`. Parcelamentos cancelados ou terminados e recorrentes arquivados ou encerrados não impedem. Já arquivada devolve `204` sem mudar nada. Inexistente ou de outro workspace dá `404 NOT_FOUND`. Desarquivar é pelo `PATCH` (`"archived": false`).
+     */
+    delete: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          workspaceId: string;
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Arquivada. */
+        204: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+        /** @description Default Response */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        422: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        429: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    options?: never;
+    head?: never;
+    /**
+     * Editar regra de divisão
+     * @description Edita nome, método e participantes, ou desarquiva (`"archived": false`). Caso típico: atualizar as rendas (`income_cents`) quando um salário muda. `participants` é a lista **completa** e substitui a anterior, com as mesmas validações do `POST` (`422 INVALID_REFERENCE` e `422 BUSINESS_RULE`). Trocar `method` exige mandar `participants` (`400`). Lançamentos já gravados **não mudam**: as partes são valores. Com `reapply_to_open_cycles: true`, as partes dos lançamentos desta regra em ciclos `open` e `planned` são recalculadas (os de ciclos `closed`, nunca) e a resposta traz `reapplied_transactions`. Inexistente ou de outro workspace dá `404 NOT_FOUND`. Arquivar é pelo `DELETE` (`archived: true` dá `400`).
+     */
+    patch: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          workspaceId: string;
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['UpdateSplitRuleInput'];
+        };
+      };
+      responses: {
+        /** @description Default Response */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['UpdatedSplitRule'];
+          };
+        };
+        /** @description Default Response */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        422: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        429: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    trace?: never;
+  };
+  '/v1/workspaces/{workspaceId}/split-rules/{id}/preview': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Pré-visualizar divisão
+     * @description Mostra como `amount_cents` seria dividido pela regra, com o mesmo cálculo usado ao gravar lançamentos, parcelas e recorrentes. A parte de cada pessoa que não é "eu" é `valor × proporção` arredondado "meio para longe do zero" (vale igual para estornos negativos); "eu" fica com o resto, então a soma sempre bate ao centavo. Lista todas as pessoas da regra, inclusive as de parte 0. `amount_cents` ausente, 0 ou não inteiro dá `400`; regra inexistente ou de outro workspace, `404 NOT_FOUND`.
+     */
+    get: {
+      parameters: {
+        query: {
+          /** @description Valor a dividir, em centavos. Negativo é estorno/crédito; 0 não é aceito. */
+          amount_cents: number;
+        };
+        header?: never;
+        path: {
+          workspaceId: string;
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Default Response */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['SplitPreview'];
+          };
+        };
+        /** @description Default Response */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        429: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
-  schemas: never;
+  schemas: {
+    /**
+     * @description Erro no formato único da API.
+     * @example {
+     *       "error": {
+     *         "code": "VALIDATION_ERROR",
+     *         "message": "Alguns campos são inválidos.",
+     *         "details": [
+     *           {
+     *             "field": "amount_cents",
+     *             "issue": "must be an integer"
+     *           }
+     *         ],
+     *         "request_id": "01JF3Q9X2B7Y8Z"
+     *       }
+     *     }
+     */
+    ErrorResponseInput: {
+      error: {
+        code: string;
+        message: string;
+        details?: ({
+          field?: string;
+          issue: string;
+        } & {
+          [key: string]: unknown;
+        })[];
+        request_id: string;
+      };
+    };
+    /**
+     * @description Conta, cartão ou credor.
+     * @example {
+     *       "id": "c2000000-0000-4000-8000-000000000001",
+     *       "name": "Inter",
+     *       "kind": "credit_card",
+     *       "institution": "Banco Inter",
+     *       "closing_day": 3,
+     *       "due_day": 10,
+     *       "credit_limit_cents": 800000,
+     *       "color": "#FF7A00",
+     *       "sort_order": 1,
+     *       "archived_at": null
+     *     }
+     */
+    AccountInput: {
+      /** Format: uuid */
+      id: string;
+      /** @description Nome da conta, único entre as não arquivadas do workspace. */
+      name: string;
+      /**
+       * @description Tipo da conta: `credit_card` (inclui cartões de loja), `checking`, `cash`, `loan` (empréstimos e credores) ou `other`.
+       * @enum {string}
+       */
+      kind: 'credit_card' | 'checking' | 'cash' | 'loan' | 'other';
+      /** @description Banco ou loja emissora. */
+      institution: string | null;
+      /** @description Dia de fechamento da fatura (1 a 31). Usado para sugerir o ciclo de uma compra. */
+      closing_day: number | null;
+      /** @description Dia de vencimento (1 a 31). Sempre preenchido quando `kind = credit_card`. */
+      due_day: number | null;
+      /** @description Limite de crédito em centavos. */
+      credit_limit_cents: number | null;
+      /** @description Cor `#RRGGBB` usada na interface. */
+      color: string | null;
+      /** @description Posição nas listas e seletores (menor primeiro). */
+      sort_order: number;
+      /** @description Quando a conta foi arquivada; `null` se está ativa. */
+      archived_at: string | null;
+    };
+    /**
+     * @description Contas, cartões e credores do workspace.
+     * @example {
+     *       "items": [
+     *         {
+     *           "id": "c2000000-0000-4000-8000-000000000001",
+     *           "name": "Inter",
+     *           "kind": "credit_card",
+     *           "institution": "Banco Inter",
+     *           "closing_day": 3,
+     *           "due_day": 10,
+     *           "credit_limit_cents": 800000,
+     *           "color": "#FF7A00",
+     *           "sort_order": 1,
+     *           "archived_at": null
+     *         },
+     *         {
+     *           "id": "c2000000-0000-4000-8000-000000000002",
+     *           "name": "Nubank",
+     *           "kind": "credit_card",
+     *           "institution": "Nubank",
+     *           "closing_day": 1,
+     *           "due_day": 8,
+     *           "credit_limit_cents": null,
+     *           "color": "#820AD1",
+     *           "sort_order": 2,
+     *           "archived_at": null
+     *         },
+     *         {
+     *           "id": "c2000000-0000-4000-8000-000000000003",
+     *           "name": "Conta corrente",
+     *           "kind": "checking",
+     *           "institution": "Banco Inter",
+     *           "closing_day": null,
+     *           "due_day": null,
+     *           "credit_limit_cents": null,
+     *           "color": null,
+     *           "sort_order": 3,
+     *           "archived_at": null
+     *         },
+     *         {
+     *           "id": "c2000000-0000-4000-8000-000000000004",
+     *           "name": "Nu empréstimo",
+     *           "kind": "loan",
+     *           "institution": "Nubank",
+     *           "closing_day": null,
+     *           "due_day": 15,
+     *           "credit_limit_cents": null,
+     *           "color": null,
+     *           "sort_order": 4,
+     *           "archived_at": null
+     *         }
+     *       ]
+     *     }
+     */
+    AccountListInput: {
+      /** @description Em ordem de `sort_order` e depois por nome, sem diferenciar maiúsculas. */
+      items: components['schemas']['AccountInput'][];
+    };
+    /**
+     * @description Cadastra um cartão, conta ou credor. Cartão novo ganha fatura em cada ciclo `open` ou `planned`.
+     * @example {
+     *       "name": "Inter",
+     *       "kind": "credit_card",
+     *       "institution": "Banco Inter",
+     *       "closing_day": 3,
+     *       "due_day": 10,
+     *       "color": "#FF7A00"
+     *     }
+     */
+    CreateAccountInput: {
+      /**
+       * Format: uuid
+       * @description Gerado pelo cliente (opcional). Repetido dá `409 DUPLICATE_ID`.
+       */
+      id?: string;
+      /** @description Nome da conta, sem espaços nas pontas (são removidos). Único entre as não arquivadas do workspace, sem diferenciar maiúsculas. */
+      name: string;
+      /**
+       * @description Tipo da conta: `credit_card` (inclui cartões de loja), `checking`, `cash`, `loan` (empréstimos e credores) ou `other`.
+       * @enum {string}
+       */
+      kind: 'credit_card' | 'checking' | 'cash' | 'loan' | 'other';
+      /** @description Banco ou loja emissora, até 80 caracteres. */
+      institution?: string | null;
+      /** @description Dia de fechamento da fatura (1 a 31), opcional. Em mês mais curto vale o último dia. */
+      closing_day?: number | null;
+      /** @description Dia de vencimento (1 a 31). **Obrigatório** quando `kind = credit_card`. */
+      due_day?: number | null;
+      /** @description Limite de crédito em centavos, ≥ 0. */
+      credit_limit_cents?: number | null;
+      /** @description Cor `#RRGGBB` usada na interface. */
+      color?: string | null;
+      /** @description Posição nas listas e seletores (menor primeiro). Padrão 0. */
+      sort_order?: number;
+    };
+    /**
+     * @description Edita uma conta, cartão ou credor, ou a desarquiva. Só os campos enviados mudam. Mudar `closing_day`/`due_day` de um cartão recalcula as faturas não pagas dos ciclos não fechados.
+     * @example {
+     *       "color": "#00A868"
+     *     }
+     * @example {
+     *       "due_day": 15
+     *     }
+     * @example {
+     *       "kind": "checking"
+     *     }
+     * @example {
+     *       "archived": false
+     *     }
+     */
+    UpdateAccountInput: {
+      /** @description Nome da conta, sem espaços nas pontas (são removidos). Único entre as não arquivadas do workspace, sem diferenciar maiúsculas. */
+      name?: string;
+      /**
+       * @description Tipo da conta: `credit_card` (inclui cartões de loja), `checking`, `cash`, `loan` (empréstimos e credores) ou `other`.
+       * @enum {string}
+       */
+      kind?: 'credit_card' | 'checking' | 'cash' | 'loan' | 'other';
+      /** @description Banco ou loja emissora, até 80 caracteres. */
+      institution?: string | null;
+      /** @description Dia de fechamento da fatura (1 a 31), opcional. Em mês mais curto vale o último dia. */
+      closing_day?: number | null;
+      /** @description Dia de vencimento (1 a 31). **Obrigatório** quando `kind = credit_card`. */
+      due_day?: number | null;
+      /** @description Limite de crédito em centavos, ≥ 0. */
+      credit_limit_cents?: number | null;
+      /** @description Cor `#RRGGBB` usada na interface. */
+      color?: string | null;
+      /** @description Posição nas listas e seletores (menor primeiro). Padrão 0. */
+      sort_order?: number;
+      /**
+       * @description `false` desarquiva a conta. Arquivar é pelo `DELETE`. Desarquivar com outra conta ativa de mesmo nome dá `409 DUPLICATE_NAME`.
+       * @constant
+       */
+      archived?: false;
+    };
+    /**
+     * @description Usuário logado.
+     * @example {
+     *       "id": "9b2f6c1e-3a4d-4e5f-8a6b-7c8d9e0f1a2b",
+     *       "email": "ana@exemplo.com",
+     *       "display_name": "Ana",
+     *       "locale": "pt-BR",
+     *       "timezone": "America/Sao_Paulo"
+     *     }
+     */
+    UserInput: {
+      /** Format: uuid */
+      id: string;
+      email: string;
+      display_name: string;
+      locale: string;
+      timezone: string;
+    };
+    /**
+     * @description Sessão criada. O refresh token vem no cookie `refresh_token` (`HttpOnly; Secure; SameSite=Strict; Path=/v1/auth`), nunca no corpo.
+     * @example {
+     *       "access_token": "eyJhbGciOi…",
+     *       "token_type": "Bearer",
+     *       "expires_in": 900,
+     *       "user": {
+     *         "id": "9b2f6c1e-3a4d-4e5f-8a6b-7c8d9e0f1a2b",
+     *         "email": "ana@exemplo.com",
+     *         "display_name": "Ana",
+     *         "locale": "pt-BR",
+     *         "timezone": "America/Sao_Paulo"
+     *       },
+     *       "default_workspace_id": "4c1d2e3f-5a6b-4c7d-8e9f-0a1b2c3d4e5f"
+     *     }
+     */
+    AuthSessionInput: {
+      access_token: string;
+      /** @constant */
+      token_type: 'Bearer';
+      /** @description Validade do access token, em segundos. */
+      expires_in: number;
+      user: components['schemas']['UserInput'];
+      /** @description Primeiro workspace não arquivado em que o usuário é owner (no MVP, o único). `null` se não houver nenhum. */
+      default_workspace_id: string | null;
+    };
+    /**
+     * @description Access token novo. O refresh token novo vem no cookie `refresh_token` (`HttpOnly; Secure; SameSite=Strict; Path=/v1/auth`), nunca no corpo.
+     * @example {
+     *       "access_token": "eyJhbGciOi…",
+     *       "token_type": "Bearer",
+     *       "expires_in": 900
+     *     }
+     */
+    RefreshSessionInput: {
+      access_token: string;
+      /** @constant */
+      token_type: 'Bearer';
+      /** @description Validade do access token, em segundos. */
+      expires_in: number;
+    };
+    /**
+     * @description Categoria ou subcategoria.
+     * @example {
+     *       "id": "d3000000-0000-4000-8000-000000000001",
+     *       "parent_id": null,
+     *       "code": "CF",
+     *       "name": "Comer fora",
+     *       "scope": "expense",
+     *       "color": "#E06666",
+     *       "sort_order": 7,
+     *       "archived_at": null
+     *     }
+     */
+    CategoryInput: {
+      /** Format: uuid */
+      id: string;
+      /** @description Categoria pai, quando é subcategoria (um nível só); `null` na raiz. */
+      parent_id: string | null;
+      /** @description Código curto, como na planilha (`CF`, `AM`); único entre as não arquivadas. */
+      code: string | null;
+      /** @description Nome da categoria. */
+      name: string;
+      /**
+       * @description Onde a categoria aparece: `expense` (despesas), `income` (receitas) ou `both`.
+       * @enum {string}
+       */
+      scope: 'expense' | 'income' | 'both';
+      /** @description Cor `#RRGGBB`. Subcategoria sem cor própria devolve a cor do pai. */
+      color: string | null;
+      /** @description Posição nas listas e seletores (menor primeiro). */
+      sort_order: number;
+      /** @description Quando a categoria foi arquivada; `null` se está ativa. */
+      archived_at: string | null;
+    };
+    /**
+     * @description Categorias do workspace.
+     * @example {
+     *       "items": [
+     *         {
+     *           "id": "d3000000-0000-4000-8000-000000000003",
+     *           "parent_id": null,
+     *           "code": "T",
+     *           "name": "Transporte",
+     *           "scope": "expense",
+     *           "color": "#F6B26B",
+     *           "sort_order": 6,
+     *           "archived_at": null
+     *         },
+     *         {
+     *           "id": "d3000000-0000-4000-8000-000000000010",
+     *           "parent_id": "d3000000-0000-4000-8000-000000000003",
+     *           "code": "TG",
+     *           "name": "Gasolina",
+     *           "scope": "expense",
+     *           "color": "#F6B26B",
+     *           "sort_order": 0,
+     *           "archived_at": null
+     *         },
+     *         {
+     *           "id": "d3000000-0000-4000-8000-000000000011",
+     *           "parent_id": "d3000000-0000-4000-8000-000000000003",
+     *           "code": "TU",
+     *           "name": "Uber",
+     *           "scope": "expense",
+     *           "color": "#F6B26B",
+     *           "sort_order": 1,
+     *           "archived_at": null
+     *         }
+     *       ]
+     *     }
+     */
+    CategoryListInput: {
+      /** @description Lista plana em ordem de `sort_order` e depois por nome, sem diferenciar maiúsculas. Subcategorias têm `parent_id`; o cliente monta a árvore. */
+      items: components['schemas']['CategoryInput'][];
+    };
+    /** @description Cria uma categoria ou subcategoria. */
+    CreateCategoryInput: {
+      /**
+       * Format: uuid
+       * @description Gerado pelo cliente (opcional). Repetido dá `409 DUPLICATE_ID`.
+       */
+      id?: string;
+      /** @description Nome da categoria, 1 a 40 caracteres, sem espaços nas pontas (são removidos). */
+      name: string;
+      /** @description Código curto para lançar rápido (`LK`), 1 a 8 letras ou dígitos, gravado em maiúsculas. Único entre as não arquivadas do workspace (`409 DUPLICATE_CODE`). */
+      code?: string | null;
+      /** @description Cor `#RRGGBB`. Subcategoria sem cor devolve a do pai na resposta. */
+      color?: string | null;
+      /** @description Categoria pai, do mesmo workspace, ativa e **sem pai** (só dois níveis). Inexistente dá `422 INVALID_REFERENCE`; arquivada, `422 archived_reference`; subcategoria, `422 max_depth`. */
+      parent_id?: string | null;
+      /** @description Posição nas listas e seletores (menor primeiro). Padrão 0. */
+      sort_order?: number;
+      /**
+       * @description Onde a categoria aparece: `expense` (despesas), `income` (receitas) ou `both`.
+       * @default expense
+       * @enum {string}
+       */
+      scope: 'expense' | 'income' | 'both';
+    };
+    /** @description Edita uma categoria ou a desarquiva. Só os campos enviados mudam (`null` apaga um opcional). */
+    UpdateCategoryInput: {
+      /** @description Nome da categoria, 1 a 40 caracteres, sem espaços nas pontas (são removidos). */
+      name?: string;
+      /** @description Código curto para lançar rápido (`LK`), 1 a 8 letras ou dígitos, gravado em maiúsculas. Único entre as não arquivadas do workspace (`409 DUPLICATE_CODE`). */
+      code?: string | null;
+      /** @description Cor `#RRGGBB`. Subcategoria sem cor devolve a do pai na resposta. */
+      color?: string | null;
+      /** @description Move a categoria para baixo de outra, do mesmo workspace, ativa e **sem pai**; `null` a torna raiz. Inexistente dá `422 INVALID_REFERENCE`; arquivada, `422 archived_reference`; pai que é subcategoria, a própria categoria ou categoria que tem subcategorias, `422 max_depth`. */
+      parent_id?: string | null;
+      /** @description Posição nas listas e seletores (menor primeiro). Padrão 0. */
+      sort_order?: number;
+      /**
+       * @description Onde a categoria aparece: `expense` (despesas), `income` (receitas) ou `both`.
+       * @enum {string}
+       */
+      scope?: 'expense' | 'income' | 'both';
+      /**
+       * @description `false` desarquiva a categoria. Arquivar é pelo `DELETE`. Desarquivar com outra ativa de mesmo código dá `409 DUPLICATE_CODE`; subcategoria de pai arquivado, `422 archived_reference`.
+       * @constant
+       */
+      archived?: false;
+    };
+    /**
+     * @description Workspace não arquivado em que o usuário é membro, com o papel dele.
+     * @example {
+     *       "id": "4c1d2e3f-5a6b-4c7d-8e9f-0a1b2c3d4e5f",
+     *       "name": "Minhas finanças",
+     *       "currency": "BRL",
+     *       "role": "owner"
+     *     }
+     */
+    WorkspaceMembershipInput: {
+      /** Format: uuid */
+      id: string;
+      name: string;
+      /** @description Código ISO 4217 da moeda (no MVP, sempre `BRL`). */
+      currency: string;
+      /**
+       * @description Papel do usuário neste workspace.
+       * @enum {string}
+       */
+      role: 'owner' | 'editor' | 'viewer';
+    };
+    /**
+     * @description Usuário logado e os workspaces dele.
+     * @example {
+     *       "id": "9b2f6c1e-3a4d-4e5f-8a6b-7c8d9e0f1a2b",
+     *       "email": "ana@exemplo.com",
+     *       "display_name": "Ana",
+     *       "locale": "pt-BR",
+     *       "timezone": "America/Sao_Paulo",
+     *       "workspaces": [
+     *         {
+     *           "id": "4c1d2e3f-5a6b-4c7d-8e9f-0a1b2c3d4e5f",
+     *           "name": "Minhas finanças",
+     *           "currency": "BRL",
+     *           "role": "owner"
+     *         }
+     *       ],
+     *       "default_workspace_id": "4c1d2e3f-5a6b-4c7d-8e9f-0a1b2c3d4e5f"
+     *     }
+     */
+    MeInput: {
+      /** Format: uuid */
+      id: string;
+      email: string;
+      display_name: string;
+      locale: string;
+      timezone: string;
+      /** @description Workspaces não arquivados em que o usuário é membro, do mais antigo ao mais novo. */
+      workspaces: components['schemas']['WorkspaceMembershipInput'][];
+      /** @description Primeiro workspace da lista em que o usuário é owner (no MVP, o pessoal). `null` se não houver nenhum. */
+      default_workspace_id: string | null;
+    };
+    /**
+     * @description Pessoa com quem o dinheiro é dividido ou trocado.
+     * @example {
+     *       "id": "a1000000-0000-4000-8000-000000000002",
+     *       "name": "Parceira",
+     *       "is_self": false,
+     *       "notes": null,
+     *       "archived_at": null
+     *     }
+     */
+    PersonInput: {
+      /** Format: uuid */
+      id: string;
+      /** @description Nome da pessoa, único entre as não arquivadas do workspace. */
+      name: string;
+      /** @description `true` só para a pessoa "eu", criada no cadastro. Não pode ser arquivada. */
+      is_self: boolean;
+      /** @description Observações livres. */
+      notes: string | null;
+      /** @description Quando a pessoa foi arquivada; `null` se está ativa. */
+      archived_at: string | null;
+    };
+    /** @description Pessoa com o saldo total. */
+    PersonListItemInput: {
+      /** Format: uuid */
+      id: string;
+      /** @description Nome da pessoa, único entre as não arquivadas do workspace. */
+      name: string;
+      /** @description `true` só para a pessoa "eu", criada no cadastro. Não pode ser arquivada. */
+      is_self: boolean;
+      /** @description Observações livres. */
+      notes: string | null;
+      /** @description Quando a pessoa foi arquivada; `null` se está ativa. */
+      archived_at: string | null;
+      /** @description Saldo total da pessoa em todos os ciclos, em centavos (o mesmo `total_balance_cents` de `GET {ws}/people/{id}/balances`): positivo, ela me deve; negativo, eu devo a ela. Para "eu" é sempre 0. */
+      balance_cents: number;
+    };
+    /**
+     * @description Pessoas do workspace, incluindo "eu".
+     * @example {
+     *       "items": [
+     *         {
+     *           "id": "a1000000-0000-4000-8000-000000000001",
+     *           "name": "Ana",
+     *           "is_self": true,
+     *           "notes": null,
+     *           "archived_at": null,
+     *           "balance_cents": 0
+     *         },
+     *         {
+     *           "id": "a1000000-0000-4000-8000-000000000003",
+     *           "name": "Mãe",
+     *           "is_self": false,
+     *           "notes": null,
+     *           "archived_at": null,
+     *           "balance_cents": 45000
+     *         },
+     *         {
+     *           "id": "a1000000-0000-4000-8000-000000000002",
+     *           "name": "Parceira",
+     *           "is_self": false,
+     *           "notes": null,
+     *           "archived_at": null,
+     *           "balance_cents": 68210
+     *         }
+     *       ]
+     *     }
+     */
+    PersonListInput: {
+      /** @description "Eu" primeiro; as demais em ordem alfabética, sem diferenciar maiúsculas. */
+      items: components['schemas']['PersonListItemInput'][];
+    };
+    /**
+     * @description Cadastra alguém com quem o dinheiro é dividido. `is_self` não é aceito.
+     * @example {
+     *       "name": "Parceira"
+     *     }
+     */
+    CreatePersonInput: {
+      /**
+       * Format: uuid
+       * @description Gerado pelo cliente (opcional). Repetido dá `409 DUPLICATE_ID`.
+       */
+      id?: string;
+      /** @description Nome da pessoa, sem espaços nas pontas (são removidos). Único entre as não arquivadas do workspace, sem diferenciar maiúsculas. */
+      name: string;
+      /** @description Observações livres, até 500 caracteres. */
+      notes?: string | null;
+    };
+    /**
+     * @description Edita nome e notas de uma pessoa, ou a desarquiva. Só os campos enviados mudam.
+     * @example {
+     *       "notes": "reembolsa até dia 10"
+     *     }
+     * @example {
+     *       "archived": false
+     *     }
+     */
+    UpdatePersonInput: {
+      /** @description Nome novo, sem espaços nas pontas (são removidos). Único entre as não arquivadas do workspace, sem diferenciar maiúsculas. Renomear "eu" é permitido. */
+      name?: string;
+      /** @description Observações livres, até 500 caracteres. `null` apaga. */
+      notes?: string | null;
+      /**
+       * @description `false` desarquiva a pessoa. Arquivar é pelo `DELETE`. Desarquivar com outra pessoa ativa de mesmo nome dá `409 DUPLICATE_NAME`.
+       * @constant
+       */
+      archived?: false;
+    };
+    /**
+     * @description O que o arquivamento da pessoa implica, sem arquivar (`dry_run=true`).
+     * @example {
+     *       "open_balance_cents": 15000,
+     *       "split_rules": []
+     *     }
+     */
+    ArchivePersonPreviewInput: {
+      /** @description Saldo da pessoa somando todos os ciclos, em centavos (o mesmo `balance_cents` de `GET {ws}/people`). Diferente de 0 não impede o arquivamento, mas o frontend avisa. */
+      open_balance_cents: number;
+      /** @description Ids das regras de divisão ativas em que a pessoa participa. Se não estiver vazia, o `DELETE` real dá `422 used_in_split_rule`. */
+      split_rules: string[];
+    };
+    /** @description Participante de uma regra de divisão. */
+    SplitRuleParticipantInput: {
+      /** Format: uuid */
+      person_id: string;
+      /** @description Nome da pessoa. */
+      person_name: string;
+      /** @description `true` para a pessoa "eu" do workspace. */
+      is_self: boolean;
+      /** @description Percentual (0 a 100) quando `method = percent`; senão `null`. */
+      percent: number | null;
+      /** @description Renda em centavos quando `method = income_proportional`; senão `null`. */
+      income_cents: number | null;
+      /** @description Proporção da pessoa na regra (0 a 1; as de uma regra somam 1), de `split_rule_ratios`. Só leitura, arredondada a 6 casas para exibição. */
+      ratio: number;
+    };
+    /**
+     * @description Regra de divisão.
+     * @example {
+     *       "id": "f5000000-0000-4000-8000-000000000001",
+     *       "name": "Casal proporcional à renda",
+     *       "method": "income_proportional",
+     *       "archived_at": null,
+     *       "participants": [
+     *         {
+     *           "person_id": "a1000000-0000-4000-8000-000000000001",
+     *           "person_name": "Ana",
+     *           "is_self": true,
+     *           "percent": null,
+     *           "income_cents": 900000,
+     *           "ratio": 0.6
+     *         },
+     *         {
+     *           "person_id": "a1000000-0000-4000-8000-000000000002",
+     *           "person_name": "Parceira",
+     *           "is_self": false,
+     *           "percent": null,
+     *           "income_cents": 600000,
+     *           "ratio": 0.4
+     *         }
+     *       ]
+     *     }
+     */
+    SplitRuleInput: {
+      /** Format: uuid */
+      id: string;
+      /** @description Nome da regra, como aparece no seletor "como dividir". */
+      name: string;
+      /**
+       * @description Como dividir: `income_proportional` (proporcional à renda de cada um), `percent` (percentual fixo, soma 100) ou `equal` (partes iguais).
+       * @enum {string}
+       */
+      method: 'income_proportional' | 'percent' | 'equal';
+      /** @description Quando a regra foi arquivada; `null` se está ativa. */
+      archived_at: string | null;
+      /** @description Pessoas da regra: "eu" primeiro, depois por nome sem diferenciar maiúsculas. */
+      participants: components['schemas']['SplitRuleParticipantInput'][];
+    };
+    /**
+     * @description Regra de divisão com o uso dela.
+     * @example {
+     *       "id": "f5000000-0000-4000-8000-000000000001",
+     *       "name": "Casal proporcional à renda",
+     *       "method": "income_proportional",
+     *       "archived_at": null,
+     *       "participants": [
+     *         {
+     *           "person_id": "a1000000-0000-4000-8000-000000000001",
+     *           "person_name": "Ana",
+     *           "is_self": true,
+     *           "percent": null,
+     *           "income_cents": 900000,
+     *           "ratio": 0.6
+     *         },
+     *         {
+     *           "person_id": "a1000000-0000-4000-8000-000000000002",
+     *           "person_name": "Parceira",
+     *           "is_self": false,
+     *           "percent": null,
+     *           "income_cents": 600000,
+     *           "ratio": 0.4
+     *         }
+     *       ],
+     *       "usage": {
+     *         "installment_plans": 3,
+     *         "recurring_templates": 1
+     *       }
+     *     }
+     */
+    SplitRuleDetailInput: {
+      /** Format: uuid */
+      id: string;
+      /** @description Nome da regra, como aparece no seletor "como dividir". */
+      name: string;
+      /**
+       * @description Como dividir: `income_proportional` (proporcional à renda de cada um), `percent` (percentual fixo, soma 100) ou `equal` (partes iguais).
+       * @enum {string}
+       */
+      method: 'income_proportional' | 'percent' | 'equal';
+      /** @description Quando a regra foi arquivada; `null` se está ativa. */
+      archived_at: string | null;
+      /** @description Pessoas da regra: "eu" primeiro, depois por nome sem diferenciar maiúsculas. */
+      participants: components['schemas']['SplitRuleParticipantInput'][];
+      /** @description Quantos parcelamentos e recorrentes ativos usam a regra. O frontend avisa antes de editá-la: as próximas gerações usam a regra nova. */
+      usage: {
+        /** @description Parcelamentos ativos (não cancelados, com parcelas a partir do mês atual). */
+        installment_plans: number;
+        /** @description Recorrentes ativos (não arquivados, sem fim ou com fim no mês atual ou depois). */
+        recurring_templates: number;
+      };
+    };
+    /**
+     * @description Regras de divisão do workspace.
+     * @example {
+     *       "items": [
+     *         {
+     *           "id": "f5000000-0000-4000-8000-000000000002",
+     *           "name": "100% Mãe",
+     *           "method": "percent",
+     *           "archived_at": null,
+     *           "participants": [
+     *             {
+     *               "person_id": "a1000000-0000-4000-8000-000000000001",
+     *               "person_name": "Ana",
+     *               "is_self": true,
+     *               "percent": 0,
+     *               "income_cents": null,
+     *               "ratio": 0
+     *             },
+     *             {
+     *               "person_id": "a1000000-0000-4000-8000-000000000003",
+     *               "person_name": "Mãe",
+     *               "is_self": false,
+     *               "percent": 100,
+     *               "income_cents": null,
+     *               "ratio": 1
+     *             }
+     *           ]
+     *         },
+     *         {
+     *           "id": "f5000000-0000-4000-8000-000000000001",
+     *           "name": "Casal proporcional à renda",
+     *           "method": "income_proportional",
+     *           "archived_at": null,
+     *           "participants": [
+     *             {
+     *               "person_id": "a1000000-0000-4000-8000-000000000001",
+     *               "person_name": "Ana",
+     *               "is_self": true,
+     *               "percent": null,
+     *               "income_cents": 900000,
+     *               "ratio": 0.6
+     *             },
+     *             {
+     *               "person_id": "a1000000-0000-4000-8000-000000000002",
+     *               "person_name": "Parceira",
+     *               "is_self": false,
+     *               "percent": null,
+     *               "income_cents": 600000,
+     *               "ratio": 0.4
+     *             }
+     *           ]
+     *         }
+     *       ]
+     *     }
+     */
+    SplitRuleListInput: {
+      /** @description Regras do workspace por nome, sem diferenciar maiúsculas. */
+      items: components['schemas']['SplitRuleInput'][];
+    };
+    /** @description Participante de uma regra (entrada). */
+    SplitRuleParticipantInInput: {
+      /**
+       * Format: uuid
+       * @description Pessoa do workspace, ativa.
+       */
+      person_id: string;
+      /** @description Percentual de 0 a 100, até 4 casas. Exigido quando `method = percent`. */
+      percent?: number;
+      /** @description Renda em centavos, inteiro ≥ 0. Exigido quando `method = income_proportional`. */
+      income_cents?: number;
+    };
+    /**
+     * @description Cria uma regra de divisão.
+     * @example {
+     *       "name": "Casal proporcional à renda",
+     *       "method": "income_proportional",
+     *       "participants": [
+     *         {
+     *           "person_id": "a1000000-0000-4000-8000-000000000001",
+     *           "income_cents": 900000
+     *         },
+     *         {
+     *           "person_id": "a1000000-0000-4000-8000-000000000002",
+     *           "income_cents": 600000
+     *         }
+     *       ]
+     *     }
+     * @example {
+     *       "name": "100% Mãe",
+     *       "method": "percent",
+     *       "participants": [
+     *         {
+     *           "person_id": "a1000000-0000-4000-8000-000000000003",
+     *           "percent": 100
+     *         }
+     *       ]
+     *     }
+     */
+    CreateSplitRuleInput: {
+      /**
+       * Format: uuid
+       * @description Gerado pelo cliente (opcional). Repetido dá `409 DUPLICATE_ID`.
+       */
+      id?: string;
+      /** @description Nome da regra, 1 a 60 caracteres, sem espaços nas pontas (são removidos). */
+      name: string;
+      /**
+       * @description Como dividir: `income_proportional` (proporcional à renda de cada um), `percent` (percentual fixo, soma 100) ou `equal` (partes iguais).
+       * @enum {string}
+       */
+      method: 'income_proportional' | 'percent' | 'equal';
+      /** @description 1 a 10 participantes, sem pessoa repetida. */
+      participants: components['schemas']['SplitRuleParticipantInInput'][];
+    };
+    /**
+     * @description Como um valor seria dividido pela regra.
+     * @example {
+     *       "amount_cents": 10001,
+     *       "shares": [
+     *         {
+     *           "person_id": "a1000000-0000-4000-8000-000000000001",
+     *           "person_name": "Ana",
+     *           "is_self": true,
+     *           "amount_cents": 6001
+     *         },
+     *         {
+     *           "person_id": "a1000000-0000-4000-8000-000000000002",
+     *           "person_name": "Parceira",
+     *           "is_self": false,
+     *           "amount_cents": 4000
+     *         }
+     *       ],
+     *       "my_amount_cents": 6001
+     *     }
+     */
+    SplitPreviewInput: {
+      /** @description O valor pedido. */
+      amount_cents: number;
+      /** @description Todas as pessoas da regra, "eu" primeiro, inclusive as de parte 0. */
+      shares: {
+        /** Format: uuid */
+        person_id: string;
+        person_name: string;
+        is_self: boolean;
+        /** @description Parte da pessoa. A de "eu" é o resto (fica com o arredondamento). */
+        amount_cents: number;
+      }[];
+      /** @description Parte de "eu": o valor menos as partes dos outros (0 se "eu" não participa). */
+      my_amount_cents: number;
+    };
+    /**
+     * @description Edita uma regra de divisão (nome, método, participantes) ou a desarquiva.
+     * @example {
+     *       "participants": [
+     *         {
+     *           "person_id": "a1000000-0000-4000-8000-000000000001",
+     *           "income_cents": 1200000
+     *         },
+     *         {
+     *           "person_id": "a1000000-0000-4000-8000-000000000002",
+     *           "income_cents": 600000
+     *         }
+     *       ],
+     *       "reapply_to_open_cycles": true
+     *     }
+     * @example {
+     *       "name": "Casal (renda 2027)"
+     *     }
+     * @example {
+     *       "method": "equal",
+     *       "participants": [
+     *         {
+     *           "person_id": "a1000000-0000-4000-8000-000000000001"
+     *         },
+     *         {
+     *           "person_id": "a1000000-0000-4000-8000-000000000002"
+     *         }
+     *       ]
+     *     }
+     */
+    UpdateSplitRuleInput: {
+      /** @description Nome da regra, 1 a 60 caracteres, sem espaços nas pontas (são removidos). */
+      name?: string;
+      /**
+       * @description Novo método. Se for diferente do atual, `participants` é obrigatório.
+       * @enum {string}
+       */
+      method?: 'income_proportional' | 'percent' | 'equal';
+      /** @description Lista completa de participantes (substitui a anterior), com as validações do `POST`. */
+      participants?: components['schemas']['SplitRuleParticipantInInput'][];
+      /**
+       * @description `true` recalcula as partes dos lançamentos desta regra em ciclos `open` e `planned`. Os de ciclos `closed` nunca mudam. Padrão `false`: só as próximas gerações usam a regra nova.
+       * @default false
+       */
+      reapply_to_open_cycles: boolean;
+      /**
+       * @description `false` desarquiva a regra. Arquivar é pelo `DELETE`.
+       * @constant
+       */
+      archived?: false;
+    };
+    /**
+     * @description Regra de divisão editada.
+     * @example {
+     *       "id": "f5000000-0000-4000-8000-000000000001",
+     *       "name": "Casal proporcional à renda",
+     *       "method": "income_proportional",
+     *       "archived_at": null,
+     *       "participants": [
+     *         {
+     *           "person_id": "a1000000-0000-4000-8000-000000000001",
+     *           "person_name": "Ana",
+     *           "is_self": true,
+     *           "percent": null,
+     *           "income_cents": 900000,
+     *           "ratio": 0.6
+     *         },
+     *         {
+     *           "person_id": "a1000000-0000-4000-8000-000000000002",
+     *           "person_name": "Parceira",
+     *           "is_self": false,
+     *           "percent": null,
+     *           "income_cents": 600000,
+     *           "ratio": 0.4
+     *         }
+     *       ],
+     *       "reapplied_transactions": 12
+     *     }
+     */
+    UpdatedSplitRuleInput: {
+      /** Format: uuid */
+      id: string;
+      /** @description Nome da regra, como aparece no seletor "como dividir". */
+      name: string;
+      /**
+       * @description Como dividir: `income_proportional` (proporcional à renda de cada um), `percent` (percentual fixo, soma 100) ou `equal` (partes iguais).
+       * @enum {string}
+       */
+      method: 'income_proportional' | 'percent' | 'equal';
+      /** @description Quando a regra foi arquivada; `null` se está ativa. */
+      archived_at: string | null;
+      /** @description Pessoas da regra: "eu" primeiro, depois por nome sem diferenciar maiúsculas. */
+      participants: components['schemas']['SplitRuleParticipantInput'][];
+      /** @description Quantos lançamentos tiveram as partes recalculadas. Só vem com `reapply_to_open_cycles: true`. */
+      reapplied_transactions?: number;
+    };
+    /**
+     * @description Workspaces do usuário logado.
+     * @example {
+     *       "items": [
+     *         {
+     *           "id": "4c1d2e3f-5a6b-4c7d-8e9f-0a1b2c3d4e5f",
+     *           "name": "Minhas finanças",
+     *           "currency": "BRL",
+     *           "role": "owner"
+     *         }
+     *       ]
+     *     }
+     */
+    WorkspaceListInput: {
+      /** @description Workspaces não arquivados em que o usuário é membro, do mais antigo ao mais novo. */
+      items: components['schemas']['WorkspaceMembershipInput'][];
+    };
+    /**
+     * @description Detalhe do workspace. O frontend usa os contadores para decidir se mostra o onboarding (sem contas, sem pessoas, sem ciclo) e `open_cycle_id` para abrir o painel direto.
+     * @example {
+     *       "id": "4c1d2e3f-5a6b-4c7d-8e9f-0a1b2c3d4e5f",
+     *       "name": "Minhas finanças",
+     *       "currency": "BRL",
+     *       "role": "owner",
+     *       "created_at": "2026-12-15T12:00:00Z",
+     *       "accounts_count": 6,
+     *       "people_count": 3,
+     *       "cycles_count": 4,
+     *       "open_cycle_id": "e4000000-0000-4000-8000-000000000001"
+     *     }
+     */
+    WorkspaceDetailInput: {
+      /** Format: uuid */
+      id: string;
+      name: string;
+      /** @description Código ISO 4217 da moeda (no MVP, sempre `BRL`). */
+      currency: string;
+      /**
+       * @description Papel do usuário neste workspace.
+       * @enum {string}
+       */
+      role: 'owner' | 'editor' | 'viewer';
+      /**
+       * Format: date-time
+       * @description Quando o workspace foi criado.
+       */
+      created_at: string;
+      /** @description Contas e cartões não arquivados. */
+      accounts_count: number;
+      /** @description Pessoas não arquivadas, sem contar a pessoa "eu" (`is_self`). */
+      people_count: number;
+      /** @description Ciclos de qualquer status. */
+      cycles_count: number;
+      /** @description Ciclo atual (`status = open`), no máximo um por workspace. `null` se não houver. */
+      open_cycle_id: string | null;
+    };
+    /**
+     * @description Renomeia o workspace. A moeda (`currency`) não é editável no MVP: mandar o campo dá `400`.
+     * @example {
+     *       "name": "Finanças da casa"
+     *     }
+     */
+    UpdateWorkspaceInput: {
+      /** @description Nome novo do workspace, sem espaços nas pontas (são removidos). */
+      name: string;
+    };
+    /**
+     * @description Erro no formato único da API.
+     * @example {
+     *       "error": {
+     *         "code": "VALIDATION_ERROR",
+     *         "message": "Alguns campos são inválidos.",
+     *         "details": [
+     *           {
+     *             "field": "amount_cents",
+     *             "issue": "must be an integer"
+     *           }
+     *         ],
+     *         "request_id": "01JF3Q9X2B7Y8Z"
+     *       }
+     *     }
+     */
+    ErrorResponse: {
+      error: {
+        code: string;
+        message: string;
+        details?: ({
+          field?: string;
+          issue: string;
+        } & {
+          [key: string]: unknown;
+        })[];
+        request_id: string;
+      };
+    };
+    /**
+     * @description Conta, cartão ou credor.
+     * @example {
+     *       "id": "c2000000-0000-4000-8000-000000000001",
+     *       "name": "Inter",
+     *       "kind": "credit_card",
+     *       "institution": "Banco Inter",
+     *       "closing_day": 3,
+     *       "due_day": 10,
+     *       "credit_limit_cents": 800000,
+     *       "color": "#FF7A00",
+     *       "sort_order": 1,
+     *       "archived_at": null
+     *     }
+     */
+    Account: {
+      /** Format: uuid */
+      id: string;
+      /** @description Nome da conta, único entre as não arquivadas do workspace. */
+      name: string;
+      /**
+       * @description Tipo da conta: `credit_card` (inclui cartões de loja), `checking`, `cash`, `loan` (empréstimos e credores) ou `other`.
+       * @enum {string}
+       */
+      kind: 'credit_card' | 'checking' | 'cash' | 'loan' | 'other';
+      /** @description Banco ou loja emissora. */
+      institution: string | null;
+      /** @description Dia de fechamento da fatura (1 a 31). Usado para sugerir o ciclo de uma compra. */
+      closing_day: number | null;
+      /** @description Dia de vencimento (1 a 31). Sempre preenchido quando `kind = credit_card`. */
+      due_day: number | null;
+      /** @description Limite de crédito em centavos. */
+      credit_limit_cents: number | null;
+      /** @description Cor `#RRGGBB` usada na interface. */
+      color: string | null;
+      /** @description Posição nas listas e seletores (menor primeiro). */
+      sort_order: number;
+      /** @description Quando a conta foi arquivada; `null` se está ativa. */
+      archived_at: string | null;
+    };
+    /**
+     * @description Contas, cartões e credores do workspace.
+     * @example {
+     *       "items": [
+     *         {
+     *           "id": "c2000000-0000-4000-8000-000000000001",
+     *           "name": "Inter",
+     *           "kind": "credit_card",
+     *           "institution": "Banco Inter",
+     *           "closing_day": 3,
+     *           "due_day": 10,
+     *           "credit_limit_cents": 800000,
+     *           "color": "#FF7A00",
+     *           "sort_order": 1,
+     *           "archived_at": null
+     *         },
+     *         {
+     *           "id": "c2000000-0000-4000-8000-000000000002",
+     *           "name": "Nubank",
+     *           "kind": "credit_card",
+     *           "institution": "Nubank",
+     *           "closing_day": 1,
+     *           "due_day": 8,
+     *           "credit_limit_cents": null,
+     *           "color": "#820AD1",
+     *           "sort_order": 2,
+     *           "archived_at": null
+     *         },
+     *         {
+     *           "id": "c2000000-0000-4000-8000-000000000003",
+     *           "name": "Conta corrente",
+     *           "kind": "checking",
+     *           "institution": "Banco Inter",
+     *           "closing_day": null,
+     *           "due_day": null,
+     *           "credit_limit_cents": null,
+     *           "color": null,
+     *           "sort_order": 3,
+     *           "archived_at": null
+     *         },
+     *         {
+     *           "id": "c2000000-0000-4000-8000-000000000004",
+     *           "name": "Nu empréstimo",
+     *           "kind": "loan",
+     *           "institution": "Nubank",
+     *           "closing_day": null,
+     *           "due_day": 15,
+     *           "credit_limit_cents": null,
+     *           "color": null,
+     *           "sort_order": 4,
+     *           "archived_at": null
+     *         }
+     *       ]
+     *     }
+     */
+    AccountList: {
+      /** @description Em ordem de `sort_order` e depois por nome, sem diferenciar maiúsculas. */
+      items: components['schemas']['Account'][];
+    };
+    /**
+     * @description Cadastra um cartão, conta ou credor. Cartão novo ganha fatura em cada ciclo `open` ou `planned`.
+     * @example {
+     *       "name": "Inter",
+     *       "kind": "credit_card",
+     *       "institution": "Banco Inter",
+     *       "closing_day": 3,
+     *       "due_day": 10,
+     *       "color": "#FF7A00"
+     *     }
+     */
+    CreateAccount: {
+      /**
+       * Format: uuid
+       * @description Gerado pelo cliente (opcional). Repetido dá `409 DUPLICATE_ID`.
+       */
+      id?: string;
+      /** @description Nome da conta, sem espaços nas pontas (são removidos). Único entre as não arquivadas do workspace, sem diferenciar maiúsculas. */
+      name: string;
+      /**
+       * @description Tipo da conta: `credit_card` (inclui cartões de loja), `checking`, `cash`, `loan` (empréstimos e credores) ou `other`.
+       * @enum {string}
+       */
+      kind: 'credit_card' | 'checking' | 'cash' | 'loan' | 'other';
+      /** @description Banco ou loja emissora, até 80 caracteres. */
+      institution?: string | null;
+      /** @description Dia de fechamento da fatura (1 a 31), opcional. Em mês mais curto vale o último dia. */
+      closing_day?: number | null;
+      /** @description Dia de vencimento (1 a 31). **Obrigatório** quando `kind = credit_card`. */
+      due_day?: number | null;
+      /** @description Limite de crédito em centavos, ≥ 0. */
+      credit_limit_cents?: number | null;
+      /** @description Cor `#RRGGBB` usada na interface. */
+      color?: string | null;
+      /** @description Posição nas listas e seletores (menor primeiro). Padrão 0. */
+      sort_order?: number;
+    };
+    /**
+     * @description Edita uma conta, cartão ou credor, ou a desarquiva. Só os campos enviados mudam. Mudar `closing_day`/`due_day` de um cartão recalcula as faturas não pagas dos ciclos não fechados.
+     * @example {
+     *       "color": "#00A868"
+     *     }
+     * @example {
+     *       "due_day": 15
+     *     }
+     * @example {
+     *       "kind": "checking"
+     *     }
+     * @example {
+     *       "archived": false
+     *     }
+     */
+    UpdateAccount: {
+      /** @description Nome da conta, sem espaços nas pontas (são removidos). Único entre as não arquivadas do workspace, sem diferenciar maiúsculas. */
+      name?: string;
+      /**
+       * @description Tipo da conta: `credit_card` (inclui cartões de loja), `checking`, `cash`, `loan` (empréstimos e credores) ou `other`.
+       * @enum {string}
+       */
+      kind?: 'credit_card' | 'checking' | 'cash' | 'loan' | 'other';
+      /** @description Banco ou loja emissora, até 80 caracteres. */
+      institution?: string | null;
+      /** @description Dia de fechamento da fatura (1 a 31), opcional. Em mês mais curto vale o último dia. */
+      closing_day?: number | null;
+      /** @description Dia de vencimento (1 a 31). **Obrigatório** quando `kind = credit_card`. */
+      due_day?: number | null;
+      /** @description Limite de crédito em centavos, ≥ 0. */
+      credit_limit_cents?: number | null;
+      /** @description Cor `#RRGGBB` usada na interface. */
+      color?: string | null;
+      /** @description Posição nas listas e seletores (menor primeiro). Padrão 0. */
+      sort_order?: number;
+      /**
+       * @description `false` desarquiva a conta. Arquivar é pelo `DELETE`. Desarquivar com outra conta ativa de mesmo nome dá `409 DUPLICATE_NAME`.
+       * @constant
+       */
+      archived?: false;
+    };
+    /**
+     * @description Usuário logado.
+     * @example {
+     *       "id": "9b2f6c1e-3a4d-4e5f-8a6b-7c8d9e0f1a2b",
+     *       "email": "ana@exemplo.com",
+     *       "display_name": "Ana",
+     *       "locale": "pt-BR",
+     *       "timezone": "America/Sao_Paulo"
+     *     }
+     */
+    User: {
+      /** Format: uuid */
+      id: string;
+      email: string;
+      display_name: string;
+      locale: string;
+      timezone: string;
+    };
+    /**
+     * @description Sessão criada. O refresh token vem no cookie `refresh_token` (`HttpOnly; Secure; SameSite=Strict; Path=/v1/auth`), nunca no corpo.
+     * @example {
+     *       "access_token": "eyJhbGciOi…",
+     *       "token_type": "Bearer",
+     *       "expires_in": 900,
+     *       "user": {
+     *         "id": "9b2f6c1e-3a4d-4e5f-8a6b-7c8d9e0f1a2b",
+     *         "email": "ana@exemplo.com",
+     *         "display_name": "Ana",
+     *         "locale": "pt-BR",
+     *         "timezone": "America/Sao_Paulo"
+     *       },
+     *       "default_workspace_id": "4c1d2e3f-5a6b-4c7d-8e9f-0a1b2c3d4e5f"
+     *     }
+     */
+    AuthSession: {
+      access_token: string;
+      /** @constant */
+      token_type: 'Bearer';
+      /** @description Validade do access token, em segundos. */
+      expires_in: number;
+      user: components['schemas']['User'];
+      /** @description Primeiro workspace não arquivado em que o usuário é owner (no MVP, o único). `null` se não houver nenhum. */
+      default_workspace_id: string | null;
+    };
+    /**
+     * @description Access token novo. O refresh token novo vem no cookie `refresh_token` (`HttpOnly; Secure; SameSite=Strict; Path=/v1/auth`), nunca no corpo.
+     * @example {
+     *       "access_token": "eyJhbGciOi…",
+     *       "token_type": "Bearer",
+     *       "expires_in": 900
+     *     }
+     */
+    RefreshSession: {
+      access_token: string;
+      /** @constant */
+      token_type: 'Bearer';
+      /** @description Validade do access token, em segundos. */
+      expires_in: number;
+    };
+    /**
+     * @description Categoria ou subcategoria.
+     * @example {
+     *       "id": "d3000000-0000-4000-8000-000000000001",
+     *       "parent_id": null,
+     *       "code": "CF",
+     *       "name": "Comer fora",
+     *       "scope": "expense",
+     *       "color": "#E06666",
+     *       "sort_order": 7,
+     *       "archived_at": null
+     *     }
+     */
+    Category: {
+      /** Format: uuid */
+      id: string;
+      /** @description Categoria pai, quando é subcategoria (um nível só); `null` na raiz. */
+      parent_id: string | null;
+      /** @description Código curto, como na planilha (`CF`, `AM`); único entre as não arquivadas. */
+      code: string | null;
+      /** @description Nome da categoria. */
+      name: string;
+      /**
+       * @description Onde a categoria aparece: `expense` (despesas), `income` (receitas) ou `both`.
+       * @enum {string}
+       */
+      scope: 'expense' | 'income' | 'both';
+      /** @description Cor `#RRGGBB`. Subcategoria sem cor própria devolve a cor do pai. */
+      color: string | null;
+      /** @description Posição nas listas e seletores (menor primeiro). */
+      sort_order: number;
+      /** @description Quando a categoria foi arquivada; `null` se está ativa. */
+      archived_at: string | null;
+    };
+    /**
+     * @description Categorias do workspace.
+     * @example {
+     *       "items": [
+     *         {
+     *           "id": "d3000000-0000-4000-8000-000000000003",
+     *           "parent_id": null,
+     *           "code": "T",
+     *           "name": "Transporte",
+     *           "scope": "expense",
+     *           "color": "#F6B26B",
+     *           "sort_order": 6,
+     *           "archived_at": null
+     *         },
+     *         {
+     *           "id": "d3000000-0000-4000-8000-000000000010",
+     *           "parent_id": "d3000000-0000-4000-8000-000000000003",
+     *           "code": "TG",
+     *           "name": "Gasolina",
+     *           "scope": "expense",
+     *           "color": "#F6B26B",
+     *           "sort_order": 0,
+     *           "archived_at": null
+     *         },
+     *         {
+     *           "id": "d3000000-0000-4000-8000-000000000011",
+     *           "parent_id": "d3000000-0000-4000-8000-000000000003",
+     *           "code": "TU",
+     *           "name": "Uber",
+     *           "scope": "expense",
+     *           "color": "#F6B26B",
+     *           "sort_order": 1,
+     *           "archived_at": null
+     *         }
+     *       ]
+     *     }
+     */
+    CategoryList: {
+      /** @description Lista plana em ordem de `sort_order` e depois por nome, sem diferenciar maiúsculas. Subcategorias têm `parent_id`; o cliente monta a árvore. */
+      items: components['schemas']['Category'][];
+    };
+    /**
+     * @description Cria uma categoria ou subcategoria.
+     * @example {
+     *       "code": "LK",
+     *       "name": "Pet",
+     *       "color": "#A64D79"
+     *     }
+     * @example {
+     *       "code": "TU",
+     *       "name": "Uber",
+     *       "parent_id": "d3000000-0000-4000-8000-000000000003"
+     *     }
+     */
+    CreateCategory: {
+      /**
+       * Format: uuid
+       * @description Gerado pelo cliente (opcional). Repetido dá `409 DUPLICATE_ID`.
+       */
+      id?: string;
+      /** @description Nome da categoria, 1 a 40 caracteres, sem espaços nas pontas (são removidos). */
+      name: string;
+      /** @description Código curto para lançar rápido (`LK`), 1 a 8 letras ou dígitos, gravado em maiúsculas. Único entre as não arquivadas do workspace (`409 DUPLICATE_CODE`). */
+      code?: unknown | null;
+      /** @description Cor `#RRGGBB`. Subcategoria sem cor devolve a do pai na resposta. */
+      color?: string | null;
+      /** @description Categoria pai, do mesmo workspace, ativa e **sem pai** (só dois níveis). Inexistente dá `422 INVALID_REFERENCE`; arquivada, `422 archived_reference`; subcategoria, `422 max_depth`. */
+      parent_id?: string | null;
+      /** @description Posição nas listas e seletores (menor primeiro). Padrão 0. */
+      sort_order?: number;
+      /**
+       * @description Onde a categoria aparece: `expense` (despesas), `income` (receitas) ou `both`.
+       * @default expense
+       * @enum {string}
+       */
+      scope: 'expense' | 'income' | 'both';
+    };
+    /**
+     * @description Edita uma categoria ou a desarquiva. Só os campos enviados mudam (`null` apaga um opcional).
+     * @example {
+     *       "name": "Restaurantes"
+     *     }
+     * @example {
+     *       "code": "RS",
+     *       "color": "#CC0000"
+     *     }
+     * @example {
+     *       "scope": "both"
+     *     }
+     * @example {
+     *       "parent_id": "d3000000-0000-4000-8000-000000000003"
+     *     }
+     * @example {
+     *       "archived": false
+     *     }
+     */
+    UpdateCategory: {
+      /** @description Nome da categoria, 1 a 40 caracteres, sem espaços nas pontas (são removidos). */
+      name?: string;
+      /** @description Código curto para lançar rápido (`LK`), 1 a 8 letras ou dígitos, gravado em maiúsculas. Único entre as não arquivadas do workspace (`409 DUPLICATE_CODE`). */
+      code?: unknown | null;
+      /** @description Cor `#RRGGBB`. Subcategoria sem cor devolve a do pai na resposta. */
+      color?: string | null;
+      /** @description Move a categoria para baixo de outra, do mesmo workspace, ativa e **sem pai**; `null` a torna raiz. Inexistente dá `422 INVALID_REFERENCE`; arquivada, `422 archived_reference`; pai que é subcategoria, a própria categoria ou categoria que tem subcategorias, `422 max_depth`. */
+      parent_id?: string | null;
+      /** @description Posição nas listas e seletores (menor primeiro). Padrão 0. */
+      sort_order?: number;
+      /**
+       * @description Onde a categoria aparece: `expense` (despesas), `income` (receitas) ou `both`.
+       * @enum {string}
+       */
+      scope?: 'expense' | 'income' | 'both';
+      /**
+       * @description `false` desarquiva a categoria. Arquivar é pelo `DELETE`. Desarquivar com outra ativa de mesmo código dá `409 DUPLICATE_CODE`; subcategoria de pai arquivado, `422 archived_reference`.
+       * @constant
+       */
+      archived?: false;
+    };
+    /**
+     * @description Workspace não arquivado em que o usuário é membro, com o papel dele.
+     * @example {
+     *       "id": "4c1d2e3f-5a6b-4c7d-8e9f-0a1b2c3d4e5f",
+     *       "name": "Minhas finanças",
+     *       "currency": "BRL",
+     *       "role": "owner"
+     *     }
+     */
+    WorkspaceMembership: {
+      /** Format: uuid */
+      id: string;
+      name: string;
+      /** @description Código ISO 4217 da moeda (no MVP, sempre `BRL`). */
+      currency: string;
+      /**
+       * @description Papel do usuário neste workspace.
+       * @enum {string}
+       */
+      role: 'owner' | 'editor' | 'viewer';
+    };
+    /**
+     * @description Usuário logado e os workspaces dele.
+     * @example {
+     *       "id": "9b2f6c1e-3a4d-4e5f-8a6b-7c8d9e0f1a2b",
+     *       "email": "ana@exemplo.com",
+     *       "display_name": "Ana",
+     *       "locale": "pt-BR",
+     *       "timezone": "America/Sao_Paulo",
+     *       "workspaces": [
+     *         {
+     *           "id": "4c1d2e3f-5a6b-4c7d-8e9f-0a1b2c3d4e5f",
+     *           "name": "Minhas finanças",
+     *           "currency": "BRL",
+     *           "role": "owner"
+     *         }
+     *       ],
+     *       "default_workspace_id": "4c1d2e3f-5a6b-4c7d-8e9f-0a1b2c3d4e5f"
+     *     }
+     */
+    Me: {
+      /** Format: uuid */
+      id: string;
+      email: string;
+      display_name: string;
+      locale: string;
+      timezone: string;
+      /** @description Workspaces não arquivados em que o usuário é membro, do mais antigo ao mais novo. */
+      workspaces: components['schemas']['WorkspaceMembership'][];
+      /** @description Primeiro workspace da lista em que o usuário é owner (no MVP, o pessoal). `null` se não houver nenhum. */
+      default_workspace_id: string | null;
+    };
+    /**
+     * @description Pessoa com quem o dinheiro é dividido ou trocado.
+     * @example {
+     *       "id": "a1000000-0000-4000-8000-000000000002",
+     *       "name": "Parceira",
+     *       "is_self": false,
+     *       "notes": null,
+     *       "archived_at": null
+     *     }
+     */
+    Person: {
+      /** Format: uuid */
+      id: string;
+      /** @description Nome da pessoa, único entre as não arquivadas do workspace. */
+      name: string;
+      /** @description `true` só para a pessoa "eu", criada no cadastro. Não pode ser arquivada. */
+      is_self: boolean;
+      /** @description Observações livres. */
+      notes: string | null;
+      /** @description Quando a pessoa foi arquivada; `null` se está ativa. */
+      archived_at: string | null;
+    };
+    /** @description Pessoa com o saldo total. */
+    PersonListItem: {
+      /** Format: uuid */
+      id: string;
+      /** @description Nome da pessoa, único entre as não arquivadas do workspace. */
+      name: string;
+      /** @description `true` só para a pessoa "eu", criada no cadastro. Não pode ser arquivada. */
+      is_self: boolean;
+      /** @description Observações livres. */
+      notes: string | null;
+      /** @description Quando a pessoa foi arquivada; `null` se está ativa. */
+      archived_at: string | null;
+      /** @description Saldo total da pessoa em todos os ciclos, em centavos (o mesmo `total_balance_cents` de `GET {ws}/people/{id}/balances`): positivo, ela me deve; negativo, eu devo a ela. Para "eu" é sempre 0. */
+      balance_cents: number;
+    };
+    /**
+     * @description Pessoas do workspace, incluindo "eu".
+     * @example {
+     *       "items": [
+     *         {
+     *           "id": "a1000000-0000-4000-8000-000000000001",
+     *           "name": "Ana",
+     *           "is_self": true,
+     *           "notes": null,
+     *           "archived_at": null,
+     *           "balance_cents": 0
+     *         },
+     *         {
+     *           "id": "a1000000-0000-4000-8000-000000000003",
+     *           "name": "Mãe",
+     *           "is_self": false,
+     *           "notes": null,
+     *           "archived_at": null,
+     *           "balance_cents": 45000
+     *         },
+     *         {
+     *           "id": "a1000000-0000-4000-8000-000000000002",
+     *           "name": "Parceira",
+     *           "is_self": false,
+     *           "notes": null,
+     *           "archived_at": null,
+     *           "balance_cents": 68210
+     *         }
+     *       ]
+     *     }
+     */
+    PersonList: {
+      /** @description "Eu" primeiro; as demais em ordem alfabética, sem diferenciar maiúsculas. */
+      items: components['schemas']['PersonListItem'][];
+    };
+    /**
+     * @description Cadastra alguém com quem o dinheiro é dividido. `is_self` não é aceito.
+     * @example {
+     *       "name": "Parceira"
+     *     }
+     */
+    CreatePerson: {
+      /**
+       * Format: uuid
+       * @description Gerado pelo cliente (opcional). Repetido dá `409 DUPLICATE_ID`.
+       */
+      id?: string;
+      /** @description Nome da pessoa, sem espaços nas pontas (são removidos). Único entre as não arquivadas do workspace, sem diferenciar maiúsculas. */
+      name: string;
+      /** @description Observações livres, até 500 caracteres. */
+      notes?: string | null;
+    };
+    /**
+     * @description Edita nome e notas de uma pessoa, ou a desarquiva. Só os campos enviados mudam.
+     * @example {
+     *       "notes": "reembolsa até dia 10"
+     *     }
+     * @example {
+     *       "archived": false
+     *     }
+     */
+    UpdatePerson: {
+      /** @description Nome novo, sem espaços nas pontas (são removidos). Único entre as não arquivadas do workspace, sem diferenciar maiúsculas. Renomear "eu" é permitido. */
+      name?: string;
+      /** @description Observações livres, até 500 caracteres. `null` apaga. */
+      notes?: string | null;
+      /**
+       * @description `false` desarquiva a pessoa. Arquivar é pelo `DELETE`. Desarquivar com outra pessoa ativa de mesmo nome dá `409 DUPLICATE_NAME`.
+       * @constant
+       */
+      archived?: false;
+    };
+    /**
+     * @description O que o arquivamento da pessoa implica, sem arquivar (`dry_run=true`).
+     * @example {
+     *       "open_balance_cents": 15000,
+     *       "split_rules": []
+     *     }
+     */
+    ArchivePersonPreview: {
+      /** @description Saldo da pessoa somando todos os ciclos, em centavos (o mesmo `balance_cents` de `GET {ws}/people`). Diferente de 0 não impede o arquivamento, mas o frontend avisa. */
+      open_balance_cents: number;
+      /** @description Ids das regras de divisão ativas em que a pessoa participa. Se não estiver vazia, o `DELETE` real dá `422 used_in_split_rule`. */
+      split_rules: string[];
+    };
+    /** @description Participante de uma regra de divisão. */
+    SplitRuleParticipant: {
+      /** Format: uuid */
+      person_id: string;
+      /** @description Nome da pessoa. */
+      person_name: string;
+      /** @description `true` para a pessoa "eu" do workspace. */
+      is_self: boolean;
+      /** @description Percentual (0 a 100) quando `method = percent`; senão `null`. */
+      percent: number | null;
+      /** @description Renda em centavos quando `method = income_proportional`; senão `null`. */
+      income_cents: number | null;
+      /** @description Proporção da pessoa na regra (0 a 1; as de uma regra somam 1), de `split_rule_ratios`. Só leitura, arredondada a 6 casas para exibição. */
+      ratio: number;
+    };
+    /**
+     * @description Regra de divisão.
+     * @example {
+     *       "id": "f5000000-0000-4000-8000-000000000001",
+     *       "name": "Casal proporcional à renda",
+     *       "method": "income_proportional",
+     *       "archived_at": null,
+     *       "participants": [
+     *         {
+     *           "person_id": "a1000000-0000-4000-8000-000000000001",
+     *           "person_name": "Ana",
+     *           "is_self": true,
+     *           "percent": null,
+     *           "income_cents": 900000,
+     *           "ratio": 0.6
+     *         },
+     *         {
+     *           "person_id": "a1000000-0000-4000-8000-000000000002",
+     *           "person_name": "Parceira",
+     *           "is_self": false,
+     *           "percent": null,
+     *           "income_cents": 600000,
+     *           "ratio": 0.4
+     *         }
+     *       ]
+     *     }
+     */
+    SplitRule: {
+      /** Format: uuid */
+      id: string;
+      /** @description Nome da regra, como aparece no seletor "como dividir". */
+      name: string;
+      /**
+       * @description Como dividir: `income_proportional` (proporcional à renda de cada um), `percent` (percentual fixo, soma 100) ou `equal` (partes iguais).
+       * @enum {string}
+       */
+      method: 'income_proportional' | 'percent' | 'equal';
+      /** @description Quando a regra foi arquivada; `null` se está ativa. */
+      archived_at: string | null;
+      /** @description Pessoas da regra: "eu" primeiro, depois por nome sem diferenciar maiúsculas. */
+      participants: components['schemas']['SplitRuleParticipant'][];
+    };
+    /**
+     * @description Regra de divisão com o uso dela.
+     * @example {
+     *       "id": "f5000000-0000-4000-8000-000000000001",
+     *       "name": "Casal proporcional à renda",
+     *       "method": "income_proportional",
+     *       "archived_at": null,
+     *       "participants": [
+     *         {
+     *           "person_id": "a1000000-0000-4000-8000-000000000001",
+     *           "person_name": "Ana",
+     *           "is_self": true,
+     *           "percent": null,
+     *           "income_cents": 900000,
+     *           "ratio": 0.6
+     *         },
+     *         {
+     *           "person_id": "a1000000-0000-4000-8000-000000000002",
+     *           "person_name": "Parceira",
+     *           "is_self": false,
+     *           "percent": null,
+     *           "income_cents": 600000,
+     *           "ratio": 0.4
+     *         }
+     *       ],
+     *       "usage": {
+     *         "installment_plans": 3,
+     *         "recurring_templates": 1
+     *       }
+     *     }
+     */
+    SplitRuleDetail: {
+      /** Format: uuid */
+      id: string;
+      /** @description Nome da regra, como aparece no seletor "como dividir". */
+      name: string;
+      /**
+       * @description Como dividir: `income_proportional` (proporcional à renda de cada um), `percent` (percentual fixo, soma 100) ou `equal` (partes iguais).
+       * @enum {string}
+       */
+      method: 'income_proportional' | 'percent' | 'equal';
+      /** @description Quando a regra foi arquivada; `null` se está ativa. */
+      archived_at: string | null;
+      /** @description Pessoas da regra: "eu" primeiro, depois por nome sem diferenciar maiúsculas. */
+      participants: components['schemas']['SplitRuleParticipant'][];
+      /** @description Quantos parcelamentos e recorrentes ativos usam a regra. O frontend avisa antes de editá-la: as próximas gerações usam a regra nova. */
+      usage: {
+        /** @description Parcelamentos ativos (não cancelados, com parcelas a partir do mês atual). */
+        installment_plans: number;
+        /** @description Recorrentes ativos (não arquivados, sem fim ou com fim no mês atual ou depois). */
+        recurring_templates: number;
+      };
+    };
+    /**
+     * @description Regras de divisão do workspace.
+     * @example {
+     *       "items": [
+     *         {
+     *           "id": "f5000000-0000-4000-8000-000000000002",
+     *           "name": "100% Mãe",
+     *           "method": "percent",
+     *           "archived_at": null,
+     *           "participants": [
+     *             {
+     *               "person_id": "a1000000-0000-4000-8000-000000000001",
+     *               "person_name": "Ana",
+     *               "is_self": true,
+     *               "percent": 0,
+     *               "income_cents": null,
+     *               "ratio": 0
+     *             },
+     *             {
+     *               "person_id": "a1000000-0000-4000-8000-000000000003",
+     *               "person_name": "Mãe",
+     *               "is_self": false,
+     *               "percent": 100,
+     *               "income_cents": null,
+     *               "ratio": 1
+     *             }
+     *           ]
+     *         },
+     *         {
+     *           "id": "f5000000-0000-4000-8000-000000000001",
+     *           "name": "Casal proporcional à renda",
+     *           "method": "income_proportional",
+     *           "archived_at": null,
+     *           "participants": [
+     *             {
+     *               "person_id": "a1000000-0000-4000-8000-000000000001",
+     *               "person_name": "Ana",
+     *               "is_self": true,
+     *               "percent": null,
+     *               "income_cents": 900000,
+     *               "ratio": 0.6
+     *             },
+     *             {
+     *               "person_id": "a1000000-0000-4000-8000-000000000002",
+     *               "person_name": "Parceira",
+     *               "is_self": false,
+     *               "percent": null,
+     *               "income_cents": 600000,
+     *               "ratio": 0.4
+     *             }
+     *           ]
+     *         }
+     *       ]
+     *     }
+     */
+    SplitRuleList: {
+      /** @description Regras do workspace por nome, sem diferenciar maiúsculas. */
+      items: components['schemas']['SplitRule'][];
+    };
+    /** @description Participante de uma regra (entrada). */
+    SplitRuleParticipantIn: {
+      /**
+       * Format: uuid
+       * @description Pessoa do workspace, ativa.
+       */
+      person_id: string;
+      /** @description Percentual de 0 a 100, até 4 casas. Exigido quando `method = percent`. */
+      percent?: number;
+      /** @description Renda em centavos, inteiro ≥ 0. Exigido quando `method = income_proportional`. */
+      income_cents?: number;
+    };
+    /**
+     * @description Cria uma regra de divisão.
+     * @example {
+     *       "name": "Casal proporcional à renda",
+     *       "method": "income_proportional",
+     *       "participants": [
+     *         {
+     *           "person_id": "a1000000-0000-4000-8000-000000000001",
+     *           "income_cents": 900000
+     *         },
+     *         {
+     *           "person_id": "a1000000-0000-4000-8000-000000000002",
+     *           "income_cents": 600000
+     *         }
+     *       ]
+     *     }
+     * @example {
+     *       "name": "100% Mãe",
+     *       "method": "percent",
+     *       "participants": [
+     *         {
+     *           "person_id": "a1000000-0000-4000-8000-000000000003",
+     *           "percent": 100
+     *         }
+     *       ]
+     *     }
+     */
+    CreateSplitRule: {
+      /**
+       * Format: uuid
+       * @description Gerado pelo cliente (opcional). Repetido dá `409 DUPLICATE_ID`.
+       */
+      id?: string;
+      /** @description Nome da regra, 1 a 60 caracteres, sem espaços nas pontas (são removidos). */
+      name: string;
+      /**
+       * @description Como dividir: `income_proportional` (proporcional à renda de cada um), `percent` (percentual fixo, soma 100) ou `equal` (partes iguais).
+       * @enum {string}
+       */
+      method: 'income_proportional' | 'percent' | 'equal';
+      /** @description 1 a 10 participantes, sem pessoa repetida. */
+      participants: components['schemas']['SplitRuleParticipantIn'][];
+    };
+    /**
+     * @description Como um valor seria dividido pela regra.
+     * @example {
+     *       "amount_cents": 10001,
+     *       "shares": [
+     *         {
+     *           "person_id": "a1000000-0000-4000-8000-000000000001",
+     *           "person_name": "Ana",
+     *           "is_self": true,
+     *           "amount_cents": 6001
+     *         },
+     *         {
+     *           "person_id": "a1000000-0000-4000-8000-000000000002",
+     *           "person_name": "Parceira",
+     *           "is_self": false,
+     *           "amount_cents": 4000
+     *         }
+     *       ],
+     *       "my_amount_cents": 6001
+     *     }
+     */
+    SplitPreview: {
+      /** @description O valor pedido. */
+      amount_cents: number;
+      /** @description Todas as pessoas da regra, "eu" primeiro, inclusive as de parte 0. */
+      shares: {
+        /** Format: uuid */
+        person_id: string;
+        person_name: string;
+        is_self: boolean;
+        /** @description Parte da pessoa. A de "eu" é o resto (fica com o arredondamento). */
+        amount_cents: number;
+      }[];
+      /** @description Parte de "eu": o valor menos as partes dos outros (0 se "eu" não participa). */
+      my_amount_cents: number;
+    };
+    /**
+     * @description Edita uma regra de divisão (nome, método, participantes) ou a desarquiva.
+     * @example {
+     *       "participants": [
+     *         {
+     *           "person_id": "a1000000-0000-4000-8000-000000000001",
+     *           "income_cents": 1200000
+     *         },
+     *         {
+     *           "person_id": "a1000000-0000-4000-8000-000000000002",
+     *           "income_cents": 600000
+     *         }
+     *       ],
+     *       "reapply_to_open_cycles": true
+     *     }
+     * @example {
+     *       "name": "Casal (renda 2027)"
+     *     }
+     * @example {
+     *       "method": "equal",
+     *       "participants": [
+     *         {
+     *           "person_id": "a1000000-0000-4000-8000-000000000001"
+     *         },
+     *         {
+     *           "person_id": "a1000000-0000-4000-8000-000000000002"
+     *         }
+     *       ]
+     *     }
+     */
+    UpdateSplitRule: {
+      /** @description Nome da regra, 1 a 60 caracteres, sem espaços nas pontas (são removidos). */
+      name?: string;
+      /**
+       * @description Novo método. Se for diferente do atual, `participants` é obrigatório.
+       * @enum {string}
+       */
+      method?: 'income_proportional' | 'percent' | 'equal';
+      /** @description Lista completa de participantes (substitui a anterior), com as validações do `POST`. */
+      participants?: components['schemas']['SplitRuleParticipantIn'][];
+      /**
+       * @description `true` recalcula as partes dos lançamentos desta regra em ciclos `open` e `planned`. Os de ciclos `closed` nunca mudam. Padrão `false`: só as próximas gerações usam a regra nova.
+       * @default false
+       */
+      reapply_to_open_cycles: boolean;
+      /**
+       * @description `false` desarquiva a regra. Arquivar é pelo `DELETE`.
+       * @constant
+       */
+      archived?: false;
+    };
+    /**
+     * @description Regra de divisão editada.
+     * @example {
+     *       "id": "f5000000-0000-4000-8000-000000000001",
+     *       "name": "Casal proporcional à renda",
+     *       "method": "income_proportional",
+     *       "archived_at": null,
+     *       "participants": [
+     *         {
+     *           "person_id": "a1000000-0000-4000-8000-000000000001",
+     *           "person_name": "Ana",
+     *           "is_self": true,
+     *           "percent": null,
+     *           "income_cents": 900000,
+     *           "ratio": 0.6
+     *         },
+     *         {
+     *           "person_id": "a1000000-0000-4000-8000-000000000002",
+     *           "person_name": "Parceira",
+     *           "is_self": false,
+     *           "percent": null,
+     *           "income_cents": 600000,
+     *           "ratio": 0.4
+     *         }
+     *       ],
+     *       "reapplied_transactions": 12
+     *     }
+     */
+    UpdatedSplitRule: {
+      /** Format: uuid */
+      id: string;
+      /** @description Nome da regra, como aparece no seletor "como dividir". */
+      name: string;
+      /**
+       * @description Como dividir: `income_proportional` (proporcional à renda de cada um), `percent` (percentual fixo, soma 100) ou `equal` (partes iguais).
+       * @enum {string}
+       */
+      method: 'income_proportional' | 'percent' | 'equal';
+      /** @description Quando a regra foi arquivada; `null` se está ativa. */
+      archived_at: string | null;
+      /** @description Pessoas da regra: "eu" primeiro, depois por nome sem diferenciar maiúsculas. */
+      participants: components['schemas']['SplitRuleParticipant'][];
+      /** @description Quantos lançamentos tiveram as partes recalculadas. Só vem com `reapply_to_open_cycles: true`. */
+      reapplied_transactions?: number;
+    };
+    /**
+     * @description Workspaces do usuário logado.
+     * @example {
+     *       "items": [
+     *         {
+     *           "id": "4c1d2e3f-5a6b-4c7d-8e9f-0a1b2c3d4e5f",
+     *           "name": "Minhas finanças",
+     *           "currency": "BRL",
+     *           "role": "owner"
+     *         }
+     *       ]
+     *     }
+     */
+    WorkspaceList: {
+      /** @description Workspaces não arquivados em que o usuário é membro, do mais antigo ao mais novo. */
+      items: components['schemas']['WorkspaceMembership'][];
+    };
+    /**
+     * @description Detalhe do workspace. O frontend usa os contadores para decidir se mostra o onboarding (sem contas, sem pessoas, sem ciclo) e `open_cycle_id` para abrir o painel direto.
+     * @example {
+     *       "id": "4c1d2e3f-5a6b-4c7d-8e9f-0a1b2c3d4e5f",
+     *       "name": "Minhas finanças",
+     *       "currency": "BRL",
+     *       "role": "owner",
+     *       "created_at": "2026-12-15T12:00:00Z",
+     *       "accounts_count": 6,
+     *       "people_count": 3,
+     *       "cycles_count": 4,
+     *       "open_cycle_id": "e4000000-0000-4000-8000-000000000001"
+     *     }
+     */
+    WorkspaceDetail: {
+      /** Format: uuid */
+      id: string;
+      name: string;
+      /** @description Código ISO 4217 da moeda (no MVP, sempre `BRL`). */
+      currency: string;
+      /**
+       * @description Papel do usuário neste workspace.
+       * @enum {string}
+       */
+      role: 'owner' | 'editor' | 'viewer';
+      /**
+       * Format: date-time
+       * @description Quando o workspace foi criado.
+       */
+      created_at: string;
+      /** @description Contas e cartões não arquivados. */
+      accounts_count: number;
+      /** @description Pessoas não arquivadas, sem contar a pessoa "eu" (`is_self`). */
+      people_count: number;
+      /** @description Ciclos de qualquer status. */
+      cycles_count: number;
+      /** @description Ciclo atual (`status = open`), no máximo um por workspace. `null` se não houver. */
+      open_cycle_id: string | null;
+    };
+    /**
+     * @description Renomeia o workspace. A moeda (`currency`) não é editável no MVP: mandar o campo dá `400`.
+     * @example {
+     *       "name": "Finanças da casa"
+     *     }
+     */
+    UpdateWorkspace: {
+      /** @description Nome novo do workspace, sem espaços nas pontas (são removidos). */
+      name: string;
+    };
+  };
   responses: never;
   parameters: never;
   requestBodies: never;

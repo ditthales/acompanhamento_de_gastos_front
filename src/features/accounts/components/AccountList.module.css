@@ -1,0 +1,112 @@
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-xs);
+}
+
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-md);
+  background: var(--mantine-color-body);
+  overflow: hidden;
+}
+
+.row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--mantine-spacing-sm);
+  min-height: 60px;
+  padding: 10px var(--mantine-spacing-sm) 10px 0;
+  background: var(--mantine-color-body);
+  /* A cor da conta corre pela borda esquerda, como o cabeçalho colorido dos blocos da planilha. */
+  border-left: 5px solid var(--account-color);
+}
+
+.row + .row {
+  border-top: 1px solid var(--mantine-color-default-border);
+}
+
+.row[data-dragging] {
+  z-index: 2;
+  box-shadow: var(--mantine-shadow-md);
+  border-radius: var(--mantine-radius-sm);
+}
+
+.row[data-archived] {
+  border-left-style: dashed;
+  color: var(--mantine-color-dimmed);
+}
+
+.handle {
+  cursor: grab;
+  touch-action: none;
+  flex-shrink: 0;
+}
+
+.handle:active {
+  cursor: grabbing;
+}
+
+.handleSpacer {
+  width: 12px;
+  flex-shrink: 0;
+}
+
+/* Miniatura do cartão: retângulo na proporção de um cartão, com o chip. */
+.card {
+  position: relative;
+  width: 34px;
+  height: 22px;
+  flex-shrink: 0;
+  border-radius: 4px;
+  background: var(--account-color);
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 12%);
+}
+
+.card::after {
+  content: '';
+  position: absolute;
+  left: 5px;
+  top: 7px;
+  width: 7px;
+  height: 6px;
+  border-radius: 1.5px;
+  background: rgb(255 255 255 / 55%);
+}
+
+.dot {
+  width: 14px;
+  height: 14px;
+  margin-inline: 10px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--account-color);
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 12%);
+}
+
+.body {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.meta {
+  flex-shrink: 0;
+  text-align: right;
+}
+
+@media (max-width: 40em) {
+  .row {
+    flex-wrap: wrap;
+  }
+
+  .meta {
+    order: 3;
+    flex-basis: 100%;
+    text-align: left;
+    padding-left: 86px;
+  }
+}

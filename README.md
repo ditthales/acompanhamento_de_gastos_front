@@ -73,6 +73,12 @@ O `openapi.json` na raiz é copiado do backend (`npm run openapi` lá) a cada ma
 copiar, rode `npm run api:types` e faça commit dos dois arquivos. O CI gera os tipos de novo e
 falha se `src/api/types.ts` estiver diferente do que o `openapi.json` produz.
 
+Os `types.ts` de cada feature só dão nomes aos schemas gerados
+(`components['schemas']['Account']`), nunca reescrevem campos. Hoje o contrato cobre auth, `/v1/me`,
+workspaces, pessoas, contas, categorias, regras de divisão e o corpo de erro. Os tipos de ciclos,
+lançamentos, parcelamentos, recorrentes e acertos ainda são escritos à mão, porque o backend só
+publica essas rotas no M4 em diante; a #43 acompanha a troca.
+
 ## Estrutura
 
 ```
@@ -120,6 +126,64 @@ Alias `@/` aponta para `src/`.
   - `EmptyState`: ícone, título, texto e ação principal.
   - Nos testes, `renderWithProviders(ui)` (`src/test/render.tsx`) monta os providers com a sessão
     logada pelos mocks.
+- **Telas de cadastro** (`src/components/registry/`, FE-020, reaproveitadas de FE-021 a FE-024):
+  - `RegistersLayout`: abas de `/cadastros/*` (Contas e cartões, Categorias, Divisão, Recorrentes);
+    `/cadastros` abre Contas.
+  - `RegistryPage`: título, explicação, busca, "Mostrar arquivados" e o botão "Novo" (só
+    `editor`; `viewer` vê um aviso de somente leitura).
+  - `SidePanelForm`: formulário em painel lateral à direita no computador e em diálogo de tela
+    cheia no celular (até 48em).
+  - `ArchiveAction`: "Arquivar" com confirmação que explica que o histórico continua; arquivados
+    têm "Restaurar" (`PATCH { archived: false }`). Quem chama trata a recusa do servidor.
+- **Contas e cartões** (`/cadastros/contas`, FE-020): a lista lê `GET {ws}/accounts?include_archived=true`
+  (`keys.accountsAll`, abaixo de `keys.accounts`, então os seletores e a tela invalidam juntos).
+  Reordenar é por arrastar, com [`@dnd-kit/sortable`](https://dndkit.com) (alça com teclado:
+  espaço, setas, espaço; anúncios em português). A ordem é global, a dos blocos da tela de
+  lançamentos: ao soltar, as contas ativas são renumeradas de 1 a n e vai um `PATCH { sort_order }`
+  para cada conta cuja posição mudou (`reorderAccounts`, em `features/accounts/order.ts`), com
+  atualização otimista. Conta nova entra no fim (`sort_order` = maior + 1). Arquivar recusado por
+  parcelamento ou recorrente abre um diálogo com os bloqueios e links, com os nomes buscados em
+  `GET {ws}/installment-plans?state=all` e `GET {ws}/recurring-templates` só nessa hora.
+- **Categorias** (`/cadastros/categorias`, FE-021): a lista lê
+  `GET {ws}/categories?include_archived=true` (`keys.categoriesAll`, abaixo de `keys.categories`)
+  e monta a árvore pai › filhas com `categoryTree` (`features/categories/tree.ts`). O código é
+  opcional (como no backend, BE-036) e vira maiúsculas ao digitar. O seletor de pai só lista
+  categorias principais ativas, sem a própria; quem tem subcategorias fica com o campo
+  desabilitado (`max_depth`). Subcategoria pode "usar a cor do pai" (manda `color: null`; a API
+  devolve a cor herdada). Toda escrita invalida `categories` e os gráficos por categoria de
+  todos os ciclos (`queryKey[4] === 'category-totals'`). Arquivar uma categoria-pai avisa
+  quantas filhas vão junto. O tipo `Category.code` é `string | null`: `CategoryChip` e
+  `CategoryPicker` tratam categoria sem código.
+- **Pessoas** (`/pessoas`, FE-022): a lista lê `GET {ws}/people?include_archived=true`
+  (`keys.peopleAll`, abaixo de `keys.people`), "Você" primeiro e sem "Arquivar". O saldo total
+  de cada pessoa vem pronto em `balance_cents` (positivo "Te deve", negativo "Você deve", zero
+  "Em dia"); a barra sob o valor compara os saldos da lista entre si. Arquivar chama antes
+  `DELETE …?dry_run=true`: com `split_rules` abre o bloqueio com as regras (nomes de
+  `GET {ws}/split-rules`, links para `/cadastros/divisao`); com `open_balance_cents ≠ 0` a
+  confirmação traz o valor e o sentido; senão, a confirmação padrão. Restaurar com
+  `409 DUPLICATE_NAME` mostra a mensagem no próprio item. Toda escrita invalida `people`, o
+  `GET {ws}` (`people_count`) e `split-rules` (nomes dos participantes). O nome vira link para o
+  extrato com a FE-070.
+- **Regras de divisão** (`/cadastros/divisao`, FE-023): a lista lê
+  `GET {ws}/split-rules?include_archived=true` (`keys.splitRulesAll`, abaixo de
+  `keys.splitRules`) e mostra cada regra como uma fita cortada na proporção de cada pessoa, com a
+  % lida do `ratio` do servidor. A cor de cada pessoa é a mesma em todas as regras (posição na
+  lista de pessoas). O formulário (React Hook Form + `useFieldArray` + Zod) espelha as
+  validações do BE-041 (% somando 100 com "faltam/sobram X%", ao menos 2 em Igual e
+  Proporcional, renda total > 0, "você" obrigatório salvo no Percentual) e manda só o campo do
+  método (`toParticipantsIn`). A pré-visualização de R$ 100,00 usa `splitAmount`
+  (`src/lib/split.ts`, cópia do algoritmo do BE-045: outros arredondados meio para longe do zero,
+  "você" fica com o resto); com a divisão igual à da regra salva, mostra o
+  `GET …/{id}/preview` do servidor. Editar participantes, rendas, % ou método mostra o `usage`
+  (BE-042), quando houver, e sempre a caixa `reapply_to_open_cycles`; mudar só o nome, não. Com
+  reaplicação, o toast diz quantos lançamentos mudaram e invalida ciclos, lançamentos e pessoas.
+  Arquivar recusado com `rule_in_use` lista parcelamentos e recorrentes com links.
+  `?editar=<id>` abre a regra no formulário (é o link do bloqueio de pessoas).
+- **Configurações do espaço** (`/configuracoes`, seção Espaço, FE-025): lê `GET {ws}` (nome,
+  moeda e `role`). Só o `owner` edita o nome (1 a 80); `editor` e `viewer` veem o campo
+  desabilitado, com o papel ao lado. Moeda "Real brasileiro (BRL)" sempre desabilitada ("outras
+  moedas em breve"). `PATCH {ws}` manda só `{ name }`, nunca `currency`, e invalida
+  `keys.workspace(ws)` e `keys.me`; um `403` vira "você não tem mais permissão".
 - **Textos** só em `src/i18n/pt-BR.ts`, com o helper `t('chave')` tipado (chave errada não
   compila). `t(chave, { nome })` troca os `{nome}` do texto. Sem biblioteca de i18n no MVP.
 - **`fetch` direto é proibido** fora de `src/api/` (regra `no-restricted-globals` do ESLint):
@@ -179,5 +243,14 @@ requestId, retryAfter }`. `errorMessage(e)` traduz pelo `details[0].issue`, depo
     chamada falhar (caminho relativo ao workspace, ou completo começando por `/v1`).
   - Cada issue de tela acrescenta os handlers dos endpoints que usa. Hoje existem auth, perfil,
     workspaces (M1 e M2), os ciclos da moldura (lista, detalhe e reabrir), lançamentos
-    (`GET`/`POST`, o mínimo do teste do FE-007) e as listas de contas, categorias e pessoas dos
-    seletores (`handlers/registers.ts`, FE-006).
+    (`GET`/`POST`, o mínimo do teste do FE-007) as listas de contas, categorias e pessoas dos
+    seletores (`handlers/registers.ts`, FE-006), o CRUD de contas (FE-020: cartão novo ganha
+    fatura nos ciclos `open`/`planned`; recusas `DUPLICATE_NAME`, `account_has_transactions`,
+    `account_has_active_installments` e `account_has_active_recurring`), o CRUD de categorias
+    (FE-021: `DUPLICATE_CODE`, `max_depth`, `scope_in_use`, `archived_reference`; arquivar o pai
+    arquiva as filhas; subcategoria sem cor devolve a do pai), o CRUD de pessoas (FE-022:
+    `DUPLICATE_NAME`, `self_person`, `used_in_split_rule` e `DELETE ?dry_run=true`; o seed dá
+    saldo de R$ 682,10 à Parceira e R$ 450,00 à Mãe), o CRUD de regras de divisão (FE-023:
+    validações do BE-041, `usage`, `reapply_to_open_cycles` recalculando as partes dos
+    lançamentos de ciclos não fechados, `rule_in_use` e `GET …/preview`) e as listas de
+    parcelamentos e recorrentes, sem filtros.

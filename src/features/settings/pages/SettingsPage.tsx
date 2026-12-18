@@ -6,11 +6,13 @@ import { ChangePasswordForm } from '../components/ChangePasswordForm';
 import { ProfileForm } from '../components/ProfileForm';
 import { SettingsSection } from '../components/SettingsSection';
 import { SignOutEverywhere } from '../components/SignOutEverywhere';
+import { WorkspaceForm } from '../components/WorkspaceForm';
 import { useMe } from '../hooks/useMe';
+import { useWorkspace } from '@/features/workspace/api';
 
 /**
- * `/configuracoes` (FE-013): Perfil (nome e fuso), Senha e Sessões. A seção Espaço entra com a
- * FE-025.
+ * `/configuracoes`: Perfil (nome e fuso, FE-013), Espaço (nome e moeda do workspace, FE-025),
+ * Senha e Sessões (FE-013).
  */
 export function SettingsPage() {
   const me = useMe();
@@ -40,6 +42,37 @@ export function SettingsPage() {
     profile = <ProfileForm me={me.data} onNameChange={setPreviewName} />;
   }
 
+  const workspace = useWorkspace();
+  let space;
+  if (workspace.isError) {
+    space = (
+      <Stack gap="sm" align="flex-start">
+        <Text role="alert">
+          {t('settings.workspace.loadError')} {errorMessage(workspace.error)}
+        </Text>
+        <Button variant="default" onClick={() => void workspace.refetch()}>
+          {t('actions.retry')}
+        </Button>
+      </Stack>
+    );
+  } else if (!workspace.data) {
+    space = (
+      <Stack gap="md" role="status" aria-label={t('app.loading')}>
+        <Skeleton height={56} />
+        <Skeleton height={56} />
+      </Stack>
+    );
+  } else {
+    // `key`: se o nome ou o papel mudar no servidor, o formulário recomeça com os dados novos.
+    space = (
+      <WorkspaceForm
+        key={`${workspace.data.name}:${workspace.data.role}`}
+        workspace={workspace.data}
+      />
+    );
+  }
+  const role = workspace.data?.role;
+
   const shownName = (previewName ?? me.data?.display_name ?? '').trim();
 
   return (
@@ -65,6 +98,31 @@ export function SettingsPage() {
         }
       >
         {profile}
+      </SettingsSection>
+
+      <SettingsSection
+        title={t('settings.workspace.title')}
+        description={t('settings.workspace.description')}
+        aside={
+          role && (
+            <Group gap={8} mt={4} wrap="nowrap">
+              <Text size="xs" c="dimmed">
+                {t('settings.workspace.yourRole')}
+              </Text>
+              <Badge
+                variant={role === 'owner' ? 'light' : 'outline'}
+                color={role === 'owner' ? undefined : 'gray'}
+                radius="sm"
+                tt="none"
+                fw={500}
+              >
+                {t(`settings.workspace.roles.${role}`)}
+              </Badge>
+            </Group>
+          )
+        }
+      >
+        {space}
       </SettingsSection>
 
       <SettingsSection
