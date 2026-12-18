@@ -1,6 +1,6 @@
 import { ActionIcon, Tooltip } from '@mantine/core';
 import { IconArchive, IconRestore } from '@tabler/icons-react';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { t } from '@/i18n/pt-BR';
 
@@ -12,13 +12,21 @@ export interface ArchiveActionProps {
   onArchive: () => Promise<unknown>;
   /** `PATCH { archived: false }`. */
   onRestore: () => Promise<unknown>;
+  /** Texto da confirmação, quando o padrão não basta (ex.: categoria-pai leva as filhas). */
+  message?: ReactNode;
 }
 
 /**
  * Arquivar (com confirmação que explica que o histórico continua) ou, para os arquivados,
  * Restaurar direto. Comum às telas de cadastro (FE-020 a FE-024).
  */
-export function ArchiveAction({ name, archived, onArchive, onRestore }: ArchiveActionProps) {
+export function ArchiveAction({
+  name,
+  archived,
+  onArchive,
+  onRestore,
+  message,
+}: ArchiveActionProps) {
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
 
@@ -66,7 +74,7 @@ export function ArchiveAction({ name, archived, onArchive, onRestore }: ArchiveA
       <ConfirmDialog
         opened={confirming}
         title={t('registry.archiveTitle', { name })}
-        message={t('registry.archiveBody')}
+        message={message ?? t('registry.archiveBody')}
         confirmLabel={t('registry.archive')}
         loading={busy}
         onConfirm={() => void run(onArchive)}

@@ -15,7 +15,7 @@ export interface CategoryChipProps extends Omit<
 /**
  * Código e nome com a cor da categoria. O texto é preto ou branco pela luminância (contraste de no
  * mínimo 4,5:1); sem cor ("Sem categoria"), usa o cinza neutro. A herança de cor da subcategoria
- * já vem resolvida da API (BE-036).
+ * já vem resolvida da API (BE-036). Sem código (é opcional), mostra o nome.
  */
 export function CategoryChip({ category, codeOnly = false, ...props }: CategoryChipProps) {
   const background = colorOrNeutral(category.color);
@@ -24,10 +24,10 @@ export function CategoryChip({ category, codeOnly = false, ...props }: CategoryC
       {...props}
       className={classes.chip}
       style={{ backgroundColor: background, color: readableTextColor(background) }}
-      title={codeOnly ? category.name : undefined}
+      title={codeOnly && category.code ? category.name : undefined}
     >
-      <span>{category.code}</span>
-      {!codeOnly && <span className={classes.name}>{category.name}</span>}
+      {category.code && <span>{category.code}</span>}
+      {(!codeOnly || !category.code) && <span className={classes.name}>{category.name}</span>}
     </span>
   );
 }

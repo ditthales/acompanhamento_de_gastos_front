@@ -1,6 +1,8 @@
 import { http, HttpResponse, type RequestHandler } from 'msw';
 import { createAccountSchema, updateAccountSchema } from '@/features/accounts/schemas';
 import type { Account } from '@/features/accounts/types';
+import { createCategorySchema, updateCategorySchema } from '@/features/categories/schemas';
+import type { Category } from '@/features/categories/types';
 import { addMonths, clampDay, parseIsoDate, toIsoDate } from '@/lib/dates';
 import { db, inWorkspace, unscoped } from '../db';
 import { makeStatement } from '../factories';
@@ -167,12 +169,137 @@ const accountHandlers: RequestHandler[] = [
   }),
 ];
 
+/** `409 DUPLICATE_CODE` no campo `code`, como o backend traduz o índice único. */
+const duplicateCode = () =>
+  errorResponse(409, 'DUPLICATE_CODE', [{ field: 'code', issue: 'taken' }]);
+
+/** Outra categoria ativa do workspace com o mesmo código. */
+const codeTaken = (ws: string, code: string | null | undefined, except?: string) =>
+  !!code &&
+  db.categories.some(
+    (c) => c.workspace_id === ws && c.id !== except && c.archived_at === null && c.code === code,
+  );
+
+/** Resposta da categoria: subcategoria sem cor devolve a do pai (BE-036). */
+function categoryOut(ws: string, row: Category): Category {
+  const out = unscoped<Category>(row as Category & { workspace_id: string });
+  if (out.color === null && out.parent_id) {
+    out.color =
+      db.categories.find((c) => c.workspace_id === ws && c.id === out.parent_id)?.color ?? null;
+  }
+  return out;
+}
+
+/** Confere o pai: existe, ativo e principal (BE-036). Devolve a resposta de erro, ou `null`. */
+function parentError(ws: string, parentId: string) {
+  const parent = db.categories.find((c) => c.workspace_id === ws && c.id === parentId);
+  if (!parent) {
+    return errorResponse(422, 'INVALID_REFERENCE', [{ field: 'parent_id', issue: 'not_found' }]);
+  }
+  if (parent.archived_at) return businessRule('archived_reference', { field: 'parent_id' });
+  if (parent.parent_id) return businessRule('max_depth', { field: 'parent_id' });
+  return null;
+}
+
+/** Categorias (BE-036 a BE-038): criar, editar/restaurar e arquivar (o pai leva as filhas). */
+const categoryHandlers: RequestHandler[] = [
+  http.post(wsUrl('/categories'), async ({ request, params }) => {
+    const auth = access(request, params.ws, 'editor');
+    if ('error' in auth) return auth.error;
+    const body = await parseBody(request, createCategorySchema);
+    if ('error' in body) return body.error;
+    const { id, ...fields } = body.data;
+    if (id && db.categories.some((c) => c.id === id)) {
+      return errorResponse(409, 'DUPLICATE_ID', [{ field: 'id', issue: 'taken' }]);
+    }
+    if (fields.parent_id) {
+      const error = parentError(auth.ws, fields.parent_id);
+      if (error) return error;
+    }
+    if (codeTaken(auth.ws, fields.code)) return duplicateCode();
+    const row = {
+      id: id ?? crypto.randomUUID(),
+      parent_id: fields.parent_id ?? null,
+      code: fields.code ?? null,
+      name: fields.name,
+      scope: fields.scope ?? 'expense',
+      color: fields.color ?? null,
+      sort_order: fields.sort_order ?? 0,
+      archived_at: null,
+      workspace_id: auth.ws,
+    };
+    db.categories.push(row);
+    return created(categoryOut(auth.ws, row), `/v1/workspaces/${auth.ws}/categories/${row.id}`);
+  }),
+
+  http.patch(wsUrl('/categories/:id'), async ({ request, params }) => {
+    const auth = access(request, params.ws, 'editor');
+    if ('error' in auth) return auth.error;
+    const row = db.categories.find((c) => c.workspace_id === auth.ws && c.id === params.id);
+    if (!row) return notFound();
+    const body = await parseBody(request, updateCategorySchema);
+    if ('error' in body) return body.error;
+    const { archived, ...fields } = body.data;
+
+    const parentChanged = fields.parent_id !== undefined && fields.parent_id !== row.parent_id;
+    if (parentChanged && fields.parent_id) {
+      if (fields.parent_id === row.id) return businessRule('max_depth', { field: 'parent_id' });
+      const error = parentError(auth.ws, fields.parent_id);
+      if (error) return error;
+      if (db.categories.some((c) => c.workspace_id === auth.ws && c.parent_id === row.id)) {
+        return businessRule('max_depth', { field: 'parent_id' });
+      }
+    }
+    if (archived === false && row.archived_at && !parentChanged && row.parent_id) {
+      const parent = db.categories.find((c) => c.id === row.parent_id);
+      if (parent?.archived_at) return businessRule('archived_reference', { field: 'parent_id' });
+    }
+    if (fields.scope && fields.scope !== row.scope && fields.scope !== 'both') {
+      const incompatible = fields.scope === 'income' ? 'expense' : 'income';
+      if (
+        db.transactions.some(
+          (tx) =>
+            tx.workspace_id === auth.ws && tx.category_id === row.id && tx.type === incompatible,
+        )
+      ) {
+        return businessRule('scope_in_use', { field: 'scope' });
+      }
+    }
+    const willBeActive = archived === false || row.archived_at === null;
+    if (willBeActive && (fields.code !== undefined || archived === false)) {
+      const code = fields.code !== undefined ? fields.code : row.code;
+      if (codeTaken(auth.ws, code, row.id)) return duplicateCode();
+    }
+    Object.assign(row, fields, archived === false ? { archived_at: null } : {});
+    return HttpResponse.json(categoryOut(auth.ws, row));
+  }),
+
+  http.delete(wsUrl('/categories/:id'), ({ request, params }) => {
+    const auth = access(request, params.ws, 'editor');
+    if ('error' in auth) return auth.error;
+    const row = db.categories.find((c) => c.workspace_id === auth.ws && c.id === params.id);
+    if (!row) return notFound();
+    const when = now();
+    for (const c of db.categories) {
+      if (
+        c.workspace_id === auth.ws &&
+        (c.id === row.id || c.parent_id === row.id) &&
+        !c.archived_at
+      ) {
+        c.archived_at = when;
+      }
+    }
+    return noContent();
+  }),
+];
+
 /**
  * Listas de cadastro que os componentes base usam (FE-006): contas (BE-030), categorias (BE-035) e
  * pessoas (BE-023), com os filtros de query. As telas de cadastro (M3) acrescentam o resto.
  */
 export const registerHandlers: RequestHandler[] = [
   ...accountHandlers,
+  ...categoryHandlers,
 
   http.get(wsUrl('/accounts'), ({ request, params }) => {
     const auth = access(request, params.ws);
