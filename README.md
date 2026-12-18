@@ -138,6 +138,16 @@ Alias `@/` aponta para `src/`.
   atualização otimista. Conta nova entra no fim (`sort_order` = maior + 1). Arquivar recusado por
   parcelamento ou recorrente abre um diálogo com os bloqueios e links, com os nomes buscados em
   `GET {ws}/installment-plans?state=all` e `GET {ws}/recurring-templates` só nessa hora.
+- **Categorias** (`/cadastros/categorias`, FE-021): a lista lê
+  `GET {ws}/categories?include_archived=true` (`keys.categoriesAll`, abaixo de `keys.categories`)
+  e monta a árvore pai › filhas com `categoryTree` (`features/categories/tree.ts`). O código é
+  opcional (como no backend, BE-036) e vira maiúsculas ao digitar. O seletor de pai só lista
+  categorias principais ativas, sem a própria; quem tem subcategorias fica com o campo
+  desabilitado (`max_depth`). Subcategoria pode "usar a cor do pai" (manda `color: null`; a API
+  devolve a cor herdada). Toda escrita invalida `categories` e os gráficos por categoria de
+  todos os ciclos (`queryKey[4] === 'category-totals'`). Arquivar uma categoria-pai avisa
+  quantas filhas vão junto. O tipo `Category.code` é `string | null`: `CategoryChip` e
+  `CategoryPicker` tratam categoria sem código.
 - **Textos** só em `src/i18n/pt-BR.ts`, com o helper `t('chave')` tipado (chave errada não
   compila). `t(chave, { nome })` troca os `{nome}` do texto. Sem biblioteca de i18n no MVP.
 - **`fetch` direto é proibido** fora de `src/api/` (regra `no-restricted-globals` do ESLint):
@@ -200,5 +210,7 @@ requestId, retryAfter }`. `errorMessage(e)` traduz pelo `details[0].issue`, depo
     (`GET`/`POST`, o mínimo do teste do FE-007) as listas de contas, categorias e pessoas dos
     seletores (`handlers/registers.ts`, FE-006), o CRUD de contas (FE-020: cartão novo ganha
     fatura nos ciclos `open`/`planned`; recusas `DUPLICATE_NAME`, `account_has_transactions`,
-    `account_has_active_installments` e `account_has_active_recurring`) e as listas de
+    `account_has_active_installments` e `account_has_active_recurring`), o CRUD de categorias
+    (FE-021: `DUPLICATE_CODE`, `max_depth`, `scope_in_use`, `archived_reference`; arquivar o pai
+    arquiva as filhas; subcategoria sem cor devolve a do pai) e as listas de
     parcelamentos e recorrentes, sem filtros.

@@ -33,7 +33,7 @@ export interface CategoryPickerProps extends Omit<
 function matches(node: CategoryNode, query: string): boolean {
   if (query === '') return true;
   return (
-    normalizeSearch(node.code).startsWith(query) ||
+    normalizeSearch(node.code ?? '').startsWith(query) ||
     normalizeSearch(node.name).includes(query) ||
     normalizeSearch(node.path).includes(query)
   );
@@ -79,7 +79,7 @@ export function CategoryPicker({
 
   const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.key !== 'Enter' || search === null) return;
-    const exact = nodes.find((n) => normalizeSearch(n.code) === needle);
+    const exact = nodes.find((n) => n.code !== null && normalizeSearch(n.code) === needle);
     if (exact) {
       // Código exato vence a opção destacada: seleciona e fecha, como digitar `CF` na planilha.
       event.preventDefault();
@@ -144,7 +144,7 @@ export function CategoryPicker({
                 key={node.id}
                 value={node.id}
                 active={node.id === value}
-                aria-label={`${node.code} ${node.path}`}
+                aria-label={node.code ? `${node.code} ${node.path}` : node.path}
               >
                 <Group gap="xs" wrap="nowrap" pl={node.depth * 16}>
                   <CategoryChip category={node} codeOnly />
