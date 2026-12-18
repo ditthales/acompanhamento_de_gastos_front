@@ -1,4 +1,6 @@
-import type { RouteObject } from 'react-router';
+import { Navigate, type RouteObject } from 'react-router';
+import { AccountsPage } from '@/features/accounts/pages/AccountsPage';
+import { RegistersLayout } from '@/components/registry/RegistersLayout';
 import { RequireAnonymous, RequireAuth } from '@/features/auth/guards';
 import { SignInPage } from '@/features/auth/pages/SignInPage';
 import { SignUpPage } from '@/features/auth/pages/SignUpPage';
@@ -34,7 +36,18 @@ export const routes: RouteObject[] = [
           },
           { path: 'prestacoes/*', element: <PlaceholderPage title="pages.installments" /> },
           { path: 'pessoas/*', element: <PlaceholderPage title="pages.people" /> },
-          { path: 'cadastros/*', element: <PlaceholderPage title="pages.registers" /> },
+          {
+            path: 'cadastros',
+            element: <RegistersLayout />,
+            children: [
+              { index: true, element: <Navigate to="contas" replace /> },
+              { path: 'contas', element: <AccountsPage /> },
+              { path: 'categorias', element: <PlaceholderPage title="pages.categories" /> },
+              { path: 'divisao', element: <PlaceholderPage title="pages.splitRules" /> },
+              { path: 'recorrentes', element: <PlaceholderPage title="pages.recurring" /> },
+              { path: '*', element: <NotFoundPage /> },
+            ],
+          },
           { path: 'configuracoes', element: <SettingsPage /> },
           { path: '*', element: <NotFoundPage /> },
         ],

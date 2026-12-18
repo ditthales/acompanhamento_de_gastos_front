@@ -65,6 +65,102 @@ export const ptBR = {
       confirm: 'Sair de todos',
     },
   },
+  /** Padrão das telas de cadastro (FE-020 a FE-024). */
+  registry: {
+    nav: 'Cadastros',
+    tabs: {
+      accounts: 'Contas e cartões',
+      categories: 'Categorias',
+      splitRules: 'Divisão',
+      recurring: 'Recorrentes',
+    },
+    search: 'Buscar',
+    showArchived: 'Mostrar arquivados',
+    archived: 'Arquivado',
+    archive: 'Arquivar',
+    restore: 'Restaurar',
+    restored: '{name} voltou para a lista.',
+    archivedToast: '{name} foi para os arquivados.',
+    edit: 'Editar {name}',
+    archiveItem: 'Arquivar {name}',
+    restoreItem: 'Restaurar {name}',
+    archiveTitle: 'Arquivar {name}?',
+    archiveBody:
+      'Some das listas e dos seletores, mas o histórico continua: lançamentos antigos seguem apontando para ele. Dá para restaurar depois.',
+    noResults: 'Nada encontrado para "{query}".',
+    readOnly: 'Você pode ver os cadastros, mas não editar.',
+    save: 'Salvar',
+    saving: 'Salvando…',
+  },
+  /** `/cadastros/contas` (FE-020). */
+  accounts: {
+    title: 'Contas e cartões',
+    description:
+      'Os cartões, contas e credores que eram os blocos da planilha. A ordem aqui é a dos blocos na tela de lançamentos.',
+    new: 'Nova conta',
+    newTitle: 'Nova conta',
+    editTitle: 'Editar {name}',
+    created: '{name} criada.',
+    saved: '{name} salva.',
+    loadError: 'Não foi possível carregar as contas.',
+    empty: {
+      title: 'Nenhuma conta ainda',
+      body: 'Cadastre os cartões e contas que você usa. Cada cartão ganha uma fatura por ciclo.',
+    },
+    groups: {
+      cards: 'Cartões de crédito',
+      accounts: 'Contas',
+      loans: 'Empréstimos',
+      other: 'Outros',
+    },
+    kinds: {
+      credit_card: 'Cartão de crédito',
+      checking: 'Conta corrente',
+      cash: 'Dinheiro',
+      loan: 'Empréstimo',
+      other: 'Outro',
+    },
+    cardDays: 'Fecha dia {closing}, vence dia {due}',
+    dueOnly: 'Vence dia {due}',
+    limitLabel: 'Limite',
+    fields: {
+      name: 'Nome',
+      kind: 'Tipo',
+      institution: 'Instituição',
+      institutionHint: 'Banco ou loja que emite. Opcional.',
+      closingDay: 'Dia de fechamento',
+      closingDayHint:
+        'Opcional, mas sem ele compras feitas depois do fechamento não vão sozinhas para a fatura seguinte.',
+      dueDay: 'Dia de vencimento',
+      dueDayLoanHint: 'Dia em que vencem as parcelas do empréstimo.',
+      limit: 'Limite',
+      color: 'Cor',
+      colorHint: 'Escolha na paleta ou digite #RRGGBB.',
+    },
+    order: {
+      handle: 'Mover {name}',
+      searching: 'Limpe a busca para reordenar.',
+      saved: 'Ordem salva.',
+      error: 'Não foi possível salvar a nova ordem. A lista voltou como estava.',
+      instructions:
+        'Para mover, aperte espaço, use as setas para cima e para baixo e aperte espaço de novo para soltar. Esc cancela.',
+      picked: '{name} selecionada. Posição {position} de {total}.',
+      moved: '{name} na posição {position} de {total}.',
+      dropped: '{name} solta na posição {position} de {total}.',
+      cancelled: 'Movimento cancelado. {name} voltou ao lugar.',
+    },
+    kindChangeBlocked:
+      'Esta conta já tem lançamentos, então não pode virar cartão nem deixar de ser cartão. Crie uma conta nova e arquive esta.',
+    blocked: {
+      title: 'Não dá para arquivar {name}',
+      body: 'Ainda há coisas futuras que dependem desta conta. Termine, cancele ou troque a conta delas e tente de novo.',
+      plans: 'Parcelamentos em andamento',
+      recurring: 'Itens recorrentes ativos',
+      unknownPlan: 'Parcelamento {id}',
+      unknownRecurring: 'Item recorrente {id}',
+      loading: 'Buscando os nomes…',
+    },
+  },
   cycles: {
     badge: {
       current: 'Atual',
@@ -104,6 +200,9 @@ export const ptBR = {
     people: 'Pessoas',
     registers: 'Cadastros',
     settings: 'Configurações',
+    categories: 'Categorias',
+    splitRules: 'Regras de divisão',
+    recurring: 'Itens recorrentes',
   },
   actions: {
     cancel: 'Cancelar',
@@ -111,6 +210,7 @@ export const ptBR = {
     retry: 'Tentar de novo',
     confirm: 'Confirmar',
     undo: 'Desfazer',
+    clear: 'Limpar',
   },
   /** Componentes base (FE-006). */
   components: {
@@ -222,6 +322,11 @@ export const ptBR = {
     amountTooBig: 'Valor alto demais.',
     date: 'Data inválida.',
     notes: 'Notas muito longas.',
+    accountName: 'Use de 1 a 60 caracteres.',
+    institution: 'Use até 80 caracteres.',
+    day: 'Use um dia de 1 a 31.',
+    dueDayCard: 'Cartão precisa do dia de vencimento.',
+    color: 'Use uma cor no formato #RRGGBB.',
   },
   /** Mensagens dos erros da API (FE-002). `errorMessage()` procura o `issue`, depois o `code`. */
   apiErrors: {
@@ -242,7 +347,8 @@ export const ptBR = {
       nothing_to_settle: 'Não há nada a acertar com essa pessoa.',
       use_reopen: 'Para voltar este ciclo a ficar aberto, use Reabrir.',
       not_closed: 'Este ciclo não está fechado.',
-      account_has_transactions: 'Esta conta tem lançamentos. Arquive-a em vez de excluir.',
+      account_has_transactions:
+        'Esta conta já tem lançamentos, então não pode virar cartão nem deixar de ser cartão. Crie uma conta nova e arquive esta.',
       account_has_active_installments: 'Esta conta tem parcelamentos em andamento.',
       account_has_active_recurring: 'Esta conta tem itens recorrentes ativos.',
       person_archived: 'Esta pessoa está arquivada.',

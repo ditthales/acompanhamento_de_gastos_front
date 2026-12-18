@@ -17,6 +17,8 @@ export const keys = {
   statements: (ws: string, id: string) => ['ws', ws, 'cycles', id, 'statements'] as const,
   transactions: (ws: string, f: object) => ['ws', ws, 'transactions', f] as const,
   accounts: (ws: string) => ['ws', ws, 'accounts'] as const,
+  /** Todas as contas, arquivadas inclusive (tela de cadastro, FE-020). */
+  accountsAll: (ws: string) => ['ws', ws, 'accounts', 'all'] as const,
   categories: (ws: string) => ['ws', ws, 'categories'] as const,
   people: (ws: string) => ['ws', ws, 'people'] as const,
   personBalances: (ws: string, id: string) => ['ws', ws, 'people', id, 'balances'] as const,
