@@ -1,4 +1,5 @@
 import '@testing-library/jest-dom/vitest';
+import { notifications } from '@mantine/notifications';
 import { cleanup } from '@testing-library/react';
 import { afterAll, afterEach, beforeAll, expect, vi } from 'vitest';
 import * as axeMatchers from 'vitest-axe/matchers';
@@ -35,6 +36,9 @@ window.ResizeObserver ??= class {
 beforeAll(() => server.listen({ onUnhandledFrame: 'error' }));
 afterEach(() => {
   cleanup();
+  // Os toasts vivem num store global do Mantine: sem limpar, passam de um teste para o outro
+  // (e os além de 3 ficam na fila).
+  notifications.clean();
   server.resetHandlers();
   resetDb();
   window.history.replaceState(null, '', '/');

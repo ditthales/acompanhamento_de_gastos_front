@@ -55,6 +55,23 @@ export const ptBR = {
       changed: 'Senha alterada. As outras sessões foram encerradas.',
       wrongCurrent: 'Senha atual incorreta.',
     },
+    workspace: {
+      title: 'Espaço',
+      description:
+        'O espaço guarda suas contas, ciclos e lançamentos. Hoje cada pessoa tem um; o nome vai servir para reconhecê-lo quando der para compartilhar.',
+      name: 'Nome do espaço',
+      currency: 'Moeda',
+      currencyValue: 'Real brasileiro (BRL)',
+      currencyHint: 'Outras moedas em breve.',
+      save: 'Salvar nome',
+      saved: 'Nome do espaço salvo.',
+      loadError: 'Não foi possível carregar o espaço.',
+      yourRole: 'Seu papel aqui:',
+      roles: { owner: 'Dono', editor: 'Editor', viewer: 'Leitor' },
+      ownerOnly: 'Só o dono do espaço pode mudar o nome.',
+      forbidden:
+        'Você não tem mais permissão para mudar o nome deste espaço. Só o dono pode fazer isso.',
+    },
     sessions: {
       title: 'Sessões',
       description:
