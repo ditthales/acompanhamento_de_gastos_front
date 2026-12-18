@@ -211,8 +211,9 @@ export function seed(db: Db): void {
 
   db.people = add([
     makePerson({ id: people.self, name: 'Ana', is_self: true }),
-    makePerson({ id: people.partner, name: 'Parceira' }),
-    makePerson({ id: people.mother, name: 'Mãe' }),
+    // Saldos totais (BE-023) do exemplo da especificação: as duas me devem.
+    makePerson({ id: people.partner, name: 'Parceira', balance_cents: 68210 }),
+    makePerson({ id: people.mother, name: 'Mãe', balance_cents: 45000 }),
   ]);
   db.people.push({
     ...makePerson({ id: mockId('person', 4), name: 'Ana', is_self: true }),

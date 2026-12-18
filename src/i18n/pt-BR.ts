@@ -217,6 +217,56 @@ export const ptBR = {
       archived_reference: 'A categoria-pai está arquivada. Restaure a categoria-pai primeiro.',
     },
   },
+  /** `/pessoas` (FE-022). */
+  people: {
+    title: 'Pessoas',
+    description:
+      'Com quem o dinheiro é dividido ou trocado, e quanto cada um deve somando todos os ciclos. Era o que ficava espalhado nos blocos de receitas da planilha.',
+    listLabel: 'Pessoas',
+    new: 'Nova pessoa',
+    newTitle: 'Nova pessoa',
+    editTitle: 'Editar {name}',
+    created: '{name} cadastrada.',
+    saved: '{name} salva.',
+    loadError: 'Não foi possível carregar as pessoas.',
+    you: 'Você',
+    youHint: 'É você nos lançamentos e nas divisões. Não pode ser arquivada.',
+    empty: {
+      title: 'Só você por aqui',
+      body: 'Cadastre quem divide gastos com você ou pega dinheiro emprestado: parceira, mãe, pai, um amigo.',
+    },
+    balance: {
+      owes_me: 'Te deve',
+      i_owe: 'Você deve',
+      settled: 'Em dia',
+    },
+    fields: {
+      name: 'Nome',
+      notes: 'Notas',
+      notesHint: 'Ex.: reembolsa até o dia 10. Até 500 caracteres.',
+    },
+    archive: {
+      checking: 'Verificando {name}…',
+      owesMe: '{name} ainda deve {amount}. Arquivar mesmo assim?',
+      iOwe: 'Você ainda deve {amount} a {name}. Arquivar mesmo assim?',
+      balanceNote:
+        'O saldo continua no histórico dos ciclos, e dá para restaurar {name} depois para registrar o acerto.',
+      body: '{name} some das listas e dos seletores, mas os lançamentos e acertos antigos continuam. Dá para restaurar depois.',
+    },
+    blocked: {
+      title: 'Não dá para arquivar {name} ainda',
+      body: '{name} participa destas regras de divisão ativas. Edite ou arquive a regra antes.',
+      loading: 'Buscando os nomes…',
+      unknownRule: 'Regra {id}',
+    },
+    errors: {
+      DUPLICATE_NAME: 'Já existe uma pessoa ativa com esse nome.',
+      restoreDuplicate:
+        'Já existe outra pessoa ativa chamada {name}. Renomeie uma delas antes de restaurar.',
+      self_person: 'Você não pode arquivar a si mesmo.',
+      used_in_split_rule: 'Esta pessoa participa de uma regra de divisão ativa.',
+    },
+  },
   cycles: {
     badge: {
       current: 'Atual',
@@ -385,6 +435,8 @@ export const ptBR = {
     color: 'Use uma cor no formato #RRGGBB.',
     categoryName: 'Use de 1 a 40 caracteres.',
     categoryCode: 'Use de 1 a 8 letras ou números, sem espaços nem acentos.',
+    personName: 'Use de 1 a 60 caracteres.',
+    notes500: 'Use até 500 caracteres.',
   },
   /** Mensagens dos erros da API (FE-002). `errorMessage()` procura o `issue`, depois o `code`. */
   apiErrors: {
