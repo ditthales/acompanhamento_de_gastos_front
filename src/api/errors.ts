@@ -1,24 +1,11 @@
+import type { components } from '@/api/types';
 import { ptBR } from '@/i18n/pt-BR';
 
-/** Um item de `details` no corpo de erro (BE-005). Em validação, `field` usa caminho com ponto. */
-export interface ApiErrorDetail {
-  field?: string;
-  issue: string;
-  [key: string]: unknown;
-}
+/** Corpo de toda resposta de erro da API (BE-005), gerado do `openapi.json` (#43). */
+export type ApiErrorBody = components['schemas']['ErrorResponse'];
 
-/**
- * Corpo de toda resposta de erro da API (BE-005). Escrito à mão porque o `openapi.json` do
- * backend ainda não publica o schema de erro; trocar pelo tipo gerado quando publicar.
- */
-export interface ApiErrorBody {
-  error: {
-    code: string;
-    message: string;
-    details?: ApiErrorDetail[];
-    request_id?: string;
-  };
-}
+/** Um item de `details` no corpo de erro. Em validação, `field` usa caminho com ponto. */
+export type ApiErrorDetail = NonNullable<ApiErrorBody['error']['details']>[number];
 
 /** Códigos que só o cliente produz. */
 export type ClientErrorCode = 'NETWORK' | 'UNAUTHENTICATED';

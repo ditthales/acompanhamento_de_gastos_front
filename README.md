@@ -73,6 +73,12 @@ O `openapi.json` na raiz é copiado do backend (`npm run openapi` lá) a cada ma
 copiar, rode `npm run api:types` e faça commit dos dois arquivos. O CI gera os tipos de novo e
 falha se `src/api/types.ts` estiver diferente do que o `openapi.json` produz.
 
+Os `types.ts` de cada feature só dão nomes aos schemas gerados
+(`components['schemas']['Account']`), nunca reescrevem campos. Hoje o contrato cobre auth, `/v1/me`,
+workspaces, pessoas, contas, categorias, regras de divisão e o corpo de erro. Os tipos de ciclos,
+lançamentos, parcelamentos, recorrentes e acertos ainda são escritos à mão, porque o backend só
+publica essas rotas no M4 em diante; a #43 acompanha a troca.
+
 ## Estrutura
 
 ```

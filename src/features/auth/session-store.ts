@@ -128,7 +128,7 @@ export function createSessionStore(options: SessionStoreOptions = {}) {
     return api.get<MeResponse>('/v1/me');
   }
 
-  function authenticate(me: MeResponse, user: SessionUser, workspaceId: string) {
+  function authenticate(me: MeResponse, user: SessionUser, workspaceId: string | null) {
     setState({
       status: 'authenticated',
       user,
