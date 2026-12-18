@@ -6,6 +6,7 @@ import { RequireAnonymous, RequireAuth } from '@/features/auth/guards';
 import { SignInPage } from '@/features/auth/pages/SignInPage';
 import { SignUpPage } from '@/features/auth/pages/SignUpPage';
 import { CycleOutlet } from '@/features/cycles/CycleOutlet';
+import { PeoplePage } from '@/features/people/pages/PeoplePage';
 import { SettingsPage } from '@/features/settings/pages/SettingsPage';
 import { Layout } from './Layout';
 import { HomeRedirect, NotFoundPage, PlaceholderPage, WelcomePlaceholderPage } from './pages';
@@ -36,6 +37,7 @@ export const routes: RouteObject[] = [
             ],
           },
           { path: 'prestacoes/*', element: <PlaceholderPage title="pages.installments" /> },
+          { path: 'pessoas', element: <PeoplePage /> },
           { path: 'pessoas/*', element: <PlaceholderPage title="pages.people" /> },
           {
             path: 'cadastros',

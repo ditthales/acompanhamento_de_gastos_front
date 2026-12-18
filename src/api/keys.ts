@@ -23,6 +23,8 @@ export const keys = {
   /** Todas as categorias, arquivadas inclusive (tela de cadastro, FE-021). */
   categoriesAll: (ws: string) => ['ws', ws, 'categories', 'all'] as const,
   people: (ws: string) => ['ws', ws, 'people'] as const,
+  /** Todas as pessoas, arquivadas inclusive (tela de pessoas, FE-022). */
+  peopleAll: (ws: string) => ['ws', ws, 'people', 'all'] as const,
   personBalances: (ws: string, id: string) => ['ws', ws, 'people', id, 'balances'] as const,
   splitRules: (ws: string) => ['ws', ws, 'split-rules'] as const,
   plans: (ws: string, f: object) => ['ws', ws, 'installment-plans', f] as const,

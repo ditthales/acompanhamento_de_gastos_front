@@ -154,6 +154,16 @@ Alias `@/` aponta para `src/`.
   todos os ciclos (`queryKey[4] === 'category-totals'`). Arquivar uma categoria-pai avisa
   quantas filhas vão junto. O tipo `Category.code` é `string | null`: `CategoryChip` e
   `CategoryPicker` tratam categoria sem código.
+- **Pessoas** (`/pessoas`, FE-022): a lista lê `GET {ws}/people?include_archived=true`
+  (`keys.peopleAll`, abaixo de `keys.people`), "Você" primeiro e sem "Arquivar". O saldo total
+  de cada pessoa vem pronto em `balance_cents` (positivo "Te deve", negativo "Você deve", zero
+  "Em dia"); a barra sob o valor compara os saldos da lista entre si. Arquivar chama antes
+  `DELETE …?dry_run=true`: com `split_rules` abre o bloqueio com as regras (nomes de
+  `GET {ws}/split-rules`, links para `/cadastros/divisao`); com `open_balance_cents ≠ 0` a
+  confirmação traz o valor e o sentido; senão, a confirmação padrão. Restaurar com
+  `409 DUPLICATE_NAME` mostra a mensagem no próprio item. Toda escrita invalida `people`, o
+  `GET {ws}` (`people_count`) e `split-rules` (nomes dos participantes). O nome vira link para o
+  extrato com a FE-070.
 - **Textos** só em `src/i18n/pt-BR.ts`, com o helper `t('chave')` tipado (chave errada não
   compila). `t(chave, { nome })` troca os `{nome}` do texto. Sem biblioteca de i18n no MVP.
 - **`fetch` direto é proibido** fora de `src/api/` (regra `no-restricted-globals` do ESLint):
@@ -218,5 +228,7 @@ requestId, retryAfter }`. `errorMessage(e)` traduz pelo `details[0].issue`, depo
     fatura nos ciclos `open`/`planned`; recusas `DUPLICATE_NAME`, `account_has_transactions`,
     `account_has_active_installments` e `account_has_active_recurring`), o CRUD de categorias
     (FE-021: `DUPLICATE_CODE`, `max_depth`, `scope_in_use`, `archived_reference`; arquivar o pai
-    arquiva as filhas; subcategoria sem cor devolve a do pai) e as listas de
+    arquiva as filhas; subcategoria sem cor devolve a do pai), o CRUD de pessoas (FE-022:
+    `DUPLICATE_NAME`, `self_person`, `used_in_split_rule` e `DELETE ?dry_run=true`; o seed dá
+    saldo de R$ 682,10 à Parceira e R$ 450,00 à Mãe) e as listas de regras de divisão,
     parcelamentos e recorrentes, sem filtros.

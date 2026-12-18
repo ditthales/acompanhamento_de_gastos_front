@@ -3,6 +3,7 @@ import { createAccountSchema, updateAccountSchema } from '@/features/accounts/sc
 import type { Account } from '@/features/accounts/types';
 import { createCategorySchema, updateCategorySchema } from '@/features/categories/schemas';
 import type { Category } from '@/features/categories/types';
+import { createPersonSchema, updatePersonSchema } from '@/features/people/schemas';
 import { addMonths, clampDay, parseIsoDate, toIsoDate } from '@/lib/dates';
 import { db, inWorkspace, unscoped } from '../db';
 import { makeStatement } from '../factories';
@@ -293,6 +294,90 @@ const categoryHandlers: RequestHandler[] = [
   }),
 ];
 
+/** Outra pessoa ativa do workspace com o mesmo nome (sem diferenciar maiúsculas). */
+const personNameTaken = (ws: string, name: string, except?: string) =>
+  db.people.some(
+    (p) =>
+      p.workspace_id === ws && p.id !== except && p.archived_at === null && sameName(p.name, name),
+  );
+
+/** Pessoa sem o `workspace_id` e sem o saldo (que só vem na lista, BE-023). */
+const personOut = (row: (typeof db.people)[number]) => ({
+  id: row.id,
+  name: row.name,
+  is_self: row.is_self,
+  notes: row.notes,
+  archived_at: row.archived_at,
+});
+
+/** Regras de divisão ativas em que a pessoa participa (BE-026). */
+const activeRulesOf = (ws: string, personId: string) =>
+  db.splitRules
+    .filter(
+      (r) =>
+        r.workspace_id === ws &&
+        r.archived_at === null &&
+        r.participants.some((p) => p.person_id === personId),
+    )
+    .map((r) => r.id);
+
+/** Pessoas (BE-024 a BE-026): criar, editar/restaurar e arquivar (com `dry_run`). */
+const peopleHandlers: RequestHandler[] = [
+  http.post(wsUrl('/people'), async ({ request, params }) => {
+    const auth = access(request, params.ws, 'editor');
+    if ('error' in auth) return auth.error;
+    const body = await parseBody(request, createPersonSchema);
+    if ('error' in body) return body.error;
+    const { id, ...fields } = body.data;
+    if (id && db.people.some((p) => p.id === id)) {
+      return errorResponse(409, 'DUPLICATE_ID', [{ field: 'id', issue: 'taken' }]);
+    }
+    if (personNameTaken(auth.ws, fields.name)) return duplicateName();
+    const row = {
+      id: id ?? crypto.randomUUID(),
+      name: fields.name,
+      is_self: false,
+      notes: fields.notes ?? null,
+      archived_at: null,
+      balance_cents: 0,
+      workspace_id: auth.ws,
+    };
+    db.people.push(row);
+    return created(personOut(row), `/v1/workspaces/${auth.ws}/people/${row.id}`);
+  }),
+
+  http.patch(wsUrl('/people/:id'), async ({ request, params }) => {
+    const auth = access(request, params.ws, 'editor');
+    if ('error' in auth) return auth.error;
+    const row = db.people.find((p) => p.workspace_id === auth.ws && p.id === params.id);
+    if (!row) return notFound();
+    const body = await parseBody(request, updatePersonSchema);
+    if ('error' in body) return body.error;
+    const { archived, ...fields } = body.data;
+    const willBeActive = archived === false || row.archived_at === null;
+    if (willBeActive && (fields.name !== undefined || archived === false)) {
+      if (personNameTaken(auth.ws, fields.name ?? row.name, row.id)) return duplicateName();
+    }
+    Object.assign(row, fields, archived === false ? { archived_at: null } : {});
+    return HttpResponse.json(personOut(row));
+  }),
+
+  http.delete(wsUrl('/people/:id'), ({ request, params }) => {
+    const auth = access(request, params.ws, 'editor');
+    if ('error' in auth) return auth.error;
+    const row = db.people.find((p) => p.workspace_id === auth.ws && p.id === params.id);
+    if (!row) return notFound();
+    if (row.is_self) return businessRule('self_person');
+    const rules = activeRulesOf(auth.ws, row.id);
+    if (new URL(request.url).searchParams.get('dry_run') === 'true') {
+      return HttpResponse.json({ open_balance_cents: row.balance_cents ?? 0, split_rules: rules });
+    }
+    if (rules.length > 0) return businessRule('used_in_split_rule', { split_rule_ids: rules });
+    row.archived_at ??= now();
+    return noContent();
+  }),
+];
+
 /**
  * Listas de cadastro que os componentes base usam (FE-006): contas (BE-030), categorias (BE-035) e
  * pessoas (BE-023), com os filtros de query. As telas de cadastro (M3) acrescentam o resto.
@@ -300,6 +385,7 @@ const categoryHandlers: RequestHandler[] = [
 export const registerHandlers: RequestHandler[] = [
   ...accountHandlers,
   ...categoryHandlers,
+  ...peopleHandlers,
 
   http.get(wsUrl('/accounts'), ({ request, params }) => {
     const auth = access(request, params.ws);
@@ -329,13 +415,27 @@ export const registerHandlers: RequestHandler[] = [
     const auth = access(request, params.ws);
     if ('error' in auth) return auth.error;
     const url = new URL(request.url);
-    // "Eu" primeiro, depois por nome. O saldo de verdade chega com o extrato (FE-070).
+    // "Eu" primeiro, depois por nome, sem diferenciar maiúsculas; com o saldo total de cada uma.
     const items = inWorkspace(db.people, auth.ws)
       .filter((p) => includeArchived(url) || p.archived_at === null)
       .sort(
-        (a, b) => Number(b.is_self) - Number(a.is_self) || a.name.localeCompare(b.name, 'pt-BR'),
+        (a, b) =>
+          Number(b.is_self) - Number(a.is_self) ||
+          a.name.toLowerCase().localeCompare(b.name.toLowerCase(), 'pt-BR'),
       )
       .map((p) => ({ ...p, balance_cents: p.balance_cents ?? 0 }));
+    return HttpResponse.json({ items });
+  }),
+
+  // Só a lista, para dar nome às regras que impedem arquivar uma pessoa (FE-022). A tela de
+  // regras (FE-023) completa.
+  http.get(wsUrl('/split-rules'), ({ request, params }) => {
+    const auth = access(request, params.ws);
+    if ('error' in auth) return auth.error;
+    const url = new URL(request.url);
+    const items = inWorkspace(db.splitRules, auth.ws).filter(
+      (r) => includeArchived(url) || r.archived_at === null,
+    );
     return HttpResponse.json({ items });
   }),
 
