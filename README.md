@@ -201,6 +201,12 @@ Alias `@/` aponta para `src/`.
   fim = início + 1 mês − 1 dia, rótulo por `defaultLabel` até o usuário editar o nome. O `POST`
   leva os valores explícitos. "Tornar atual" com ciclo aberto avisa que ele será fechado e manda
   `close_current: true`; `OPEN_CYCLE_EXISTS` oferece "Fechar o atual e abrir este".
+- **Painel do ciclo** (`/ciclos/:cycleId`, `features/dashboard/`): título com o rótulo e o
+  período, e as seções do painel. **Resumo do mês** (FE-040, `SummaryCards`): a conta "A receber −
+  A pagar = Saldo projetado" numa faixa só, com o saldo maior e em verde (≥ 0) ou vermelho com
+  sinal e texto acessível ("Saldo projetado negativo: …"); abaixo, os totais do ciclo e "N de M
+  itens pagos" num `<progress>`. Lê `GET …/summary` (`useCycleSummary`, `keys.summary`), então
+  atualiza com o `invalidateCycle` de qualquer escrita do ciclo.
 - **Textos** só em `src/i18n/pt-BR.ts`, com o helper `t('chave')` tipado (chave errada não
   compila). `t(chave, { nome })` troca os `{nome}` do texto. Sem biblioteca de i18n no MVP.
 - **`fetch` direto é proibido** fora de `src/api/` (regra `no-restricted-globals` do ESLint):

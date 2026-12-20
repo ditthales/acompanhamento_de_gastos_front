@@ -38,7 +38,7 @@ describe('rota /', () => {
   it('redireciona para o ciclo atual (open_cycle_id)', async () => {
     renderAt('/');
     await expectPath(`/ciclos/${OPEN}`);
-    expect(await screen.findByRole('heading', { name: 'Painel do ciclo' })).toBeVisible();
+    expect(await screen.findByRole('heading', { name: 'dez-26-jan-27' })).toBeVisible();
     const select = await cycleSelect();
     await waitFor(() => expect(select).toHaveValue('dez-26-jan-27'));
   });
@@ -74,7 +74,7 @@ describe('rota /', () => {
 describe('moldura', () => {
   it('mostra o menu com todas as seções e passa no axe', async () => {
     const { container } = renderAt(`/ciclos/${OPEN}`);
-    expect(await screen.findByRole('heading', { name: 'Painel do ciclo' })).toBeVisible();
+    expect(await screen.findByRole('heading', { name: 'dez-26-jan-27' })).toBeVisible();
 
     const links = within(mainNav())
       .getAllByRole('link')

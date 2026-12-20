@@ -23,7 +23,7 @@ afterEach(() => {
   localStorage.clear();
 });
 
-async function renderSignedIn(path = `/ciclos/${OPEN}`, heading = 'Painel do ciclo') {
+async function renderSignedIn(path = `/ciclos/${OPEN}`, heading = 'dez-26-jan-27') {
   window.history.replaceState(null, '', path);
   const hub = createChannelHub();
   store = createSessionStore({ createChannel: () => hub.channel() });
@@ -141,7 +141,7 @@ describe('Sair (FE-012)', () => {
     const { user } = await renderSignedIn('/ciclos', 'Ciclos');
     const nav = screen.getByRole('navigation', { name: 'Menu principal' });
     await user.click(within(nav).getByRole('link', { name: 'Painel' }));
-    await screen.findByRole('heading', { name: 'Painel do ciclo' });
+    await screen.findByRole('heading', { name: 'dez-26-jan-27' });
 
     await clickSignOut(user);
     await expectSignInScreen();
@@ -158,7 +158,7 @@ describe('Sair (FE-012)', () => {
     expect(await screen.findByRole('heading', { name: 'Entrar' })).toBeVisible();
     expect(screen.queryByRole('combobox', { name: 'Ciclo' })).not.toBeInTheDocument();
     expect(screen.queryByText('dez-26-jan-27')).not.toBeInTheDocument();
-    expect(screen.queryByRole('heading', { name: 'Painel do ciclo' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'dez-26-jan-27' })).not.toBeInTheDocument();
   });
 });
 
