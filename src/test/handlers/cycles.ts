@@ -1,7 +1,13 @@
 import { http, HttpResponse, type RequestHandler } from 'msw';
 import { defaultDates } from '@/features/cycles/lib/cycle-defaults';
 import { createCycleSchema, updateCycleSchema } from '@/features/cycles/schemas';
-import type { CreatedCycle, CycleDetail, UpdatedCycle } from '@/features/cycles/types';
+import type {
+  ClosedCycle,
+  CreatedCycle,
+  CycleDetail,
+  PendingItem,
+  UpdatedCycle,
+} from '@/features/cycles/types';
 import { db, inWorkspace, unscoped } from '../db';
 import { makeCycle, nextId } from '../factories';
 import { categoryTotals, checklistItems, checklistOrder, cycleSummary } from './cycle-views';
@@ -245,6 +251,68 @@ export const cycleHandlers: RequestHandler[] = [
     statement.settled_at = null;
     statement.settled_amount_cents = null;
     return HttpResponse.json(unscoped(statement));
+  }),
+
+  /** Tornar atual (BE-055): `planned` → `open`, fechando o atual com `close_current`. */
+  http.post(wsUrl('/cycles/:id/open'), async ({ request, params }) => {
+    const auth = access(request, params.ws, 'editor');
+    if ('error' in auth) return auth.error;
+    const cycle = db.cycles.find((c) => c.workspace_id === auth.ws && c.id === params.id);
+    if (!cycle) return notFound();
+    const text = await request.text();
+    const closeCurrent = text
+      ? (JSON.parse(text) as { close_current?: boolean }).close_current
+      : false;
+    if (cycle.status === 'open') return HttpResponse.json(unscoped(cycle));
+    if (cycle.status === 'closed') return businessRule('use_reopen');
+    const current = db.cycles.find((c) => c.workspace_id === auth.ws && c.status === 'open');
+    if (current && !closeCurrent) {
+      return errorResponse(409, 'OPEN_CYCLE_EXISTS', [
+        { issue: 'open_cycle', cycle_id: current.id },
+      ]);
+    }
+    if (current) {
+      current.status = 'closed';
+      current.closed_at = now();
+    }
+    cycle.status = 'open';
+    return HttpResponse.json(unscoped(cycle));
+  }),
+
+  /**
+   * Fechar (BE-056), com `?dry_run=true` para conferir antes. Os pendentes são os itens não
+   * quitados do checklist: receitas primeiro, depois por vencimento.
+   */
+  http.post(wsUrl('/cycles/:id/close'), ({ request, params }) => {
+    const auth = access(request, params.ws, 'editor');
+    if ('error' in auth) return auth.error;
+    const cycle = db.cycles.find((c) => c.workspace_id === auth.ws && c.id === params.id);
+    if (!cycle) return notFound();
+    const dryRun = new URL(request.url).searchParams.get('dry_run') === 'true';
+    const pending: PendingItem[] = checklistItems(auth.ws, cycle.id)
+      .filter((i) => !i.is_settled)
+      .sort(
+        (a, b) =>
+          (a.type === 'income' ? 0 : 1) - (b.type === 'income' ? 0 : 1) ||
+          (a.due_date ?? '9999').localeCompare(b.due_date ?? '9999'),
+      )
+      .map(({ item_kind, item_id, label, type, due_date, amount_cents }) => ({
+        item_kind,
+        item_id,
+        label,
+        type,
+        due_date,
+        amount_cents,
+      }));
+    if (!dryRun && cycle.status !== 'closed') {
+      cycle.status = 'closed';
+      cycle.closed_at = now();
+    }
+    const body: ClosedCycle = {
+      cycle: dryRun ? { ...unscoped(cycle), status: 'closed', closed_at: now() } : unscoped(cycle),
+      pending_items: pending,
+    };
+    return HttpResponse.json(body);
   }),
 
   http.post(wsUrl('/cycles/:id/reopen'), ({ request, params }) => {

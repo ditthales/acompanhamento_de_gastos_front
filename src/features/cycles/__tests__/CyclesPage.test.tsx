@@ -1,5 +1,5 @@
 import { render, screen, waitFor, within } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import userEvent, { type UserEvent } from '@testing-library/user-event';
 import type { QueryClient } from '@tanstack/react-query';
 import { http, HttpResponse } from 'msw';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -57,6 +57,12 @@ function spyCycles() {
   return calls;
 }
 
+/** Abre o menu da linha e escolhe uma ação ("Editar", "Fechar ciclo"…). */
+async function openRowAction(user: UserEvent, label: string, action: string) {
+  await user.click(within(row(label)).getByRole('button', { name: `Mais ações de ${label}` }));
+  await user.click(await screen.findByRole('menuitem', { name: action }));
+}
+
 const bodyRows = () =>
   within(screen.getByRole('table', { name: 'Ciclos' }))
     .getAllByRole('row')
@@ -88,17 +94,41 @@ describe('Lista de ciclos (FE-030)', () => {
     expect(await axe(container)).toHaveNoViolations();
   });
 
-  it('cada status mostra só "Abrir painel" e "Editar" (as ações de status chegam com FE-032)', async () => {
-    await renderCycles();
-    for (const label of ['jan-fev-27', 'dez-26-jan-27', 'nov-dez-26']) {
-      const tr = row(label);
-      expect(within(tr).getByRole('link', { name: `Abrir o painel de ${label}` })).toBeVisible();
-      expect(within(tr).getByRole('button', { name: `Editar ${label}` })).toBeVisible();
-      expect(within(tr).queryByRole('button', { name: /Fechar|Reabrir|Tornar atual/ })).toBeNull();
+  it('cada status mostra só suas ações', async () => {
+    const { user } = await renderCycles();
+    const expected: Record<string, string> = {
+      'jan-fev-27': 'Tornar atual',
+      'dez-26-jan-27': 'Fechar ciclo',
+      'nov-dez-26': 'Reabrir',
+    };
+    for (const [label, action] of Object.entries(expected)) {
+      expect(
+        within(row(label)).getByRole('link', { name: `Abrir o painel de ${label}` }),
+      ).toBeVisible();
+      await user.click(within(row(label)).getByRole('button', { name: `Mais ações de ${label}` }));
+      const menu = await screen.findByRole('menu');
+      expect(
+        within(menu)
+          .getAllByRole('menuitem')
+          .map((i) => i.textContent),
+      ).toEqual(['Editar', action]);
+      await user.keyboard('{Escape}');
+      await waitFor(() => expect(screen.queryByRole('menu')).not.toBeInTheDocument());
     }
   });
 
-  it('viewer não vê "Editar" nem "Novo ciclo"', async () => {
+  it('ciclo reaberto (planejado anterior ao atual) oferece "Fechar de novo"', async () => {
+    db.cycles.find((c) => c.id === SEED.cycles.closed)!.status = 'planned';
+    const { user } = await renderCycles();
+    expect(within(row('nov-dez-26')).getByText('Reaberto')).toBeVisible();
+    await user.click(
+      within(row('nov-dez-26')).getByRole('button', { name: 'Mais ações de nov-dez-26' }),
+    );
+    expect(await screen.findByRole('menuitem', { name: 'Fechar de novo' })).toBeVisible();
+    expect(screen.queryByRole('menuitem', { name: 'Tornar atual' })).not.toBeInTheDocument();
+  });
+
+  it('viewer não vê o menu de ações nem "Novo ciclo"', async () => {
     db.members.find((m) => m.workspace_id === SEED_WS && m.user_id === SEED.user)!.role = 'viewer';
     server.use(
       http.get(apiUrl('/v1/me'), () =>
@@ -113,7 +143,7 @@ describe('Lista de ciclos (FE-030)', () => {
     expect(
       within(row('dez-26-jan-27')).getByRole('link', { name: /Abrir o painel/ }),
     ).toBeVisible();
-    expect(screen.queryByRole('button', { name: /^Editar/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Mais ações/ })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Novo ciclo' })).not.toBeInTheDocument();
   });
 
@@ -126,7 +156,7 @@ describe('Lista de ciclos (FE-030)', () => {
     const calls = spyCycles();
     const { user, queryClient } = await renderCycles();
     const invalidate = vi.spyOn(queryClient, 'invalidateQueries');
-    await user.click(within(row('jan-fev-27')).getByRole('button', { name: 'Editar jan-fev-27' }));
+    await openRowAction(user, 'jan-fev-27', 'Editar');
     const dialog = await screen.findByRole('dialog', { name: 'Editar jan-fev-27' });
     const name = within(dialog).getByRole('textbox', { name: /Nome/ });
     await user.clear(name);
@@ -144,7 +174,7 @@ describe('Lista de ciclos (FE-030)', () => {
 
   it('CYCLE_OVERLAP ao editar datas aparece nos campos de data', async () => {
     const { user } = await renderCycles();
-    await user.click(within(row('jan-fev-27')).getByRole('button', { name: 'Editar jan-fev-27' }));
+    await openRowAction(user, 'jan-fev-27', 'Editar');
     const dialog = await screen.findByRole('dialog', { name: 'Editar jan-fev-27' });
     const start = within(dialog).getByLabelText(/Início/);
     await user.clear(start);
@@ -160,7 +190,7 @@ describe('Lista de ciclos (FE-030)', () => {
   it('fim antes do início não envia', async () => {
     const calls = spyCycles();
     const { user } = await renderCycles();
-    await user.click(within(row('jan-fev-27')).getByRole('button', { name: 'Editar jan-fev-27' }));
+    await openRowAction(user, 'jan-fev-27', 'Editar');
     const dialog = await screen.findByRole('dialog', { name: 'Editar jan-fev-27' });
     const end = within(dialog).getByLabelText(/Fim/);
     await user.clear(end);
@@ -172,9 +202,7 @@ describe('Lista de ciclos (FE-030)', () => {
 
   it('mudar datas com lançamentos fora do período mostra o aviso com o link', async () => {
     const { user } = await renderCycles();
-    await user.click(
-      within(row('dez-26-jan-27')).getByRole('button', { name: 'Editar dez-26-jan-27' }),
-    );
+    await openRowAction(user, 'dez-26-jan-27', 'Editar');
     const dialog = await screen.findByRole('dialog', { name: 'Editar dez-26-jan-27' });
     const end = within(dialog).getByLabelText(/Fim/);
     await user.clear(end);
@@ -199,7 +227,7 @@ describe('Lista de ciclos (FE-030)', () => {
   it('ciclo fechado: datas travadas e o PATCH nunca leva datas', async () => {
     const calls = spyCycles();
     const { user } = await renderCycles();
-    await user.click(within(row('nov-dez-26')).getByRole('button', { name: 'Editar nov-dez-26' }));
+    await openRowAction(user, 'nov-dez-26', 'Editar');
     const dialog = await screen.findByRole('dialog', { name: 'Editar nov-dez-26' });
     expect(within(dialog).getByLabelText(/Início/)).toBeDisabled();
     expect(within(dialog).getByLabelText(/Fim/)).toBeDisabled();

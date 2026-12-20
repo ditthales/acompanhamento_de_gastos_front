@@ -249,7 +249,7 @@ describe('ciclo fechado', () => {
   it('Reabrir confirma, chama a API e remove a faixa', async () => {
     const { user } = renderAt(`/ciclos/${CLOSED}`);
     await user.click(await screen.findByRole('button', { name: 'Reabrir' }));
-    const dialog = await screen.findByRole('dialog', { name: 'Reabrir ciclo?' });
+    const dialog = await screen.findByRole('dialog', { name: 'Reabrir nov-dez-26?' });
     expect(within(dialog).getByText(/volta a aceitar edições/)).toBeVisible();
 
     await user.click(within(dialog).getByRole('button', { name: 'Reabrir ciclo' }));
@@ -271,7 +271,7 @@ describe('ciclo fechado', () => {
     );
     const { user } = renderAt(`/ciclos/${CLOSED}`);
     await user.click(await screen.findByRole('button', { name: 'Reabrir' }));
-    const dialog = await screen.findByRole('dialog', { name: 'Reabrir ciclo?' });
+    const dialog = await screen.findByRole('dialog', { name: 'Reabrir nov-dez-26?' });
     await user.click(within(dialog).getByRole('button', { name: 'Cancelar' }));
     expect(screen.getByText('Ciclo fechado, somente leitura')).toBeVisible();
     expect(calls).toBe(0);
