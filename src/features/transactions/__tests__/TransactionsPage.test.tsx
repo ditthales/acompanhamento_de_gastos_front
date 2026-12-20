@@ -1,0 +1,234 @@
+import { render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, describe, expect, it } from 'vitest';
+import { axe } from 'vitest-axe';
+import { App } from '@/app/App';
+import { createQueryClient } from '@/api/query-client';
+import { createSessionStore, type SessionStore } from '@/features/auth/session-store';
+import { formatMoney } from '@/lib/money';
+import { db } from '@/test/db';
+import { makeTransaction, mockId } from '@/test/factories';
+import { cycleStatements } from '@/test/handlers/cycle-views';
+import { SEED, SEED_WS } from '@/test/seed';
+import { server } from '@/test/server';
+import { createChannelHub } from '@/test/session';
+
+let store: SessionStore;
+afterEach(() => {
+  store.stop();
+  server.events.removeAllListeners();
+});
+
+async function renderList(search = '', cycleId: string = SEED.cycles.open) {
+  window.history.replaceState(null, '', `/ciclos/${cycleId}/lancamentos${search}`);
+  const hub = createChannelHub();
+  store = createSessionStore({ createChannel: () => hub.channel() });
+  const user = userEvent.setup();
+  const utils = render(<App sessionStore={store} queryClient={createQueryClient()} />);
+  await screen.findByRole('heading', { level: 1, name: 'Lançamentos' });
+  return { user, ...utils };
+}
+
+/** O texto como aparece na tela (o Testing Library normaliza o espaço não separável). */
+const money = (cents: number) => formatMoney(cents).replace(/\s/g, ' ');
+
+/** Grava a query string das chamadas a `GET …/transactions`. */
+function spyList() {
+  const searches: URLSearchParams[] = [];
+  server.events.on('request:start', ({ request }) => {
+    const url = new URL(request.url);
+    if (request.method === 'GET' && url.pathname.endsWith('/transactions')) {
+      searches.push(url.searchParams);
+    }
+  });
+  return searches;
+}
+
+const groupNames = () =>
+  screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent);
+
+const addTransaction = (overrides: Parameters<typeof makeTransaction>[0]) =>
+  db.transactions.push({ ...makeTransaction(overrides), workspace_id: SEED_WS });
+
+describe('Lista de lançamentos (FE-050)', () => {
+  it('agrupa por conta respeitando sort_order, com "Sem conta" no fim', async () => {
+    db.accounts.find((a) => a.id === SEED.accounts.nubank)!.sort_order = 0;
+    addTransaction({ account_id: null, description: 'Feira', amount_cents: 3000 });
+    const { container } = await renderList();
+
+    await screen.findByRole('region', { name: 'Inter' });
+    expect(groupNames()).toEqual(['Nubank', 'Inter', 'Conta corrente', 'Sem conta']);
+    const noAccount = screen.getByRole('region', { name: 'Sem conta' });
+    expect(within(noAccount).getByText('Feira')).toBeInTheDocument();
+
+    expect(await axe(container)).toHaveNoViolations();
+  });
+
+  it('o total de cada cartão é igual ao valor da fatura, com vencimento e situação', async () => {
+    await renderList();
+    const statements = cycleStatements(SEED_WS, SEED.cycles.open);
+    for (const statement of statements) {
+      const group = await screen.findByRole('region', { name: statement.account_name });
+      expect(within(group).getByRole('banner')).toHaveTextContent(money(statement.amount_cents));
+      expect(group).toHaveTextContent('Em aberto');
+    }
+    expect(screen.getByRole('region', { name: 'Inter' })).toHaveTextContent(
+      'Fatura vence 10/01/2027',
+    );
+  });
+
+  it('parcela mostra 6/10 e estorno mostra o valor negativo em vermelho', async () => {
+    addTransaction({
+      description: 'Notebook',
+      amount_cents: 35000,
+      installment_plan_id: mockId('plan', 1),
+      installment_number: 6,
+      installments_count: 10,
+    });
+    addTransaction({ description: 'Estorno loja', amount_cents: -5000 });
+    await renderList();
+
+    const notebook = await screen.findByRole('link', { name: /Notebook/ });
+    expect(notebook).toHaveTextContent('Parcela 6/10');
+    const refund = within(screen.getByRole('link', { name: /Estorno loja/ })).getByText(
+      money(-5000),
+    );
+    expect(refund).toHaveTextContent('-R$');
+    expect(refund.style.getPropertyValue('color')).toBe('var(--mantine-color-red-8)');
+  });
+
+  it('mudar filtro atualiza a URL e refaz a consulta com os parâmetros certos', async () => {
+    const searches = spyList();
+    const { user } = await renderList();
+    await screen.findByRole('region', { name: 'Inter' });
+
+    await user.click(screen.getByRole('switch', { name: 'Só pendentes' }));
+    await waitFor(() => expect(searches.at(-1)?.get('pending_only')).toBe('true'));
+    expect(new URLSearchParams(window.location.search).get('pending_only')).toBe('true');
+
+    await user.type(screen.getByRole('searchbox', { name: 'Buscar na descrição' }), 'cafe');
+    await waitFor(() => expect(searches.at(-1)?.get('q')).toBe('cafe'));
+    expect(new URLSearchParams(window.location.search).get('q')).toBe('cafe');
+    expect(searches.at(-1)?.get('cycle_id')).toBe(SEED.cycles.open);
+    expect(searches.at(-1)?.get('pending_only')).toBe('true');
+  });
+
+  it('filtros sobrevivem a recarregar a página', async () => {
+    const searches = spyList();
+    await renderList(`?type=expense&account_id=${SEED.accounts.inter}&installments=exclude`);
+
+    await waitFor(() => expect(searches.length).toBeGreaterThan(0));
+    const sent = searches.at(-1)!;
+    expect(sent.get('type')).toBe('expense');
+    expect(sent.getAll('account_id')).toEqual([SEED.accounts.inter]);
+    expect(sent.get('installments')).toBe('exclude');
+    expect(screen.getByRole('combobox', { name: 'Tipo' })).toHaveValue('Despesas');
+    expect(screen.getByRole('combobox', { name: 'Parcelas' })).toHaveValue('Sem parcelas');
+    expect(await screen.findByRole('region', { name: 'Inter' })).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Conta corrente' })).not.toBeInTheDocument();
+  });
+
+  it('"Carregar mais" usa next_cursor e acrescenta itens sem duplicar; totais vêm da resposta', async () => {
+    for (let i = 0; i < 110; i++) {
+      addTransaction({
+        id: mockId('transaction', 1000 + i),
+        description: `Compra ${i}`,
+        amount_cents: 100,
+        occurred_on: '2026-12-20',
+        created_at: `2026-12-20T10:${String(i % 60).padStart(2, '0')}:00Z`,
+      });
+    }
+    const searches = spyList();
+    const { user } = await renderList();
+    const inter = await screen.findByRole('region', { name: 'Inter' });
+    const statement = cycleStatements(SEED_WS, SEED.cycles.open).find(
+      (s) => s.account_name === 'Inter',
+    )!;
+
+    // 1ª página: 100 itens, mas o total do grupo e o rodapé já são do filtro inteiro.
+    expect(screen.getAllByRole('listitem')).toHaveLength(100);
+    expect(within(inter).getByRole('banner')).toHaveTextContent(money(statement.amount_cents));
+    expect(screen.getByText('115 lançamentos')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Carregar mais' }));
+    await waitFor(() => expect(screen.getAllByRole('listitem')).toHaveLength(115));
+    expect(searches.at(-1)?.get('cursor')).toBeTruthy();
+    const ids = screen.getAllByRole('link', { name: /Compra/ }).map((l) => l.getAttribute('href'));
+    expect(new Set(ids).size).toBe(ids.length);
+    expect(screen.queryByRole('button', { name: 'Carregar mais' })).not.toBeInTheDocument();
+  });
+
+  it('rodapé usa totals da resposta', async () => {
+    await renderList();
+    const all = db.transactions.filter(
+      (t) => t.workspace_id === SEED_WS && t.cycle_id === SEED.cycles.open,
+    );
+    const amount = all.reduce((s, t) => s + t.amount_cents, 0);
+    const mine = all.reduce((s, t) => s + t.my_amount_cents, 0);
+    expect(await screen.findByText(`${all.length} lançamentos`)).toBeInTheDocument();
+    expect(
+      screen.getByText(`Total ${money(amount)}, minha parte ${money(mine)}`),
+    ).toBeInTheDocument();
+  });
+
+  it('linha mostra minha parte e quem tem parte, e abre a edição', async () => {
+    const { user } = await renderList();
+    const dinner = await screen.findByRole('link', { name: /Jantar aniversário/ });
+    expect(dinner).toHaveTextContent(`meu ${money(14400)}`);
+    expect(dinner).toHaveTextContent('Partes de Parceira');
+
+    await user.click(dinner);
+    const params = new URLSearchParams(window.location.search);
+    expect(params.get('dialog')).toBe('editar');
+    expect(params.get('id')).toBe(mockId('transaction', 1));
+  });
+
+  it('visão "Lista" junta tudo por data, com a conta em cada linha', async () => {
+    const { user } = await renderList();
+    await screen.findByRole('region', { name: 'Inter' });
+
+    await user.click(screen.getByRole('radio', { name: 'Lista' }));
+
+    const list = await screen.findByRole('list', { name: 'Lançamentos do ciclo' });
+    expect(window.location.search).toBe('?view=lista');
+    const rows = within(list).getAllByRole('listitem');
+    expect(rows[0]).toHaveTextContent('Uber mãe');
+    expect(rows[0]).toHaveTextContent('Inter');
+    expect(screen.queryByRole('region', { name: 'Inter' })).not.toBeInTheDocument();
+  });
+
+  it('Pagar marca a fatura como paga', async () => {
+    const { user } = await renderList();
+    const inter = await screen.findByRole('region', { name: 'Inter' });
+
+    await user.click(within(inter).getByRole('button', { name: 'Pagar a fatura Inter' }));
+
+    await waitFor(() => expect(inter).toHaveTextContent('Paga'));
+    expect(within(inter).queryByRole('button', { name: /Pagar/ })).not.toBeInTheDocument();
+    expect(db.statements.find((s) => s.id === mockId('statement', 1))!.settled_at).not.toBeNull();
+  });
+
+  it('ciclo fechado não tem Pagar', async () => {
+    db.statements.push({
+      ...db.statements[0]!,
+      id: mockId('statement', 9),
+      cycle_id: SEED.cycles.closed,
+      account_id: SEED.accounts.nubank,
+      account_name: 'Nubank',
+    });
+    await renderList('', SEED.cycles.closed);
+    const nubank = await screen.findByRole('region', { name: 'Nubank' });
+    expect(within(nubank).getByText('Em aberto')).toBeInTheDocument();
+    expect(within(nubank).queryByRole('button', { name: /Pagar/ })).not.toBeInTheDocument();
+  });
+
+  it('sem lançamentos com os filtros, oferece limpar', async () => {
+    const { user } = await renderList('?q=nada-disso');
+    expect(
+      await screen.findByRole('heading', { name: 'Nenhum lançamento com esses filtros' }),
+    ).toBeInTheDocument();
+    await user.click(screen.getAllByRole('button', { name: 'Limpar filtros' }).at(-1)!);
+    expect(await screen.findByRole('region', { name: 'Inter' })).toBeInTheDocument();
+    expect(window.location.search).toBe('');
+  });
+});

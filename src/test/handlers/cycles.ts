@@ -4,7 +4,13 @@ import { createCycleSchema, updateCycleSchema } from '@/features/cycles/schemas'
 import type { CreatedCycle, CycleDetail, UpdatedCycle } from '@/features/cycles/types';
 import { db, inWorkspace, unscoped } from '../db';
 import { makeCycle, nextId } from '../factories';
-import { categoryTotals, checklistItems, checklistOrder, cycleSummary } from './cycle-views';
+import {
+  categoryTotals,
+  checklistItems,
+  checklistOrder,
+  cycleStatements,
+  cycleSummary,
+} from './cycle-views';
 import { createStatements } from './registers';
 import {
   access,
@@ -213,6 +219,16 @@ export const cycleHandlers: RequestHandler[] = [
       ]);
     }
     return HttpResponse.json(categoryTotals(auth.ws, String(params.id), { share, groupBy }));
+  }),
+
+  /** Faturas do ciclo (BE-061). */
+  http.get(wsUrl('/cycles/:id/statements'), ({ request, params }) => {
+    const auth = access(request, params.ws);
+    if ('error' in auth) return auth.error;
+    if (!db.cycles.some((c) => c.workspace_id === auth.ws && c.id === params.id)) {
+      return notFound();
+    }
+    return HttpResponse.json({ items: cycleStatements(auth.ws, String(params.id)) });
   }),
 
   /** Pagar a fatura (BE-062) e desfazer (BE-063). Ciclo fechado: `409 CYCLE_CLOSED`. */

@@ -3,7 +3,9 @@ import type {
   CategoryTotals,
   ChecklistItem,
   CycleSummary,
+  Statement,
 } from '@/features/cycles/types';
+import type { Transaction } from '@/features/transactions/types';
 import { db, inWorkspace } from '../db';
 
 /**
@@ -152,4 +154,52 @@ export function categoryTotals(
     total_cents: total,
     positive_balance_cents: Math.max(cycleSummary(ws, cycleId).projected_balance_cents, 0),
   };
+}
+
+/**
+ * `GET {ws}/cycles/{id}/statements` (BE-061): as faturas na ordem das contas, com o valor somado
+ * dos lançamentos `expense` do cartão no ciclo (fatura sem lançamentos vale 0).
+ */
+export function cycleStatements(ws: string, cycleId: string): Statement[] {
+  const accounts = inWorkspace(db.accounts, ws);
+  const order = (accountId: string) => accounts.find((a) => a.id === accountId)?.sort_order ?? 0;
+  const expenses = inWorkspace(db.transactions, ws).filter(
+    (t) => t.cycle_id === cycleId && t.type === 'expense',
+  );
+  return inWorkspace(db.statements, ws)
+    .filter((s) => s.cycle_id === cycleId)
+    .sort(
+      (a, b) =>
+        order(a.account_id) - order(b.account_id) ||
+        a.account_name.localeCompare(b.account_name, 'pt-BR'),
+    )
+    .map((s) => {
+      const own = expenses.filter((t) => t.account_id === s.account_id);
+      return {
+        id: s.id,
+        account_id: s.account_id,
+        account_name: s.account_name,
+        closing_date: s.closing_date,
+        due_date: s.due_date,
+        settled_at: s.settled_at,
+        settled_amount_cents: s.settled_amount_cents,
+        amount_cents: own.reduce((sum, t) => sum + t.amount_cents, 0),
+        transactions_count: own.length,
+      };
+    });
+}
+
+/**
+ * `is_settled` como o BE-070 calcula: num cartão, a fatura do ciclo está paga; nas outras contas,
+ * `settled_at` preenchido.
+ */
+export function effectiveSettled(ws: string, t: Transaction): boolean {
+  const isCard = inWorkspace(db.accounts, ws).some(
+    (a) => a.id === t.account_id && a.kind === 'credit_card',
+  );
+  if (!isCard) return t.settled_at !== null || t.is_settled;
+  const statement = inWorkspace(db.statements, ws).find(
+    (s) => s.cycle_id === t.cycle_id && s.account_id === t.account_id,
+  );
+  return statement ? statement.settled_at !== null : t.is_settled;
 }

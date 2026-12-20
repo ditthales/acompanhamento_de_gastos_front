@@ -9,6 +9,7 @@ import type {
 } from '@/features/transactions/types';
 import { db, inWorkspace, unscoped, type Scoped } from '../db';
 import { makeTransaction } from '../factories';
+import { effectiveSettled } from './cycle-views';
 import {
   access,
   businessRule,
@@ -193,6 +194,7 @@ export const transactionHandlers: RequestHandler[] = [
     if ('error' in auth) return auth.error;
     const q = new URL(request.url).searchParams;
     const all = inWorkspace(db.transactions, auth.ws)
+      .map((t) => ({ ...t, is_settled: effectiveSettled(auth.ws, t) }))
       .filter((t) => matches(t, q, auth.ws))
       .sort(byNewest);
     const limit = Math.min(Number(q.get('limit') ?? 100), 500);
