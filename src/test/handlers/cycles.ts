@@ -4,7 +4,7 @@ import { createCycleSchema, updateCycleSchema } from '@/features/cycles/schemas'
 import type { CreatedCycle, CycleDetail, UpdatedCycle } from '@/features/cycles/types';
 import { db, inWorkspace, unscoped } from '../db';
 import { makeCycle, nextId } from '../factories';
-import { checklistItems, checklistOrder, cycleSummary } from './cycle-views';
+import { categoryTotals, checklistItems, checklistOrder, cycleSummary } from './cycle-views';
 import { createStatements } from './registers';
 import {
   access,
@@ -192,6 +192,27 @@ export const cycleHandlers: RequestHandler[] = [
       expenses: items.filter((i) => i.type === 'expense'),
       incomes: items.filter((i) => i.type === 'income'),
     });
+  }),
+
+  /** Totais por categoria (BE-060), com `share` e `group_by`. */
+  http.get(wsUrl('/cycles/:id/category-totals'), ({ request, params }) => {
+    const auth = access(request, params.ws);
+    if ('error' in auth) return auth.error;
+    if (!db.cycles.some((c) => c.workspace_id === auth.ws && c.id === params.id)) {
+      return notFound();
+    }
+    const query = new URL(request.url).searchParams;
+    const share = query.get('share') ?? 'total';
+    const groupBy = query.get('group_by') ?? 'category';
+    if (
+      (share !== 'total' && share !== 'mine') ||
+      (groupBy !== 'category' && groupBy !== 'parent')
+    ) {
+      return errorResponse(400, 'VALIDATION_ERROR', [
+        { field: share !== 'total' && share !== 'mine' ? 'share' : 'group_by', issue: 'invalid' },
+      ]);
+    }
+    return HttpResponse.json(categoryTotals(auth.ws, String(params.id), { share, groupBy }));
   }),
 
   /** Pagar a fatura (BE-062) e desfazer (BE-063). Ciclo fechado: `409 CYCLE_CLOSED`. */

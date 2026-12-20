@@ -1,8 +1,14 @@
-import type { ChecklistItem, CycleSummary } from '@/features/cycles/types';
+import type {
+  CategoryTotal,
+  CategoryTotals,
+  ChecklistItem,
+  CycleSummary,
+} from '@/features/cycles/types';
 import { db, inWorkspace } from '../db';
 
 /**
- * As views do backend (`cycle_checklist` e `cycle_summary`, BE-058 e BE-059) refeitas sobre o
+ * As views do backend (`cycle_checklist`, `cycle_summary` e `cycle_category_totals`, BE-058 a
+ * BE-060) refeitas sobre o
  * banco dos mocks, para resumo, checklist e lista de ciclos baterem entre si.
  */
 
@@ -99,4 +105,51 @@ export function checklistOrder(a: ChecklistItem, b: ChecklistItem): number {
     (a.due_date ?? '9999-12-31').localeCompare(b.due_date ?? '9999-12-31') ||
     a.label.localeCompare(b.label, 'pt-BR')
   );
+}
+
+/**
+ * `GET {ws}/cycles/{id}/category-totals` (BE-060): despesas de todas as contas por categoria.
+ * `group_by=parent` soma as filhas na mãe; `share` escolhe o valor de `total_cents`, `percent` e
+ * da ordenação, sem trocar `amount_cents` e `my_amount_cents`.
+ */
+export function categoryTotals(
+  ws: string,
+  cycleId: string,
+  { share, groupBy }: { share: 'total' | 'mine'; groupBy: 'category' | 'parent' },
+): CategoryTotals {
+  const categories = inWorkspace(db.categories, ws);
+  const groups = new Map<string | null, { amount: number; mine: number }>();
+  for (const t of inWorkspace(db.transactions, ws)) {
+    if (t.cycle_id !== cycleId || t.type !== 'expense') continue;
+    const category = categories.find((c) => c.id === t.category_id);
+    const key = category ? (groupBy === 'parent' && category.parent_id) || category.id : null;
+    const entry = groups.get(key) ?? { amount: 0, mine: 0 };
+    entry.amount += t.amount_cents;
+    entry.mine += t.my_amount_cents;
+    groups.set(key, entry);
+  }
+  const value = (e: { amount: number; mine: number }) => (share === 'mine' ? e.mine : e.amount);
+  const total = [...groups.values()].reduce((sum, e) => sum + value(e), 0);
+  const items: CategoryTotal[] = [...groups]
+    .map(([id, e]) => {
+      const category = categories.find((c) => c.id === id);
+      return {
+        category_id: id,
+        code: category?.code ?? null,
+        name: category?.name ?? 'Sem categoria',
+        color: category?.color ?? null,
+        amount_cents: e.amount,
+        my_amount_cents: e.mine,
+        percent: total === 0 ? 0 : Math.round((value(e) / total) * 1000) / 1000,
+      };
+    })
+    .sort((a, b) =>
+      share === 'mine' ? b.my_amount_cents - a.my_amount_cents : b.amount_cents - a.amount_cents,
+    );
+  return {
+    share,
+    items,
+    total_cents: total,
+    positive_balance_cents: Math.max(cycleSummary(ws, cycleId).projected_balance_cents, 0),
+  };
 }
