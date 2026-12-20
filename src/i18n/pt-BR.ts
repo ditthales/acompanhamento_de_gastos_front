@@ -458,7 +458,36 @@ export const ptBR = {
         CYCLE_CLOSED: 'O ciclo foi fechado: só o nome e as notas podem mudar.',
       },
     },
+    /** Diálogo "Novo ciclo" (FE-031). */
+    create: {
+      action: 'Novo ciclo',
+      title: 'Novo ciclo',
+      month: 'Mês de referência',
+      monthHint: 'O mês em que o ciclo começa. Cada mês tem um ciclo só.',
+      start: 'Início',
+      end: 'Fim',
+      label: 'Nome',
+      labelHint: 'Calculado pelas datas, como as abas da planilha. Pode mudar.',
+      makeCurrent: 'Tornar este o ciclo atual',
+      makeCurrentHint: 'Sem marcar, o ciclo nasce planejado e você o torna atual quando quiser.',
+      closesCurrent: '{label} será fechado.',
+      explain: {
+        one: 'O ciclo já nasce com a fatura de 1 cartão, os recorrentes do mês e as parcelas que caem nele.',
+        other:
+          'O ciclo já nasce com as faturas de {count} cartões, os recorrentes do mês e as parcelas que caem nele.',
+        none: 'O ciclo já nasce com os recorrentes do mês e as parcelas que caem nele.',
+      },
+      submit: 'Criar ciclo',
+      created: 'Ciclo {label} criado: {recurring} recorrentes e {installments} parcelas.',
+      openExists: 'Já existe um ciclo atual. Feche-o para tornar este o atual.',
+      closeAndOpen: 'Fechar o atual e abrir este',
+      errors: {
+        CYCLE_OVERLAP: 'Esse período se sobrepõe a outro ciclo.',
+        REFERENCE_MONTH_TAKEN: 'Já existe um ciclo para esse mês.',
+      },
+    },
     validation: {
+      month: 'Escolha o mês.',
       label: 'Use de 1 a 40 caracteres.',
       endBeforeStart: 'O fim não pode ser antes do início.',
     },

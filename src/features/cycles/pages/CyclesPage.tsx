@@ -11,9 +11,9 @@ import {
   Title,
   Tooltip,
 } from '@mantine/core';
-import { IconCalendarPlus, IconPencil } from '@tabler/icons-react';
+import { IconCalendarPlus, IconPencil, IconPlus } from '@tabler/icons-react';
 import { useMemo, useState } from 'react';
-import { Link } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import { errorMessage } from '@/api/errors';
 import { CycleBadge } from '@/components/CycleBadge';
 import { DataTable, type DataColumn } from '@/components/DataTable';
@@ -25,6 +25,7 @@ import { cycleBadge, formatDate } from '@/lib/dates';
 import { useCycle, useCycleList } from '../api';
 import { CycleBalance } from '../components/CycleBalance';
 import { EditCycleDialog } from '../components/EditCycleDialog';
+import { NEW_CYCLE_DIALOG } from '../components/NewCycleDialog';
 import type { Cycle, UpdatedCycle } from '../types';
 
 const cyclePath = (id: string) => `/ciclos/${encodeURIComponent(id)}`;
@@ -32,7 +33,7 @@ const cyclePath = (id: string) => `/ciclos/${encodeURIComponent(id)}`;
 /**
  * `/ciclos` (FE-030): todas as "abas", do mais novo para o mais antigo, com período, selo, saldo
  * projetado (consultado só quando a linha aparece) e as ações. Mudar o status (fechar, tornar
- * atual, reabrir) chega com FE-032; "Novo ciclo", com FE-031.
+ * atual, reabrir) chega com FE-032. "Novo ciclo" abre o diálogo de FE-031 pela URL.
  */
 export function CyclesPage() {
   const list = useCycleList();
@@ -40,6 +41,8 @@ export function CyclesPage() {
   const canEdit = useCan('editor');
   const [editing, setEditing] = useState<Cycle | null>(null);
   const [outside, setOutside] = useState<UpdatedCycle | null>(null);
+  const [, setParams] = useSearchParams();
+  const openNew = () => setParams({ dialog: NEW_CYCLE_DIALOG });
 
   const cycles = useMemo(() => list.data ?? [], [list.data]);
   const openId = workspace.data?.open_cycle_id ?? null;
@@ -150,6 +153,7 @@ export function CyclesPage() {
               icon={<IconCalendarPlus size={30} stroke={1.5} />}
               title={t('cycles.list.empty.title')}
               description={t('cycles.list.empty.body')}
+              action={canEdit ? { label: t('cycles.create.action'), onClick: openNew } : undefined}
             />
           }
         />
@@ -170,12 +174,19 @@ export function CyclesPage() {
 
   return (
     <Stack gap="lg">
-      <Stack gap={4}>
-        <Title order={1}>{t('cycles.list.title')}</Title>
-        <Text c="dimmed" maw="60ch">
-          {t('cycles.list.description')}
-        </Text>
-      </Stack>
+      <Group justify="space-between" align="flex-start" gap="md">
+        <Stack gap={4}>
+          <Title order={1}>{t('cycles.list.title')}</Title>
+          <Text c="dimmed" maw="60ch">
+            {t('cycles.list.description')}
+          </Text>
+        </Stack>
+        {canEdit && (
+          <Button leftSection={<IconPlus size={18} aria-hidden="true" />} onClick={openNew}>
+            {t('cycles.create.action')}
+          </Button>
+        )}
+      </Group>
 
       {outside && (
         <Alert

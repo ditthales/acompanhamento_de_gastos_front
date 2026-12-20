@@ -26,6 +26,7 @@ import { Link, Outlet, useLocation, useMatch, useNavigate } from 'react-router';
 import { Can } from '@/features/auth/guards';
 import { useCycle } from '@/features/cycles/api';
 import { CycleSelector } from '@/features/cycles/CycleSelector';
+import { NewCycleDialog } from '@/features/cycles/components/NewCycleDialog';
 import { SelectedCycleProvider } from '@/features/cycles/selected-cycle';
 import { useWorkspace } from '@/features/workspace/api';
 import { t, type MessageKey } from '@/i18n/pt-BR';
@@ -210,6 +211,11 @@ export function Layout() {
           </Group>
         </AppShell.Footer>
       </AppShell>
+
+      {/* "Novo ciclo" (FE-031), aberto de qualquer tela por `?dialog=novo-ciclo`. */}
+      <Can role="editor">
+        <NewCycleDialog />
+      </Can>
 
       {/* Lugar do formulário de lançamento (FE-051), aberto no ciclo selecionado. */}
       <Modal

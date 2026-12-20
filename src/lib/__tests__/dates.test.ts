@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  addDays,
   addMonths,
   clampDay,
   cycleBadge,
@@ -96,5 +97,14 @@ describe('cycleBadge', () => {
     expect(cycleBadge({ status: 'planned', reference_month: '2027-01-01' }, undefined)).toBe(
       'planned',
     );
+  });
+});
+
+describe('addDays', () => {
+  it('soma e subtrai dias atravessando mês, ano e fevereiro bissexto', () => {
+    expect(addDays('2027-01-04', 1)).toBe('2027-01-05');
+    expect(addDays('2026-12-31', 1)).toBe('2027-01-01');
+    expect(addDays('2028-03-01', -1)).toBe('2028-02-29');
+    expect(addDays('2027-03-01', -1)).toBe('2027-02-28');
   });
 });
