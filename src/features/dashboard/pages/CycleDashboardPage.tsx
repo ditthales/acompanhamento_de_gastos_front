@@ -1,0 +1,47 @@
+import { Stack, Text, Title } from '@mantine/core';
+import { useParams } from 'react-router';
+import { useCycle } from '@/features/cycles/api';
+import { t } from '@/i18n/pt-BR';
+import { formatDate } from '@/lib/dates';
+import { CategoryCharts } from '../components/CategoryCharts';
+import { Checklist } from '../components/Checklist';
+import { SummaryCards } from '../components/SummaryCards';
+
+/**
+ * Painel do ciclo (`/ciclos/:cycleId`, FE-040): a tela principal, com o que na planilha ficava à
+ * direita da aba mensal. O `CycleOutlet` já esperou o ciclo carregar (e trata 404 e a faixa de
+ * ciclo fechado). Resumo (FE-040), checklist (FE-041) e gastos por categoria (FE-042); a receber
+ * por pessoa (FE-043) entra abaixo.
+ */
+export function CycleDashboardPage() {
+  const { cycleId } = useParams();
+  const cycle = useCycle(cycleId).data;
+  if (!cycle || !cycleId) return null;
+
+  return (
+    <Stack gap="lg">
+      <Stack gap={2}>
+        <Title order={1} size="h2">
+          {cycle.label}
+        </Title>
+        <Text size="sm" c="dimmed" style={{ fontVariantNumeric: 'tabular-nums' }}>
+          {t('dashboard.period', {
+            start: formatDate(cycle.start_date),
+            end: formatDate(cycle.end_date),
+          })}
+        </Text>
+      </Stack>
+
+      <section aria-labelledby="summary-title">
+        <Title order={2} size="h4" id="summary-title" mb="sm">
+          {t('dashboard.summary.title')}
+        </Title>
+        <SummaryCards cycleId={cycleId} />
+      </section>
+
+      <Checklist cycleId={cycleId} readOnly={cycle.status === 'closed'} />
+
+      <CategoryCharts cycleId={cycleId} />
+    </Stack>
+  );
+}

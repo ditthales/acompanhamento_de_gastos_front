@@ -6,9 +6,11 @@ import type {
   TransactionList,
   TransactionShare,
   TransactionTotals,
+  UpdateTransactionBody,
 } from '@/features/transactions/types';
-import { db, inWorkspace, type Scoped } from '../db';
+import { db, inWorkspace, unscoped, type Scoped } from '../db';
 import { makeTransaction } from '../factories';
+import { effectiveSettled } from './cycle-views';
 import {
   access,
   businessRule,
@@ -31,6 +33,15 @@ const fold = (text: string) =>
     .normalize('NFD')
     .replace(/\p{Diacritic}/gu, '')
     .toLowerCase();
+
+/** Ciclo fechado ou lançamento de cartão não se marcam por aqui. */
+function settleGuard(ws: string, tx: Transaction): Response | null {
+  const cycle = db.cycles.find((c) => c.id === tx.cycle_id);
+  if (cycle?.status === 'closed') return errorResponse(409, 'CYCLE_CLOSED');
+  const account = db.accounts.find((a) => a.workspace_id === ws && a.id === tx.account_id);
+  if (account?.kind === 'credit_card') return businessRule('settle_statement_instead');
+  return null;
+}
 
 /** `occurred_on DESC, created_at DESC, id DESC`, como o backend. */
 function byNewest(a: Transaction, b: Transaction): number {
@@ -184,6 +195,7 @@ export const transactionHandlers: RequestHandler[] = [
     if ('error' in auth) return auth.error;
     const q = new URL(request.url).searchParams;
     const all = inWorkspace(db.transactions, auth.ws)
+      .map((t) => ({ ...t, is_settled: effectiveSettled(auth.ws, t) }))
       .filter((t) => matches(t, q, auth.ws))
       .sort(byNewest);
     const limit = Math.min(Number(q.get('limit') ?? 100), 500);
@@ -216,10 +228,141 @@ export const transactionHandlers: RequestHandler[] = [
     return created(result, `/v1/workspaces/${auth.ws}/transactions/${result.id}`);
   }),
 
+  /**
+   * Marcar como pago/recebido (BE-075) e desfazer (BE-076), só fora do cartão: no cartão quem se
+   * paga é a fatura (`422 settle_statement_instead`). Ciclo fechado: `409 CYCLE_CLOSED`.
+   */
+  http.post(wsUrl('/transactions/:id/settle'), async ({ request, params }) => {
+    const auth = access(request, params.ws, 'editor');
+    if ('error' in auth) return auth.error;
+    const tx = db.transactions.find((t) => t.workspace_id === auth.ws && t.id === params.id);
+    if (!tx) return notFound();
+    const settleError = settleGuard(auth.ws, tx);
+    if (settleError) return settleError;
+    const text = await request.text();
+    const body = (text ? JSON.parse(text) : {}) as { settled_at?: string };
+    if (tx.settled_at === null) {
+      tx.settled_at = body.settled_at ?? now();
+      tx.is_settled = true;
+    }
+    return HttpResponse.json(unscoped(tx));
+  }),
+
+  http.delete(wsUrl('/transactions/:id/settle'), ({ request, params }) => {
+    const auth = access(request, params.ws, 'editor');
+    if ('error' in auth) return auth.error;
+    const tx = db.transactions.find((t) => t.workspace_id === auth.ws && t.id === params.id);
+    if (!tx) return notFound();
+    const settleError = settleGuard(auth.ws, tx);
+    if (settleError) return settleError;
+    tx.settled_at = null;
+    tx.is_settled = false;
+    return HttpResponse.json(unscoped(tx));
+  }),
+
+  /** Detalhe (BE-072): parcela traz o resumo do parcelamento. */
   http.get(wsUrl('/transactions/:id'), ({ request, params }) => {
     const auth = access(request, params.ws);
     if ('error' in auth) return auth.error;
     const item = inWorkspace(db.transactions, auth.ws).find((t) => t.id === params.id);
-    return item ? HttpResponse.json(item) : notFound();
+    if (!item) return notFound();
+    const plan = item.installment_plan_id
+      ? inWorkspace(db.plans, auth.ws).find((p) => p.id === item.installment_plan_id)
+      : undefined;
+    return HttpResponse.json({
+      ...item,
+      is_settled: effectiveSettled(auth.ws, item),
+      ...(plan
+        ? {
+            installment_plan: {
+              id: plan.id,
+              description: plan.description,
+              installments_count: plan.installments_count,
+              installment_amount_cents: plan.installment_amount_cents,
+            },
+          }
+        : {}),
+    });
+  }),
+
+  /**
+   * Correção (BE-073), simplificada: parcela só aceita `occurred_on` e `notes`; ciclo de origem
+   * e de destino precisam aceitar escrita; regra recalcula as partes pelo `ratio`.
+   */
+  http.patch(wsUrl('/transactions/:id'), async ({ request, params }) => {
+    const auth = access(request, params.ws, 'editor');
+    if ('error' in auth) return auth.error;
+    const tx = db.transactions.find((t) => t.workspace_id === auth.ws && t.id === params.id);
+    if (!tx) return notFound();
+    const body = (await request.json()) as UpdateTransactionBody;
+    if (
+      tx.installment_plan_id &&
+      Object.keys(body).some((k) => k !== 'occurred_on' && k !== 'notes')
+    ) {
+      return businessRule('managed_by_installment_plan');
+    }
+    const closed = (id: string) => db.cycles.find((c) => c.id === id)?.status === 'closed';
+    if (closed(tx.cycle_id) || (body.cycle_id && closed(body.cycle_id))) {
+      return errorResponse(409, 'CYCLE_CLOSED');
+    }
+    const { shares: shareInput, settled, ...rest } = body;
+    Object.assign(tx, rest);
+    if (settled !== undefined) {
+      tx.settled_at = settled ? now() : null;
+      tx.is_settled = settled;
+    }
+    if (
+      body.split_rule_id !== undefined ||
+      shareInput !== undefined ||
+      body.amount_cents !== undefined
+    ) {
+      const shares = sharesOf(
+        {
+          ...tx,
+          split_rule_id: tx.split_rule_id ?? undefined,
+          shares: shareInput ?? (tx.split_rule_id ? undefined : tx.shares),
+        },
+        auth.ws,
+      );
+      if (shares instanceof Response) return shares;
+      tx.shares = shares;
+      tx.my_amount_cents = tx.amount_cents - shares.reduce((sum, s) => sum + s.amount_cents, 0);
+    }
+    tx.updated_at = now();
+    return HttpResponse.json(unscoped(tx));
+  }),
+
+  /** Exclusão suave (BE-074). Parcela: `422 managed_by_installment_plan`. */
+  http.delete(wsUrl('/transactions/:id'), ({ request, params }) => {
+    const auth = access(request, params.ws, 'editor');
+    if ('error' in auth) return auth.error;
+    const index = db.transactions.findIndex(
+      (t) => t.workspace_id === auth.ws && t.id === params.id,
+    );
+    const tx = db.transactions[index];
+    if (!tx) return notFound();
+    if (tx.installment_plan_id) return businessRule('managed_by_installment_plan');
+    if (db.cycles.find((c) => c.id === tx.cycle_id)?.status === 'closed') {
+      return errorResponse(409, 'CYCLE_CLOSED');
+    }
+    db.transactions.splice(index, 1);
+    db.deletedTransactions.push(tx);
+    return new HttpResponse(null, { status: 204 });
+  }),
+
+  /** "Desfazer" a exclusão (BE-077): o mesmo registro volta, como era. */
+  http.post(wsUrl('/transactions/:id/restore'), ({ request, params }) => {
+    const auth = access(request, params.ws, 'editor');
+    if ('error' in auth) return auth.error;
+    const alive = db.transactions.find((t) => t.workspace_id === auth.ws && t.id === params.id);
+    if (alive) return HttpResponse.json(unscoped(alive));
+    const index = db.deletedTransactions.findIndex(
+      (t) => t.workspace_id === auth.ws && t.id === params.id,
+    );
+    const tx = db.deletedTransactions[index];
+    if (!tx) return notFound();
+    db.deletedTransactions.splice(index, 1);
+    db.transactions.push(tx);
+    return HttpResponse.json(unscoped(tx));
   }),
 ];

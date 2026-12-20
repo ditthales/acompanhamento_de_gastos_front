@@ -75,9 +75,10 @@ falha se `src/api/types.ts` estiver diferente do que o `openapi.json` produz.
 
 Os `types.ts` de cada feature só dão nomes aos schemas gerados
 (`components['schemas']['Account']`), nunca reescrevem campos. Hoje o contrato cobre auth, `/v1/me`,
-workspaces, pessoas, contas, categorias, regras de divisão e o corpo de erro. Os tipos de ciclos,
-lançamentos, parcelamentos, recorrentes e acertos ainda são escritos à mão, porque o backend só
-publica essas rotas no M4 em diante; a #43 acompanha a troca.
+workspaces, pessoas, contas, categorias, regras de divisão, ciclos (com resumo, checklist, totais
+por categoria e faturas), lançamentos e o corpo de erro (`openapi.json` do fim do M4 do backend).
+Os tipos de parcelamentos, recorrentes e acertos ainda são escritos à mão, porque o backend só
+publica essas rotas no M5 e no M6; a #43 acompanha a troca.
 
 ## Estrutura
 
@@ -184,6 +185,98 @@ Alias `@/` aponta para `src/`.
   desabilitado, com o papel ao lado. Moeda "Real brasileiro (BRL)" sempre desabilitada ("outras
   moedas em breve"). `PATCH {ws}` manda só `{ name }`, nunca `currency`, e invalida
   `keys.workspace(ws)` e `keys.me`; um `403` vira "você não tem mais permissão".
+- **Lista de ciclos** (`/ciclos`, FE-030): `useCycleList` pede `GET {ws}/cycles?limit=24` e
+  "Carregar mais" pede a página seguinte com `to` = mês anterior ao último exibido (o BE-050 não
+  tem cursor). O saldo projetado de cada linha vem de `GET …/summary` (`useCycleSummary`), só
+  quando a linha aparece na tela (`useSeen`, com `IntersectionObserver`). O ciclo atual tem um
+  filete teal (`highlight` do `DataTable`). "Editar" (só `editor`) abre um diálogo com nome, datas
+  e notas e manda no `PATCH` só o que mudou; em ciclo fechado as datas ficam travadas e nunca vão.
+  `CYCLE_OVERLAP` marca os dois campos de data; `transactions_outside_range > 0` mostra um aviso
+  com link para os lançamentos do ciclo. "Novo ciclo" (só `editor`) abre o diálogo de FE-031. O
+  menu de cada linha (só `editor`) tem "Editar" e a ação de status de FE-032.
+- **Novo ciclo** (FE-031): diálogo montado no `Layout`, aberto de qualquer tela por
+  `?dialog=novo-ciclo` (com `&mes=YYYY-MM` vem com o mês escolhido). Os padrões ficam em
+  `features/cycles/lib/cycle-defaults.ts`, iguais aos do backend (BE-052): mês seguinte ao de
+  maior `reference_month`, início no dia seguinte ao fim do ciclo anterior (sem anterior, dia 1),
+  fim = início + 1 mês − 1 dia, rótulo por `defaultLabel` até o usuário editar o nome. O `POST`
+  leva os valores explícitos. "Tornar atual" com ciclo aberto avisa que ele será fechado e manda
+  `close_current: true`; `OPEN_CYCLE_EXISTS` oferece "Fechar o atual e abrir este".
+- **Status do ciclo** (FE-032): `CycleStatusDialog` (`features/cycles/components/`) faz as três
+  confirmações, usadas pelo menu de cada linha de `/ciclos` e pela faixa de ciclo fechado. Atual →
+  "Fechar ciclo"; planejado futuro → "Tornar atual" (`POST …/open { close_current: true }`, avisando
+  que o atual será fechado); reaberto → "Fechar de novo"; fechado → "Reabrir". Fechar chama antes
+  `POST …/close?dry_run=true` e, com pendentes, lista cada um ("Nubank R$ 1.543,20 ainda não está
+  pago") antes de confirmar. As três invalidam `keys.cycles` (lista, seletor e os ciclos afetados)
+  e `keys.workspace`.
+- **Painel do ciclo** (`/ciclos/:cycleId`, `features/dashboard/`): título com o rótulo e o
+  período, e as seções do painel. **Resumo do mês** (FE-040, `SummaryCards`): a conta "A receber −
+  A pagar = Saldo projetado" numa faixa só, com o saldo maior e em verde (≥ 0) ou vermelho com
+  sinal e texto acessível ("Saldo projetado negativo: …"); abaixo, os totais do ciclo e "N de M
+  itens pagos" num `<progress>`. Lê `GET …/summary` (`useCycleSummary`, `keys.summary`), então
+  atualiza com o `invalidateCycle` de qualquer escrita do ciclo.
+- **Checklist** (FE-041, `features/dashboard/components/Checklist.tsx`): Despesas e Receitas do
+  `GET …/checklist` (pendentes primeiro), com "Falta pagar/receber" no topo de cada coluna (bate
+  com o resumo). A caixa usa `useSettleItem`, que escolhe o endpoint pelo `item_kind` (fatura →
+  `statements/{id}/settle`; conta ou receita → `transactions/{id}/settle`), muda na hora em todas
+  as listas do checklist do ciclo, volta se a API falhar e no fim chama `invalidateCycle`. O
+  aviso tem "Desfazer" por 5 s, que volta ao estado anterior exato (inclusive o valor pago de uma
+  fatura). Fatura tem "Pagar outro valor" (botão e clique direito) com `settled_amount_cents`.
+  Vencido usa a data de hoje no fuso do usuário (`todayIn`) e escreve "vencido". `receivable` é só
+  leitura até o FE-071 (ponto de extensão `onSettleReceivable`). "Só pendentes" fica na URL
+  (`?pendentes=1`). Ciclo fechado ou `viewer`: caixas desabilitadas.
+- **Gastos por categoria** (FE-042, `features/dashboard/components/CategoryCharts.tsx`): lê
+  `GET …/category-totals` (`useCategoryTotals`, `keys.categoryTotals`, abaixo do ciclo) e desenha
+  pizza ou barras com Recharts, na cor de cada categoria. O Recharts só é baixado quando o gráfico
+  aparece (`lazy`). Alternadores Total | Só meu (`share`, "Só meu" mostra `my_amount_cents`),
+  Categoria | Agrupar subcategorias (`group_by`) e Pizza | Barras ficam na URL
+  (`?share=mine&group_by=parent&chart=bars`). Na pizza, a fatia "Saldo positivo" (cinza listrado,
+  para não se confundir com o cinza liso de "Sem categoria") só aparece com saldo > 0 e no modo
+  Total; os ângulos saem dos valores, porque o saldo não entra no `total_cents`. A tabela ao lado
+  (chip, valor, %, total no rodapé) é a alternativa acessível ao gráfico, e cada categoria leva a
+  `/ciclos/:id/lancamentos?category_id=…` (`none` para "Sem categoria"). Categoria negativa por
+  estorno fica só na tabela.
+- **Lançamentos do ciclo** (FE-050, `/ciclos/:cycleId/lancamentos`, `features/transactions/`):
+  visão "Por conta" (padrão; `groupTransactions` ordena por `sort_order` e põe "Sem conta" no fim)
+  ou "Lista" (`?view=lista`, tudo por data com a conta em cada linha). O total de cada grupo e o
+  rodapé vêm de `totals` e `totals.by_account` do `GET …/transactions`, nunca da soma da página.
+  Cartões mostram a fatura de `GET …/cycles/{id}/statements` (vencimento, "Paga"/"Em aberto" e
+  Pagar, com o `useSettleItem` do checklist). Filtros na URL com os nomes da API (`account_id` e
+  `category_id` repetidos, `type`, `person_id`, `installments`, `pending_only`, `q` com 300 ms de
+  espera); no celular, ficam atrás do botão "Filtros". Páginas pelo `next_cursor`
+  (`useInfiniteQuery`, "Carregar mais", sem repetir `id`). A linha abre a edição por
+  `?dialog=editar&id=…` (FE-053).
+- **Editor de divisão** (FE-052, `features/split-rules/components/SplitEditor.tsx`): "Só meu",
+  "Usar regra" (prévia local com `splitAmount` e, 300 ms depois do último valor, a do servidor,
+  `GET …/split-rules/{id}/preview`) ou "Manual" (pessoas com valor em R$ ou %, "eu" com o resto,
+  "Tudo de [pessoa]"). O editor guarda um `SplitState`; o formulário converte com
+  `toSplitBody(state, valor, 'create' | 'edit')` (`{}`, `{ split_rule_id }` ou `{ shares }`; na
+  edição, "Só meu" é `{ split_rule_id: null, shares: [] }`) e bloqueia o salvar com
+  `splitError`. Valores manuais são digitados positivos e saem com o sinal do lançamento
+  (estorno). Com `allowManual={false}` (compra parcelada), "Tudo de [pessoa]" escolhe a regra
+  "100% pessoa" ou a cria uma vez só. A última regra por categoria fica em
+  `readPreference('split-by-category')` (`rememberRule`/`applySuggestion`), que o logout apaga.
+- **Novo lançamento** (FE-051, `features/transactions/components/TransactionDialog.tsx`): aberto
+  pelo "+ Lançamento" do cabeçalho com `?dialog=lancamento`, no ciclo selecionado. Campos na
+  ordem do Tab (tipo, data, conta, descrição, categoria com `CF` + Enter, valor com expressão e
+  Enter salvando, ciclo, divisão e "Mais opções"). O ciclo vem de `GET …/cycles/suggest`
+  (`useCycleSuggestion`, 300 ms) até o usuário escolher outro, com o motivo quando a compra passa
+  do fechamento do cartão e "Criar ciclo" (`?dialog=novo-ciclo&mes=…`) quando não há ciclo.
+  "Salvar e lançar outro" (Ctrl/Cmd + Enter) mantém data, conta, categoria e ciclo e limpa
+  descrição, valor e divisão. Cartão esconde "Já pago"; receita esconde "Dividir" e "É estorno".
+  O `id` do corpo é gerado uma vez por rascunho (reenvio não duplica). A última conta fica em
+  `readPreference('last-account:<userId>')`, que o logout apaga.
+- **Editar e excluir lançamento** (FE-053, mesmo `TransactionDialog`): a linha da lista abre
+  `?dialog=editar&id=…`, que busca `GET /transactions/:id` e reaproveita o formulário de FE-051.
+  O `PATCH` leva só os campos alterados (sem alteração, o diálogo fecha). Parcela de plano trava
+  tudo menos data e observações e não pode ser excluída; recorrente avisa e aponta para
+  `/cadastros/recorrentes`. Excluir pede confirmação e o toast oferece "Desfazer"
+  (`POST …/restore`). Mudar de ciclo invalida o ciclo de origem e o de destino.
+- **Marcar lançamento como pago** (FE-054, `features/transactions/components/SettleBadge.tsx`):
+  fora de cartão (inclusive sem conta), a linha tem o selo "Pendente"/"Pago" ("Recebido" em
+  receita, `aria-pressed`) com o vencimento, em vermelho quando venceu. Reaproveita o
+  `useSettleItem` do checklist: o otimista vale também nas páginas da lista e no detalhe, erro
+  reverte e o toast tem "Desfazer". Em cartão não há selo (a coluna fica vazia para alinhar os
+  blocos); ciclo fechado ou `viewer` deixam o selo só leitura.
 - **Textos** só em `src/i18n/pt-BR.ts`, com o helper `t('chave')` tipado (chave errada não
   compila). `t(chave, { nome })` troca os `{nome}` do texto. Sem biblioteca de i18n no MVP.
 - **`fetch` direto é proibido** fora de `src/api/` (regra `no-restricted-globals` do ESLint):
@@ -209,6 +302,11 @@ Alias `@/` aponta para `src/`.
   escrita com `useCanWriteCycle()` (papel `editor` e ciclo não fechado). O selo de cada ciclo
   vem de `cycleBadge()` (`src/lib/cycles.ts`). `/` lê `open_cycle_id` de `GET {ws}` e
   redireciona.
+- **Telas por rota** (`src/app/routes.tsx`, #42): cada página entra com `lazy` do React Router
+  (helper `page()`) e vira um chunk próprio; os gráficos (Recharts) já eram carregados sob demanda
+  pelo painel. Enquanto o chunk da próxima tela chega, uma barra fina corre no rodapé do
+  cabeçalho e o `main` fica `aria-busy`; no primeiro acesso direto a uma URL aparece o
+  `RouteFallback`. Página nova entra do mesmo jeito, para o build seguir sem o aviso de 500 kB.
 - **Erros** (`src/api/errors.ts`): toda falha vira `ApiError { status, code, message, details,
 requestId, retryAfter }`. `errorMessage(e)` traduz pelo `details[0].issue`, depois pelo
   `code`, depois usa o `message` do servidor; `applyFieldErrors(e, setError)` liga os erros por

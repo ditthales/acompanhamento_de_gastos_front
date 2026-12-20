@@ -1,0 +1,205 @@
+import type {
+  CategoryTotal,
+  CategoryTotals,
+  ChecklistItem,
+  CycleSummary,
+  Statement,
+} from '@/features/cycles/types';
+import type { Transaction } from '@/features/transactions/types';
+import { db, inWorkspace } from '../db';
+
+/**
+ * As views do backend (`cycle_checklist`, `cycle_summary` e `cycle_category_totals`, BE-058 a
+ * BE-060) refeitas sobre o
+ * banco dos mocks, para resumo, checklist e lista de ciclos baterem entre si.
+ */
+
+const isCard = (ws: string, accountId: string | null) =>
+  accountId !== null &&
+  inWorkspace(db.accounts, ws).some((a) => a.id === accountId && a.kind === 'credit_card');
+
+/** Itens do checklist do ciclo: faturas, lançamentos fora do cartão e valores a receber. */
+export function checklistItems(ws: string, cycleId: string): ChecklistItem[] {
+  const transactions = inWorkspace(db.transactions, ws).filter((t) => t.cycle_id === cycleId);
+
+  const statements: ChecklistItem[] = inWorkspace(db.statements, ws)
+    .filter((s) => s.cycle_id === cycleId)
+    .map((s) => ({
+      item_kind: 'statement',
+      item_id: s.id,
+      label: s.account_name,
+      type: 'expense',
+      due_date: s.due_date,
+      amount_cents: transactions
+        .filter((t) => t.type === 'expense' && t.account_id === s.account_id)
+        .reduce((sum, t) => sum + t.amount_cents, 0),
+      is_settled: s.settled_at !== null,
+      account_id: s.account_id,
+      settled_amount_cents: s.settled_amount_cents,
+    }));
+
+  const loose: ChecklistItem[] = transactions
+    .filter((t) => !isCard(ws, t.account_id))
+    .map((t) => ({
+      item_kind: 'transaction',
+      item_id: t.id,
+      label: t.description,
+      type: t.type,
+      due_date: t.due_date,
+      amount_cents: t.amount_cents,
+      is_settled: t.settled_at !== null,
+      account_id: t.account_id,
+      category_id: t.category_id,
+    }));
+
+  const owed = new Map<string, { name: string; owed: number; settled: number }>();
+  for (const t of transactions) {
+    for (const share of t.shares) {
+      const entry = owed.get(share.person_id) ?? { name: share.person_name, owed: 0, settled: 0 };
+      entry.owed += share.amount_cents;
+      owed.set(share.person_id, entry);
+    }
+  }
+  for (const s of inWorkspace(db.settlements, ws).filter((s) => s.cycle_id === cycleId)) {
+    const name = inWorkspace(db.people, ws).find((p) => p.id === s.person_id)?.name ?? '';
+    const entry = owed.get(s.person_id) ?? { name, owed: 0, settled: 0 };
+    entry.settled += s.amount_cents;
+    owed.set(s.person_id, entry);
+  }
+  const receivables: ChecklistItem[] = [...owed].map(([personId, e]) => ({
+    item_kind: 'receivable',
+    item_id: personId,
+    label: e.name,
+    type: 'income',
+    due_date: null,
+    amount_cents: e.owed - e.settled,
+    is_settled: e.owed - e.settled <= 0,
+    owed_cents: e.owed,
+    settled_cents: e.settled,
+  }));
+
+  return [...statements, ...loose, ...receivables];
+}
+
+/** `GET {ws}/cycles/{id}/summary` (BE-058) sobre os itens do checklist. */
+export function cycleSummary(ws: string, cycleId: string): CycleSummary {
+  const items = checklistItems(ws, cycleId);
+  const sum = (filter: (i: ChecklistItem) => boolean) =>
+    items.filter(filter).reduce((total, i) => total + i.amount_cents, 0);
+  const pendingIncome = sum((i) => i.type === 'income' && !i.is_settled);
+  const pendingExpense = sum((i) => i.type === 'expense' && !i.is_settled);
+  return {
+    cycle_id: cycleId,
+    pending_income_cents: pendingIncome,
+    pending_expense_cents: pendingExpense,
+    projected_balance_cents: pendingIncome - pendingExpense,
+    total_income_cents: sum((i) => i.type === 'income'),
+    total_expense_cents: sum((i) => i.type === 'expense'),
+    pending_count: items.filter((i) => !i.is_settled).length,
+    items_count: items.length,
+  };
+}
+
+/** Pendentes primeiro, depois por vencimento (sem vencimento no fim) e nome, como o BE-059. */
+export function checklistOrder(a: ChecklistItem, b: ChecklistItem): number {
+  return (
+    Number(a.is_settled) - Number(b.is_settled) ||
+    (a.due_date ?? '9999-12-31').localeCompare(b.due_date ?? '9999-12-31') ||
+    a.label.localeCompare(b.label, 'pt-BR')
+  );
+}
+
+/**
+ * `GET {ws}/cycles/{id}/category-totals` (BE-060): despesas de todas as contas por categoria.
+ * `group_by=parent` soma as filhas na mãe; `share` escolhe o valor de `total_cents`, `percent` e
+ * da ordenação, sem trocar `amount_cents` e `my_amount_cents`.
+ */
+export function categoryTotals(
+  ws: string,
+  cycleId: string,
+  { share, groupBy }: { share: 'total' | 'mine'; groupBy: 'category' | 'parent' },
+): CategoryTotals {
+  const categories = inWorkspace(db.categories, ws);
+  const groups = new Map<string | null, { amount: number; mine: number }>();
+  for (const t of inWorkspace(db.transactions, ws)) {
+    if (t.cycle_id !== cycleId || t.type !== 'expense') continue;
+    const category = categories.find((c) => c.id === t.category_id);
+    const key = category ? (groupBy === 'parent' && category.parent_id) || category.id : null;
+    const entry = groups.get(key) ?? { amount: 0, mine: 0 };
+    entry.amount += t.amount_cents;
+    entry.mine += t.my_amount_cents;
+    groups.set(key, entry);
+  }
+  const value = (e: { amount: number; mine: number }) => (share === 'mine' ? e.mine : e.amount);
+  const total = [...groups.values()].reduce((sum, e) => sum + value(e), 0);
+  const items: CategoryTotal[] = [...groups]
+    .map(([id, e]) => {
+      const category = categories.find((c) => c.id === id);
+      return {
+        category_id: id,
+        code: category?.code ?? null,
+        name: category?.name ?? 'Sem categoria',
+        color: category?.color ?? null,
+        amount_cents: e.amount,
+        my_amount_cents: e.mine,
+        percent: total === 0 ? 0 : Math.round((value(e) / total) * 1000) / 1000,
+      };
+    })
+    .sort((a, b) =>
+      share === 'mine' ? b.my_amount_cents - a.my_amount_cents : b.amount_cents - a.amount_cents,
+    );
+  return {
+    share,
+    items,
+    total_cents: total,
+    positive_balance_cents: Math.max(cycleSummary(ws, cycleId).projected_balance_cents, 0),
+  };
+}
+
+/**
+ * `GET {ws}/cycles/{id}/statements` (BE-061): as faturas na ordem das contas, com o valor somado
+ * dos lançamentos `expense` do cartão no ciclo (fatura sem lançamentos vale 0).
+ */
+export function cycleStatements(ws: string, cycleId: string): Statement[] {
+  const accounts = inWorkspace(db.accounts, ws);
+  const order = (accountId: string) => accounts.find((a) => a.id === accountId)?.sort_order ?? 0;
+  const expenses = inWorkspace(db.transactions, ws).filter(
+    (t) => t.cycle_id === cycleId && t.type === 'expense',
+  );
+  return inWorkspace(db.statements, ws)
+    .filter((s) => s.cycle_id === cycleId)
+    .sort(
+      (a, b) =>
+        order(a.account_id) - order(b.account_id) ||
+        a.account_name.localeCompare(b.account_name, 'pt-BR'),
+    )
+    .map((s) => {
+      const own = expenses.filter((t) => t.account_id === s.account_id);
+      return {
+        id: s.id,
+        account_id: s.account_id,
+        account_name: s.account_name,
+        closing_date: s.closing_date,
+        due_date: s.due_date,
+        settled_at: s.settled_at,
+        settled_amount_cents: s.settled_amount_cents,
+        amount_cents: own.reduce((sum, t) => sum + t.amount_cents, 0),
+        transactions_count: own.length,
+      };
+    });
+}
+
+/**
+ * `is_settled` como o BE-070 calcula: num cartão, a fatura do ciclo está paga; nas outras contas,
+ * `settled_at` preenchido.
+ */
+export function effectiveSettled(ws: string, t: Transaction): boolean {
+  const isCard = inWorkspace(db.accounts, ws).some(
+    (a) => a.id === t.account_id && a.kind === 'credit_card',
+  );
+  if (!isCard) return t.settled_at !== null || t.is_settled;
+  const statement = inWorkspace(db.statements, ws).find(
+    (s) => s.cycle_id === t.cycle_id && s.account_id === t.account_id,
+  );
+  return statement ? statement.settled_at !== null : t.is_settled;
+}

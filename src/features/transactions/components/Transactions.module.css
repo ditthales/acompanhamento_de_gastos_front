@@ -1,0 +1,358 @@
+/*
+ * Lançamentos (FE-050). Cada conta é um bloco como os da planilha: o nome com um filete na cor da
+ * conta, o total à direita e, nos cartões, a fatura logo abaixo. As linhas são uma grade fixa
+ * (data, descrição, categoria, pessoas, valor) para os valores se alinharem em coluna.
+ */
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+.filters {
+  display: grid;
+  grid-template-columns: minmax(12rem, 2fr) repeat(2, minmax(10rem, 1.4fr)) repeat(
+      3,
+      minmax(9rem, 1fr)
+    );
+  gap: var(--mantine-spacing-xs);
+  align-items: center;
+
+  @media (max-width: 75em) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  @media (max-width: 40em) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.search {
+  @media (max-width: 75em) {
+    grid-column: 1 / -1;
+  }
+
+  @media (max-width: 40em) {
+    grid-column: auto;
+  }
+}
+
+/* "Filtros" só existe no celular: lá, a busca fica ao lado dele e o resto abre embaixo. */
+.filtersToggle {
+  display: none;
+}
+
+@media (max-width: 40em) {
+  .filters {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .filtersToggle {
+    display: inline-flex;
+  }
+
+  .collapsible {
+    grid-column: 1 / -1;
+  }
+
+  .filters:not([data-open]) .collapsible {
+    display: none;
+  }
+}
+
+.filterEnd {
+  grid-column: 1 / -1;
+}
+
+.group {
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-md);
+  overflow: hidden;
+}
+
+.groupHead {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 4px var(--mantine-spacing-md);
+  padding: var(--mantine-spacing-sm) var(--mantine-spacing-md);
+  border-left: 4px solid var(--account-color);
+  background: var(--mantine-color-default-hover);
+}
+
+.groupTitle {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--mantine-spacing-sm);
+  align-items: baseline;
+  min-width: 0;
+}
+
+.groupName {
+  margin: 0;
+  font-size: var(--mantine-font-size-lg);
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.groupCount {
+  font-size: var(--mantine-font-size-sm);
+  color: var(--mantine-color-dimmed);
+  white-space: nowrap;
+}
+
+.groupTotal {
+  font-size: var(--mantine-font-size-lg);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.statement {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--mantine-spacing-xs) var(--mantine-spacing-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.row + .row {
+  border-top: 1px solid var(--mantine-color-default-border);
+}
+
+/* Linha com a coluna do selo (FE-054): o link ocupa o resto, o selo fica fora dele. */
+.row[data-settle] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 8.5rem;
+  align-items: center;
+
+  &:hover {
+    background: var(--mantine-color-default-hover);
+  }
+
+  & .rowLink:hover {
+    background: none;
+  }
+
+  @media (max-width: 48em) {
+    grid-template-columns: minmax(0, 1fr);
+
+    & .settleCell:not(:empty) {
+      padding: 0 var(--mantine-spacing-md) 8px
+        calc(3rem + var(--mantine-spacing-md) + var(--mantine-spacing-sm));
+    }
+  }
+}
+
+.settleCell {
+  padding-right: var(--mantine-spacing-md);
+}
+
+.settle {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 6px;
+}
+
+.settleBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 1px 8px;
+  border: 1px dashed var(--mantine-color-gray-5);
+  border-radius: 999px;
+  color: var(--mantine-color-dimmed);
+  font-size: var(--mantine-font-size-xs);
+  font-weight: 600;
+  line-height: 1.5;
+  white-space: nowrap;
+
+  &[data-settled] {
+    border: 1px solid transparent;
+    background: var(--mantine-color-teal-light);
+    color: var(--mantine-color-teal-light-color);
+  }
+
+  .settle[data-overdue] & {
+    border-color: var(--mantine-color-red-5);
+    color: var(--mantine-color-red-light-color);
+  }
+
+  &:where(button) {
+    cursor: pointer;
+  }
+
+  &:where(button):hover {
+    border-style: solid;
+    color: var(--mantine-color-text);
+  }
+
+  &:where(button)[data-settled]:hover {
+    color: var(--mantine-color-teal-light-color);
+    background: var(--mantine-color-teal-light-hover);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--mantine-primary-color-filled);
+    outline-offset: 2px;
+  }
+}
+
+.settleDue {
+  font-size: var(--mantine-font-size-xs);
+  color: var(--mantine-color-dimmed);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+
+  .settle[data-overdue] & {
+    color: var(--mantine-color-red-light-color);
+  }
+}
+
+.rowLink {
+  display: grid;
+  grid-template-columns: 3.25rem minmax(0, 1fr) minmax(0, 11rem) 4.5rem 9.5rem;
+  grid-template-areas: 'date description category people amount';
+  align-items: center;
+  gap: var(--mantine-spacing-sm);
+  padding: 8px var(--mantine-spacing-md);
+  color: inherit;
+  text-decoration: none;
+
+  &[data-list] {
+    grid-template-columns: 3.25rem minmax(0, 1fr) minmax(0, 8rem) minmax(0, 11rem) 4.5rem 9.5rem;
+    grid-template-areas: 'date description account category people amount';
+  }
+
+  &:hover {
+    background: var(--mantine-color-default-hover);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--mantine-primary-color-filled);
+    outline-offset: -2px;
+  }
+
+  @media (max-width: 48em) {
+    &,
+    &[data-list] {
+      grid-template-columns: 3rem minmax(0, 1fr) auto;
+      grid-template-areas:
+        'date description amount'
+        '. meta meta';
+      row-gap: 4px;
+    }
+  }
+}
+
+.date {
+  grid-area: date;
+  font-size: var(--mantine-font-size-sm);
+  color: var(--mantine-color-dimmed);
+  font-variant-numeric: tabular-nums;
+}
+
+.description {
+  grid-area: description;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.descriptionText {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.installment {
+  flex: none;
+  padding: 0 5px;
+  border-radius: var(--mantine-radius-sm);
+  background: var(--mantine-color-default-hover);
+  font-size: var(--mantine-font-size-xs);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.recurring {
+  flex: none;
+  display: inline-flex;
+  color: var(--mantine-color-dimmed);
+}
+
+.account {
+  grid-area: account;
+  font-size: var(--mantine-font-size-sm);
+  color: var(--mantine-color-dimmed);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.category {
+  grid-area: category;
+  min-width: 0;
+}
+
+.people {
+  grid-area: people;
+  display: flex;
+  justify-content: flex-end;
+}
+
+.amount {
+  grid-area: amount;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  font-variant-numeric: tabular-nums;
+}
+
+.mine {
+  font-size: var(--mantine-font-size-xs);
+  color: var(--mantine-color-dimmed);
+  white-space: nowrap;
+}
+
+.meta {
+  display: contents;
+
+  @media (max-width: 48em) {
+    grid-area: meta;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px var(--mantine-spacing-sm);
+    min-width: 0;
+
+    & .people {
+      margin-left: auto;
+    }
+  }
+}
+
+.notLoaded {
+  padding: var(--mantine-spacing-sm) var(--mantine-spacing-md);
+}
+
+.footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--mantine-spacing-xs) var(--mantine-spacing-lg);
+  padding-top: var(--mantine-spacing-sm);
+  border-top: 2px solid var(--mantine-color-default-border);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.loadMore {
+  align-self: center;
+}

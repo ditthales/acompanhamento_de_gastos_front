@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { t } from '@/i18n/pt-BR';
+import type { Transaction, UpdateTransactionBody } from './types';
 
 /**
  * Corpo de `POST {ws}/transactions` (BE-071), só a forma. As regras de negócio (`422`) ficam no
@@ -46,3 +47,135 @@ export const createTransactionSchema = z.strictObject({
   notes: z.string().max(1000, t('validation.notes')).nullable().optional(),
 });
 export type CreateTransactionBody = z.infer<typeof createTransactionSchema>;
+
+/**
+ * Formulário do lançamento (FE-051). A divisão fica fora (é o estado do `SplitEditor`) e entra no
+ * corpo por `toCreateTransactionBody`.
+ */
+export const transactionFormSchema = z.object({
+  type: z.enum(['expense', 'income']),
+  occurred_on: isoDate,
+  account_id: z.string().nullable(),
+  description: z
+    .string()
+    .trim()
+    .min(1, t('validation.description'))
+    .max(140, t('validation.description')),
+  category_id: z.string().nullable(),
+  amount_cents: z
+    .number()
+    .nullable()
+    .refine((v) => v !== null && v !== 0, t('validation.amount'))
+    .refine((v) => v === null || Math.abs(v) <= MAX_CENTS, t('validation.amountTooBig')),
+  /** "É estorno": a despesa sai negativa. */
+  refund: z.boolean(),
+  cycle_id: z.string().min(1, t('transactions.form.cycleRequired')),
+  due_date: z.union([isoDate, z.literal('')]),
+  /** `null`: o servidor decide (sem vencimento nasce pago; com vencimento, pendente). */
+  settled: z.boolean().nullable(),
+  counterparty_person_id: z.string().nullable(),
+  notes: z.string().max(1000, t('validation.notes')),
+});
+export type TransactionFormValues = z.input<typeof transactionFormSchema>;
+
+/** O corpo do `POST` a partir do formulário e da divisão já convertida (`toSplitBody`). */
+export function toCreateTransactionBody(
+  values: TransactionFormValues,
+  split: { split_rule_id?: string | null; shares?: { person_id: string; amount_cents: number }[] },
+  { id, isCard }: { id: string; isCard: boolean },
+): CreateTransactionBody {
+  const amount = Math.abs(values.amount_cents ?? 0);
+  const income = values.type === 'income';
+  return {
+    id,
+    type: values.type,
+    occurred_on: values.occurred_on,
+    account_id: values.account_id,
+    description: values.description.trim(),
+    category_id: values.category_id,
+    amount_cents: !income && values.refund ? -amount : (values.amount_cents ?? 0),
+    cycle_id: values.cycle_id,
+    ...(values.due_date ? { due_date: values.due_date } : {}),
+    ...(!isCard && values.settled !== null ? { settled: values.settled } : {}),
+    ...(income && values.counterparty_person_id
+      ? { counterparty_person_id: values.counterparty_person_id }
+      : {}),
+    ...(values.notes.trim() ? { notes: values.notes.trim() } : {}),
+    ...(income ? {} : split),
+  };
+}
+
+/** Valores do formulário a partir de um lançamento existente (edição, FE-053). */
+export function formValuesFrom(tx: Transaction): TransactionFormValues {
+  return {
+    type: tx.type,
+    occurred_on: tx.occurred_on,
+    account_id: tx.account_id,
+    description: tx.description,
+    category_id: tx.category_id,
+    amount_cents: Math.abs(tx.amount_cents),
+    refund: tx.amount_cents < 0,
+    cycle_id: tx.cycle_id,
+    due_date: tx.due_date ?? '',
+    settled: null,
+    counterparty_person_id: tx.counterparty_person_id,
+    notes: tx.notes ?? '',
+  };
+}
+
+type SplitPart = {
+  split_rule_id?: string | null;
+  shares?: { person_id: string; amount_cents: number }[];
+};
+
+/** Os campos como o `PATCH` os entende (vazio vira `null`). */
+function patchFields(values: TransactionFormValues) {
+  const amount = Math.abs(values.amount_cents ?? 0);
+  return {
+    type: values.type,
+    occurred_on: values.occurred_on,
+    account_id: values.account_id,
+    description: values.description.trim(),
+    category_id: values.category_id,
+    amount_cents: values.type === 'expense' && values.refund ? -amount : amount,
+    cycle_id: values.cycle_id,
+    due_date: values.due_date || null,
+    counterparty_person_id: values.type === 'income' ? values.counterparty_person_id : null,
+    notes: values.notes.trim() || null,
+  };
+}
+
+/**
+ * Corpo do `PATCH {ws}/transactions/{id}` (BE-073) só com o que mudou. Parcela: só `occurred_on`
+ * e `notes` (o resto é do parcelamento, `422 managed_by_installment_plan`). A divisão vai quando
+ * mudou, ou como "Só meu" quando o lançamento vira receita.
+ */
+export function toUpdateTransactionBody(
+  values: TransactionFormValues,
+  initial: TransactionFormValues,
+  split: { now: SplitPart; before: SplitPart },
+  { isCard, installment }: { isCard: boolean; installment: boolean },
+): UpdateTransactionBody {
+  const now = patchFields(values);
+  const before = patchFields(initial);
+  const body: UpdateTransactionBody = {};
+  const keys = installment
+    ? (['occurred_on', 'notes'] as const)
+    : (Object.keys(now) as (keyof typeof now)[]);
+  for (const key of keys) {
+    if (now[key] !== before[key]) Object.assign(body, { [key]: now[key] });
+  }
+  if (installment) return body;
+  if (!isCard && values.settled !== null) body.settled = values.settled;
+  if (values.type === 'income') {
+    if (
+      initial.type === 'expense' &&
+      JSON.stringify(split.before) !== JSON.stringify({ split_rule_id: null, shares: [] })
+    ) {
+      Object.assign(body, { split_rule_id: null, shares: [] });
+    }
+  } else if (JSON.stringify(split.now) !== JSON.stringify(split.before)) {
+    Object.assign(body, split.now);
+  }
+  return body;
+}

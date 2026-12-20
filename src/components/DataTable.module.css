@@ -13,6 +13,18 @@
   padding: var(--mantine-spacing-xs) var(--mantine-spacing-sm);
 }
 
+.card[data-highlighted] {
+  border-left: 3px solid var(--mantine-color-teal-6);
+}
+
+.row[data-highlighted] {
+  background: color-mix(in srgb, var(--mantine-color-teal-light) 35%, transparent);
+
+  & > td:first-child {
+    box-shadow: inset 3px 0 0 var(--mantine-color-teal-6);
+  }
+}
+
 .field {
   display: flex;
   justify-content: space-between;

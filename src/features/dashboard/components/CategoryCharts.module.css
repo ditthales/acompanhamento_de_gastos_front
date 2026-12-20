@@ -1,0 +1,136 @@
+/*
+ * Gráfico à esquerda, tabela à direita; empilha no celular. A pizza tem tamanho fixo e as barras
+ * ocupam a metade toda.
+ */
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: start;
+  gap: var(--mantine-spacing-xl);
+
+  &[data-chart='pie'] {
+    grid-template-columns: 240px minmax(0, 1fr);
+  }
+
+  @media (max-width: 48em) {
+    &,
+    &[data-chart='pie'] {
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--mantine-spacing-lg);
+    }
+  }
+}
+
+.toggles {
+  @media (max-width: 48em) {
+    width: 100%;
+  }
+}
+
+.pie {
+  width: 240px;
+  height: 240px;
+  justify-self: center;
+}
+
+.bars {
+  min-width: 0;
+}
+
+.barLabel {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* "Saldo positivo": cinza listrado, para não se confundir com o cinza liso de "Sem categoria". */
+.hatchBase {
+  fill: var(--mantine-color-gray-1);
+}
+
+.hatchLine {
+  stroke: var(--mantine-color-gray-5);
+  stroke-width: 3;
+}
+
+.hatchSwatch {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  margin-top: 3px;
+  border-radius: 3px;
+  background: repeating-linear-gradient(
+    45deg,
+    var(--mantine-color-gray-5) 0 2px,
+    var(--mantine-color-gray-1) 2px 4.2px
+  );
+}
+
+.legend {
+  min-width: 0;
+  max-width: 32rem;
+}
+
+.table {
+  font-variant-numeric: tabular-nums;
+}
+
+.num {
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.categoryLink {
+  display: inline-flex;
+  border-radius: var(--mantine-radius-sm);
+
+  &:hover {
+    text-decoration: none;
+    filter: brightness(0.95);
+  }
+}
+
+.totalRow {
+  font-weight: 600;
+
+  & th,
+  & td {
+    border-top: 1px solid var(--mantine-color-default-border);
+  }
+}
+
+.balance {
+  display: flex;
+  gap: var(--mantine-spacing-xs);
+  margin: var(--mantine-spacing-sm) 0 0;
+  font-size: var(--mantine-font-size-sm);
+}
+
+.balanceName {
+  font-weight: 500;
+}
+
+.balanceHint {
+  display: block;
+  color: var(--mantine-color-dimmed);
+}
+
+.tooltip {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px 10px;
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-sm);
+  background: var(--mantine-color-body);
+  box-shadow: var(--mantine-shadow-xs);
+  font-size: var(--mantine-font-size-sm);
+}
+
+.tooltipName {
+  font-weight: 500;
+}
+
+.tooltipValue {
+  font-variant-numeric: tabular-nums;
+}

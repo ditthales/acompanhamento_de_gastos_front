@@ -38,7 +38,7 @@ describe('rota /', () => {
   it('redireciona para o ciclo atual (open_cycle_id)', async () => {
     renderAt('/');
     await expectPath(`/ciclos/${OPEN}`);
-    expect(await screen.findByRole('heading', { name: 'Painel do ciclo' })).toBeVisible();
+    expect(await screen.findByRole('heading', { name: 'dez-26-jan-27' })).toBeVisible();
     const select = await cycleSelect();
     await waitFor(() => expect(select).toHaveValue('dez-26-jan-27'));
   });
@@ -74,7 +74,7 @@ describe('rota /', () => {
 describe('moldura', () => {
   it('mostra o menu com todas as seções e passa no axe', async () => {
     const { container } = renderAt(`/ciclos/${OPEN}`);
-    expect(await screen.findByRole('heading', { name: 'Painel do ciclo' })).toBeVisible();
+    expect(await screen.findByRole('heading', { name: 'dez-26-jan-27' })).toBeVisible();
 
     const links = within(mainNav())
       .getAllByRole('link')
@@ -208,12 +208,12 @@ describe('seletor de ciclo', () => {
 
   it('trocar de ciclo mantém a sub-tela', async () => {
     const { user } = renderAt(`/ciclos/${OPEN}/lancamentos`);
-    expect(await screen.findByRole('heading', { name: 'Lançamentos do ciclo' })).toBeVisible();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Lançamentos' })).toBeVisible();
 
     await user.click(await cycleSelect());
     await user.click(await screen.findByRole('option', { name: /jan-fev-27/ }));
     await expectPath(`/ciclos/${PLANNED}/lancamentos`);
-    expect(await screen.findByRole('heading', { name: 'Lançamentos do ciclo' })).toBeVisible();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Lançamentos' })).toBeVisible();
   });
 
   it('pede no máximo 24 ciclos', async () => {
@@ -249,7 +249,7 @@ describe('ciclo fechado', () => {
   it('Reabrir confirma, chama a API e remove a faixa', async () => {
     const { user } = renderAt(`/ciclos/${CLOSED}`);
     await user.click(await screen.findByRole('button', { name: 'Reabrir' }));
-    const dialog = await screen.findByRole('dialog', { name: 'Reabrir ciclo?' });
+    const dialog = await screen.findByRole('dialog', { name: 'Reabrir nov-dez-26?' });
     expect(within(dialog).getByText(/volta a aceitar edições/)).toBeVisible();
 
     await user.click(within(dialog).getByRole('button', { name: 'Reabrir ciclo' }));
@@ -271,7 +271,7 @@ describe('ciclo fechado', () => {
     );
     const { user } = renderAt(`/ciclos/${CLOSED}`);
     await user.click(await screen.findByRole('button', { name: 'Reabrir' }));
-    const dialog = await screen.findByRole('dialog', { name: 'Reabrir ciclo?' });
+    const dialog = await screen.findByRole('dialog', { name: 'Reabrir nov-dez-26?' });
     await user.click(within(dialog).getByRole('button', { name: 'Cancelar' }));
     expect(screen.getByText('Ciclo fechado, somente leitura')).toBeVisible();
     expect(calls).toBe(0);

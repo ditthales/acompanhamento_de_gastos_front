@@ -1,22 +1,116 @@
 import { http, HttpResponse, type RequestHandler } from 'msw';
-import type { CycleDetail } from '@/features/cycles/types';
+import { defaultDates } from '@/features/cycles/lib/cycle-defaults';
+import { createCycleSchema, updateCycleSchema } from '@/features/cycles/schemas';
+import type {
+  ClosedCycle,
+  CreatedCycle,
+  CycleDetail,
+  CycleSuggestion,
+  PendingItem,
+  UpdatedCycle,
+} from '@/features/cycles/types';
 import { db, inWorkspace, unscoped } from '../db';
-import { access, businessRule, notFound, wsUrl } from './shared';
+import { makeCycle, nextId } from '../factories';
+import { addMonths } from '@/lib/dates';
+import {
+  categoryTotals,
+  checklistItems,
+  checklistOrder,
+  cycleStatements,
+  cycleSummary,
+} from './cycle-views';
+import { createStatements } from './registers';
+import {
+  access,
+  businessRule,
+  created,
+  errorResponse,
+  notFound,
+  now,
+  parseBody,
+  wsUrl,
+} from './shared';
 
 /** Ciclos do workspace, mais novo primeiro (pelo `reference_month`). */
 const newestFirst = (ws: string) =>
   inWorkspace(db.cycles, ws).sort((a, b) => b.reference_month.localeCompare(a.reference_month));
 
+/** Os intervalos `[a1, a2]` e `[b1, b2]` (datas ISO, inclusivas) se cruzam. */
+const overlaps = (a1: string, a2: string, b1: string, b2: string) => a1 <= b2 && b1 <= a2;
+
 /**
- * Rotas de ciclo usadas até aqui: lista, detalhe com vizinhos e reabrir (BE-050, BE-053, BE-057).
- * As telas de ciclo (FE-030 a FE-032) acrescentam as demais.
+ * Rotas de ciclo: lista (com `to` e `limit`), detalhe com vizinhos, edição, resumo e reabrir
+ * (BE-050, BE-053, BE-054, BE-058, BE-057). As telas seguintes (FE-031, FE-032, FE-041, FE-042)
+ * acrescentam as demais.
  */
 export const cycleHandlers: RequestHandler[] = [
   http.get(wsUrl('/cycles'), ({ request, params }) => {
     const auth = access(request, params.ws);
     if ('error' in auth) return auth.error;
-    const limit = Number(new URL(request.url).searchParams.get('limit') ?? 24);
-    return HttpResponse.json({ items: newestFirst(auth.ws).slice(0, limit) });
+    const query = new URL(request.url).searchParams;
+    const limit = Number(query.get('limit') ?? 24);
+    const to = query.get('to');
+    const from = query.get('from');
+    const items = newestFirst(auth.ws)
+      .filter((c) => (!to || c.reference_month <= to) && (!from || c.reference_month >= from))
+      .slice(0, limit);
+    return HttpResponse.json({ items });
+  }),
+
+  /**
+   * Sugestão de ciclo (BE-051): o ciclo que contém a data; no cartão, depois do fechamento da
+   * fatura dele nesse ciclo, o seguinte. Sem ciclo: `cycle: null` com o mês esperado.
+   */
+  http.get(wsUrl('/cycles/suggest'), ({ request, params }) => {
+    const auth = access(request, params.ws);
+    if ('error' in auth) return auth.error;
+    const query = new URL(request.url).searchParams;
+    const date = query.get('date') ?? '';
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+      return errorResponse(400, 'VALIDATION_ERROR', [{ field: 'date', issue: 'required' }]);
+    }
+    const cycles = inWorkspace(db.cycles, auth.ws);
+    const base = cycles.find((c) => c.start_date <= date && date <= c.end_date);
+    const ref = (c: { id: string; label: string; reference_month: string; status: string }) =>
+      ({
+        id: c.id,
+        label: c.label,
+        reference_month: c.reference_month,
+        status: c.status,
+      }) as CycleSuggestion['cycle'];
+    if (!base) {
+      const body: CycleSuggestion = {
+        cycle: null,
+        reference_month: `${date.slice(0, 7)}-01`,
+        reason: 'no_cycle_for_date',
+      };
+      return HttpResponse.json(body);
+    }
+    const accountId = query.get('account_id');
+    const card = inWorkspace(db.accounts, auth.ws).find(
+      (a) => a.id === accountId && a.kind === 'credit_card',
+    );
+    const statement = card
+      ? inWorkspace(db.statements, auth.ws).find(
+          (s) => s.cycle_id === base.id && s.account_id === card.id,
+        )
+      : undefined;
+    if (statement?.closing_date && date > statement.closing_date) {
+      const month = addMonths(base.reference_month, 1);
+      const next = cycles.find((c) => c.reference_month === month);
+      const body: CycleSuggestion = {
+        cycle: next ? ref(next) : null,
+        reference_month: month,
+        reason: 'after_card_closing',
+      };
+      return HttpResponse.json(body);
+    }
+    const body: CycleSuggestion = {
+      cycle: ref(base),
+      reference_month: base.reference_month,
+      reason: 'date_in_cycle',
+    };
+    return HttpResponse.json(body);
   }),
 
   http.get(wsUrl('/cycles/:id'), ({ request, params }) => {
@@ -29,6 +123,268 @@ export const cycleHandlers: RequestHandler[] = [
       ...sorted[index]!,
       previous_id: sorted[index + 1]?.id ?? null,
       next_id: sorted[index - 1]?.id ?? null,
+    };
+    return HttpResponse.json(body);
+  }),
+
+  /**
+   * Novo ciclo (BE-052), simplificado: faturas para os cartões ativos e só a contagem de
+   * recorrentes e parcelas do mês (os lançamentos deles não são criados nos mocks).
+   */
+  http.post(wsUrl('/cycles'), async ({ request, params }) => {
+    const auth = access(request, params.ws, 'editor');
+    if ('error' in auth) return auth.error;
+    const parsed = await parseBody(request, createCycleSchema);
+    if ('error' in parsed) return parsed.error;
+    const body = parsed.data;
+    const mine = db.cycles.filter((c) => c.workspace_id === auth.ws);
+    if (body.status === 'open') {
+      const current = mine.find((c) => c.status === 'open');
+      if (current && !body.close_current) {
+        return errorResponse(409, 'OPEN_CYCLE_EXISTS', [
+          { issue: 'open_cycle', cycle_id: current.id },
+        ]);
+      }
+      if (current) {
+        current.status = 'closed';
+        current.closed_at = now();
+      }
+    }
+    if (mine.some((c) => c.reference_month === body.reference_month)) {
+      return errorResponse(409, 'REFERENCE_MONTH_TAKEN');
+    }
+    const defaults = defaultDates(mine, body.reference_month);
+    const start = body.start_date ?? defaults.start_date;
+    const end = body.end_date ?? defaults.end_date;
+    if (mine.some((c) => overlaps(start, end, c.start_date, c.end_date))) {
+      return errorResponse(409, 'CYCLE_OVERLAP');
+    }
+    const cycle = makeCycle({
+      id: body.id ?? nextId('cycle'),
+      label: body.label ?? defaults.label,
+      reference_month: body.reference_month,
+      start_date: start,
+      end_date: end,
+      status: body.status,
+      notes: body.notes ?? null,
+      created_at: now(),
+    });
+    db.cycles.push({ ...cycle, workspace_id: auth.ws });
+    const before = db.statements.length;
+    for (const account of inWorkspace(db.accounts, auth.ws)) {
+      if (account.kind === 'credit_card' && account.archived_at === null) {
+        createStatements(auth.ws, account);
+      }
+    }
+    const ref = body.reference_month;
+    const response: CreatedCycle = {
+      cycle,
+      generated: {
+        statements: db.statements.length - before,
+        recurring_transactions: inWorkspace(db.recurring, auth.ws).filter(
+          (r) =>
+            r.archived_at === null &&
+            r.starts_on_month <= ref &&
+            (r.ends_on_month === null || r.ends_on_month >= ref),
+        ).length,
+        installment_transactions: inWorkspace(db.plans, auth.ws).filter(
+          (p) =>
+            p.cancelled_at === null &&
+            p.first_reference_month <= ref &&
+            p.last_reference_month >= ref,
+        ).length,
+      },
+    };
+    return created(response, `/v1/workspaces/${auth.ws}/cycles/${cycle.id}`);
+  }),
+
+  http.patch(wsUrl('/cycles/:id'), async ({ request, params }) => {
+    const auth = access(request, params.ws, 'editor');
+    if ('error' in auth) return auth.error;
+    const cycle = db.cycles.find((c) => c.workspace_id === auth.ws && c.id === params.id);
+    if (!cycle) return notFound();
+    const parsed = await parseBody(request, updateCycleSchema);
+    if ('error' in parsed) return parsed.error;
+    const body = parsed.data;
+    const datesChange = body.start_date !== undefined || body.end_date !== undefined;
+    if (datesChange && cycle.status === 'closed') {
+      const field = body.start_date !== undefined ? 'start_date' : 'end_date';
+      return errorResponse(409, 'CYCLE_CLOSED', [{ field, issue: 'cycle_closed' }]);
+    }
+    const start = body.start_date ?? cycle.start_date;
+    const end = body.end_date ?? cycle.end_date;
+    if (end < start) {
+      return errorResponse(400, 'VALIDATION_ERROR', [
+        { field: 'end_date', issue: 'must not be before start_date' },
+      ]);
+    }
+    const others = db.cycles.filter((c) => c.workspace_id === auth.ws && c.id !== cycle.id);
+    if (others.some((c) => overlaps(start, end, c.start_date, c.end_date))) {
+      return errorResponse(409, 'CYCLE_OVERLAP');
+    }
+    if (body.label !== undefined) cycle.label = body.label;
+    if (body.notes !== undefined) cycle.notes = body.notes;
+    cycle.start_date = start;
+    cycle.end_date = end;
+    const outside = datesChange
+      ? inWorkspace(db.transactions, auth.ws).filter(
+          (t) => t.cycle_id === cycle.id && (t.occurred_on < start || t.occurred_on > end),
+        ).length
+      : 0;
+    const response: UpdatedCycle = { ...unscoped(cycle), transactions_outside_range: outside };
+    return HttpResponse.json(response);
+  }),
+
+  http.get(wsUrl('/cycles/:id/summary'), ({ request, params }) => {
+    const auth = access(request, params.ws);
+    if ('error' in auth) return auth.error;
+    if (!db.cycles.some((c) => c.workspace_id === auth.ws && c.id === params.id)) {
+      return notFound();
+    }
+    return HttpResponse.json(cycleSummary(auth.ws, String(params.id)));
+  }),
+
+  /** Checklist (BE-059): despesas e receitas, com `pending_only` e `type`. */
+  http.get(wsUrl('/cycles/:id/checklist'), ({ request, params }) => {
+    const auth = access(request, params.ws);
+    if ('error' in auth) return auth.error;
+    if (!db.cycles.some((c) => c.workspace_id === auth.ws && c.id === params.id)) {
+      return notFound();
+    }
+    const query = new URL(request.url).searchParams;
+    const pendingOnly = query.get('pending_only') === 'true';
+    const type = query.get('type');
+    const items = checklistItems(auth.ws, String(params.id))
+      .filter((i) => !pendingOnly || !i.is_settled)
+      .filter((i) => !type || i.type === type)
+      .sort(checklistOrder);
+    return HttpResponse.json({
+      expenses: items.filter((i) => i.type === 'expense'),
+      incomes: items.filter((i) => i.type === 'income'),
+    });
+  }),
+
+  /** Totais por categoria (BE-060), com `share` e `group_by`. */
+  http.get(wsUrl('/cycles/:id/category-totals'), ({ request, params }) => {
+    const auth = access(request, params.ws);
+    if ('error' in auth) return auth.error;
+    if (!db.cycles.some((c) => c.workspace_id === auth.ws && c.id === params.id)) {
+      return notFound();
+    }
+    const query = new URL(request.url).searchParams;
+    const share = query.get('share') ?? 'total';
+    const groupBy = query.get('group_by') ?? 'category';
+    if (
+      (share !== 'total' && share !== 'mine') ||
+      (groupBy !== 'category' && groupBy !== 'parent')
+    ) {
+      return errorResponse(400, 'VALIDATION_ERROR', [
+        { field: share !== 'total' && share !== 'mine' ? 'share' : 'group_by', issue: 'invalid' },
+      ]);
+    }
+    return HttpResponse.json(categoryTotals(auth.ws, String(params.id), { share, groupBy }));
+  }),
+
+  /** Faturas do ciclo (BE-061). */
+  http.get(wsUrl('/cycles/:id/statements'), ({ request, params }) => {
+    const auth = access(request, params.ws);
+    if ('error' in auth) return auth.error;
+    if (!db.cycles.some((c) => c.workspace_id === auth.ws && c.id === params.id)) {
+      return notFound();
+    }
+    return HttpResponse.json({ items: cycleStatements(auth.ws, String(params.id)) });
+  }),
+
+  /** Pagar a fatura (BE-062) e desfazer (BE-063). Ciclo fechado: `409 CYCLE_CLOSED`. */
+  http.post(wsUrl('/statements/:id/settle'), async ({ request, params }) => {
+    const auth = access(request, params.ws, 'editor');
+    if ('error' in auth) return auth.error;
+    const statement = db.statements.find((s) => s.workspace_id === auth.ws && s.id === params.id);
+    if (!statement) return notFound();
+    const cycle = db.cycles.find((c) => c.id === statement.cycle_id);
+    if (cycle?.status === 'closed') return errorResponse(409, 'CYCLE_CLOSED');
+    const text = await request.text();
+    const body = (text ? JSON.parse(text) : {}) as {
+      settled_amount_cents?: number;
+      settled_at?: string;
+    };
+    if (statement.settled_at === null) {
+      statement.settled_at = body.settled_at ?? now();
+      statement.settled_amount_cents = body.settled_amount_cents ?? null;
+    }
+    return HttpResponse.json(unscoped(statement));
+  }),
+
+  http.delete(wsUrl('/statements/:id/settle'), ({ request, params }) => {
+    const auth = access(request, params.ws, 'editor');
+    if ('error' in auth) return auth.error;
+    const statement = db.statements.find((s) => s.workspace_id === auth.ws && s.id === params.id);
+    if (!statement) return notFound();
+    const cycle = db.cycles.find((c) => c.id === statement.cycle_id);
+    if (cycle?.status === 'closed') return errorResponse(409, 'CYCLE_CLOSED');
+    statement.settled_at = null;
+    statement.settled_amount_cents = null;
+    return HttpResponse.json(unscoped(statement));
+  }),
+
+  /** Tornar atual (BE-055): `planned` → `open`, fechando o atual com `close_current`. */
+  http.post(wsUrl('/cycles/:id/open'), async ({ request, params }) => {
+    const auth = access(request, params.ws, 'editor');
+    if ('error' in auth) return auth.error;
+    const cycle = db.cycles.find((c) => c.workspace_id === auth.ws && c.id === params.id);
+    if (!cycle) return notFound();
+    const text = await request.text();
+    const closeCurrent = text
+      ? (JSON.parse(text) as { close_current?: boolean }).close_current
+      : false;
+    if (cycle.status === 'open') return HttpResponse.json(unscoped(cycle));
+    if (cycle.status === 'closed') return businessRule('use_reopen');
+    const current = db.cycles.find((c) => c.workspace_id === auth.ws && c.status === 'open');
+    if (current && !closeCurrent) {
+      return errorResponse(409, 'OPEN_CYCLE_EXISTS', [
+        { issue: 'open_cycle', cycle_id: current.id },
+      ]);
+    }
+    if (current) {
+      current.status = 'closed';
+      current.closed_at = now();
+    }
+    cycle.status = 'open';
+    return HttpResponse.json(unscoped(cycle));
+  }),
+
+  /**
+   * Fechar (BE-056), com `?dry_run=true` para conferir antes. Os pendentes são os itens não
+   * quitados do checklist: receitas primeiro, depois por vencimento.
+   */
+  http.post(wsUrl('/cycles/:id/close'), ({ request, params }) => {
+    const auth = access(request, params.ws, 'editor');
+    if ('error' in auth) return auth.error;
+    const cycle = db.cycles.find((c) => c.workspace_id === auth.ws && c.id === params.id);
+    if (!cycle) return notFound();
+    const dryRun = new URL(request.url).searchParams.get('dry_run') === 'true';
+    const pending: PendingItem[] = checklistItems(auth.ws, cycle.id)
+      .filter((i) => !i.is_settled)
+      .sort(
+        (a, b) =>
+          (a.type === 'income' ? 0 : 1) - (b.type === 'income' ? 0 : 1) ||
+          (a.due_date ?? '9999').localeCompare(b.due_date ?? '9999'),
+      )
+      .map(({ item_kind, item_id, label, type, due_date, amount_cents }) => ({
+        item_kind,
+        item_id,
+        label,
+        type,
+        due_date,
+        amount_cents,
+      }));
+    if (!dryRun && cycle.status !== 'closed') {
+      cycle.status = 'closed';
+      cycle.closed_at = now();
+    }
+    const body: ClosedCycle = {
+      cycle: dryRun ? { ...unscoped(cycle), status: 'closed', closed_at: now() } : unscoped(cycle),
+      pending_items: pending,
     };
     return HttpResponse.json(body);
   }),

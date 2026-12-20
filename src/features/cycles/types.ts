@@ -1,44 +1,51 @@
 /**
- * Tipos de ciclo, copiados dos contratos do backend (objeto Ciclo, BE-050, BE-053). O
- * `openapi.json` ainda não tem essas rotas; quando tiver, trocar pelos tipos gerados.
+ * Tipos gerados do `openapi.json` do backend (`npm run api:types`, #43). Não escreva à mão os
+ * campos daqui: copie o `openapi.json` novo e gere de novo.
  */
+import type { components } from '@/api/types';
+
+type Schemas = components['schemas'];
+
+/** Objeto Ciclo (BE-050). */
+export type Cycle = Schemas['Cycle'];
 
 /** `planned` = aba `(s)` ou ciclo reaberto; `open` = aba `(a)`, no máximo um; `closed` = fechado. */
-export type CycleStatus = 'planned' | 'open' | 'closed';
-
-export interface Cycle {
-  id: string;
-  label: string;
-  /** Dia 1 do mês de referência (`2026-12-01`). Ordena os ciclos. */
-  reference_month: string;
-  start_date: string;
-  end_date: string;
-  status: CycleStatus;
-  notes: string | null;
-  created_at: string;
-  closed_at: string | null;
-}
+export type CycleStatus = Cycle['status'];
 
 /** `GET {ws}/cycles/{id}` (BE-053): o ciclo e os vizinhos pelo `reference_month`. */
-export interface CycleDetail extends Cycle {
-  previous_id: string | null;
-  next_id: string | null;
-}
+export type CycleDetail = Schemas['CycleDetail'];
 
 /** `GET {ws}/cycles` (BE-050), mais novo primeiro. */
-export interface CycleList {
-  items: Cycle[];
-}
+export type CycleList = Schemas['CycleList'];
 
-/** Fatura de um cartão num ciclo (BE-061). */
-export interface Statement {
-  id: string;
-  account_id: string;
-  account_name: string;
-  closing_date: string;
-  due_date: string;
-  amount_cents: number;
-  transactions_count: number;
-  settled_at: string | null;
-  settled_amount_cents: number | null;
-}
+/** `GET {ws}/cycles/suggest` (BE-051). */
+export type CycleSuggestion = Schemas['CycleSuggestion'];
+
+/** Corpo de `POST {ws}/cycles` e resposta `201` (BE-052). */
+export type CreateCycleBody = Schemas['CreateCycle'];
+export type CreatedCycle = Schemas['CreatedCycle'];
+
+/** Corpo de `PATCH {ws}/cycles/{id}` e resposta com `transactions_outside_range` (BE-054). */
+export type UpdateCycleBody = Schemas['UpdateCycle'];
+export type UpdatedCycle = Schemas['UpdatedCycle'];
+
+/** Corpo de `POST …/open` (BE-055) e resposta de `close` (BE-056), com os pendentes. */
+export type OpenCycleBody = Schemas['OpenCycle'];
+export type ClosedCycle = Schemas['ClosedCycle'];
+export type PendingItem = Schemas['PendingItem'];
+
+/** `GET {ws}/cycles/{id}/summary` (BE-058). */
+export type CycleSummary = Schemas['CycleSummary'];
+
+/** `GET {ws}/cycles/{id}/checklist` (BE-059). */
+export type CycleChecklist = Schemas['CycleChecklist'];
+export type ChecklistItem = CycleChecklist['expenses'][number];
+
+/** `GET {ws}/cycles/{id}/category-totals` (BE-060). */
+export type CategoryTotals = Schemas['CategoryTotals'];
+export type CategoryTotal = Schemas['CategoryTotal'];
+
+/** Fatura de um cartão num ciclo (BE-061) e corpo de `POST …/settle` (BE-062). */
+export type Statement = Schemas['Statement'];
+export type StatementList = Schemas['StatementList'];
+export type SettleStatementBody = Schemas['SettleStatement'];

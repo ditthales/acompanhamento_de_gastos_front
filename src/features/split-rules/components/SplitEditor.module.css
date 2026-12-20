@@ -1,0 +1,37 @@
+.editor {
+  padding: var(--mantine-spacing-sm);
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-md);
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--mantine-spacing-xs);
+}
+
+.manualRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 9rem) auto;
+  align-items: start;
+  gap: var(--mantine-spacing-xs);
+
+  @media (max-width: 30em) {
+    grid-template-columns: minmax(0, 1fr) auto;
+
+    & > :first-child {
+      grid-column: 1 / -1;
+    }
+  }
+}
+
+.srOnlyLabel {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}

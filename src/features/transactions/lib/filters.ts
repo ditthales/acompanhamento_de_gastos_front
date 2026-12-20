@@ -1,0 +1,96 @@
+import type { TransactionType } from '../types';
+
+/**
+ * Filtros da lista de lançamentos (FE-050), lidos e gravados na URL com os mesmos nomes da API
+ * (BE-070), para o link ser compartilhável e sobreviver ao recarregar. `view` só existe na tela.
+ */
+export interface TransactionFilters {
+  account_id: string[];
+  category_id: string[];
+  type: TransactionType | null;
+  person_id: string | null;
+  installments: 'only' | 'exclude' | null;
+  pending_only: boolean;
+  q: string;
+}
+
+export type TransactionView = 'conta' | 'lista';
+
+const TYPES = ['expense', 'income'] as const;
+const INSTALLMENTS = ['only', 'exclude'] as const;
+
+const oneOf = <T extends string>(values: readonly T[], value: string | null): T | null =>
+  values.includes(value as T) ? (value as T) : null;
+
+export function readFilters(params: URLSearchParams): TransactionFilters {
+  return {
+    account_id: params.getAll('account_id'),
+    category_id: params.getAll('category_id'),
+    type: oneOf(TYPES, params.get('type')),
+    person_id: params.get('person_id') || null,
+    installments: oneOf(INSTALLMENTS, params.get('installments')),
+    pending_only: params.get('pending_only') === 'true',
+    q: params.get('q')?.trim() ?? '',
+  };
+}
+
+export function readView(params: URLSearchParams): TransactionView {
+  return params.get('view') === 'lista' ? 'lista' : 'conta';
+}
+
+/** Grava um filtro na URL; valor vazio (ou `false`) sai dela. Os outros parâmetros ficam. */
+export function writeFilter<K extends keyof TransactionFilters>(
+  params: URLSearchParams,
+  key: K,
+  value: TransactionFilters[K],
+): URLSearchParams {
+  const next = new URLSearchParams(params);
+  next.delete(key);
+  if (Array.isArray(value)) value.forEach((v) => next.append(key, v));
+  else if (value === true) next.set(key, 'true');
+  else if (typeof value === 'string' && value.trim() !== '') next.set(key, value.trim());
+  return next;
+}
+
+/** Tira todos os filtros, mantendo a visão e o resto da URL. */
+export function clearFilters(params: URLSearchParams): URLSearchParams {
+  const next = new URLSearchParams(params);
+  for (const key of FILTER_KEYS) next.delete(key);
+  return next;
+}
+
+const FILTER_KEYS = [
+  'account_id',
+  'category_id',
+  'type',
+  'person_id',
+  'installments',
+  'pending_only',
+  'q',
+] as const satisfies readonly (keyof TransactionFilters)[];
+
+/** Quantos filtros, além da busca, estão ligados (o número no botão "Filtros" do celular). */
+export const activeCount = (f: TransactionFilters) =>
+  [
+    f.account_id.length > 0,
+    f.category_id.length > 0,
+    f.type !== null,
+    f.person_id !== null,
+    f.installments !== null,
+    f.pending_only,
+  ].filter(Boolean).length;
+
+export const hasFilters = (f: TransactionFilters) => activeCount(f) > 0 || f.q !== '';
+
+/** Os parâmetros da API: só os filtros ativos (o cliente HTTP repete as listas). */
+export function toQuery(f: TransactionFilters) {
+  return {
+    ...(f.account_id.length ? { account_id: f.account_id } : {}),
+    ...(f.category_id.length ? { category_id: f.category_id } : {}),
+    ...(f.type ? { type: f.type } : {}),
+    ...(f.person_id ? { person_id: f.person_id } : {}),
+    ...(f.installments ? { installments: f.installments } : {}),
+    ...(f.pending_only ? { pending_only: true } : {}),
+    ...(f.q ? { q: f.q } : {}),
+  };
+}

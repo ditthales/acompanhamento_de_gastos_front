@@ -35,6 +35,15 @@ export function HomeRedirect() {
   return <Navigate to={cycles_count === 0 ? '/bem-vindo' : '/ciclos'} replace />;
 }
 
+/** Enquanto o chunk da primeira tela chega (#42): rotas carregadas sob demanda. */
+export function RouteFallback() {
+  return (
+    <Center mih="100dvh" role="status" aria-live="polite">
+      <Loader aria-label={t('app.loading')} />
+    </Center>
+  );
+}
+
 /** Lugar de uma tela que chega numa issue seguinte. */
 export function PlaceholderPage({ title }: { title: MessageKey }) {
   return (
