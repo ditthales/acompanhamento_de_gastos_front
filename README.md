@@ -192,7 +192,15 @@ Alias `@/` aponta para `src/`.
   filete teal (`highlight` do `DataTable`). "Editar" (só `editor`) abre um diálogo com nome, datas
   e notas e manda no `PATCH` só o que mudou; em ciclo fechado as datas ficam travadas e nunca vão.
   `CYCLE_OVERLAP` marca os dois campos de data; `transactions_outside_range > 0` mostra um aviso
-  com link para os lançamentos do ciclo. As ações de status chegam com FE-032.
+  com link para os lançamentos do ciclo. "Novo ciclo" (só `editor`) abre o diálogo de FE-031. As
+  ações de status chegam com FE-032.
+- **Novo ciclo** (FE-031): diálogo montado no `Layout`, aberto de qualquer tela por
+  `?dialog=novo-ciclo` (com `&mes=YYYY-MM` vem com o mês escolhido). Os padrões ficam em
+  `features/cycles/lib/cycle-defaults.ts`, iguais aos do backend (BE-052): mês seguinte ao de
+  maior `reference_month`, início no dia seguinte ao fim do ciclo anterior (sem anterior, dia 1),
+  fim = início + 1 mês − 1 dia, rótulo por `defaultLabel` até o usuário editar o nome. O `POST`
+  leva os valores explícitos. "Tornar atual" com ciclo aberto avisa que ele será fechado e manda
+  `close_current: true`; `OPEN_CYCLE_EXISTS` oferece "Fechar o atual e abrir este".
 - **Textos** só em `src/i18n/pt-BR.ts`, com o helper `t('chave')` tipado (chave errada não
   compila). `t(chave, { nome })` troca os `{nome}` do texto. Sem biblioteca de i18n no MVP.
 - **`fetch` direto é proibido** fora de `src/api/` (regra `no-restricted-globals` do ESLint):

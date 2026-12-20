@@ -72,6 +72,17 @@ export function addMonths(iso: string, months: number): string {
   return toIsoDate({ year: y, month: m, day: clampDay(y, m, day) });
 }
 
+/** Soma dias a uma data (pode ser negativo): `2027-01-04` + 1 → `2027-01-05`. Em UTC, sem fuso. */
+export function addDays(iso: string, days: number): string {
+  const { year, month, day } = parseIsoDate(iso);
+  const date = new Date(Date.UTC(year, month - 1, day + days));
+  return toIsoDate({
+    year: date.getUTCFullYear(),
+    month: date.getUTCMonth() + 1,
+    day: date.getUTCDate(),
+  });
+}
+
 /** Meses entre dois meses de referência: `monthsBetween('2026-07-01', '2026-12-01')` → `5`. */
 export function monthsBetween(from: string, to: string): number {
   const a = parseIsoDate(from);

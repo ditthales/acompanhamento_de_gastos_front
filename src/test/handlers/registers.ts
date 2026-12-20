@@ -52,7 +52,7 @@ const dayAfter = (referenceMonth: string, day: number) => {
  * Cartão novo (ou que virou cartão) ganha fatura vazia em cada ciclo `open`/`planned` (BE-031):
  * assim aparece no checklist. As datas são simplificadas: dias do mês seguinte ao de referência.
  */
-function createStatements(ws: string, account: Account) {
+export function createStatements(ws: string, account: Account) {
   for (const cycle of db.cycles.filter(
     (c) => c.workspace_id === ws && (c.status === 'open' || c.status === 'planned'),
   )) {

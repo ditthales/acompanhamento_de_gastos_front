@@ -1,9 +1,21 @@
 import { http, HttpResponse, type RequestHandler } from 'msw';
-import { updateCycleSchema } from '@/features/cycles/schemas';
-import type { CycleDetail, UpdatedCycle } from '@/features/cycles/types';
+import { defaultDates } from '@/features/cycles/lib/cycle-defaults';
+import { createCycleSchema, updateCycleSchema } from '@/features/cycles/schemas';
+import type { CreatedCycle, CycleDetail, UpdatedCycle } from '@/features/cycles/types';
 import { db, inWorkspace, unscoped } from '../db';
+import { makeCycle, nextId } from '../factories';
 import { cycleSummary } from './cycle-views';
-import { access, businessRule, errorResponse, notFound, parseBody, wsUrl } from './shared';
+import { createStatements } from './registers';
+import {
+  access,
+  businessRule,
+  created,
+  errorResponse,
+  notFound,
+  now,
+  parseBody,
+  wsUrl,
+} from './shared';
 
 /** Ciclos do workspace, mais novo primeiro (pelo `reference_month`). */
 const newestFirst = (ws: string) =>
@@ -43,6 +55,77 @@ export const cycleHandlers: RequestHandler[] = [
       next_id: sorted[index - 1]?.id ?? null,
     };
     return HttpResponse.json(body);
+  }),
+
+  /**
+   * Novo ciclo (BE-052), simplificado: faturas para os cartões ativos e só a contagem de
+   * recorrentes e parcelas do mês (os lançamentos deles não são criados nos mocks).
+   */
+  http.post(wsUrl('/cycles'), async ({ request, params }) => {
+    const auth = access(request, params.ws, 'editor');
+    if ('error' in auth) return auth.error;
+    const parsed = await parseBody(request, createCycleSchema);
+    if ('error' in parsed) return parsed.error;
+    const body = parsed.data;
+    const mine = db.cycles.filter((c) => c.workspace_id === auth.ws);
+    if (body.status === 'open') {
+      const current = mine.find((c) => c.status === 'open');
+      if (current && !body.close_current) {
+        return errorResponse(409, 'OPEN_CYCLE_EXISTS', [
+          { issue: 'open_cycle', cycle_id: current.id },
+        ]);
+      }
+      if (current) {
+        current.status = 'closed';
+        current.closed_at = now();
+      }
+    }
+    if (mine.some((c) => c.reference_month === body.reference_month)) {
+      return errorResponse(409, 'REFERENCE_MONTH_TAKEN');
+    }
+    const defaults = defaultDates(mine, body.reference_month);
+    const start = body.start_date ?? defaults.start_date;
+    const end = body.end_date ?? defaults.end_date;
+    if (mine.some((c) => overlaps(start, end, c.start_date, c.end_date))) {
+      return errorResponse(409, 'CYCLE_OVERLAP');
+    }
+    const cycle = makeCycle({
+      id: body.id ?? nextId('cycle'),
+      label: body.label ?? defaults.label,
+      reference_month: body.reference_month,
+      start_date: start,
+      end_date: end,
+      status: body.status,
+      notes: body.notes ?? null,
+      created_at: now(),
+    });
+    db.cycles.push({ ...cycle, workspace_id: auth.ws });
+    const before = db.statements.length;
+    for (const account of inWorkspace(db.accounts, auth.ws)) {
+      if (account.kind === 'credit_card' && account.archived_at === null) {
+        createStatements(auth.ws, account);
+      }
+    }
+    const ref = body.reference_month;
+    const response: CreatedCycle = {
+      cycle,
+      generated: {
+        statements: db.statements.length - before,
+        recurring_transactions: inWorkspace(db.recurring, auth.ws).filter(
+          (r) =>
+            r.archived_at === null &&
+            r.starts_on_month <= ref &&
+            (r.ends_on_month === null || r.ends_on_month >= ref),
+        ).length,
+        installment_transactions: inWorkspace(db.plans, auth.ws).filter(
+          (p) =>
+            p.cancelled_at === null &&
+            p.first_reference_month <= ref &&
+            p.last_reference_month >= ref,
+        ).length,
+      },
+    };
+    return created(response, `/v1/workspaces/${auth.ws}/cycles/${cycle.id}`);
   }),
 
   http.patch(wsUrl('/cycles/:id'), async ({ request, params }) => {

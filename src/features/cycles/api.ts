@@ -5,6 +5,8 @@ import { useSession } from '@/features/auth/session';
 import { wsPath } from '@/features/workspace/api';
 import { addMonths } from '@/lib/dates';
 import type {
+  CreateCycleBody,
+  CreatedCycle,
   Cycle,
   CycleDetail,
   CycleList,
@@ -89,6 +91,23 @@ export function useUpdateCycle() {
       Promise.all([
         qc.invalidateQueries({ queryKey: keys.cycles(ws!) }),
         qc.invalidateQueries({ queryKey: ['ws', ws!, 'transactions'] }),
+      ]),
+  });
+}
+
+/**
+ * Novo ciclo (BE-052). Invalida os ciclos (lista, seletor e, com `close_current`, o que foi
+ * fechado, que fica abaixo de `keys.cycles`) e o workspace (`open_cycle_id`, `cycles_count`).
+ */
+export function useCreateCycle() {
+  const { workspaceId: ws } = useSession();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: CreateCycleBody) => api.post<CreatedCycle>(cyclesPath(ws!), body),
+    onSuccess: () =>
+      Promise.all([
+        qc.invalidateQueries({ queryKey: keys.cycles(ws!) }),
+        qc.invalidateQueries({ queryKey: keys.workspace(ws!), exact: true }),
       ]),
   });
 }

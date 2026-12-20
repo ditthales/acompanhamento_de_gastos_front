@@ -47,6 +47,7 @@ export function EditCycleDialog({ cycle, onClose, onSaved }: EditCycleDialogProp
       onClose={onClose}
       title={cycle ? t('cycles.edit.title', { label: cycle.label }) : ''}
       size="md"
+      closeButtonProps={{ 'aria-label': t('actions.close') }}
     >
       {cycle && <EditCycleForm key={cycle.id} cycle={cycle} onClose={onClose} onSaved={onSaved} />}
     </Modal>

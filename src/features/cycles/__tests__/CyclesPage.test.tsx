@@ -98,7 +98,7 @@ describe('Lista de ciclos (FE-030)', () => {
     }
   });
 
-  it('viewer não vê "Editar"', async () => {
+  it('viewer não vê "Editar" nem "Novo ciclo"', async () => {
     db.members.find((m) => m.workspace_id === SEED_WS && m.user_id === SEED.user)!.role = 'viewer';
     server.use(
       http.get(apiUrl('/v1/me'), () =>
@@ -114,6 +114,7 @@ describe('Lista de ciclos (FE-030)', () => {
       within(row('dez-26-jan-27')).getByRole('link', { name: /Abrir o painel/ }),
     ).toBeVisible();
     expect(screen.queryByRole('button', { name: /^Editar/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Novo ciclo' })).not.toBeInTheDocument();
   });
 
   it('ciclo sem itens tem saldo R$ 0,00', async () => {
