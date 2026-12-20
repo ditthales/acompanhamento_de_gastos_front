@@ -5,11 +5,13 @@ import type {
   ClosedCycle,
   CreatedCycle,
   CycleDetail,
+  CycleSuggestion,
   PendingItem,
   UpdatedCycle,
 } from '@/features/cycles/types';
 import { db, inWorkspace, unscoped } from '../db';
 import { makeCycle, nextId } from '../factories';
+import { addMonths } from '@/lib/dates';
 import {
   categoryTotals,
   checklistItems,
@@ -53,6 +55,62 @@ export const cycleHandlers: RequestHandler[] = [
       .filter((c) => (!to || c.reference_month <= to) && (!from || c.reference_month >= from))
       .slice(0, limit);
     return HttpResponse.json({ items });
+  }),
+
+  /**
+   * Sugestão de ciclo (BE-051): o ciclo que contém a data; no cartão, depois do fechamento da
+   * fatura dele nesse ciclo, o seguinte. Sem ciclo: `cycle: null` com o mês esperado.
+   */
+  http.get(wsUrl('/cycles/suggest'), ({ request, params }) => {
+    const auth = access(request, params.ws);
+    if ('error' in auth) return auth.error;
+    const query = new URL(request.url).searchParams;
+    const date = query.get('date') ?? '';
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+      return errorResponse(400, 'VALIDATION_ERROR', [{ field: 'date', issue: 'required' }]);
+    }
+    const cycles = inWorkspace(db.cycles, auth.ws);
+    const base = cycles.find((c) => c.start_date <= date && date <= c.end_date);
+    const ref = (c: { id: string; label: string; reference_month: string; status: string }) =>
+      ({
+        id: c.id,
+        label: c.label,
+        reference_month: c.reference_month,
+        status: c.status,
+      }) as CycleSuggestion['cycle'];
+    if (!base) {
+      const body: CycleSuggestion = {
+        cycle: null,
+        reference_month: `${date.slice(0, 7)}-01`,
+        reason: 'no_cycle_for_date',
+      };
+      return HttpResponse.json(body);
+    }
+    const accountId = query.get('account_id');
+    const card = inWorkspace(db.accounts, auth.ws).find(
+      (a) => a.id === accountId && a.kind === 'credit_card',
+    );
+    const statement = card
+      ? inWorkspace(db.statements, auth.ws).find(
+          (s) => s.cycle_id === base.id && s.account_id === card.id,
+        )
+      : undefined;
+    if (statement?.closing_date && date > statement.closing_date) {
+      const month = addMonths(base.reference_month, 1);
+      const next = cycles.find((c) => c.reference_month === month);
+      const body: CycleSuggestion = {
+        cycle: next ? ref(next) : null,
+        reference_month: month,
+        reason: 'after_card_closing',
+      };
+      return HttpResponse.json(body);
+    }
+    const body: CycleSuggestion = {
+      cycle: ref(base),
+      reference_month: base.reference_month,
+      reason: 'date_in_cycle',
+    };
+    return HttpResponse.json(body);
   }),
 
   http.get(wsUrl('/cycles/:id'), ({ request, params }) => {
