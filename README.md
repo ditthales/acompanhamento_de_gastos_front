@@ -214,6 +214,16 @@ Alias `@/` aponta para `src/`.
   sinal e texto acessível ("Saldo projetado negativo: …"); abaixo, os totais do ciclo e "N de M
   itens pagos" num `<progress>`. Lê `GET …/summary` (`useCycleSummary`, `keys.summary`), então
   atualiza com o `invalidateCycle` de qualquer escrita do ciclo.
+- **Checklist** (FE-041, `features/dashboard/components/Checklist.tsx`): Despesas e Receitas do
+  `GET …/checklist` (pendentes primeiro), com "Falta pagar/receber" no topo de cada coluna (bate
+  com o resumo). A caixa usa `useSettleItem`, que escolhe o endpoint pelo `item_kind` (fatura →
+  `statements/{id}/settle`; conta ou receita → `transactions/{id}/settle`), muda na hora em todas
+  as listas do checklist do ciclo, volta se a API falhar e no fim chama `invalidateCycle`. O
+  aviso tem "Desfazer" por 5 s, que volta ao estado anterior exato (inclusive o valor pago de uma
+  fatura). Fatura tem "Pagar outro valor" (botão e clique direito) com `settled_amount_cents`.
+  Vencido usa a data de hoje no fuso do usuário (`todayIn`) e escreve "vencido". `receivable` é só
+  leitura até o FE-071 (ponto de extensão `onSettleReceivable`). "Só pendentes" fica na URL
+  (`?pendentes=1`). Ciclo fechado ou `viewer`: caixas desabilitadas.
 - **Textos** só em `src/i18n/pt-BR.ts`, com o helper `t('chave')` tipado (chave errada não
   compila). `t(chave, { nome })` troca os `{nome}` do texto. Sem biblioteca de i18n no MVP.
 - **`fetch` direto é proibido** fora de `src/api/` (regra `no-restricted-globals` do ESLint):

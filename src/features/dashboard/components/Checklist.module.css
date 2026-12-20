@@ -1,0 +1,96 @@
+.columns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--mantine-spacing-xl);
+
+  @media (max-width: 48em) {
+    grid-template-columns: 1fr;
+    gap: var(--mantine-spacing-lg);
+  }
+}
+
+.column {
+  min-width: 0;
+}
+
+.columnHead {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--mantine-spacing-sm);
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--mantine-color-default-border);
+}
+
+.remaining {
+  font-size: var(--mantine-font-size-sm);
+  color: var(--mantine-color-dimmed);
+  font-variant-numeric: tabular-nums;
+}
+
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.item {
+  display: grid;
+  grid-template-columns: auto 1fr auto auto;
+  align-items: center;
+  gap: var(--mantine-spacing-sm);
+  padding: 8px 0;
+  border-bottom: 1px solid var(--mantine-color-default-border);
+  min-height: 44px;
+
+  &:last-child {
+    border-bottom: 0;
+  }
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 500;
+}
+
+.meta {
+  font-size: var(--mantine-font-size-xs);
+  color: var(--mantine-color-dimmed);
+  font-variant-numeric: tabular-nums;
+}
+
+.amount {
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+/* Pago: riscado e apagado, para os pendentes saltarem aos olhos. */
+.item[data-settled] {
+  & .name,
+  & .amount {
+    text-decoration: line-through;
+    color: var(--mantine-color-dimmed);
+    font-weight: 400;
+  }
+}
+
+/* Vencido e pendente: o vencimento em vermelho, com a palavra "vencido". */
+.item[data-overdue] .meta {
+  color: var(--mantine-color-red-8);
+  font-weight: 500;
+}
+
+.spacer {
+  width: 20px;
+}

@@ -1,0 +1,80 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { api } from '@/api/client';
+import { invalidateCycle, keys } from '@/api/keys';
+import { useSession } from '@/features/auth/session';
+import type { ChecklistItem, CycleChecklist, Statement } from '@/features/cycles/types';
+import type { Transaction } from '@/features/transactions/types';
+import { wsPath } from '@/features/workspace/api';
+
+/** Checklist do ciclo (BE-059). `pendingOnly` filtra no servidor; a chave fica abaixo de `keys.checklist`. */
+export function useChecklist(cycleId: string, { pendingOnly = false } = {}) {
+  const { workspaceId: ws } = useSession();
+  return useQuery({
+    queryKey: [...keys.checklist(ws ?? '', cycleId), { pendingOnly }] as const,
+    queryFn: ({ signal }) =>
+      api.get<CycleChecklist>(`${wsPath(ws!)}/cycles/${encodeURIComponent(cycleId)}/checklist`, {
+        query: pendingOnly ? { pending_only: true } : undefined,
+        signal,
+      }),
+    enabled: ws !== null,
+  });
+}
+
+/** Itens que a caixa marca: fatura ou lançamento. `receivable` é só leitura até o FE-071 (M6). */
+export type SettleableItem = Extract<ChecklistItem, { item_kind: 'statement' | 'transaction' }>;
+
+export interface SettleVariables {
+  item: SettleableItem;
+  /** `true` marca como pago/recebido; `false` desfaz. */
+  settled: boolean;
+  /** Fatura paga com outro valor (`settled_amount_cents`). */
+  amountCents?: number | null;
+}
+
+const settlePath = (ws: string, item: SettleableItem) =>
+  `${wsPath(ws)}/${item.item_kind === 'statement' ? 'statements' : 'transactions'}/${encodeURIComponent(item.item_id)}/settle`;
+
+/**
+ * Marca ou desmarca um item do checklist, pelo endpoint do `item_kind` (FE-041):
+ * fatura → `statements/{id}/settle` (BE-062/063); conta ou receita → `transactions/{id}/settle`
+ * (BE-075/076). Otimista: a caixa muda na hora em todas as listas do checklist do ciclo; se a API
+ * falhar, volta como estava. No fim invalida o ciclo (resumo, checklist, gráficos) e os lançamentos.
+ */
+export function useSettleItem(cycleId: string) {
+  const { workspaceId: ws } = useSession();
+  const qc = useQueryClient();
+  const checklistKey = keys.checklist(ws ?? '', cycleId);
+
+  return useMutation({
+    mutationFn: ({ item, settled, amountCents }: SettleVariables) => {
+      const path = settlePath(ws!, item);
+      if (!settled) return api.delete<Statement | Transaction>(path);
+      const body =
+        item.item_kind === 'statement' && amountCents != null
+          ? { settled_amount_cents: amountCents }
+          : undefined;
+      return api.post<Statement | Transaction>(path, body);
+    },
+    onMutate: async ({ item, settled, amountCents }) => {
+      await qc.cancelQueries({ queryKey: checklistKey });
+      const previous = qc.getQueriesData<CycleChecklist>({ queryKey: checklistKey });
+      const patch = (i: ChecklistItem): ChecklistItem => {
+        if (i.item_kind !== item.item_kind || i.item_id !== item.item_id) return i;
+        if (i.item_kind !== 'statement') return { ...i, is_settled: settled };
+        return {
+          ...i,
+          is_settled: settled,
+          settled_amount_cents: settled ? (amountCents ?? null) : null,
+        };
+      };
+      qc.setQueriesData<CycleChecklist>({ queryKey: checklistKey }, (data) =>
+        data ? { expenses: data.expenses.map(patch), incomes: data.incomes.map(patch) } : data,
+      );
+      return { previous };
+    },
+    onError: (_error, _vars, context) => {
+      for (const [key, data] of context?.previous ?? []) qc.setQueryData(key, data);
+    },
+    onSettled: () => invalidateCycle(qc, ws!, cycleId),
+  });
+}

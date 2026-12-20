@@ -10,7 +10,7 @@ import type {
 } from '@/features/cycles/types';
 import { db, inWorkspace, unscoped } from '../db';
 import { makeCycle, nextId } from '../factories';
-import { checklistItems, cycleSummary } from './cycle-views';
+import { checklistItems, checklistOrder, cycleSummary } from './cycle-views';
 import { createStatements } from './registers';
 import {
   access,
@@ -178,6 +178,58 @@ export const cycleHandlers: RequestHandler[] = [
       return notFound();
     }
     return HttpResponse.json(cycleSummary(auth.ws, String(params.id)));
+  }),
+
+  /** Checklist (BE-059): despesas e receitas, com `pending_only` e `type`. */
+  http.get(wsUrl('/cycles/:id/checklist'), ({ request, params }) => {
+    const auth = access(request, params.ws);
+    if ('error' in auth) return auth.error;
+    if (!db.cycles.some((c) => c.workspace_id === auth.ws && c.id === params.id)) {
+      return notFound();
+    }
+    const query = new URL(request.url).searchParams;
+    const pendingOnly = query.get('pending_only') === 'true';
+    const type = query.get('type');
+    const items = checklistItems(auth.ws, String(params.id))
+      .filter((i) => !pendingOnly || !i.is_settled)
+      .filter((i) => !type || i.type === type)
+      .sort(checklistOrder);
+    return HttpResponse.json({
+      expenses: items.filter((i) => i.type === 'expense'),
+      incomes: items.filter((i) => i.type === 'income'),
+    });
+  }),
+
+  /** Pagar a fatura (BE-062) e desfazer (BE-063). Ciclo fechado: `409 CYCLE_CLOSED`. */
+  http.post(wsUrl('/statements/:id/settle'), async ({ request, params }) => {
+    const auth = access(request, params.ws, 'editor');
+    if ('error' in auth) return auth.error;
+    const statement = db.statements.find((s) => s.workspace_id === auth.ws && s.id === params.id);
+    if (!statement) return notFound();
+    const cycle = db.cycles.find((c) => c.id === statement.cycle_id);
+    if (cycle?.status === 'closed') return errorResponse(409, 'CYCLE_CLOSED');
+    const text = await request.text();
+    const body = (text ? JSON.parse(text) : {}) as {
+      settled_amount_cents?: number;
+      settled_at?: string;
+    };
+    if (statement.settled_at === null) {
+      statement.settled_at = body.settled_at ?? now();
+      statement.settled_amount_cents = body.settled_amount_cents ?? null;
+    }
+    return HttpResponse.json(unscoped(statement));
+  }),
+
+  http.delete(wsUrl('/statements/:id/settle'), ({ request, params }) => {
+    const auth = access(request, params.ws, 'editor');
+    if ('error' in auth) return auth.error;
+    const statement = db.statements.find((s) => s.workspace_id === auth.ws && s.id === params.id);
+    if (!statement) return notFound();
+    const cycle = db.cycles.find((c) => c.id === statement.cycle_id);
+    if (cycle?.status === 'closed') return errorResponse(409, 'CYCLE_CLOSED');
+    statement.settled_at = null;
+    statement.settled_amount_cents = null;
+    return HttpResponse.json(unscoped(statement));
   }),
 
   /** Tornar atual (BE-055): `planned` → `open`, fechando o atual com `close_current`. */

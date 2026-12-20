@@ -83,6 +83,20 @@ export function addDays(iso: string, days: number): string {
   });
 }
 
+/**
+ * Hoje (`YYYY-MM-DD`) no fuso do usuário (`America/Sao_Paulo`); sem fuso, o do navegador.
+ * `now` é para os testes.
+ */
+export function todayIn(timeZone?: string | null, now: Date = new Date()): string {
+  // `en-CA` formata como `YYYY-MM-DD`.
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: timeZone ?? undefined,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(now);
+}
+
 /** Meses entre dois meses de referência: `monthsBetween('2026-07-01', '2026-12-01')` → `5`. */
 export function monthsBetween(from: string, to: string): number {
   const a = parseIsoDate(from);
