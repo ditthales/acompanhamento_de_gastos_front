@@ -1,22 +1,34 @@
 import { http, HttpResponse, type RequestHandler } from 'msw';
-import type { CycleDetail } from '@/features/cycles/types';
+import { updateCycleSchema } from '@/features/cycles/schemas';
+import type { CycleDetail, UpdatedCycle } from '@/features/cycles/types';
 import { db, inWorkspace, unscoped } from '../db';
-import { access, businessRule, notFound, wsUrl } from './shared';
+import { cycleSummary } from './cycle-views';
+import { access, businessRule, errorResponse, notFound, parseBody, wsUrl } from './shared';
 
 /** Ciclos do workspace, mais novo primeiro (pelo `reference_month`). */
 const newestFirst = (ws: string) =>
   inWorkspace(db.cycles, ws).sort((a, b) => b.reference_month.localeCompare(a.reference_month));
 
+/** Os intervalos `[a1, a2]` e `[b1, b2]` (datas ISO, inclusivas) se cruzam. */
+const overlaps = (a1: string, a2: string, b1: string, b2: string) => a1 <= b2 && b1 <= a2;
+
 /**
- * Rotas de ciclo usadas até aqui: lista, detalhe com vizinhos e reabrir (BE-050, BE-053, BE-057).
- * As telas de ciclo (FE-030 a FE-032) acrescentam as demais.
+ * Rotas de ciclo: lista (com `to` e `limit`), detalhe com vizinhos, edição, resumo e reabrir
+ * (BE-050, BE-053, BE-054, BE-058, BE-057). As telas seguintes (FE-031, FE-032, FE-041, FE-042)
+ * acrescentam as demais.
  */
 export const cycleHandlers: RequestHandler[] = [
   http.get(wsUrl('/cycles'), ({ request, params }) => {
     const auth = access(request, params.ws);
     if ('error' in auth) return auth.error;
-    const limit = Number(new URL(request.url).searchParams.get('limit') ?? 24);
-    return HttpResponse.json({ items: newestFirst(auth.ws).slice(0, limit) });
+    const query = new URL(request.url).searchParams;
+    const limit = Number(query.get('limit') ?? 24);
+    const to = query.get('to');
+    const from = query.get('from');
+    const items = newestFirst(auth.ws)
+      .filter((c) => (!to || c.reference_month <= to) && (!from || c.reference_month >= from))
+      .slice(0, limit);
+    return HttpResponse.json({ items });
   }),
 
   http.get(wsUrl('/cycles/:id'), ({ request, params }) => {
@@ -31,6 +43,52 @@ export const cycleHandlers: RequestHandler[] = [
       next_id: sorted[index - 1]?.id ?? null,
     };
     return HttpResponse.json(body);
+  }),
+
+  http.patch(wsUrl('/cycles/:id'), async ({ request, params }) => {
+    const auth = access(request, params.ws, 'editor');
+    if ('error' in auth) return auth.error;
+    const cycle = db.cycles.find((c) => c.workspace_id === auth.ws && c.id === params.id);
+    if (!cycle) return notFound();
+    const parsed = await parseBody(request, updateCycleSchema);
+    if ('error' in parsed) return parsed.error;
+    const body = parsed.data;
+    const datesChange = body.start_date !== undefined || body.end_date !== undefined;
+    if (datesChange && cycle.status === 'closed') {
+      const field = body.start_date !== undefined ? 'start_date' : 'end_date';
+      return errorResponse(409, 'CYCLE_CLOSED', [{ field, issue: 'cycle_closed' }]);
+    }
+    const start = body.start_date ?? cycle.start_date;
+    const end = body.end_date ?? cycle.end_date;
+    if (end < start) {
+      return errorResponse(400, 'VALIDATION_ERROR', [
+        { field: 'end_date', issue: 'must not be before start_date' },
+      ]);
+    }
+    const others = db.cycles.filter((c) => c.workspace_id === auth.ws && c.id !== cycle.id);
+    if (others.some((c) => overlaps(start, end, c.start_date, c.end_date))) {
+      return errorResponse(409, 'CYCLE_OVERLAP');
+    }
+    if (body.label !== undefined) cycle.label = body.label;
+    if (body.notes !== undefined) cycle.notes = body.notes;
+    cycle.start_date = start;
+    cycle.end_date = end;
+    const outside = datesChange
+      ? inWorkspace(db.transactions, auth.ws).filter(
+          (t) => t.cycle_id === cycle.id && (t.occurred_on < start || t.occurred_on > end),
+        ).length
+      : 0;
+    const response: UpdatedCycle = { ...unscoped(cycle), transactions_outside_range: outside };
+    return HttpResponse.json(response);
+  }),
+
+  http.get(wsUrl('/cycles/:id/summary'), ({ request, params }) => {
+    const auth = access(request, params.ws);
+    if ('error' in auth) return auth.error;
+    if (!db.cycles.some((c) => c.workspace_id === auth.ws && c.id === params.id)) {
+      return notFound();
+    }
+    return HttpResponse.json(cycleSummary(auth.ws, String(params.id)));
   }),
 
   http.post(wsUrl('/cycles/:id/reopen'), ({ request, params }) => {

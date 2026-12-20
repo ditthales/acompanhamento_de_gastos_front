@@ -185,6 +185,14 @@ Alias `@/` aponta para `src/`.
   desabilitado, com o papel ao lado. Moeda "Real brasileiro (BRL)" sempre desabilitada ("outras
   moedas em breve"). `PATCH {ws}` manda só `{ name }`, nunca `currency`, e invalida
   `keys.workspace(ws)` e `keys.me`; um `403` vira "você não tem mais permissão".
+- **Lista de ciclos** (`/ciclos`, FE-030): `useCycleList` pede `GET {ws}/cycles?limit=24` e
+  "Carregar mais" pede a página seguinte com `to` = mês anterior ao último exibido (o BE-050 não
+  tem cursor). O saldo projetado de cada linha vem de `GET …/summary` (`useCycleSummary`), só
+  quando a linha aparece na tela (`useSeen`, com `IntersectionObserver`). O ciclo atual tem um
+  filete teal (`highlight` do `DataTable`). "Editar" (só `editor`) abre um diálogo com nome, datas
+  e notas e manda no `PATCH` só o que mudou; em ciclo fechado as datas ficam travadas e nunca vão.
+  `CYCLE_OVERLAP` marca os dois campos de data; `transactions_outside_range > 0` mostra um aviso
+  com link para os lançamentos do ciclo. As ações de status chegam com FE-032.
 - **Textos** só em `src/i18n/pt-BR.ts`, com o helper `t('chave')` tipado (chave errada não
   compila). `t(chave, { nome })` troca os `{nome}` do texto. Sem biblioteca de i18n no MVP.
 - **`fetch` direto é proibido** fora de `src/api/` (regra `no-restricted-globals` do ESLint):

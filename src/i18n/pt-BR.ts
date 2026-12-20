@@ -409,6 +409,59 @@ export const ptBR = {
     },
     notFound: 'Ciclo não encontrado.',
     backToCycles: 'Ver todos os ciclos',
+    /** Lista de ciclos (FE-030). */
+    list: {
+      title: 'Ciclos',
+      description:
+        'Cada ciclo é uma aba da planilha: um mês de gastos e receitas, nas datas que você escolheu.',
+      tableLabel: 'Ciclos',
+      columns: {
+        label: 'Ciclo',
+        period: 'Período',
+        status: 'Situação',
+        balance: 'Saldo projetado',
+        actions: 'Ações',
+      },
+      period: '{start} – {end}',
+      balanceLoading: 'Carregando saldo de {label}',
+      balanceError: 'Indisponível',
+      open: 'Abrir painel',
+      openLabel: 'Abrir o painel de {label}',
+      edit: 'Editar',
+      editLabel: 'Editar {label}',
+      loadMore: 'Carregar mais',
+      loadError: 'Não foi possível carregar os ciclos.',
+      empty: {
+        title: 'Nenhum ciclo ainda',
+        body: 'Crie o primeiro ciclo para começar a lançar gastos e receitas.',
+      },
+      outsideRange: {
+        one: '1 lançamento ficou fora do novo período de {label}. Ele continua no ciclo; mude a data dele se quiser.',
+        other:
+          '{count} lançamentos ficaram fora do novo período de {label}. Eles continuam no ciclo; mude a data deles se quiser.',
+        link: 'Ver lançamentos',
+      },
+    },
+    /** Diálogo "Editar ciclo" (FE-030). */
+    edit: {
+      title: 'Editar {label}',
+      label: 'Nome',
+      labelHint: 'Como a aba da planilha, por exemplo dez-26-jan-27.',
+      start: 'Início',
+      end: 'Fim',
+      datesLocked: 'Ciclo fechado: as datas não mudam. Reabra o ciclo para corrigi-las.',
+      notes: 'Notas',
+      save: 'Salvar',
+      saved: 'Ciclo {label} salvo.',
+      errors: {
+        CYCLE_OVERLAP: 'Esse período se sobrepõe a outro ciclo.',
+        CYCLE_CLOSED: 'O ciclo foi fechado: só o nome e as notas podem mudar.',
+      },
+    },
+    validation: {
+      label: 'Use de 1 a 40 caracteres.',
+      endBeforeStart: 'O fim não pode ser antes do início.',
+    },
   },
   quickEntry: {
     action: 'Lançamento',

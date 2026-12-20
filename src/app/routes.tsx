@@ -6,6 +6,7 @@ import { RequireAnonymous, RequireAuth } from '@/features/auth/guards';
 import { SignInPage } from '@/features/auth/pages/SignInPage';
 import { SignUpPage } from '@/features/auth/pages/SignUpPage';
 import { CycleOutlet } from '@/features/cycles/CycleOutlet';
+import { CyclesPage } from '@/features/cycles/pages/CyclesPage';
 import { PeoplePage } from '@/features/people/pages/PeoplePage';
 import { SettingsPage } from '@/features/settings/pages/SettingsPage';
 import { SplitRulesPage } from '@/features/split-rules/pages/SplitRulesPage';
@@ -28,7 +29,7 @@ export const routes: RouteObject[] = [
       {
         element: <Layout />,
         children: [
-          { path: 'ciclos', element: <PlaceholderPage title="pages.cycles" /> },
+          { path: 'ciclos', element: <CyclesPage /> },
           {
             path: 'ciclos/:cycleId',
             element: <CycleOutlet />,
