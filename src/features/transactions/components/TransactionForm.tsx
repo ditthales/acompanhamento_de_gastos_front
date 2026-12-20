@@ -1,6 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import {
   Alert,
+  Anchor,
   Button,
   Checkbox,
   Collapse,
@@ -14,11 +15,13 @@ import {
   UnstyledButton,
 } from '@mantine/core';
 import { useHotkeys } from '@mantine/hooks';
-import { IconChevronDown } from '@tabler/icons-react';
+import { IconChevronDown, IconLock, IconRepeat, IconTrash } from '@tabler/icons-react';
 import { useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import { applyFieldErrors, errorMessage, isApiError } from '@/api/errors';
 import { AccountPicker } from '@/components/AccountPicker';
+import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { CategoryPicker } from '@/components/CategoryPicker';
 import { MoneyInput } from '@/components/MoneyInput';
 import { PersonPicker } from '@/components/PersonPicker';
@@ -34,19 +37,30 @@ import {
   MINE,
   rememberRule,
   splitError,
+  splitStateFrom,
   toSplitBody,
   type SplitState,
 } from '@/features/split-rules/lib/split-editor';
 import { t } from '@/i18n/pt-BR';
 import { todayIn } from '@/lib/dates';
+import { installmentLabel } from '@/lib/installments';
+import { formatMoney } from '@/lib/money';
 import { readPreference, writePreference } from '@/lib/storage';
 import { useCreateTransaction } from '../hooks/useCreateTransaction';
 import { useCycleSuggestion } from '../hooks/useCycleSuggestion';
 import {
+  useDeleteTransaction,
+  useRestoreTransaction,
+  useUpdateTransaction,
+} from '../hooks/useTransaction';
+import {
+  formValuesFrom,
   toCreateTransactionBody,
+  toUpdateTransactionBody,
   transactionFormSchema,
   type TransactionFormValues,
 } from '../schemas';
+import type { TransactionDetail } from '../types';
 import { CycleSuggestionField } from './CycleSuggestionField';
 import classes from './TransactionForm.module.css';
 
@@ -56,6 +70,8 @@ export interface TransactionFormProps {
   onClose: () => void;
   /** "Criar ciclo" (FE-031) com o mês da sugestão. */
   onCreateCycle: (referenceMonth: string) => void;
+  /** Edição (FE-053): o lançamento que o formulário corrige. */
+  transaction?: TransactionDetail;
 }
 
 /** A última conta usada, por usuário (`gastos:last-account:<id>`; o logout apaga). */
@@ -67,19 +83,32 @@ const lastAccountKey = (userId: string | undefined) => `last-account:${userId ??
  * servidor até o usuário escolher outro. "Salvar e lançar outro" (Ctrl/Cmd + Enter) mantém data,
  * conta, categoria e ciclo e limpa o resto.
  */
-export function TransactionForm({ defaultCycleId, onClose, onCreateCycle }: TransactionFormProps) {
+export function TransactionForm({
+  defaultCycleId,
+  onClose,
+  onCreateCycle,
+  transaction: tx,
+}: TransactionFormProps) {
   const { user } = useSession();
   const accounts = useAccounts().data ?? [];
   const categories = useCategories().data ?? [];
   const rules = useSplitRuleList().data ?? [];
   const cycles = useRecentCycles().data ?? [];
   const create = useCreateTransaction();
+  const update = useUpdateTransaction();
+  const remove = useDeleteTransaction();
+  const restore = useRestoreTransaction();
   const reopen = useReopenCycle();
+  const editing = tx !== undefined;
+  // Parcela: só Data e Notas; o resto é do parcelamento.
+  const locked = tx?.installment_plan_id != null;
+  const [initial] = useState(() => (tx ? formValuesFrom(tx) : null));
+  const [initialSplit] = useState(() => (tx ? splitStateFrom(tx) : MINE));
 
   const lastAccount = readPreference<string>(lastAccountKey(user?.id));
   const form = useForm<TransactionFormValues>({
     resolver: zodResolver(transactionFormSchema),
-    defaultValues: {
+    defaultValues: initial ?? {
       type: 'expense',
       occurred_on: todayIn(user?.timezone),
       account_id: lastAccount,
@@ -110,10 +139,14 @@ export function TransactionForm({ defaultCycleId, onClose, onCreateCycle }: Tran
     ],
   });
 
-  const [split, setSplit] = useState<SplitState>(MINE);
-  const [splitOpen, setSplitOpen] = useState(false);
-  const [moreOpen, setMoreOpen] = useState(false);
-  const [cycleManual, setCycleManual] = useState(false);
+  const [split, setSplit] = useState<SplitState>(initialSplit);
+  const [splitOpen, setSplitOpen] = useState(initialSplit.mode !== 'mine');
+  const [moreOpen, setMoreOpen] = useState(
+    Boolean(tx?.due_date || tx?.notes || tx?.counterparty_person_id),
+  );
+  // Na edição o ciclo é o do lançamento: a sugestão não o troca sozinha.
+  const [cycleManual, setCycleManual] = useState(editing);
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const [closedCycle, setClosedCycle] = useState<{ id: string; label: string } | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
   // Um id por rascunho: reenviar depois de uma falha de rede não duplica o lançamento.
@@ -141,6 +174,52 @@ export function TransactionForm({ defaultCycleId, onClose, onCreateCycle }: Tran
     }
   };
 
+  const handleError = (error: unknown, targetCycleId: string) => {
+    if (isApiError(error) && error.code === 'CYCLE_CLOSED') {
+      const cycle = cycles.find((c) => c.id === targetCycleId);
+      setClosedCycle({ id: targetCycleId, label: cycle?.label ?? '' });
+      return;
+    }
+    if (isApiError(error) && error.details.some((d) => d.issue === 'no_cycle_for_date')) {
+      setCycleManual(false);
+      setError('cycle_id', { type: 'server', message: errorMessage(error) });
+      return;
+    }
+    if (isApiError(error) && error.details.some((d) => d.issue === 'shares_exceed_amount')) {
+      // Valor novo menor que as partes manuais: abre a divisão para corrigir.
+      setSplitOpen(true);
+      setFormError(errorMessage(error));
+      return;
+    }
+    if (applyFieldErrors(error, setError) > 0) return;
+    setFormError(errorMessage(error));
+  };
+
+  const deleteTx = () => {
+    if (!tx) return;
+    remove.mutate(
+      { id: tx.id, cycleId: tx.cycle_id },
+      {
+        onSuccess: () => {
+          setConfirmDelete(false);
+          onClose();
+          toast.success(t('transactions.edit.deleted', { description: tx.description }), {
+            onUndo: () =>
+              restore.mutate(tx.id, {
+                onSuccess: () =>
+                  toast.success(t('transactions.edit.restored', { description: tx.description })),
+                onError: (error) => toast.error(errorMessage(error)),
+              }),
+          });
+        },
+        onError: (error) => {
+          setConfirmDelete(false);
+          toast.error(errorMessage(error));
+        },
+      },
+    );
+  };
+
   const save = (another: boolean) =>
     form.handleSubmit(async (values) => {
       setFormError(null);
@@ -148,6 +227,31 @@ export function TransactionForm({ defaultCycleId, onClose, onCreateCycle }: Tran
       const amountCents = Math.abs(values.amount_cents ?? 0) * (values.refund ? -1 : 1);
       if (values.type === 'expense' && splitError(split, amountCents) !== null) {
         setSplitOpen(true);
+        return;
+      }
+      if (tx && initial) {
+        const patch = toUpdateTransactionBody(
+          values,
+          initial,
+          {
+            now: toSplitBody(split, amountCents, 'edit'),
+            before: toSplitBody(initialSplit, tx.amount_cents, 'edit'),
+          },
+          { isCard, installment: locked },
+        );
+        if (Object.keys(patch).length === 0) {
+          onClose();
+          return;
+        }
+        try {
+          await update.mutateAsync({ id: tx.id, fromCycleId: tx.cycle_id, body: patch });
+        } catch (error) {
+          handleError(error, values.cycle_id);
+          return;
+        }
+        toast.success(t('transactions.edit.saved', { description: values.description.trim() }));
+        if (values.type === 'expense') rememberRule(values.category_id, split);
+        onClose();
         return;
       }
       const body = toCreateTransactionBody(
@@ -158,18 +262,7 @@ export function TransactionForm({ defaultCycleId, onClose, onCreateCycle }: Tran
       try {
         await create.mutateAsync(body);
       } catch (error) {
-        if (isApiError(error) && error.code === 'CYCLE_CLOSED') {
-          const cycle = cycles.find((c) => c.id === values.cycle_id);
-          setClosedCycle({ id: values.cycle_id, label: cycle?.label ?? '' });
-          return;
-        }
-        if (isApiError(error) && error.details.some((d) => d.issue === 'no_cycle_for_date')) {
-          setCycleManual(false);
-          setError('cycle_id', { type: 'server', message: errorMessage(error) });
-          return;
-        }
-        if (applyFieldErrors(error, setError) > 0) return;
-        setFormError(errorMessage(error));
+        handleError(error, values.cycle_id);
         return;
       }
 
@@ -198,7 +291,7 @@ export function TransactionForm({ defaultCycleId, onClose, onCreateCycle }: Tran
     });
 
   // Ctrl/Cmd + Enter de qualquer campo: "Salvar e lançar outro".
-  useHotkeys([['mod+Enter', () => void save(true)()]], []);
+  useHotkeys(editing ? [] : [['mod+Enter', () => void save(true)()]], []);
 
   return (
     <form
@@ -207,7 +300,24 @@ export function TransactionForm({ defaultCycleId, onClose, onCreateCycle }: Tran
       aria-label={t('transactions.form.title')}
     >
       <Stack gap="sm">
+        {tx && locked && (
+          <Alert color="gray" icon={<IconLock size={16} aria-hidden="true" />}>
+            {t('transactions.edit.installment', {
+              label: installmentLabel(tx.installment_number ?? 0, tx.installments_count ?? 0),
+              plan: tx.installment_plan?.description ?? '',
+            })}
+          </Alert>
+        )}
+        {tx?.recurring_template_id && (
+          <Alert color="blue" icon={<IconRepeat size={16} aria-hidden="true" />}>
+            {t('transactions.edit.recurring')}{' '}
+            <Anchor component={Link} to="/cadastros/recorrentes" size="sm">
+              {t('transactions.edit.recurringLink')}
+            </Anchor>
+          </Alert>
+        )}
         <SegmentedControl
+          disabled={locked}
           aria-label={t('transactions.form.type')}
           value={type}
           onChange={(v) => changeType(v === 'income' ? 'income' : 'expense')}
@@ -233,6 +343,7 @@ export function TransactionForm({ defaultCycleId, onClose, onCreateCycle }: Tran
             render={({ field }) => (
               <AccountPicker
                 label={t('transactions.form.account')}
+                disabled={locked}
                 value={field.value}
                 onChange={(id) => field.onChange(id)}
                 onBlur={field.onBlur}
@@ -246,6 +357,7 @@ export function TransactionForm({ defaultCycleId, onClose, onCreateCycle }: Tran
         <TextInput
           label={t('transactions.form.description')}
           required
+          disabled={locked}
           autoComplete="off"
           error={errors.description?.message}
           {...register('description')}
@@ -258,6 +370,7 @@ export function TransactionForm({ defaultCycleId, onClose, onCreateCycle }: Tran
             render={({ field }) => (
               <CategoryPicker
                 label={t('transactions.form.category')}
+                disabled={locked}
                 scope={type}
                 value={field.value}
                 onChange={(id) => {
@@ -277,6 +390,7 @@ export function TransactionForm({ defaultCycleId, onClose, onCreateCycle }: Tran
                 <MoneyInput
                   label={t('transactions.form.amount')}
                   required
+                  disabled={locked}
                   value={field.value}
                   onChange={field.onChange}
                   onBlur={field.onBlur}
@@ -288,6 +402,7 @@ export function TransactionForm({ defaultCycleId, onClose, onCreateCycle }: Tran
               <Checkbox
                 size="sm"
                 label={t('transactions.form.refund')}
+                disabled={locked}
                 description={refund ? t('transactions.form.refundHint') : undefined}
                 {...register('refund')}
               />
@@ -295,7 +410,7 @@ export function TransactionForm({ defaultCycleId, onClose, onCreateCycle }: Tran
           </Stack>
         </SimpleGrid>
 
-        {!isCard && !dueDate && settled === null && (
+        {!editing && !isCard && !dueDate && settled === null && (
           <Text size="sm" c="dimmed">
             {t('transactions.form.autoSettled')}
           </Text>
@@ -311,9 +426,10 @@ export function TransactionForm({ defaultCycleId, onClose, onCreateCycle }: Tran
           manual={cycleManual}
           onCreateCycle={onCreateCycle}
           error={errors.cycle_id?.message}
+          disabled={locked}
         />
 
-        {!isIncome && (
+        {!isIncome && !locked && (
           <div>
             <Button
               variant={split.mode === 'mine' ? 'default' : 'light'}
@@ -355,6 +471,7 @@ export function TransactionForm({ defaultCycleId, onClose, onCreateCycle }: Tran
                 <TextInput
                   type="date"
                   label={t('transactions.form.dueDate')}
+                  disabled={locked}
                   error={errors.due_date?.message}
                   {...register('due_date')}
                 />
@@ -365,6 +482,7 @@ export function TransactionForm({ defaultCycleId, onClose, onCreateCycle }: Tran
                     render={({ field }) => (
                       <PersonPicker
                         label={t('transactions.form.counterparty')}
+                        disabled={locked}
                         excludeSelf
                         clearable
                         value={field.value}
@@ -374,12 +492,12 @@ export function TransactionForm({ defaultCycleId, onClose, onCreateCycle }: Tran
                   />
                 )}
               </SimpleGrid>
-              {!isCard && (
+              {!isCard && !locked && (
                 <Checkbox
                   label={t(
                     isIncome ? 'transactions.form.settledIncome' : 'transactions.form.settled',
                   )}
-                  checked={settled ?? !dueDate}
+                  checked={settled ?? (tx ? tx.is_settled : !dueDate)}
                   onChange={(event) => setValue('settled', event.currentTarget.checked)}
                 />
               )}
@@ -424,20 +542,51 @@ export function TransactionForm({ defaultCycleId, onClose, onCreateCycle }: Tran
           </Alert>
         )}
 
-        <Group justify="flex-end" gap="sm" mt="xs">
-          <Button
-            variant="default"
-            onClick={() => void save(true)()}
-            loading={create.isPending}
-            title={t('transactions.form.saveAnotherHint')}
-          >
-            {t('transactions.form.saveAnother')}
-          </Button>
-          <Button type="submit" loading={create.isPending}>
-            {t('transactions.form.save')}
-          </Button>
+        <Group justify="space-between" gap="sm" mt="xs">
+          {tx && !locked ? (
+            <Button
+              variant="subtle"
+              color="red"
+              leftSection={<IconTrash size={16} aria-hidden="true" />}
+              onClick={() => setConfirmDelete(true)}
+            >
+              {t('transactions.edit.delete')}
+            </Button>
+          ) : (
+            <span />
+          )}
+          <Group gap="sm">
+            {!editing && (
+              <Button
+                variant="default"
+                onClick={() => void save(true)()}
+                loading={create.isPending}
+                title={t('transactions.form.saveAnotherHint')}
+              >
+                {t('transactions.form.saveAnother')}
+              </Button>
+            )}
+            <Button type="submit" loading={create.isPending || update.isPending}>
+              {t('transactions.form.save')}
+            </Button>
+          </Group>
         </Group>
       </Stack>
+      {tx && (
+        <ConfirmDialog
+          opened={confirmDelete}
+          danger
+          title={t('transactions.edit.deleteTitle')}
+          message={t('transactions.edit.deleteMessage', {
+            description: tx.description,
+            amount: formatMoney(tx.amount_cents),
+          })}
+          confirmLabel={t('transactions.edit.delete')}
+          loading={remove.isPending}
+          onConfirm={deleteTx}
+          onCancel={() => setConfirmDelete(false)}
+        />
+      )}
     </form>
   );
 }

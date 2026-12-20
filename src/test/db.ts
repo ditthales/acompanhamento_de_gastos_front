@@ -55,6 +55,8 @@ export interface Db {
   people: Scoped<Person>[];
   splitRules: Scoped<SplitRule>[];
   transactions: Scoped<Transaction>[];
+  /** Lançamentos excluídos (exclusão suave, BE-074), para o `restore` (BE-077). */
+  deletedTransactions: Scoped<Transaction>[];
   plans: Scoped<InstallmentPlan>[];
   recurring: Scoped<RecurringTemplate>[];
   settlements: Scoped<Settlement>[];
@@ -74,6 +76,7 @@ function empty(): Db {
     people: [],
     splitRules: [],
     transactions: [],
+    deletedTransactions: [],
     plans: [],
     recurring: [],
     settlements: [],

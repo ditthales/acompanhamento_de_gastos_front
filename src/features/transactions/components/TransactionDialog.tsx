@@ -1,13 +1,18 @@
-import { Modal } from '@mantine/core';
+import { Modal, Skeleton, Stack, Text } from '@mantine/core';
 import { useMediaQuery } from '@mantine/hooks';
 import { useSearchParams } from 'react-router';
 import { NEW_CYCLE_DIALOG } from '@/features/cycles/components/NewCycleDialog';
 import { useSelectedCycle } from '@/features/cycles/selected-cycle';
+import { errorMessage, isApiError } from '@/api/errors';
 import { t } from '@/i18n/pt-BR';
+import { useTransaction } from '../hooks/useTransaction';
 import { TransactionForm } from './TransactionForm';
 
 /** `?dialog=lancamento` abre o lançamento rápido de qualquer tela (FE-051). */
 export const NEW_TRANSACTION_DIALOG = 'lancamento';
+
+/** `?dialog=editar&id=…` abre a edição de um lançamento (FE-053). */
+export const EDIT_TRANSACTION_DIALOG = 'editar';
 
 /**
  * Diálogo do lançamento rápido, montado no `Layout` e aberto pelo "+ Lançamento" do cabeçalho
@@ -15,7 +20,10 @@ export const NEW_TRANSACTION_DIALOG = 'lancamento';
  */
 export function TransactionDialog() {
   const [params, setParams] = useSearchParams();
-  const opened = params.get('dialog') === NEW_TRANSACTION_DIALOG;
+  const dialog = params.get('dialog');
+  const editId = dialog === EDIT_TRANSACTION_DIALOG ? params.get('id') : null;
+  const opened = dialog === NEW_TRANSACTION_DIALOG || editId !== null;
+  const detail = useTransaction(editId);
   const { cycleId } = useSelectedCycle();
   // No celular, o formulário ocupa a tela toda.
   const small = useMediaQuery('(max-width: 40em)');
@@ -25,6 +33,7 @@ export function TransactionDialog() {
       (current) => {
         const next = new URLSearchParams(current);
         next.delete('dialog');
+        next.delete('id');
         return next;
       },
       { replace: true },
@@ -34,12 +43,35 @@ export function TransactionDialog() {
     <Modal
       opened={opened}
       onClose={close}
-      title={t('transactions.form.title')}
+      title={t(editId ? 'transactions.edit.title' : 'transactions.form.title')}
       size="lg"
       fullScreen={small}
       closeButtonProps={{ 'aria-label': t('actions.close') }}
     >
-      {opened && (
+      {editId && detail.isError && (
+        <Text role="alert">
+          {isApiError(detail.error) && detail.error.status === 404
+            ? t('transactions.edit.notFound')
+            : errorMessage(detail.error)}
+        </Text>
+      )}
+      {editId && !detail.data && !detail.isError && (
+        <Stack gap="sm" role="status" aria-label={t('transactions.edit.loading')}>
+          <Skeleton height={36} />
+          <Skeleton height={36} />
+          <Skeleton height={36} />
+        </Stack>
+      )}
+      {editId && detail.data && (
+        <TransactionForm
+          key={detail.data.id}
+          transaction={detail.data}
+          defaultCycleId={detail.data.cycle_id}
+          onClose={close}
+          onCreateCycle={() => undefined}
+        />
+      )}
+      {dialog === NEW_TRANSACTION_DIALOG && (
         <TransactionForm
           defaultCycleId={cycleId}
           onClose={close}
