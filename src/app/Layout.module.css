@@ -18,3 +18,38 @@
     border-top-color: var(--mantine-primary-color-filled);
   }
 }
+
+/* Barra de carregamento da rota (#42): aparece só enquanto o chunk da próxima tela chega. */
+.routeProgress {
+  position: absolute;
+  inset: auto 0 -1px;
+  height: 2px;
+  overflow: hidden;
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 40%;
+    background: var(--mantine-primary-color-filled);
+    animation: route-progress 1s ease-in-out infinite;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    &::after {
+      width: 100%;
+      animation: none;
+      opacity: 0.6;
+    }
+  }
+}
+
+@keyframes route-progress {
+  from {
+    transform: translateX(-100%);
+  }
+
+  to {
+    transform: translateX(250%);
+  }
+}

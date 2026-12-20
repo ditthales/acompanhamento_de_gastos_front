@@ -12,7 +12,15 @@ import {
   type Icon,
 } from '@tabler/icons-react';
 import { useState } from 'react';
-import { Link, Outlet, useLocation, useMatch, useNavigate, useSearchParams } from 'react-router';
+import {
+  Link,
+  Outlet,
+  useLocation,
+  useMatch,
+  useNavigate,
+  useNavigation,
+  useSearchParams,
+} from 'react-router';
 import { Can } from '@/features/auth/guards';
 import { useCycle } from '@/features/cycles/api';
 import { CycleSelector } from '@/features/cycles/CycleSelector';
@@ -41,6 +49,8 @@ interface NavItem {
 export function Layout() {
   const { pathname } = useLocation();
   const navigate = useNavigate();
+  /** Chunk da próxima tela a caminho (#42): barra fina no topo do cabeçalho. */
+  const loadingRoute = useNavigation().state === 'loading';
   const cycleMatch = useMatch('/ciclos/:cycleId/*');
   const urlCycleId = cycleMatch?.params.cycleId ?? null;
   const subPath = cycleMatch?.params['*'] ?? '';
@@ -125,6 +135,7 @@ export function Layout() {
         padding="md"
       >
         <AppShell.Header px={{ base: 'xs', sm: 'md' }}>
+          {loadingRoute && <span className={classes.routeProgress} aria-hidden="true" />}
           <Group h="100%" justify="space-between" wrap="nowrap" gap="xs">
             <Group gap="lg" wrap="nowrap" style={{ minWidth: 0 }}>
               <Title order={1} size="h4" visibleFrom="md">
@@ -166,7 +177,7 @@ export function Layout() {
           ))}
         </AppShell.Navbar>
 
-        <AppShell.Main>
+        <AppShell.Main aria-busy={loadingRoute || undefined}>
           <Outlet />
         </AppShell.Main>
 
