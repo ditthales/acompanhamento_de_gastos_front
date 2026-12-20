@@ -245,6 +245,16 @@ Alias `@/` aponta para `src/`.
   espera); no celular, ficam atrás do botão "Filtros". Páginas pelo `next_cursor`
   (`useInfiniteQuery`, "Carregar mais", sem repetir `id`). A linha abre a edição por
   `?dialog=editar&id=…` (FE-053).
+- **Editor de divisão** (FE-052, `features/split-rules/components/SplitEditor.tsx`): "Só meu",
+  "Usar regra" (prévia local com `splitAmount` e, 300 ms depois do último valor, a do servidor,
+  `GET …/split-rules/{id}/preview`) ou "Manual" (pessoas com valor em R$ ou %, "eu" com o resto,
+  "Tudo de [pessoa]"). O editor guarda um `SplitState`; o formulário converte com
+  `toSplitBody(state, valor, 'create' | 'edit')` (`{}`, `{ split_rule_id }` ou `{ shares }`; na
+  edição, "Só meu" é `{ split_rule_id: null, shares: [] }`) e bloqueia o salvar com
+  `splitError`. Valores manuais são digitados positivos e saem com o sinal do lançamento
+  (estorno). Com `allowManual={false}` (compra parcelada), "Tudo de [pessoa]" escolhe a regra
+  "100% pessoa" ou a cria uma vez só. A última regra por categoria fica em
+  `readPreference('split-by-category')` (`rememberRule`/`applySuggestion`), que o logout apaga.
 - **Textos** só em `src/i18n/pt-BR.ts`, com o helper `t('chave')` tipado (chave errada não
   compila). `t(chave, { nome })` troca os `{nome}` do texto. Sem biblioteca de i18n no MVP.
 - **`fetch` direto é proibido** fora de `src/api/` (regra `no-restricted-globals` do ESLint):
