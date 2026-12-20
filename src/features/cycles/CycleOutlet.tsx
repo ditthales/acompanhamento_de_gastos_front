@@ -1,31 +1,16 @@
-import {
-  Alert,
-  Anchor,
-  Button,
-  Center,
-  Group,
-  Loader,
-  Modal,
-  Stack,
-  Text,
-  Title,
-} from '@mantine/core';
+import { Alert, Anchor, Button, Center, Group, Loader, Stack, Text, Title } from '@mantine/core';
 import { useState } from 'react';
 import { Link, Outlet, useParams } from 'react-router';
 import { errorMessage, isApiError } from '@/api/errors';
 import { Can } from '@/features/auth/guards';
 import { t } from '@/i18n/pt-BR';
-import { useCycle, useReopenCycle } from './api';
+import { useCycle } from './api';
+import { CycleStatusDialog } from './components/CycleStatusDialog';
+import type { CycleDetail } from './types';
 
-/** Faixa de ciclo fechado, com "Reabrir" (BE-057) para quem pode editar. */
-function ClosedCycleBanner({ cycleId }: { cycleId: string }) {
+/** Faixa de ciclo fechado, com "Reabrir" (BE-057, confirmação de FE-032) para quem pode editar. */
+function ClosedCycleBanner({ cycle }: { cycle: CycleDetail }) {
   const [confirming, setConfirming] = useState(false);
-  const reopen = useReopenCycle();
-
-  const close = () => {
-    setConfirming(false);
-    reopen.reset();
-  };
 
   return (
     <>
@@ -41,27 +26,10 @@ function ClosedCycleBanner({ cycleId }: { cycleId: string }) {
           </Can>
         </Group>
       </Alert>
-      <Modal opened={confirming} onClose={close} title={t('cycles.reopen.title')} centered>
-        <Stack>
-          <Text size="sm">{t('cycles.reopen.body')}</Text>
-          {reopen.isError && (
-            <Text size="sm" c="red" role="alert">
-              {errorMessage(reopen.error)}
-            </Text>
-          )}
-          <Group justify="flex-end">
-            <Button variant="default" onClick={close}>
-              {t('actions.cancel')}
-            </Button>
-            <Button
-              loading={reopen.isPending}
-              onClick={() => reopen.mutate(cycleId, { onSuccess: close })}
-            >
-              {t('cycles.reopen.confirm')}
-            </Button>
-          </Group>
-        </Stack>
-      </Modal>
+      <CycleStatusDialog
+        request={confirming ? { action: 'reopen', cycle } : null}
+        onClose={() => setConfirming(false)}
+      />
     </>
   );
 }
@@ -95,7 +63,7 @@ export function CycleOutlet() {
   }
   return (
     <>
-      {cycle.status === 'closed' && <ClosedCycleBanner cycleId={cycleId} />}
+      {cycle.status === 'closed' && <ClosedCycleBanner cycle={cycle} />}
       <Outlet />
     </>
   );
