@@ -103,7 +103,7 @@ describe('Editar e excluir lançamento (FE-053)', () => {
     expect(within(dialog).queryByRole('button', { name: 'Excluir' })).not.toBeInTheDocument();
 
     await user.click(within(dialog).getByRole('button', { name: 'Mais opções' }));
-    await user.type(within(dialog).getByRole('textbox', { name: 'Notas' }), 'Loja X');
+    await user.type(await within(dialog).findByRole('textbox', { name: 'Notas' }), 'Loja X');
     await user.click(within(dialog).getByRole('button', { name: 'Salvar' }));
 
     await waitFor(() => expect(calls[0]?.body).toBeDefined());
