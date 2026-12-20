@@ -1,14 +1,4 @@
-import {
-  AppShell,
-  Button,
-  Group,
-  Menu,
-  Modal,
-  NavLink,
-  Text,
-  Title,
-  UnstyledButton,
-} from '@mantine/core';
+import { AppShell, Button, Group, Menu, NavLink, Text, Title, UnstyledButton } from '@mantine/core';
 import {
   IconCalendarDollar,
   IconCalendarEvent,
@@ -22,12 +12,16 @@ import {
   type Icon,
 } from '@tabler/icons-react';
 import { useState } from 'react';
-import { Link, Outlet, useLocation, useMatch, useNavigate } from 'react-router';
+import { Link, Outlet, useLocation, useMatch, useNavigate, useSearchParams } from 'react-router';
 import { Can } from '@/features/auth/guards';
 import { useCycle } from '@/features/cycles/api';
 import { CycleSelector } from '@/features/cycles/CycleSelector';
 import { NewCycleDialog } from '@/features/cycles/components/NewCycleDialog';
 import { SelectedCycleProvider } from '@/features/cycles/selected-cycle';
+import {
+  NEW_TRANSACTION_DIALOG,
+  TransactionDialog,
+} from '@/features/transactions/components/TransactionDialog';
 import { useWorkspace } from '@/features/workspace/api';
 import { t, type MessageKey } from '@/i18n/pt-BR';
 import classes from './Layout.module.css';
@@ -58,7 +52,13 @@ export function Layout() {
   const selectedId = urlCycleId ?? remembered ?? workspace.data?.open_cycle_id ?? null;
   const cycle = useCycle(selectedId).data;
   const readOnly = cycle?.status === 'closed';
-  const [entryOpen, setEntryOpen] = useState(false);
+  const [, setParams] = useSearchParams();
+  const openEntry = () =>
+    setParams((current) => {
+      const next = new URLSearchParams(current);
+      next.set('dialog', NEW_TRANSACTION_DIALOG);
+      return next;
+    });
 
   /** Trocar de ciclo mantém a sub-tela (painel ou lançamentos). */
   const selectCycle = (id: string) => {
@@ -137,7 +137,7 @@ export function Layout() {
                 <Button
                   aria-label={t('quickEntry.label')}
                   disabled={!cycle || readOnly}
-                  onClick={() => setEntryOpen(true)}
+                  onClick={openEntry}
                   px={{ base: 'sm', sm: 'md' }}
                   style={{ flexShrink: 0 }}
                 >
@@ -217,17 +217,10 @@ export function Layout() {
         <NewCycleDialog />
       </Can>
 
-      {/* Lugar do formulário de lançamento (FE-051), aberto no ciclo selecionado. */}
-      <Modal
-        opened={entryOpen}
-        onClose={() => setEntryOpen(false)}
-        title={t('quickEntry.title')}
-        centered
-      >
-        <Text size="sm" c="dimmed">
-          {t('quickEntry.comingSoon')}
-        </Text>
-      </Modal>
+      {/* Lançamento rápido (FE-051), aberto de qualquer tela por `?dialog=lancamento`. */}
+      <Can role="editor">
+        <TransactionDialog />
+      </Can>
     </SelectedCycleProvider>
   );
 }

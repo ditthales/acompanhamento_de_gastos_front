@@ -248,6 +248,16 @@ Alias `@/` aponta para `src/`.
   (estorno). Com `allowManual={false}` (compra parcelada), "Tudo de [pessoa]" escolhe a regra
   "100% pessoa" ou a cria uma vez só. A última regra por categoria fica em
   `readPreference('split-by-category')` (`rememberRule`/`applySuggestion`), que o logout apaga.
+- **Novo lançamento** (FE-051, `features/transactions/components/TransactionDialog.tsx`): aberto
+  pelo "+ Lançamento" do cabeçalho com `?dialog=lancamento`, no ciclo selecionado. Campos na
+  ordem do Tab (tipo, data, conta, descrição, categoria com `CF` + Enter, valor com expressão e
+  Enter salvando, ciclo, divisão e "Mais opções"). O ciclo vem de `GET …/cycles/suggest`
+  (`useCycleSuggestion`, 300 ms) até o usuário escolher outro, com o motivo quando a compra passa
+  do fechamento do cartão e "Criar ciclo" (`?dialog=novo-ciclo&mes=…`) quando não há ciclo.
+  "Salvar e lançar outro" (Ctrl/Cmd + Enter) mantém data, conta, categoria e ciclo e limpa
+  descrição, valor e divisão. Cartão esconde "Já pago"; receita esconde "Dividir" e "É estorno".
+  O `id` do corpo é gerado uma vez por rascunho (reenvio não duplica). A última conta fica em
+  `readPreference('last-account:<userId>')`, que o logout apaga.
 - **Textos** só em `src/i18n/pt-BR.ts`, com o helper `t('chave')` tipado (chave errada não
   compila). `t(chave, { nome })` troca os `{nome}` do texto. Sem biblioteca de i18n no MVP.
 - **`fetch` direto é proibido** fora de `src/api/` (regra `no-restricted-globals` do ESLint):
