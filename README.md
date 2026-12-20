@@ -295,6 +295,11 @@ Alias `@/` aponta para `src/`.
   escrita com `useCanWriteCycle()` (papel `editor` e ciclo não fechado). O selo de cada ciclo
   vem de `cycleBadge()` (`src/lib/cycles.ts`). `/` lê `open_cycle_id` de `GET {ws}` e
   redireciona.
+- **Telas por rota** (`src/app/routes.tsx`, #42): cada página entra com `lazy` do React Router
+  (helper `page()`) e vira um chunk próprio; os gráficos (Recharts) já eram carregados sob demanda
+  pelo painel. Enquanto o chunk da próxima tela chega, uma barra fina corre no rodapé do
+  cabeçalho e o `main` fica `aria-busy`; no primeiro acesso direto a uma URL aparece o
+  `RouteFallback`. Página nova entra do mesmo jeito, para o build seguir sem o aviso de 500 kB.
 - **Erros** (`src/api/errors.ts`): toda falha vira `ApiError { status, code, message, details,
 requestId, retryAfter }`. `errorMessage(e)` traduz pelo `details[0].issue`, depois pelo
   `code`, depois usa o `message` do servidor; `applyFieldErrors(e, setError)` liga os erros por

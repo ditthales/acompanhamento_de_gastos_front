@@ -1,61 +1,129 @@
+import type { ComponentType } from 'react';
 import { Navigate, type RouteObject } from 'react-router';
-import { AccountsPage } from '@/features/accounts/pages/AccountsPage';
-import { CategoriesPage } from '@/features/categories/pages/CategoriesPage';
 import { RegistersLayout } from '@/components/registry/RegistersLayout';
 import { RequireAnonymous, RequireAuth } from '@/features/auth/guards';
-import { SignInPage } from '@/features/auth/pages/SignInPage';
-import { SignUpPage } from '@/features/auth/pages/SignUpPage';
 import { CycleOutlet } from '@/features/cycles/CycleOutlet';
-import { TransactionsPage } from '@/features/transactions/pages/TransactionsPage';
-import { CyclesPage } from '@/features/cycles/pages/CyclesPage';
-import { CycleDashboardPage } from '@/features/dashboard/pages/CycleDashboardPage';
-import { PeoplePage } from '@/features/people/pages/PeoplePage';
-import { SettingsPage } from '@/features/settings/pages/SettingsPage';
-import { SplitRulesPage } from '@/features/split-rules/pages/SplitRulesPage';
 import { Layout } from './Layout';
-import { HomeRedirect, NotFoundPage, PlaceholderPage, WelcomePlaceholderPage } from './pages';
+import {
+  HomeRedirect,
+  NotFoundPage,
+  PlaceholderPage,
+  RouteFallback,
+  WelcomePlaceholderPage,
+} from './pages';
+
+/**
+ * Tela carregada sob demanda (#42): cada página vira um chunk próprio, baixado na primeira vez
+ * que a rota abre. Enquanto o chunk chega, a navegação fica "loading" (barra no topo do
+ * `Layout`); no primeiro acesso direto à URL, aparece o `RouteFallback`.
+ */
+function page<M>(load: () => Promise<M>, pick: (module: M) => ComponentType) {
+  return async () => ({ Component: pick(await load()) });
+}
 
 export const routes: RouteObject[] = [
   {
     element: <RequireAnonymous />,
+    hydrateFallbackElement: <RouteFallback />,
     children: [
-      { path: 'entrar', element: <SignInPage /> },
-      { path: 'cadastro', element: <SignUpPage /> },
+      {
+        path: 'entrar',
+        lazy: page(
+          () => import('@/features/auth/pages/SignInPage'),
+          (m) => m.SignInPage,
+        ),
+      },
+      {
+        path: 'cadastro',
+        lazy: page(
+          () => import('@/features/auth/pages/SignUpPage'),
+          (m) => m.SignUpPage,
+        ),
+      },
     ],
   },
   {
     element: <RequireAuth />,
+    hydrateFallbackElement: <RouteFallback />,
     children: [
       { index: true, element: <HomeRedirect /> },
       { path: 'bem-vindo', element: <WelcomePlaceholderPage /> },
       {
         element: <Layout />,
         children: [
-          { path: 'ciclos', element: <CyclesPage /> },
+          {
+            path: 'ciclos',
+            lazy: page(
+              () => import('@/features/cycles/pages/CyclesPage'),
+              (m) => m.CyclesPage,
+            ),
+          },
           {
             path: 'ciclos/:cycleId',
             element: <CycleOutlet />,
             children: [
-              { index: true, element: <CycleDashboardPage /> },
-              { path: 'lancamentos', element: <TransactionsPage /> },
+              {
+                index: true,
+                lazy: page(
+                  () => import('@/features/dashboard/pages/CycleDashboardPage'),
+                  (m) => m.CycleDashboardPage,
+                ),
+              },
+              {
+                path: 'lancamentos',
+                lazy: page(
+                  () => import('@/features/transactions/pages/TransactionsPage'),
+                  (m) => m.TransactionsPage,
+                ),
+              },
             ],
           },
           { path: 'prestacoes/*', element: <PlaceholderPage title="pages.installments" /> },
-          { path: 'pessoas', element: <PeoplePage /> },
+          {
+            path: 'pessoas',
+            lazy: page(
+              () => import('@/features/people/pages/PeoplePage'),
+              (m) => m.PeoplePage,
+            ),
+          },
           { path: 'pessoas/*', element: <PlaceholderPage title="pages.people" /> },
           {
             path: 'cadastros',
             element: <RegistersLayout />,
             children: [
               { index: true, element: <Navigate to="contas" replace /> },
-              { path: 'contas', element: <AccountsPage /> },
-              { path: 'categorias', element: <CategoriesPage /> },
-              { path: 'divisao', element: <SplitRulesPage /> },
+              {
+                path: 'contas',
+                lazy: page(
+                  () => import('@/features/accounts/pages/AccountsPage'),
+                  (m) => m.AccountsPage,
+                ),
+              },
+              {
+                path: 'categorias',
+                lazy: page(
+                  () => import('@/features/categories/pages/CategoriesPage'),
+                  (m) => m.CategoriesPage,
+                ),
+              },
+              {
+                path: 'divisao',
+                lazy: page(
+                  () => import('@/features/split-rules/pages/SplitRulesPage'),
+                  (m) => m.SplitRulesPage,
+                ),
+              },
               { path: 'recorrentes', element: <PlaceholderPage title="pages.recurring" /> },
               { path: '*', element: <NotFoundPage /> },
             ],
           },
-          { path: 'configuracoes', element: <SettingsPage /> },
+          {
+            path: 'configuracoes',
+            lazy: page(
+              () => import('@/features/settings/pages/SettingsPage'),
+              (m) => m.SettingsPage,
+            ),
+          },
           { path: '*', element: <NotFoundPage /> },
         ],
       },
