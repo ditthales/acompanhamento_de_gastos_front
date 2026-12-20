@@ -53,8 +53,7 @@ function Harness({
 }
 
 const money = (cents: number) => formatMoney(cents).replace(/\s/g, ' ');
-const body = () =>
-  JSON.parse(screen.getByRole('status', { name: 'Corpo' }).textContent) as unknown;
+const body = () => JSON.parse(screen.getByRole('status', { name: 'Corpo' }).textContent) as unknown;
 const legend = () =>
   within(screen.getByRole('list', { name: 'Quem paga' }))
     .getAllByRole('listitem')
