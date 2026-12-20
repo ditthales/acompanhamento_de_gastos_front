@@ -2345,6 +2345,1970 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/v1/workspaces/{workspaceId}/cycles': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Listar ciclos
+     * @description Ciclos do workspace (as abas mensais), do mais novo para o mais antigo (`reference_month` decrescente). Filtros: `status` (aceita vários), `from` e `to` (mês de referência, dia 1, inclusive) e `limit` (padrão 24, máximo 120). Não há cursor: para ver ciclos mais antigos, peça de novo com `to` = mês anterior ao último recebido.
+     */
+    get: {
+      parameters: {
+        query?: {
+          /** @description Filtra pelo estado. Aceita vários: `status=open&status=planned`. Sem ele, todos. */
+          status?: ('planned' | 'open' | 'closed')[];
+          /** @description Só ciclos com `reference_month` ≥ este mês (dia 1, `YYYY-MM-01`). */
+          from?: string;
+          /** @description Só ciclos com `reference_month` ≤ este mês (dia 1, `YYYY-MM-01`). Para ver ciclos mais antigos, peça de novo com `to` = mês anterior ao último recebido. */
+          to?: string;
+          /** @description Quantos ciclos devolver, de 1 a 120. Padrão 24. */
+          limit?: number;
+        };
+        header?: never;
+        path: {
+          workspaceId: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Default Response */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['CycleList'];
+          };
+        };
+        /** @description Default Response */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        429: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    put?: never;
+    /**
+     * Abrir ciclo
+     * @description Abre um ciclo novo, o equivalente a "duplicar a aba". Só `reference_month` é obrigatório: o ciclo começa no dia seguinte ao fim do anterior (ou no próprio mês, se for o primeiro), termina um mês depois menos um dia e ganha o nome das abas. Na mesma transação, cria uma fatura por cartão ativo, os lançamentos dos recorrentes ativos no mês e as parcelas que caem nele; `generated` traz os contadores. `status: "open"` com outro ciclo aberto dá `409 OPEN_CYCLE_EXISTS`, a menos que `close_current: true`, que fecha o atual. Datas que cruzam outro ciclo dão `409 CYCLE_OVERLAP`; mês repetido, `409 REFERENCE_MONTH_TAKEN`. Devolve `201` com o cabeçalho `Location`.
+     */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          workspaceId: string;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['CreateCycleInput'];
+        };
+      };
+      responses: {
+        /** @description Default Response */
+        201: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['CreatedCycle'];
+          };
+        };
+        /** @description Default Response */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        429: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/workspaces/{workspaceId}/cycles/suggest': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Sugerir ciclo de um lançamento
+     * @description Diz em qual ciclo cai um lançamento, pela data e pela conta, para o formulário pré-selecionar (o usuário pode trocar). O ciclo base é o que contém `date`. Se a conta é cartão de crédito e `date` é depois do fechamento da fatura no ciclo base, a compra vai para o ciclo seguinte (`after_card_closing`). Se o ciclo calculado não existe, `cycle` é `null` e `reference_month` diz o mês esperado, para o frontend oferecer "criar ciclo". Sem ciclo que contenha a data (`no_cycle_for_date`), `reference_month` é uma aproximação: o dia 1 do mês da data. Conta de outro workspace dá `422 INVALID_REFERENCE`.
+     */
+    get: {
+      parameters: {
+        query: {
+          /** @description Data do lançamento (`YYYY-MM-DD`). Obrigatória. */
+          date: string;
+          /** @description Conta do lançamento (opcional). Se for cartão de crédito, uma compra depois do fechamento da fatura cai no ciclo seguinte. Conta de outro workspace dá `422 INVALID_REFERENCE`. */
+          account_id?: string;
+        };
+        header?: never;
+        path: {
+          workspaceId: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Default Response */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['CycleSuggestion'];
+          };
+        };
+        /** @description Default Response */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        422: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        429: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/workspaces/{workspaceId}/cycles/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Ver ciclo
+     * @description O ciclo, com `previous_id` e `next_id`: os ciclos anterior e seguinte pelo `reference_month`, para navegar entre os meses (`null` nas pontas). Ciclo que não existe no workspace dá `404 NOT_FOUND`.
+     */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          workspaceId: string;
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Default Response */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['CycleDetail'];
+          };
+        };
+        /** @description Default Response */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        429: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /**
+     * Editar ciclo
+     * @description Edita `label`, `notes` (`null` apaga) e as datas. Só os campos enviados mudam; `{}` devolve o ciclo como está. `reference_month` e `status` não mudam por aqui (`400`). Ciclo fechado aceita só `label` e `notes`: datas dão `409 CYCLE_CLOSED`. Datas que cruzam outro ciclo dão `409 CYCLE_OVERLAP`. Mudar datas recalcula fechamento e vencimento das faturas não pagas; lançamentos que ficam fora do novo intervalo não são movidos, e `transactions_outside_range` diz quantos são.
+     */
+    patch: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          workspaceId: string;
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['UpdateCycleInput'];
+        };
+      };
+      responses: {
+        /** @description Default Response */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['UpdatedCycle'];
+          };
+        };
+        /** @description Default Response */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        429: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    trace?: never;
+  };
+  '/v1/workspaces/{workspaceId}/cycles/{id}/summary': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Resumo do ciclo
+     * @description O Resumo do mês da planilha: quanto falta receber (`pending_income_cents`), quanto falta pagar (`pending_expense_cents`) e o saldo projetado, mais os totais e contagens do checklist (faturas, contas e valores a receber de pessoas). Marcar um item como pago reduz o `pending_*` pelo valor dele. Ciclo vazio devolve tudo 0. Ciclo que não existe no workspace dá `404 NOT_FOUND`.
+     */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          workspaceId: string;
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Default Response */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['CycleSummary'];
+          };
+        };
+        /** @description Default Response */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        429: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/workspaces/{workspaceId}/cycles/{id}/checklist': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Checklist do ciclo
+     * @description O checklist de despesas e receitas da planilha (a coluna `pg`): faturas de cartão, lançamentos fora do cartão e valores a receber de pessoas, cada um com `is_settled`. Cada item diz, por `item_kind`, como marcá-lo como pago: `statement` → `POST {ws}/statements/{id}/settle`; `transaction` → `POST {ws}/transactions/{id}/settle`; `receivable` → `POST {ws}/settlements` com o saldo. Pendentes primeiro, depois por vencimento e nome. Filtros `type` e `pending_only`. O total pendente bate com o resumo (`GET {ws}/cycles/{id}/summary`). Ciclo que não existe no workspace dá `404 NOT_FOUND`.
+     */
+    get: {
+      parameters: {
+        query?: {
+          /** @description Só despesas (`expense`) ou só receitas (`income`). Sem ele, as duas listas. */
+          type?: 'expense' | 'income';
+          /** @description `true` traz só os itens ainda não quitados. */
+          pending_only?: 'true' | 'false';
+        };
+        header?: never;
+        path: {
+          workspaceId: string;
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Default Response */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['CycleChecklist'];
+          };
+        };
+        /** @description Default Response */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        429: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/workspaces/{workspaceId}/cycles/{id}/category-totals': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Totais por categoria do ciclo
+     * @description Os totais de despesas por categoria e a pizza da planilha, com os lançamentos de todas as contas (receitas não entram). `group_by=parent` soma as subcategorias na categoria-pai. `amount_cents` é sempre o valor cheio e `my_amount_cents` a minha parte; `share` escolhe qual dos dois entra em `total_cents`, `percent` e na ordenação. Lançamentos sem categoria vêm como "Sem categoria" (`category_id: null`). `positive_balance_cents` é a fatia "Saldo positivo" (`max(saldo projetado, 0)`), que não é categoria. Estornos podem deixar uma linha negativa: a API devolve o valor real. Ciclo que não existe no workspace dá `404 NOT_FOUND`.
+     */
+    get: {
+      parameters: {
+        query?: {
+          /** @description `category` (padrão): uma linha por categoria. `parent`: subcategorias somam na categoria-pai (Gasolina e Uber viram Transporte). */
+          group_by?: 'category' | 'parent';
+          /** @description `total` (padrão): o valor cheio. `mine`: só a minha parte. Escolhe o valor usado em `total_cents`, `percent` e na ordenação. */
+          share?: 'total' | 'mine';
+        };
+        header?: never;
+        path: {
+          workspaceId: string;
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Default Response */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['CategoryTotals'];
+          };
+        };
+        /** @description Default Response */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        429: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/workspaces/{workspaceId}/cycles/{id}/statements': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Faturas do ciclo
+     * @description As faturas dos cartões no ciclo, com valor e situação. `amount_cents` soma as despesas não excluídas do cartão no ciclo (estornos reduzem; receitas, como cashback, não entram) e `transactions_count` conta esses lançamentos. Fatura sem lançamentos vem com 0. Pela ordem das contas. Ciclo que não existe no workspace dá `404 NOT_FOUND`.
+     */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          workspaceId: string;
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Default Response */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['StatementList'];
+          };
+        };
+        /** @description Default Response */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        429: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/workspaces/{workspaceId}/cycles/{id}/open': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Tornar ciclo o atual
+     * @description Torna um ciclo `planned` o atual (`open`): a aba `(s)` vira `(a)`. Havendo outro aberto, dá `409 OPEN_CYCLE_EXISTS`, a menos que `close_current: true`, que o fecha antes, na mesma transação. Ciclo já aberto devolve `200` sem mudança. Ciclo fechado dá `422 BUSINESS_RULE` (`issue: "use_reopen"`): use a reabertura. O corpo é opcional.
+     */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          workspaceId: string;
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['OpenCycleInput'];
+        };
+      };
+      responses: {
+        /** @description Default Response */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['Cycle'];
+          };
+        };
+        /** @description Default Response */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        422: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        429: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/workspaces/{workspaceId}/cycles/{id}/close': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Fechar ciclo
+     * @description Fecha o ciclo: ele vira somente leitura (`status: "closed"`, `closed_at`). Ciclo `open` ou `planned` pode ser fechado. Itens pendentes no checklist (faturas e contas não pagas, valores a receber) não impedem: a resposta traz `pending_items` para o frontend avisar. Com `dry_run=true` devolve o mesmo sem fechar, para conferir antes. Fechar um ciclo já fechado devolve `200` com o estado atual.
+     */
+    post: {
+      parameters: {
+        query?: {
+          /** @description `true` não fecha: devolve o ciclo e os itens pendentes, para conferir antes. */
+          dry_run?: 'true' | 'false';
+        };
+        header?: never;
+        path: {
+          workspaceId: string;
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Default Response */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ClosedCycle'];
+          };
+        };
+        /** @description Default Response */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        429: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/workspaces/{workspaceId}/cycles/{id}/reopen': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Reabrir ciclo
+     * @description Reabre um ciclo fechado para corrigir algo (lançamento esquecido, valor errado). Ele volta como `planned`, não como `open`, para não disputar com o ciclo atual, e `closed_at` vira `null`. O frontend mostra "Reaberto" quando um ciclo `planned` é anterior ao `open`. Ciclo que não está fechado dá `422 BUSINESS_RULE` (`issue: "not_closed"`). Para fechar de novo, use `POST {ws}/cycles/{id}/close`.
+     */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          workspaceId: string;
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Default Response */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['Cycle'];
+          };
+        };
+        /** @description Default Response */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        422: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        429: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/workspaces/{workspaceId}/statements/{id}/settle': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Marcar fatura como paga
+     * @description Marca a fatura do cartão como paga (o `pg` no checklist). `settled_amount_cents` é opcional (padrão: o valor atual da fatura; informe outro para pagamento parcial) e `settled_at` também (padrão: agora). O corpo é opcional. Fatura já paga devolve `200` com o estado atual, sem mudança. Fatura de ciclo fechado dá `409 CYCLE_CLOSED`. Resposta no formato de `GET {ws}/cycles/{id}/statements`.
+     */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          workspaceId: string;
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['SettleStatementInput'];
+        };
+      };
+      responses: {
+        /** @description Default Response */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['Statement'];
+          };
+        };
+        /** @description Default Response */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        429: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    /**
+     * Desfazer pagamento da fatura
+     * @description Desfaz o `pg` da fatura (marcou errado): `settled_at` e `settled_amount_cents` voltam a `null`, e o valor volta a contar como pendente no resumo. Fatura que não está paga devolve `200` sem mudança. Fatura de ciclo fechado dá `409 CYCLE_CLOSED`. Resposta no formato de `GET {ws}/cycles/{id}/statements`.
+     */
+    delete: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          workspaceId: string;
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Default Response */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['Statement'];
+          };
+        };
+        /** @description Default Response */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        429: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/workspaces/{workspaceId}/transactions': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Listar lançamentos
+     * @description Lançamentos com filtros: a tela de lançamentos e os "blocos por cartão" da aba mensal. Excluídos nunca aparecem. Ordem: `occurred_on`, `created_at` e `id`, do mais novo para o mais antigo. Paginado por `cursor` (o `next_cursor` da página anterior; malformado dá `400`). `totals` soma o filtro inteiro, não só a página, no geral e por conta (`account_id: null` = sem conta); os totais de um cartão num ciclo batem com a fatura. `account_id` e `category_id` aceitam vários valores e `none`; categoria-pai inclui as subcategorias. `q` busca na descrição sem diferenciar maiúsculas nem acentos.
+     */
+    get: {
+      parameters: {
+        query?: {
+          /** @description Só lançamentos deste ciclo. O filtro mais comum. */
+          cycle_id?: string;
+          /** @description Contas. Aceita vários (`account_id=…&account_id=…`); `none` = sem conta. */
+          account_id?: (string | 'none')[];
+          /** @description Categorias. Aceita vários; categoria-pai inclui as subcategorias; `none` = sem categoria. */
+          category_id?: (string | 'none')[];
+          type?: 'expense' | 'income';
+          /** @description Só lançamentos com parte desta pessoa. */
+          person_id?: string;
+          /** @description `only`: só parcelas. `exclude`: sem parcelas. */
+          installments?: 'only' | 'exclude';
+          /** @description `true`: só os não pagos (`is_settled = false`). */
+          pending_only?: 'true' | 'false';
+          /** @description Busca na descrição, sem diferenciar maiúsculas nem acentos. */
+          q?: string;
+          /** @description `occurred_on` a partir deste dia. */
+          from?: string;
+          /** @description `occurred_on` até este dia. */
+          to?: string;
+          /** @description Itens por página. Padrão 100, máximo 500. */
+          limit?: number;
+          /** @description O `next_cursor` da página anterior. */
+          cursor?: string;
+        };
+        header?: never;
+        path: {
+          workspaceId: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Default Response */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['TransactionList'];
+          };
+        };
+        /** @description Default Response */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        429: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    put?: never;
+    /**
+     * Lançar despesa, receita ou estorno
+     * @description Lança um item. Sem `cycle_id`, vai para o ciclo sugerido pela data e pela conta (compra no cartão depois do fechamento cai no ciclo seguinte); sem ciclo para a data dá `422 no_cycle_for_date`. **Pagamento:** no cartão, quem é paga é a fatura (`settled: true` dá `422 settle_statement_instead`); fora dele, sem `due_date` nasce pago (débito, Pix) e com `due_date` nasce pendente; `settled` informado é respeitado. **Divisão:** `split_rule_id` (partes pela regra) ou `shares` (partes manuais das outras pessoas, mesmo sinal do valor, soma em módulo até o valor), nunca os dois; receita não se divide. Ciclo fechado dá `409 CYCLE_CLOSED`. Erros de negócio em `422 BUSINESS_RULE`: `no_cycle_for_date`, `settle_statement_instead`, `category_scope_mismatch`, `archived_reference`, `split_and_shares`, `income_cannot_be_split`, `person_archived`, `self_in_shares`, `share_sign`, `shares_exceed_amount`.
+     */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          workspaceId: string;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['CreateTransactionInput'];
+        };
+      };
+      responses: {
+        /** @description Default Response */
+        201: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['Transaction'];
+          };
+        };
+        /** @description Default Response */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        422: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        429: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/workspaces/{workspaceId}/transactions/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Detalhar lançamento
+     * @description Um lançamento, para a tela de edição. Se for parcela, traz `installment_plan` (descrição, total de parcelas e valor de cada uma) para mostrar "6/10 de Notebook" e levar à edição do plano. Excluído ou de outro workspace dá `404`.
+     */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          workspaceId: string;
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Default Response */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['TransactionDetail'];
+          };
+        };
+        /** @description Default Response */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        429: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    /**
+     * Excluir lançamento
+     * @description Exclui o lançamento (exclusão suave): ele some da lista, da fatura, do resumo, das categorias e do saldo das pessoas. Desfazer: `POST {ws}/transactions/{id}/restore` restaura o mesmo registro. **Parcela:** `422 managed_by_installment_plan` (cancele o parcelamento). Ciclo fechado dá `409 CYCLE_CLOSED`; já excluído, `404`.
+     */
+    delete: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          workspaceId: string;
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Lançamento excluído. */
+        204: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+        /** @description Default Response */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        422: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        429: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    options?: never;
+    head?: never;
+    /**
+     * Corrigir lançamento
+     * @description Corrige um lançamento, inclusive o ciclo (`cycle_id`). O ciclo atual e o de destino precisam estar abertos ou planejados (`409 CYCLE_CLOSED`). Mudar valor, tipo ou regra recalcula as partes pela regra; partes manuais que ficam inválidas com o novo valor dão `422 shares_exceed_amount` (reenvie `shares`). `split_rule_id: null` com `shares: []` deixa o gasto 100% meu. **Parcela:** só `notes` e `occurred_on`; o resto é do parcelamento (`422 managed_by_installment_plan`). Referência já arquivada que não mudou não dá erro. Demais erros como no `POST`.
+     */
+    patch: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          workspaceId: string;
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['UpdateTransactionInput'];
+        };
+      };
+      responses: {
+        /** @description Default Response */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['Transaction'];
+          };
+        };
+        /** @description Default Response */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        422: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        429: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    trace?: never;
+  };
+  '/v1/workspaces/{workspaceId}/transactions/{id}/settle': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Marcar lançamento como pago ou recebido
+     * @description O `pg` do checklist para uma conta avulsa (condomínio, luz) ou uma receita (salário). `settled_at` é opcional (padrão: agora) e o corpo também. Já pago devolve `200` sem mudança. **Cartão:** quem é paga é a fatura, então dá `422 settle_statement_instead` com o `statement_id` (use `POST {ws}/statements/{id}/settle`). Ciclo fechado dá `409 CYCLE_CLOSED`.
+     */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          workspaceId: string;
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['SettleTransactionInput'];
+        };
+      };
+      responses: {
+        /** @description Default Response */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['Transaction'];
+          };
+        };
+        /** @description Default Response */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        422: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        429: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    /**
+     * Desfazer pagamento do lançamento
+     * @description Desfaz o `pg` (marcou errado): `settled_at` volta a `null` e o item volta a pendente no checklist e no resumo. Já pendente devolve `200` sem mudança. **Cartão:** `422 settle_statement_instead` com o `statement_id` (use `DELETE {ws}/statements/{id}/settle`). Ciclo fechado dá `409 CYCLE_CLOSED`.
+     */
+    delete: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          workspaceId: string;
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Default Response */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['Transaction'];
+          };
+        };
+        /** @description Default Response */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        422: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        429: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/workspaces/{workspaceId}/transactions/{id}/restore': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Restaurar lançamento excluído
+     * @description O "Desfazer" da exclusão: devolve o lançamento exatamente como era (mesmo `id`, partes, `split_rule_id`, `recurring_template_id` e situação de pagamento), mesmo que a conta, a categoria ou a regra tenham sido arquivadas depois. Não excluído devolve `200` sem mudança. Só vale para exclusões das últimas 24 horas (`422 restore_expired`). Parcela excluída pelo parcelamento dá `422 managed_by_installment_plan`. Ciclo fechado dá `409 CYCLE_CLOSED`.
+     */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          workspaceId: string;
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Default Response */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['Transaction'];
+          };
+        };
+        /** @description Default Response */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        422: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        429: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -2736,6 +4700,670 @@ export interface components {
        */
       archived?: false;
     };
+    /**
+     * @description Ciclo de fatura (uma aba mensal da planilha).
+     * @example {
+     *       "id": "e4000000-0000-4000-8000-000000000001",
+     *       "label": "dez-26-jan-27",
+     *       "reference_month": "2026-12-01",
+     *       "start_date": "2026-12-05",
+     *       "end_date": "2027-01-04",
+     *       "status": "open",
+     *       "notes": null,
+     *       "created_at": "2026-12-05T10:00:00Z",
+     *       "closed_at": null
+     *     }
+     */
+    CycleInput: {
+      /** Format: uuid */
+      id: string;
+      /** @description Nome do ciclo, como o da aba (`dez-26-jan-27`). */
+      label: string;
+      /** @description Dia 1 do mês em que o ciclo começa. Único no workspace. */
+      reference_month: string;
+      /** @description Primeiro dia do ciclo. */
+      start_date: string;
+      /** @description Último dia do ciclo (inclusive). */
+      end_date: string;
+      /**
+       * @description `planned` (ciclo futuro em simulação, ou fechado que foi reaberto), `open` (o ciclo atual, no máximo um por workspace) ou `closed` (somente leitura).
+       * @enum {string}
+       */
+      status: 'planned' | 'open' | 'closed';
+      /** @description Observações livres. */
+      notes: string | null;
+      /**
+       * Format: date-time
+       * @description Quando o ciclo foi criado.
+       */
+      created_at: string;
+      /** @description Quando o ciclo foi fechado; `null` se não está fechado. */
+      closed_at: string | null;
+    };
+    /**
+     * @description Ciclos do workspace, do mais novo para o mais antigo.
+     * @example {
+     *       "items": [
+     *         {
+     *           "id": "e4000000-0000-4000-8000-000000000002",
+     *           "label": "jan-fev-27",
+     *           "reference_month": "2027-01-01",
+     *           "start_date": "2027-01-05",
+     *           "end_date": "2027-02-04",
+     *           "status": "planned",
+     *           "notes": null,
+     *           "created_at": "2026-12-05T10:00:00Z",
+     *           "closed_at": null
+     *         },
+     *         {
+     *           "id": "e4000000-0000-4000-8000-000000000001",
+     *           "label": "dez-26-jan-27",
+     *           "reference_month": "2026-12-01",
+     *           "start_date": "2026-12-05",
+     *           "end_date": "2027-01-04",
+     *           "status": "open",
+     *           "notes": null,
+     *           "created_at": "2026-12-05T10:00:00Z",
+     *           "closed_at": null
+     *         }
+     *       ]
+     *     }
+     */
+    CycleListInput: {
+      /** @description Mais novo primeiro (`reference_month` decrescente), como as abas da planilha. */
+      items: components['schemas']['CycleInput'][];
+    };
+    /** @description Referência a um ciclo: id, nome, mês e estado. */
+    CycleRefInput: {
+      /** Format: uuid */
+      id: string;
+      /** @description Nome do ciclo, como o da aba (`dez-26-jan-27`). */
+      label: string;
+      /** @description Dia 1 do mês em que o ciclo começa. Único no workspace. */
+      reference_month: string;
+      /**
+       * @description `planned` (ciclo futuro em simulação, ou fechado que foi reaberto), `open` (o ciclo atual, no máximo um por workspace) ou `closed` (somente leitura).
+       * @enum {string}
+       */
+      status: 'planned' | 'open' | 'closed';
+    };
+    /**
+     * @description Em qual ciclo cai um lançamento, pela data e pelo cartão.
+     * @example {
+     *       "cycle": {
+     *         "id": "e4000000-0000-4000-8000-000000000003",
+     *         "label": "jan-fev-27",
+     *         "reference_month": "2027-01-01",
+     *         "status": "planned"
+     *       },
+     *       "reference_month": "2027-01-01",
+     *       "reason": "after_card_closing"
+     *     }
+     * @example {
+     *       "cycle": null,
+     *       "reference_month": "2027-03-01",
+     *       "reason": "no_cycle_for_date"
+     *     }
+     */
+    CycleSuggestionInput: {
+      /** @description O ciclo sugerido, ou `null` quando ele ainda não existe (o frontend oferece "criar ciclo"). */
+      cycle: components['schemas']['CycleRefInput'] | null;
+      /** @description Mês de referência do ciclo sugerido. Quando `cycle` é `null` por `no_cycle_for_date`, é uma aproximação: o dia 1 do mês da data (a API não sabe em que dia os ciclos começam). */
+      reference_month: string;
+      /**
+       * @description `date_in_cycle`: o ciclo que contém a data. `after_card_closing`: compra no cartão depois do fechamento da fatura, vai para o ciclo seguinte (`cycle` pode ser `null` se ele ainda não existe). `no_cycle_for_date`: nenhum ciclo contém a data.
+       * @enum {string}
+       */
+      reason: 'date_in_cycle' | 'after_card_closing' | 'no_cycle_for_date';
+    };
+    /**
+     * @description Ciclo com os ids do anterior e do seguinte, para navegar entre os meses.
+     * @example {
+     *       "id": "e4000000-0000-4000-8000-000000000001",
+     *       "label": "dez-26-jan-27",
+     *       "reference_month": "2026-12-01",
+     *       "start_date": "2026-12-05",
+     *       "end_date": "2027-01-04",
+     *       "status": "open",
+     *       "notes": null,
+     *       "created_at": "2026-12-05T10:00:00Z",
+     *       "closed_at": null,
+     *       "previous_id": "e4000000-0000-4000-8000-000000000000",
+     *       "next_id": "e4000000-0000-4000-8000-000000000002"
+     *     }
+     */
+    CycleDetailInput: {
+      /** Format: uuid */
+      id: string;
+      /** @description Nome do ciclo, como o da aba (`dez-26-jan-27`). */
+      label: string;
+      /** @description Dia 1 do mês em que o ciclo começa. Único no workspace. */
+      reference_month: string;
+      /** @description Primeiro dia do ciclo. */
+      start_date: string;
+      /** @description Último dia do ciclo (inclusive). */
+      end_date: string;
+      /**
+       * @description `planned` (ciclo futuro em simulação, ou fechado que foi reaberto), `open` (o ciclo atual, no máximo um por workspace) ou `closed` (somente leitura).
+       * @enum {string}
+       */
+      status: 'planned' | 'open' | 'closed';
+      /** @description Observações livres. */
+      notes: string | null;
+      /**
+       * Format: date-time
+       * @description Quando o ciclo foi criado.
+       */
+      created_at: string;
+      /** @description Quando o ciclo foi fechado; `null` se não está fechado. */
+      closed_at: string | null;
+      /** @description Ciclo anterior pelo `reference_month`; `null` se este é o primeiro. */
+      previous_id: string | null;
+      /** @description Ciclo seguinte pelo `reference_month`; `null` se este é o último. */
+      next_id: string | null;
+    };
+    /**
+     * @description Abre um ciclo novo. Só `reference_month` é obrigatório.
+     * @example {
+     *       "reference_month": "2027-01-01",
+     *       "status": "planned"
+     *     }
+     */
+    CreateCycleInput: {
+      /**
+       * Format: uuid
+       * @description Gerado pelo cliente (opcional). Repetido dá `409 DUPLICATE_ID`.
+       */
+      id?: string;
+      /** @description Dia 1 do mês em que o ciclo começa (`YYYY-MM-01`). Único no workspace (`409 REFERENCE_MONTH_TAKEN`). */
+      reference_month: string;
+      /** @description Primeiro dia. Padrão: o dia seguinte ao fim do ciclo anterior; sem anterior, o próprio `reference_month`. */
+      start_date?: string;
+      /** @description Último dia. Padrão: `start_date` + 1 mês − 1 dia. */
+      end_date?: string;
+      /** @description Nome do ciclo. Padrão: como as abas (`dez-26`, `nov-dez-26`, `dez-26-jan-27`). */
+      label?: string;
+      /**
+       * @description `planned` (padrão) ou `open`. Só pode haver um `open` por workspace.
+       * @default planned
+       * @enum {string}
+       */
+      status: 'planned' | 'open';
+      /**
+       * @description Com `status = open`: fecha o ciclo aberto atual na mesma transação. Sem isso, havendo um aberto, dá `409 OPEN_CYCLE_EXISTS`.
+       * @default false
+       */
+      close_current: boolean;
+      /** @description Observações livres, até 1000 caracteres. */
+      notes?: string | null;
+    };
+    /**
+     * @description Ciclo criado, com as faturas, recorrentes e parcelas geradas.
+     * @example {
+     *       "cycle": {
+     *         "id": "e4000000-0000-4000-8000-000000000003",
+     *         "label": "jan-fev-27",
+     *         "reference_month": "2027-01-01",
+     *         "start_date": "2027-01-05",
+     *         "end_date": "2027-02-04",
+     *         "status": "planned",
+     *         "notes": null,
+     *         "created_at": "2026-12-15T12:00:00Z",
+     *         "closed_at": null
+     *       },
+     *       "generated": {
+     *         "statements": 6,
+     *         "recurring_transactions": 9,
+     *         "installment_transactions": 23
+     *       }
+     *     }
+     */
+    CreatedCycleInput: {
+      cycle: components['schemas']['CycleInput'];
+      /** @description Contadores do que o ciclo novo ganhou. */
+      generated: {
+        /** @description Faturas criadas, uma por cartão ativo. */
+        statements: number;
+        /** @description Lançamentos criados a partir dos recorrentes ativos no mês. */
+        recurring_transactions: number;
+        /** @description Parcelas de parcelamentos que caem no mês. */
+        installment_transactions: number;
+      };
+    };
+    /**
+     * @description Edita nome, notas e datas de um ciclo. Só os campos enviados mudam.
+     * @example {
+     *       "notes": "fatura do Inter atrasou"
+     *     }
+     * @example {
+     *       "end_date": "2027-01-06"
+     *     }
+     */
+    UpdateCycleInput: {
+      /** @description Nome novo. Pode mudar mesmo com o ciclo fechado. */
+      label?: string;
+      /** @description Observações, até 1000 caracteres. `null` apaga. Pode mudar com o ciclo fechado. */
+      notes?: string | null;
+      /** @description Novo primeiro dia. Ciclo fechado dá `409 CYCLE_CLOSED`. */
+      start_date?: string;
+      /** @description Novo último dia. Ciclo fechado dá `409 CYCLE_CLOSED`. */
+      end_date?: string;
+    };
+    /**
+     * @description Ciclo editado, com quantos lançamentos ficaram fora das novas datas.
+     * @example {
+     *       "id": "e4000000-0000-4000-8000-000000000001",
+     *       "label": "dez-26-jan-27",
+     *       "reference_month": "2026-12-01",
+     *       "start_date": "2026-12-05",
+     *       "end_date": "2027-01-02",
+     *       "status": "open",
+     *       "notes": null,
+     *       "created_at": "2026-12-05T10:00:00Z",
+     *       "closed_at": null,
+     *       "transactions_outside_range": 2
+     *     }
+     */
+    UpdatedCycleInput: {
+      /** Format: uuid */
+      id: string;
+      /** @description Nome do ciclo, como o da aba (`dez-26-jan-27`). */
+      label: string;
+      /** @description Dia 1 do mês em que o ciclo começa. Único no workspace. */
+      reference_month: string;
+      /** @description Primeiro dia do ciclo. */
+      start_date: string;
+      /** @description Último dia do ciclo (inclusive). */
+      end_date: string;
+      /**
+       * @description `planned` (ciclo futuro em simulação, ou fechado que foi reaberto), `open` (o ciclo atual, no máximo um por workspace) ou `closed` (somente leitura).
+       * @enum {string}
+       */
+      status: 'planned' | 'open' | 'closed';
+      /** @description Observações livres. */
+      notes: string | null;
+      /**
+       * Format: date-time
+       * @description Quando o ciclo foi criado.
+       */
+      created_at: string;
+      /** @description Quando o ciclo foi fechado; `null` se não está fechado. */
+      closed_at: string | null;
+      /** @description Lançamentos do ciclo cuja data ficou fora do novo intervalo. Eles **não** são movidos; o frontend avisa. 0 quando as datas não mudaram. */
+      transactions_outside_range: number;
+    };
+    /**
+     * @description Opções para tornar um ciclo planejado o atual. O corpo pode ser omitido.
+     * @example {
+     *       "close_current": true
+     *     }
+     */
+    OpenCycleInput: {
+      /**
+       * @description Fecha o ciclo aberto atual na mesma transação. Sem isso, havendo outro aberto, dá `409 OPEN_CYCLE_EXISTS`.
+       * @default false
+       */
+      close_current: boolean;
+    } | null;
+    /** @description Item do checklist do ciclo ainda não quitado. */
+    PendingItemInput: {
+      /**
+       * @description `statement` (fatura de cartão), `transaction` (conta, empréstimo ou receita fora do cartão) ou `receivable` (valor a receber de uma pessoa).
+       * @enum {string}
+       */
+      item_kind: 'statement' | 'transaction' | 'receivable';
+      /**
+       * Format: uuid
+       * @description Id da fatura, do lançamento ou da pessoa, conforme `item_kind`.
+       */
+      item_id: string;
+      /** @description Nome do cartão, descrição do lançamento ou nome da pessoa. */
+      label: string;
+      /**
+       * @description `expense` (a pagar) ou `income` (a receber).
+       * @enum {string}
+       */
+      type: 'expense' | 'income';
+      /** @description Vencimento, quando houver. */
+      due_date: string | null;
+      /** @description Valor em centavos. */
+      amount_cents: number;
+    };
+    /**
+     * @description Ciclo fechado (ou que seria fechado, com `dry_run`) e o que ficou pendente.
+     * @example {
+     *       "cycle": {
+     *         "id": "e4000000-0000-4000-8000-000000000002",
+     *         "label": "nov-dez-26",
+     *         "reference_month": "2026-11-01",
+     *         "start_date": "2026-11-05",
+     *         "end_date": "2026-12-04",
+     *         "status": "closed",
+     *         "notes": null,
+     *         "created_at": "2026-11-05T10:00:00Z",
+     *         "closed_at": "2026-12-15T12:00:00Z"
+     *       },
+     *       "pending_items": [
+     *         {
+     *           "item_kind": "statement",
+     *           "item_id": "f5000000-0000-4000-8000-000000000001",
+     *           "label": "Nubank",
+     *           "type": "expense",
+     *           "due_date": "2026-12-10",
+     *           "amount_cents": 154320
+     *         }
+     *       ]
+     *     }
+     */
+    ClosedCycleInput: {
+      cycle: components['schemas']['CycleInput'];
+      /** @description Itens não quitados do ciclo. Não impedem o fechamento; o frontend avisa. Receitas primeiro, depois por vencimento. */
+      pending_items: components['schemas']['PendingItemInput'][];
+    };
+    /**
+     * @description Resumo do mês: o que falta receber, o que falta pagar e o saldo projetado. Valores em centavos; tudo 0 num ciclo vazio.
+     * @example {
+     *       "cycle_id": "e4000000-0000-4000-8000-000000000001",
+     *       "pending_income_cents": 1250000,
+     *       "pending_expense_cents": 980000,
+     *       "projected_balance_cents": 270000,
+     *       "total_income_cents": 1400000,
+     *       "total_expense_cents": 1210000,
+     *       "pending_count": 9,
+     *       "items_count": 17
+     *     }
+     */
+    CycleSummaryInput: {
+      /** Format: uuid */
+      cycle_id: string;
+      /** @description Receitas ainda não recebidas (inclui valores a receber de pessoas). */
+      pending_income_cents: number;
+      /** @description Despesas ainda não pagas (faturas e contas). */
+      pending_expense_cents: number;
+      /** @description `pending_income_cents − pending_expense_cents`. */
+      projected_balance_cents: number;
+      /** @description Todas as receitas do ciclo, recebidas ou não. */
+      total_income_cents: number;
+      /** @description Todas as despesas do ciclo, pagas ou não. */
+      total_expense_cents: number;
+      /** @description Itens do checklist ainda não quitados. */
+      pending_count: number;
+      /** @description Total de itens do checklist. */
+      items_count: number;
+    };
+    /** @description Fatura de cartão. Marcar como paga: `POST {ws}/statements/{id}/settle`. */
+    ChecklistStatementItemInput: {
+      /** @constant */
+      item_kind: 'statement';
+      /**
+       * Format: uuid
+       * @description Id da fatura (`account_statements.id`).
+       */
+      item_id: string;
+      /** @description Nome do cartão, descrição do lançamento ou nome da pessoa. */
+      label: string;
+      /**
+       * @description `expense` (a pagar) ou `income` (a receber).
+       * @enum {string}
+       */
+      type: 'expense' | 'income';
+      /** @description Vencimento, quando houver. */
+      due_date: string | null;
+      /** @description Valor em centavos. */
+      amount_cents: number;
+      /** @description Já marcado como pago (a coluna `pg` da planilha). */
+      is_settled: boolean;
+      /**
+       * Format: uuid
+       * @description O cartão.
+       */
+      account_id: string;
+      /** @description Valor efetivamente pago, quando difere da soma; `null` se não informado. */
+      settled_amount_cents: number | null;
+    };
+    /** @description Conta, empréstimo ou receita fora do cartão. Marcar como pago: `POST {ws}/transactions/{id}/settle`. */
+    ChecklistTransactionItemInput: {
+      /** @constant */
+      item_kind: 'transaction';
+      /**
+       * Format: uuid
+       * @description Id do lançamento (`transactions.id`).
+       */
+      item_id: string;
+      /** @description Nome do cartão, descrição do lançamento ou nome da pessoa. */
+      label: string;
+      /**
+       * @description `expense` (a pagar) ou `income` (a receber).
+       * @enum {string}
+       */
+      type: 'expense' | 'income';
+      /** @description Vencimento, quando houver. */
+      due_date: string | null;
+      /** @description Valor em centavos. */
+      amount_cents: number;
+      /** @description Já marcado como pago (a coluna `pg` da planilha). */
+      is_settled: boolean;
+      /** @description A conta, se houver. */
+      account_id: string | null;
+      /** @description A categoria, se houver. */
+      category_id: string | null;
+    };
+    /** @description Valor a receber de uma pessoa: `amount_cents = owed_cents − settled_cents`. Quitar: `POST {ws}/settlements` com o saldo. Saldo negativo (eu devo a ela) vem como quitado. */
+    ChecklistReceivableItemInput: {
+      /** @constant */
+      item_kind: 'receivable';
+      /**
+       * Format: uuid
+       * @description Id da pessoa (`people.id`).
+       */
+      item_id: string;
+      /** @description Nome do cartão, descrição do lançamento ou nome da pessoa. */
+      label: string;
+      /**
+       * @description `expense` (a pagar) ou `income` (a receber).
+       * @enum {string}
+       */
+      type: 'expense' | 'income';
+      /** @description Vencimento, quando houver. */
+      due_date: string | null;
+      /** @description Valor em centavos. */
+      amount_cents: number;
+      /** @description Já marcado como pago (a coluna `pg` da planilha). */
+      is_settled: boolean;
+      /** @description Quanto a pessoa deve no ciclo (soma das partes). */
+      owed_cents: number;
+      /** @description Quanto ela já acertou no ciclo. */
+      settled_cents: number;
+    };
+    /**
+     * @description Checklist de despesas e receitas do ciclo (a coluna `pg` da planilha). Cada item diz, por `item_kind`, como marcá-lo como pago.
+     * @example {
+     *       "expenses": [
+     *         {
+     *           "item_kind": "statement",
+     *           "item_id": "60000000-0000-4000-8000-000000000001",
+     *           "label": "Inter",
+     *           "type": "expense",
+     *           "due_date": "2027-01-10",
+     *           "amount_cents": 412350,
+     *           "is_settled": false,
+     *           "account_id": "c2000000-0000-4000-8000-000000000001",
+     *           "settled_amount_cents": null
+     *         },
+     *         {
+     *           "item_kind": "transaction",
+     *           "item_id": "70000000-0000-4000-8000-000000000010",
+     *           "label": "Condomínio",
+     *           "type": "expense",
+     *           "due_date": "2026-12-10",
+     *           "amount_cents": 65000,
+     *           "is_settled": true,
+     *           "account_id": "c2000000-0000-4000-8000-000000000003",
+     *           "category_id": "d3000000-0000-4000-8000-000000000002"
+     *         }
+     *       ],
+     *       "incomes": [
+     *         {
+     *           "item_kind": "transaction",
+     *           "item_id": "70000000-0000-4000-8000-000000000020",
+     *           "label": "Salário",
+     *           "type": "income",
+     *           "due_date": "2026-12-05",
+     *           "amount_cents": 900000,
+     *           "is_settled": true,
+     *           "account_id": "c2000000-0000-4000-8000-000000000003",
+     *           "category_id": "d3000000-0000-4000-8000-000000000013"
+     *         },
+     *         {
+     *           "item_kind": "receivable",
+     *           "item_id": "a1000000-0000-4000-8000-000000000002",
+     *           "label": "Parceira",
+     *           "type": "income",
+     *           "due_date": null,
+     *           "amount_cents": 48210,
+     *           "is_settled": false,
+     *           "owed_cents": 68210,
+     *           "settled_cents": 20000
+     *         }
+     *       ]
+     *     }
+     */
+    CycleChecklistInput: {
+      /** @description Despesas: pendentes primeiro, depois por vencimento e nome. */
+      expenses: (
+        | components['schemas']['ChecklistStatementItemInput']
+        | components['schemas']['ChecklistTransactionItemInput']
+        | components['schemas']['ChecklistReceivableItemInput']
+      )[];
+      /** @description Receitas: pendentes primeiro, depois por vencimento e nome. */
+      incomes: (
+        | components['schemas']['ChecklistStatementItemInput']
+        | components['schemas']['ChecklistTransactionItemInput']
+        | components['schemas']['ChecklistReceivableItemInput']
+      )[];
+    };
+    /** @description Total de despesas de uma categoria no ciclo. */
+    CategoryTotalInput: {
+      /** @description A categoria; `null` para lançamentos sem categoria. */
+      category_id: string | null;
+      code: string | null;
+      /** @description Nome da categoria, ou "Sem categoria". */
+      name: string;
+      /** @description Cor `#RRGGBB`; subcategoria sem cor herda a do pai. */
+      color: string | null;
+      /** @description Valor cheio das despesas, em centavos. */
+      amount_cents: number;
+      /** @description A minha parte das despesas, em centavos. */
+      my_amount_cents: number;
+      /** @description Valor (do `share` escolhido) ÷ `total_cents`, com 3 casas. 0 se o total é 0. */
+      percent: number;
+    };
+    /**
+     * @description Totais de despesas por categoria do ciclo, para a tabela e a pizza. Lançamentos de todas as contas entram; receitas não.
+     * @example {
+     *       "share": "total",
+     *       "items": [
+     *         {
+     *           "category_id": "d3000000-0000-4000-8000-000000000007",
+     *           "code": "CF",
+     *           "name": "Comer fora",
+     *           "color": "#E06666",
+     *           "amount_cents": 182000,
+     *           "my_amount_cents": 121000,
+     *           "percent": 0.231
+     *         },
+     *         {
+     *           "category_id": "d3000000-0000-4000-8000-000000000008",
+     *           "code": "AM",
+     *           "name": "Mercado",
+     *           "color": "#C27BA0",
+     *           "amount_cents": 150000,
+     *           "my_amount_cents": 90000,
+     *           "percent": 0.19
+     *         },
+     *         {
+     *           "category_id": null,
+     *           "code": null,
+     *           "name": "Sem categoria",
+     *           "color": null,
+     *           "amount_cents": 1200,
+     *           "my_amount_cents": 1200,
+     *           "percent": 0.002
+     *         }
+     *       ],
+     *       "total_cents": 788000,
+     *       "positive_balance_cents": 270000
+     *     }
+     */
+    CategoryTotalsInput: {
+      /** @enum {string} */
+      share: 'total' | 'mine';
+      /** @description Por valor (do `share` escolhido), do maior para o menor. */
+      items: components['schemas']['CategoryTotalInput'][];
+      /** @description Soma dos valores do `share` escolhido. */
+      total_cents: number;
+      /** @description A fatia "Saldo positivo" da pizza: `max(projected_balance_cents, 0)` do resumo. Não é categoria e não entra em `total_cents`. */
+      positive_balance_cents: number;
+    };
+    /**
+     * @description Fatura de um cartão num ciclo, com valor e situação.
+     * @example {
+     *       "id": "60000000-0000-4000-8000-000000000001",
+     *       "account_id": "c2000000-0000-4000-8000-000000000001",
+     *       "account_name": "Inter",
+     *       "closing_date": "2027-01-03",
+     *       "due_date": "2027-01-10",
+     *       "amount_cents": 412350,
+     *       "transactions_count": 38,
+     *       "settled_at": null,
+     *       "settled_amount_cents": null
+     *     }
+     */
+    StatementInput: {
+      /** Format: uuid */
+      id: string;
+      /**
+       * Format: uuid
+       * @description O cartão.
+       */
+      account_id: string;
+      /** @description Nome do cartão. */
+      account_name: string;
+      /** @description Fechamento da fatura. */
+      closing_date: string | null;
+      /** @description Vencimento da fatura. */
+      due_date: string | null;
+      /** @description Soma das despesas do cartão no ciclo (estornos reduzem); 0 sem lançamentos. */
+      amount_cents: number;
+      /** @description Quantidade de lançamentos somados. */
+      transactions_count: number;
+      /** @description Quando foi marcada como paga ("pg"); `null` se não foi. */
+      settled_at: string | null;
+      /** @description Valor efetivamente pago, quando informado. */
+      settled_amount_cents: number | null;
+    };
+    /** @description As faturas dos cartões no ciclo. */
+    StatementListInput: {
+      /** @description Pela ordem das contas (`sort_order`, nome). */
+      items: components['schemas']['StatementInput'][];
+    };
+    /**
+     * @description Dados do pagamento da fatura. O corpo pode ser omitido.
+     * @example {}
+     * @example {
+     *       "settled_amount_cents": 400000,
+     *       "settled_at": "2027-01-10T12:00:00Z"
+     *     }
+     */
+    SettleStatementInput: {
+      /** @description Valor pago, em centavos. Padrão: o valor atual da fatura. */
+      settled_amount_cents?: number;
+      /**
+       * Format: date-time
+       * @description Quando foi paga. Padrão: agora.
+       */
+      settled_at?: string;
+    } | null;
     /**
      * @description Workspace não arquivado em que o usuário é membro, com o papel dele.
      * @example {
@@ -3266,6 +5894,388 @@ export interface components {
       /** @description Quantos lançamentos tiveram as partes recalculadas. Só vem com `reapply_to_open_cycles: true`. */
       reapplied_transactions?: number;
     };
+    /** @description Parte de outra pessoa no lançamento. */
+    ShareInput: {
+      /** Format: uuid */
+      person_id: string;
+      person_name: string;
+      /** @description Parte da pessoa, em centavos. */
+      amount_cents: number;
+    };
+    /**
+     * @description Lançamento: uma linha de despesa ou receita da planilha.
+     * @example {
+     *       "id": "70000000-0000-4000-8000-000000000001",
+     *       "cycle_id": "e4000000-0000-4000-8000-000000000001",
+     *       "type": "expense",
+     *       "account_id": "c2000000-0000-4000-8000-000000000001",
+     *       "category_id": "d3000000-0000-4000-8000-000000000007",
+     *       "description": "Jantar aniversário",
+     *       "amount_cents": 24000,
+     *       "occurred_on": "2026-12-12",
+     *       "due_date": null,
+     *       "settled_at": null,
+     *       "is_settled": false,
+     *       "counterparty_person_id": null,
+     *       "split_rule_id": "f5000000-0000-4000-8000-000000000001",
+     *       "shares": [
+     *         {
+     *           "person_id": "a1000000-0000-4000-8000-000000000002",
+     *           "person_name": "Parceira",
+     *           "amount_cents": 9600
+     *         }
+     *       ],
+     *       "my_amount_cents": 14400,
+     *       "installment_plan_id": null,
+     *       "installment_number": null,
+     *       "installments_count": null,
+     *       "recurring_template_id": null,
+     *       "notes": null,
+     *       "created_by": "9b2f6c1e-3a4d-4e5f-8a6b-7c8d9e0f1a2b",
+     *       "created_at": "2026-12-12T21:10:00Z",
+     *       "updated_at": "2026-12-12T21:10:00Z"
+     *     }
+     */
+    TransactionInput: {
+      /** Format: uuid */
+      id: string;
+      /** Format: uuid */
+      cycle_id: string;
+      /**
+       * @description `expense` (despesa) ou `income` (receita).
+       * @enum {string}
+       */
+      type: 'expense' | 'income';
+      account_id: string | null;
+      category_id: string | null;
+      description: string;
+      /** @description Diferente de 0. Negativo só em despesa: estorno ou crédito. */
+      amount_cents: number;
+      /** @description Data da compra ou do lançamento. */
+      occurred_on: string;
+      /** @description Vencimento (itens fora do cartão). */
+      due_date: string | null;
+      /** @description Quando foi marcado como pago (fora do cartão). */
+      settled_at: string | null;
+      /** @description Pago. Cartão de crédito: a fatura do ciclo está paga. Outras contas: `settled_at` preenchido. */
+      is_settled: boolean;
+      /** @description Fonte da receita ou beneficiário. */
+      counterparty_person_id: string | null;
+      split_rule_id: string | null;
+      /** @description Partes das outras pessoas, por nome. */
+      shares: components['schemas']['ShareInput'][];
+      /** @description A minha parte: `amount_cents` menos as partes dos outros. */
+      my_amount_cents: number;
+      installment_plan_id: string | null;
+      installment_number: number | null;
+      /** @description Total de parcelas do plano, para mostrar `6/10`. */
+      installments_count: number | null;
+      recurring_template_id: string | null;
+      notes: string | null;
+      created_by: string | null;
+      /** Format: date-time */
+      created_at: string;
+      /** Format: date-time */
+      updated_at: string;
+    };
+    /** @description O plano da parcela, para mostrar "6/10 de Notebook" e levar à edição do plano. */
+    InstallmentPlanSummaryInput: {
+      /** Format: uuid */
+      id: string;
+      description: string;
+      /** @description Total de parcelas. */
+      installments_count: number;
+      /** @description Valor de cada parcela, em centavos. */
+      installment_amount_cents: number;
+    };
+    /**
+     * @description Lançamento com o resumo do parcelamento, quando é parcela.
+     * @example {
+     *       "id": "70000000-0000-4000-8000-000000000006",
+     *       "cycle_id": "e4000000-0000-4000-8000-000000000001",
+     *       "type": "expense",
+     *       "account_id": "c2000000-0000-4000-8000-000000000002",
+     *       "category_id": "d3000000-0000-4000-8000-000000000009",
+     *       "description": "Notebook",
+     *       "amount_cents": 28063,
+     *       "occurred_on": "2026-12-05",
+     *       "due_date": null,
+     *       "settled_at": null,
+     *       "is_settled": false,
+     *       "counterparty_person_id": null,
+     *       "split_rule_id": null,
+     *       "shares": [],
+     *       "my_amount_cents": 28063,
+     *       "installment_plan_id": "90000000-0000-4000-8000-000000000001",
+     *       "installment_number": 6,
+     *       "installments_count": 10,
+     *       "recurring_template_id": null,
+     *       "notes": null,
+     *       "created_by": null,
+     *       "created_at": "2026-07-05T03:00:00Z",
+     *       "updated_at": "2026-07-05T03:00:00Z",
+     *       "installment_plan": {
+     *         "id": "90000000-0000-4000-8000-000000000001",
+     *         "description": "Notebook",
+     *         "installments_count": 10,
+     *         "installment_amount_cents": 28063
+     *       }
+     *     }
+     */
+    TransactionDetailInput: {
+      /** Format: uuid */
+      id: string;
+      /** Format: uuid */
+      cycle_id: string;
+      /**
+       * @description `expense` (despesa) ou `income` (receita).
+       * @enum {string}
+       */
+      type: 'expense' | 'income';
+      account_id: string | null;
+      category_id: string | null;
+      description: string;
+      /** @description Diferente de 0. Negativo só em despesa: estorno ou crédito. */
+      amount_cents: number;
+      /** @description Data da compra ou do lançamento. */
+      occurred_on: string;
+      /** @description Vencimento (itens fora do cartão). */
+      due_date: string | null;
+      /** @description Quando foi marcado como pago (fora do cartão). */
+      settled_at: string | null;
+      /** @description Pago. Cartão de crédito: a fatura do ciclo está paga. Outras contas: `settled_at` preenchido. */
+      is_settled: boolean;
+      /** @description Fonte da receita ou beneficiário. */
+      counterparty_person_id: string | null;
+      split_rule_id: string | null;
+      /** @description Partes das outras pessoas, por nome. */
+      shares: components['schemas']['ShareInput'][];
+      /** @description A minha parte: `amount_cents` menos as partes dos outros. */
+      my_amount_cents: number;
+      installment_plan_id: string | null;
+      installment_number: number | null;
+      /** @description Total de parcelas do plano, para mostrar `6/10`. */
+      installments_count: number | null;
+      recurring_template_id: string | null;
+      notes: string | null;
+      created_by: string | null;
+      /** Format: date-time */
+      created_at: string;
+      /** Format: date-time */
+      updated_at: string;
+      /** @description Só nas parcelas: o resumo do parcelamento. */
+      installment_plan?: components['schemas']['InstallmentPlanSummaryInput'];
+    };
+    /**
+     * @description Uma página de lançamentos e os totais do filtro inteiro.
+     * @example {
+     *       "items": [],
+     *       "next_cursor": "eyJvIjoiMjAyNi0xMi0xMCIsImMiOiIyMDI2LTEyLTEwVDEyOjAwOjAwLjAwMDAwMFoiLCJpIjoiNzAwMDAwMDAtMDAwMC00MDAwLTgwMDAtMDAwMDAwMDAwMDAxIn0",
+     *       "totals": {
+     *         "count": 38,
+     *         "amount_cents": 412350,
+     *         "my_amount_cents": 301220,
+     *         "by_account": [
+     *           {
+     *             "account_id": "c2000000-0000-4000-8000-000000000001",
+     *             "count": 21,
+     *             "amount_cents": 268900,
+     *             "my_amount_cents": 190110
+     *           },
+     *           {
+     *             "account_id": null,
+     *             "count": 2,
+     *             "amount_cents": 4500,
+     *             "my_amount_cents": 4500
+     *           }
+     *         ]
+     *       }
+     *     }
+     */
+    TransactionListInput: {
+      items: components['schemas']['TransactionInput'][];
+      /** @description Cursor da próxima página; `null` na última. */
+      next_cursor: string | null;
+      /** @description Totais do filtro inteiro (todas as páginas), para o rodapé de cada bloco. */
+      totals: {
+        count: number;
+        /** @description Soma do valor cheio. */
+        amount_cents: number;
+        /** @description Soma da minha parte. */
+        my_amount_cents: number;
+        /** @description Os mesmos totais por conta, sobre o filtro inteiro. */
+        by_account: {
+          count: number;
+          /** @description Soma do valor cheio. */
+          amount_cents: number;
+          /** @description Soma da minha parte. */
+          my_amount_cents: number;
+          /** @description `null` = sem conta. */
+          account_id: string | null;
+        }[];
+      };
+    };
+    /**
+     * @description Lança uma despesa, receita ou estorno. Parcelas e recorrentes não são criadas aqui: nascem do plano e do ciclo.
+     * @example {
+     *       "type": "expense",
+     *       "description": "Jantar aniversário",
+     *       "amount_cents": 24000,
+     *       "occurred_on": "2026-12-12",
+     *       "account_id": "c2000000-0000-4000-8000-000000000001",
+     *       "category_id": "d3000000-0000-4000-8000-000000000007",
+     *       "split_rule_id": "f5000000-0000-4000-8000-000000000001"
+     *     }
+     * @example {
+     *       "type": "expense",
+     *       "description": "Condomínio",
+     *       "amount_cents": 65000,
+     *       "occurred_on": "2026-12-05",
+     *       "due_date": "2026-12-10",
+     *       "account_id": "c2000000-0000-4000-8000-000000000003",
+     *       "category_id": "d3000000-0000-4000-8000-000000000002"
+     *     }
+     * @example {
+     *       "type": "expense",
+     *       "description": "Estorno passagem",
+     *       "amount_cents": -35000,
+     *       "occurred_on": "2026-12-14",
+     *       "account_id": "c2000000-0000-4000-8000-000000000002",
+     *       "category_id": "d3000000-0000-4000-8000-000000000005"
+     *     }
+     * @example {
+     *       "type": "expense",
+     *       "description": "Uber mãe",
+     *       "amount_cents": 2350,
+     *       "occurred_on": "2026-12-13",
+     *       "account_id": "c2000000-0000-4000-8000-000000000001",
+     *       "category_id": "d3000000-0000-4000-8000-000000000011",
+     *       "shares": [
+     *         {
+     *           "person_id": "a1000000-0000-4000-8000-000000000003",
+     *           "amount_cents": 2350
+     *         }
+     *       ]
+     *     }
+     * @example {
+     *       "type": "income",
+     *       "description": "Mesada",
+     *       "amount_cents": 50000,
+     *       "occurred_on": "2026-12-05",
+     *       "due_date": "2026-12-05",
+     *       "counterparty_person_id": "a1000000-0000-4000-8000-000000000004",
+     *       "category_id": "d3000000-0000-4000-8000-000000000014"
+     *     }
+     */
+    CreateTransactionInput: {
+      /**
+       * Format: uuid
+       * @description Gerado pelo cliente (opcional). Repetido dá `409 DUPLICATE_ID`.
+       */
+      id?: string;
+      /**
+       * @description `expense` (despesa ou estorno) ou `income` (receita).
+       * @enum {string}
+       */
+      type: 'expense' | 'income';
+      description: string;
+      /** @description Diferente de 0. Negativo só em despesa: estorno ou crédito. */
+      amount_cents: number;
+      /** @description Data da compra ou do lançamento. */
+      occurred_on: string;
+      /**
+       * Format: uuid
+       * @description Ciclo. Sem ele, usa a sugestão de `GET {ws}/cycles/suggest` pela data e conta.
+       */
+      cycle_id?: string;
+      /** @description Conta ativa. */
+      account_id?: string | null;
+      /** @description Categoria ativa, de `scope` compatível com `type`. */
+      category_id?: string | null;
+      /** @description Vencimento, para contas a vencer. */
+      due_date?: string | null;
+      /** @description Pago. Ausente: fora do cartão e sem `due_date` nasce pago; com `due_date`, pendente. No cartão, `true` dá `422 settle_statement_instead` (pague a fatura). */
+      settled?: boolean;
+      /** @description Quem paga a receita (ex.: a mesada do pai) ou o beneficiário. */
+      counterparty_person_id?: string | null;
+      /** @description Regra de divisão. Exclusivo com `shares`. */
+      split_rule_id?: string | null;
+      /** @description Partes manuais das outras pessoas. Exclusivo com `split_rule_id`. */
+      shares?: {
+        /** Format: uuid */
+        person_id: string;
+        /** @description Parte da pessoa, com o mesmo sinal do valor do lançamento. */
+        amount_cents: number;
+      }[];
+      notes?: string | null;
+    };
+    /**
+     * @description Corrige um lançamento. Parcela: só `notes` e `occurred_on` (o resto é do parcelamento).
+     * @example {
+     *       "amount_cents": 26000
+     *     }
+     * @example {
+     *       "split_rule_id": null,
+     *       "shares": []
+     *     }
+     * @example {
+     *       "cycle_id": "e4000000-0000-4000-8000-000000000002"
+     *     }
+     * @example {
+     *       "notes": "Pago pela Parceira no Pix"
+     *     }
+     */
+    UpdateTransactionInput: {
+      /**
+       * @description `expense` (despesa ou estorno) ou `income` (receita).
+       * @enum {string}
+       */
+      type?: 'expense' | 'income';
+      description?: string;
+      /** @description Diferente de 0. Negativo só em despesa: estorno ou crédito. */
+      amount_cents?: number;
+      /** @description Data da compra ou do lançamento. */
+      occurred_on?: string;
+      /**
+       * Format: uuid
+       * @description Move para outro ciclo. O atual e o de destino precisam aceitar escrita.
+       */
+      cycle_id?: string;
+      /** @description Conta ativa. */
+      account_id?: string | null;
+      /** @description Categoria ativa, de `scope` compatível com `type`. */
+      category_id?: string | null;
+      /** @description Vencimento, para contas a vencer. */
+      due_date?: string | null;
+      /** @description Pago. Ausente: mantém. No cartão, `true` dá `422 settle_statement_instead` (pague a fatura). */
+      settled?: boolean;
+      /** @description Quem paga a receita (ex.: a mesada do pai) ou o beneficiário. */
+      counterparty_person_id?: string | null;
+      /** @description Regra de divisão: recalcula as partes. `null` com `shares: []`: 100% meu. */
+      split_rule_id?: string | null;
+      /** @description Partes manuais das outras pessoas (substituem as atuais). `[]`: sem partes. */
+      shares?: {
+        /** Format: uuid */
+        person_id: string;
+        /** @description Parte da pessoa, com o mesmo sinal do valor do lançamento. */
+        amount_cents: number;
+      }[];
+      notes?: string | null;
+    };
+    /**
+     * @description Dados do pagamento do lançamento. O corpo pode ser omitido.
+     * @example {}
+     * @example {
+     *       "settled_at": "2026-12-10T12:00:00Z"
+     *     }
+     */
+    SettleTransactionInput: {
+      /**
+       * Format: date-time
+       * @description Quando foi paga ou recebida. Padrão: agora.
+       */
+      settled_at?: string;
+    } | null;
     /**
      * @description Workspaces do usuário logado.
      * @example {
@@ -3749,6 +6759,670 @@ export interface components {
        */
       archived?: false;
     };
+    /**
+     * @description Ciclo de fatura (uma aba mensal da planilha).
+     * @example {
+     *       "id": "e4000000-0000-4000-8000-000000000001",
+     *       "label": "dez-26-jan-27",
+     *       "reference_month": "2026-12-01",
+     *       "start_date": "2026-12-05",
+     *       "end_date": "2027-01-04",
+     *       "status": "open",
+     *       "notes": null,
+     *       "created_at": "2026-12-05T10:00:00Z",
+     *       "closed_at": null
+     *     }
+     */
+    Cycle: {
+      /** Format: uuid */
+      id: string;
+      /** @description Nome do ciclo, como o da aba (`dez-26-jan-27`). */
+      label: string;
+      /** @description Dia 1 do mês em que o ciclo começa. Único no workspace. */
+      reference_month: string;
+      /** @description Primeiro dia do ciclo. */
+      start_date: string;
+      /** @description Último dia do ciclo (inclusive). */
+      end_date: string;
+      /**
+       * @description `planned` (ciclo futuro em simulação, ou fechado que foi reaberto), `open` (o ciclo atual, no máximo um por workspace) ou `closed` (somente leitura).
+       * @enum {string}
+       */
+      status: 'planned' | 'open' | 'closed';
+      /** @description Observações livres. */
+      notes: string | null;
+      /**
+       * Format: date-time
+       * @description Quando o ciclo foi criado.
+       */
+      created_at: string;
+      /** @description Quando o ciclo foi fechado; `null` se não está fechado. */
+      closed_at: string | null;
+    };
+    /**
+     * @description Ciclos do workspace, do mais novo para o mais antigo.
+     * @example {
+     *       "items": [
+     *         {
+     *           "id": "e4000000-0000-4000-8000-000000000002",
+     *           "label": "jan-fev-27",
+     *           "reference_month": "2027-01-01",
+     *           "start_date": "2027-01-05",
+     *           "end_date": "2027-02-04",
+     *           "status": "planned",
+     *           "notes": null,
+     *           "created_at": "2026-12-05T10:00:00Z",
+     *           "closed_at": null
+     *         },
+     *         {
+     *           "id": "e4000000-0000-4000-8000-000000000001",
+     *           "label": "dez-26-jan-27",
+     *           "reference_month": "2026-12-01",
+     *           "start_date": "2026-12-05",
+     *           "end_date": "2027-01-04",
+     *           "status": "open",
+     *           "notes": null,
+     *           "created_at": "2026-12-05T10:00:00Z",
+     *           "closed_at": null
+     *         }
+     *       ]
+     *     }
+     */
+    CycleList: {
+      /** @description Mais novo primeiro (`reference_month` decrescente), como as abas da planilha. */
+      items: components['schemas']['Cycle'][];
+    };
+    /** @description Referência a um ciclo: id, nome, mês e estado. */
+    CycleRef: {
+      /** Format: uuid */
+      id: string;
+      /** @description Nome do ciclo, como o da aba (`dez-26-jan-27`). */
+      label: string;
+      /** @description Dia 1 do mês em que o ciclo começa. Único no workspace. */
+      reference_month: string;
+      /**
+       * @description `planned` (ciclo futuro em simulação, ou fechado que foi reaberto), `open` (o ciclo atual, no máximo um por workspace) ou `closed` (somente leitura).
+       * @enum {string}
+       */
+      status: 'planned' | 'open' | 'closed';
+    };
+    /**
+     * @description Em qual ciclo cai um lançamento, pela data e pelo cartão.
+     * @example {
+     *       "cycle": {
+     *         "id": "e4000000-0000-4000-8000-000000000003",
+     *         "label": "jan-fev-27",
+     *         "reference_month": "2027-01-01",
+     *         "status": "planned"
+     *       },
+     *       "reference_month": "2027-01-01",
+     *       "reason": "after_card_closing"
+     *     }
+     * @example {
+     *       "cycle": null,
+     *       "reference_month": "2027-03-01",
+     *       "reason": "no_cycle_for_date"
+     *     }
+     */
+    CycleSuggestion: {
+      /** @description O ciclo sugerido, ou `null` quando ele ainda não existe (o frontend oferece "criar ciclo"). */
+      cycle: components['schemas']['CycleRef'] | null;
+      /** @description Mês de referência do ciclo sugerido. Quando `cycle` é `null` por `no_cycle_for_date`, é uma aproximação: o dia 1 do mês da data (a API não sabe em que dia os ciclos começam). */
+      reference_month: string;
+      /**
+       * @description `date_in_cycle`: o ciclo que contém a data. `after_card_closing`: compra no cartão depois do fechamento da fatura, vai para o ciclo seguinte (`cycle` pode ser `null` se ele ainda não existe). `no_cycle_for_date`: nenhum ciclo contém a data.
+       * @enum {string}
+       */
+      reason: 'date_in_cycle' | 'after_card_closing' | 'no_cycle_for_date';
+    };
+    /**
+     * @description Ciclo com os ids do anterior e do seguinte, para navegar entre os meses.
+     * @example {
+     *       "id": "e4000000-0000-4000-8000-000000000001",
+     *       "label": "dez-26-jan-27",
+     *       "reference_month": "2026-12-01",
+     *       "start_date": "2026-12-05",
+     *       "end_date": "2027-01-04",
+     *       "status": "open",
+     *       "notes": null,
+     *       "created_at": "2026-12-05T10:00:00Z",
+     *       "closed_at": null,
+     *       "previous_id": "e4000000-0000-4000-8000-000000000000",
+     *       "next_id": "e4000000-0000-4000-8000-000000000002"
+     *     }
+     */
+    CycleDetail: {
+      /** Format: uuid */
+      id: string;
+      /** @description Nome do ciclo, como o da aba (`dez-26-jan-27`). */
+      label: string;
+      /** @description Dia 1 do mês em que o ciclo começa. Único no workspace. */
+      reference_month: string;
+      /** @description Primeiro dia do ciclo. */
+      start_date: string;
+      /** @description Último dia do ciclo (inclusive). */
+      end_date: string;
+      /**
+       * @description `planned` (ciclo futuro em simulação, ou fechado que foi reaberto), `open` (o ciclo atual, no máximo um por workspace) ou `closed` (somente leitura).
+       * @enum {string}
+       */
+      status: 'planned' | 'open' | 'closed';
+      /** @description Observações livres. */
+      notes: string | null;
+      /**
+       * Format: date-time
+       * @description Quando o ciclo foi criado.
+       */
+      created_at: string;
+      /** @description Quando o ciclo foi fechado; `null` se não está fechado. */
+      closed_at: string | null;
+      /** @description Ciclo anterior pelo `reference_month`; `null` se este é o primeiro. */
+      previous_id: string | null;
+      /** @description Ciclo seguinte pelo `reference_month`; `null` se este é o último. */
+      next_id: string | null;
+    };
+    /**
+     * @description Abre um ciclo novo. Só `reference_month` é obrigatório.
+     * @example {
+     *       "reference_month": "2027-01-01",
+     *       "status": "planned"
+     *     }
+     */
+    CreateCycle: {
+      /**
+       * Format: uuid
+       * @description Gerado pelo cliente (opcional). Repetido dá `409 DUPLICATE_ID`.
+       */
+      id?: string;
+      /** @description Dia 1 do mês em que o ciclo começa (`YYYY-MM-01`). Único no workspace (`409 REFERENCE_MONTH_TAKEN`). */
+      reference_month: string;
+      /** @description Primeiro dia. Padrão: o dia seguinte ao fim do ciclo anterior; sem anterior, o próprio `reference_month`. */
+      start_date?: string;
+      /** @description Último dia. Padrão: `start_date` + 1 mês − 1 dia. */
+      end_date?: string;
+      /** @description Nome do ciclo. Padrão: como as abas (`dez-26`, `nov-dez-26`, `dez-26-jan-27`). */
+      label?: string;
+      /**
+       * @description `planned` (padrão) ou `open`. Só pode haver um `open` por workspace.
+       * @default planned
+       * @enum {string}
+       */
+      status: 'planned' | 'open';
+      /**
+       * @description Com `status = open`: fecha o ciclo aberto atual na mesma transação. Sem isso, havendo um aberto, dá `409 OPEN_CYCLE_EXISTS`.
+       * @default false
+       */
+      close_current: boolean;
+      /** @description Observações livres, até 1000 caracteres. */
+      notes?: string | null;
+    };
+    /**
+     * @description Ciclo criado, com as faturas, recorrentes e parcelas geradas.
+     * @example {
+     *       "cycle": {
+     *         "id": "e4000000-0000-4000-8000-000000000003",
+     *         "label": "jan-fev-27",
+     *         "reference_month": "2027-01-01",
+     *         "start_date": "2027-01-05",
+     *         "end_date": "2027-02-04",
+     *         "status": "planned",
+     *         "notes": null,
+     *         "created_at": "2026-12-15T12:00:00Z",
+     *         "closed_at": null
+     *       },
+     *       "generated": {
+     *         "statements": 6,
+     *         "recurring_transactions": 9,
+     *         "installment_transactions": 23
+     *       }
+     *     }
+     */
+    CreatedCycle: {
+      cycle: components['schemas']['Cycle'];
+      /** @description Contadores do que o ciclo novo ganhou. */
+      generated: {
+        /** @description Faturas criadas, uma por cartão ativo. */
+        statements: number;
+        /** @description Lançamentos criados a partir dos recorrentes ativos no mês. */
+        recurring_transactions: number;
+        /** @description Parcelas de parcelamentos que caem no mês. */
+        installment_transactions: number;
+      };
+    };
+    /**
+     * @description Edita nome, notas e datas de um ciclo. Só os campos enviados mudam.
+     * @example {
+     *       "notes": "fatura do Inter atrasou"
+     *     }
+     * @example {
+     *       "end_date": "2027-01-06"
+     *     }
+     */
+    UpdateCycle: {
+      /** @description Nome novo. Pode mudar mesmo com o ciclo fechado. */
+      label?: string;
+      /** @description Observações, até 1000 caracteres. `null` apaga. Pode mudar com o ciclo fechado. */
+      notes?: string | null;
+      /** @description Novo primeiro dia. Ciclo fechado dá `409 CYCLE_CLOSED`. */
+      start_date?: string;
+      /** @description Novo último dia. Ciclo fechado dá `409 CYCLE_CLOSED`. */
+      end_date?: string;
+    };
+    /**
+     * @description Ciclo editado, com quantos lançamentos ficaram fora das novas datas.
+     * @example {
+     *       "id": "e4000000-0000-4000-8000-000000000001",
+     *       "label": "dez-26-jan-27",
+     *       "reference_month": "2026-12-01",
+     *       "start_date": "2026-12-05",
+     *       "end_date": "2027-01-02",
+     *       "status": "open",
+     *       "notes": null,
+     *       "created_at": "2026-12-05T10:00:00Z",
+     *       "closed_at": null,
+     *       "transactions_outside_range": 2
+     *     }
+     */
+    UpdatedCycle: {
+      /** Format: uuid */
+      id: string;
+      /** @description Nome do ciclo, como o da aba (`dez-26-jan-27`). */
+      label: string;
+      /** @description Dia 1 do mês em que o ciclo começa. Único no workspace. */
+      reference_month: string;
+      /** @description Primeiro dia do ciclo. */
+      start_date: string;
+      /** @description Último dia do ciclo (inclusive). */
+      end_date: string;
+      /**
+       * @description `planned` (ciclo futuro em simulação, ou fechado que foi reaberto), `open` (o ciclo atual, no máximo um por workspace) ou `closed` (somente leitura).
+       * @enum {string}
+       */
+      status: 'planned' | 'open' | 'closed';
+      /** @description Observações livres. */
+      notes: string | null;
+      /**
+       * Format: date-time
+       * @description Quando o ciclo foi criado.
+       */
+      created_at: string;
+      /** @description Quando o ciclo foi fechado; `null` se não está fechado. */
+      closed_at: string | null;
+      /** @description Lançamentos do ciclo cuja data ficou fora do novo intervalo. Eles **não** são movidos; o frontend avisa. 0 quando as datas não mudaram. */
+      transactions_outside_range: number;
+    };
+    /**
+     * @description Opções para tornar um ciclo planejado o atual. O corpo pode ser omitido.
+     * @example {
+     *       "close_current": true
+     *     }
+     */
+    OpenCycle: {
+      /**
+       * @description Fecha o ciclo aberto atual na mesma transação. Sem isso, havendo outro aberto, dá `409 OPEN_CYCLE_EXISTS`.
+       * @default false
+       */
+      close_current: boolean;
+    } | null;
+    /** @description Item do checklist do ciclo ainda não quitado. */
+    PendingItem: {
+      /**
+       * @description `statement` (fatura de cartão), `transaction` (conta, empréstimo ou receita fora do cartão) ou `receivable` (valor a receber de uma pessoa).
+       * @enum {string}
+       */
+      item_kind: 'statement' | 'transaction' | 'receivable';
+      /**
+       * Format: uuid
+       * @description Id da fatura, do lançamento ou da pessoa, conforme `item_kind`.
+       */
+      item_id: string;
+      /** @description Nome do cartão, descrição do lançamento ou nome da pessoa. */
+      label: string;
+      /**
+       * @description `expense` (a pagar) ou `income` (a receber).
+       * @enum {string}
+       */
+      type: 'expense' | 'income';
+      /** @description Vencimento, quando houver. */
+      due_date: string | null;
+      /** @description Valor em centavos. */
+      amount_cents: number;
+    };
+    /**
+     * @description Ciclo fechado (ou que seria fechado, com `dry_run`) e o que ficou pendente.
+     * @example {
+     *       "cycle": {
+     *         "id": "e4000000-0000-4000-8000-000000000002",
+     *         "label": "nov-dez-26",
+     *         "reference_month": "2026-11-01",
+     *         "start_date": "2026-11-05",
+     *         "end_date": "2026-12-04",
+     *         "status": "closed",
+     *         "notes": null,
+     *         "created_at": "2026-11-05T10:00:00Z",
+     *         "closed_at": "2026-12-15T12:00:00Z"
+     *       },
+     *       "pending_items": [
+     *         {
+     *           "item_kind": "statement",
+     *           "item_id": "f5000000-0000-4000-8000-000000000001",
+     *           "label": "Nubank",
+     *           "type": "expense",
+     *           "due_date": "2026-12-10",
+     *           "amount_cents": 154320
+     *         }
+     *       ]
+     *     }
+     */
+    ClosedCycle: {
+      cycle: components['schemas']['Cycle'];
+      /** @description Itens não quitados do ciclo. Não impedem o fechamento; o frontend avisa. Receitas primeiro, depois por vencimento. */
+      pending_items: components['schemas']['PendingItem'][];
+    };
+    /**
+     * @description Resumo do mês: o que falta receber, o que falta pagar e o saldo projetado. Valores em centavos; tudo 0 num ciclo vazio.
+     * @example {
+     *       "cycle_id": "e4000000-0000-4000-8000-000000000001",
+     *       "pending_income_cents": 1250000,
+     *       "pending_expense_cents": 980000,
+     *       "projected_balance_cents": 270000,
+     *       "total_income_cents": 1400000,
+     *       "total_expense_cents": 1210000,
+     *       "pending_count": 9,
+     *       "items_count": 17
+     *     }
+     */
+    CycleSummary: {
+      /** Format: uuid */
+      cycle_id: string;
+      /** @description Receitas ainda não recebidas (inclui valores a receber de pessoas). */
+      pending_income_cents: number;
+      /** @description Despesas ainda não pagas (faturas e contas). */
+      pending_expense_cents: number;
+      /** @description `pending_income_cents − pending_expense_cents`. */
+      projected_balance_cents: number;
+      /** @description Todas as receitas do ciclo, recebidas ou não. */
+      total_income_cents: number;
+      /** @description Todas as despesas do ciclo, pagas ou não. */
+      total_expense_cents: number;
+      /** @description Itens do checklist ainda não quitados. */
+      pending_count: number;
+      /** @description Total de itens do checklist. */
+      items_count: number;
+    };
+    /** @description Fatura de cartão. Marcar como paga: `POST {ws}/statements/{id}/settle`. */
+    ChecklistStatementItem: {
+      /** @constant */
+      item_kind: 'statement';
+      /**
+       * Format: uuid
+       * @description Id da fatura (`account_statements.id`).
+       */
+      item_id: string;
+      /** @description Nome do cartão, descrição do lançamento ou nome da pessoa. */
+      label: string;
+      /**
+       * @description `expense` (a pagar) ou `income` (a receber).
+       * @enum {string}
+       */
+      type: 'expense' | 'income';
+      /** @description Vencimento, quando houver. */
+      due_date: string | null;
+      /** @description Valor em centavos. */
+      amount_cents: number;
+      /** @description Já marcado como pago (a coluna `pg` da planilha). */
+      is_settled: boolean;
+      /**
+       * Format: uuid
+       * @description O cartão.
+       */
+      account_id: string;
+      /** @description Valor efetivamente pago, quando difere da soma; `null` se não informado. */
+      settled_amount_cents: number | null;
+    };
+    /** @description Conta, empréstimo ou receita fora do cartão. Marcar como pago: `POST {ws}/transactions/{id}/settle`. */
+    ChecklistTransactionItem: {
+      /** @constant */
+      item_kind: 'transaction';
+      /**
+       * Format: uuid
+       * @description Id do lançamento (`transactions.id`).
+       */
+      item_id: string;
+      /** @description Nome do cartão, descrição do lançamento ou nome da pessoa. */
+      label: string;
+      /**
+       * @description `expense` (a pagar) ou `income` (a receber).
+       * @enum {string}
+       */
+      type: 'expense' | 'income';
+      /** @description Vencimento, quando houver. */
+      due_date: string | null;
+      /** @description Valor em centavos. */
+      amount_cents: number;
+      /** @description Já marcado como pago (a coluna `pg` da planilha). */
+      is_settled: boolean;
+      /** @description A conta, se houver. */
+      account_id: string | null;
+      /** @description A categoria, se houver. */
+      category_id: string | null;
+    };
+    /** @description Valor a receber de uma pessoa: `amount_cents = owed_cents − settled_cents`. Quitar: `POST {ws}/settlements` com o saldo. Saldo negativo (eu devo a ela) vem como quitado. */
+    ChecklistReceivableItem: {
+      /** @constant */
+      item_kind: 'receivable';
+      /**
+       * Format: uuid
+       * @description Id da pessoa (`people.id`).
+       */
+      item_id: string;
+      /** @description Nome do cartão, descrição do lançamento ou nome da pessoa. */
+      label: string;
+      /**
+       * @description `expense` (a pagar) ou `income` (a receber).
+       * @enum {string}
+       */
+      type: 'expense' | 'income';
+      /** @description Vencimento, quando houver. */
+      due_date: string | null;
+      /** @description Valor em centavos. */
+      amount_cents: number;
+      /** @description Já marcado como pago (a coluna `pg` da planilha). */
+      is_settled: boolean;
+      /** @description Quanto a pessoa deve no ciclo (soma das partes). */
+      owed_cents: number;
+      /** @description Quanto ela já acertou no ciclo. */
+      settled_cents: number;
+    };
+    /**
+     * @description Checklist de despesas e receitas do ciclo (a coluna `pg` da planilha). Cada item diz, por `item_kind`, como marcá-lo como pago.
+     * @example {
+     *       "expenses": [
+     *         {
+     *           "item_kind": "statement",
+     *           "item_id": "60000000-0000-4000-8000-000000000001",
+     *           "label": "Inter",
+     *           "type": "expense",
+     *           "due_date": "2027-01-10",
+     *           "amount_cents": 412350,
+     *           "is_settled": false,
+     *           "account_id": "c2000000-0000-4000-8000-000000000001",
+     *           "settled_amount_cents": null
+     *         },
+     *         {
+     *           "item_kind": "transaction",
+     *           "item_id": "70000000-0000-4000-8000-000000000010",
+     *           "label": "Condomínio",
+     *           "type": "expense",
+     *           "due_date": "2026-12-10",
+     *           "amount_cents": 65000,
+     *           "is_settled": true,
+     *           "account_id": "c2000000-0000-4000-8000-000000000003",
+     *           "category_id": "d3000000-0000-4000-8000-000000000002"
+     *         }
+     *       ],
+     *       "incomes": [
+     *         {
+     *           "item_kind": "transaction",
+     *           "item_id": "70000000-0000-4000-8000-000000000020",
+     *           "label": "Salário",
+     *           "type": "income",
+     *           "due_date": "2026-12-05",
+     *           "amount_cents": 900000,
+     *           "is_settled": true,
+     *           "account_id": "c2000000-0000-4000-8000-000000000003",
+     *           "category_id": "d3000000-0000-4000-8000-000000000013"
+     *         },
+     *         {
+     *           "item_kind": "receivable",
+     *           "item_id": "a1000000-0000-4000-8000-000000000002",
+     *           "label": "Parceira",
+     *           "type": "income",
+     *           "due_date": null,
+     *           "amount_cents": 48210,
+     *           "is_settled": false,
+     *           "owed_cents": 68210,
+     *           "settled_cents": 20000
+     *         }
+     *       ]
+     *     }
+     */
+    CycleChecklist: {
+      /** @description Despesas: pendentes primeiro, depois por vencimento e nome. */
+      expenses: (
+        | components['schemas']['ChecklistStatementItem']
+        | components['schemas']['ChecklistTransactionItem']
+        | components['schemas']['ChecklistReceivableItem']
+      )[];
+      /** @description Receitas: pendentes primeiro, depois por vencimento e nome. */
+      incomes: (
+        | components['schemas']['ChecklistStatementItem']
+        | components['schemas']['ChecklistTransactionItem']
+        | components['schemas']['ChecklistReceivableItem']
+      )[];
+    };
+    /** @description Total de despesas de uma categoria no ciclo. */
+    CategoryTotal: {
+      /** @description A categoria; `null` para lançamentos sem categoria. */
+      category_id: string | null;
+      code: string | null;
+      /** @description Nome da categoria, ou "Sem categoria". */
+      name: string;
+      /** @description Cor `#RRGGBB`; subcategoria sem cor herda a do pai. */
+      color: string | null;
+      /** @description Valor cheio das despesas, em centavos. */
+      amount_cents: number;
+      /** @description A minha parte das despesas, em centavos. */
+      my_amount_cents: number;
+      /** @description Valor (do `share` escolhido) ÷ `total_cents`, com 3 casas. 0 se o total é 0. */
+      percent: number;
+    };
+    /**
+     * @description Totais de despesas por categoria do ciclo, para a tabela e a pizza. Lançamentos de todas as contas entram; receitas não.
+     * @example {
+     *       "share": "total",
+     *       "items": [
+     *         {
+     *           "category_id": "d3000000-0000-4000-8000-000000000007",
+     *           "code": "CF",
+     *           "name": "Comer fora",
+     *           "color": "#E06666",
+     *           "amount_cents": 182000,
+     *           "my_amount_cents": 121000,
+     *           "percent": 0.231
+     *         },
+     *         {
+     *           "category_id": "d3000000-0000-4000-8000-000000000008",
+     *           "code": "AM",
+     *           "name": "Mercado",
+     *           "color": "#C27BA0",
+     *           "amount_cents": 150000,
+     *           "my_amount_cents": 90000,
+     *           "percent": 0.19
+     *         },
+     *         {
+     *           "category_id": null,
+     *           "code": null,
+     *           "name": "Sem categoria",
+     *           "color": null,
+     *           "amount_cents": 1200,
+     *           "my_amount_cents": 1200,
+     *           "percent": 0.002
+     *         }
+     *       ],
+     *       "total_cents": 788000,
+     *       "positive_balance_cents": 270000
+     *     }
+     */
+    CategoryTotals: {
+      /** @enum {string} */
+      share: 'total' | 'mine';
+      /** @description Por valor (do `share` escolhido), do maior para o menor. */
+      items: components['schemas']['CategoryTotal'][];
+      /** @description Soma dos valores do `share` escolhido. */
+      total_cents: number;
+      /** @description A fatia "Saldo positivo" da pizza: `max(projected_balance_cents, 0)` do resumo. Não é categoria e não entra em `total_cents`. */
+      positive_balance_cents: number;
+    };
+    /**
+     * @description Fatura de um cartão num ciclo, com valor e situação.
+     * @example {
+     *       "id": "60000000-0000-4000-8000-000000000001",
+     *       "account_id": "c2000000-0000-4000-8000-000000000001",
+     *       "account_name": "Inter",
+     *       "closing_date": "2027-01-03",
+     *       "due_date": "2027-01-10",
+     *       "amount_cents": 412350,
+     *       "transactions_count": 38,
+     *       "settled_at": null,
+     *       "settled_amount_cents": null
+     *     }
+     */
+    Statement: {
+      /** Format: uuid */
+      id: string;
+      /**
+       * Format: uuid
+       * @description O cartão.
+       */
+      account_id: string;
+      /** @description Nome do cartão. */
+      account_name: string;
+      /** @description Fechamento da fatura. */
+      closing_date: string | null;
+      /** @description Vencimento da fatura. */
+      due_date: string | null;
+      /** @description Soma das despesas do cartão no ciclo (estornos reduzem); 0 sem lançamentos. */
+      amount_cents: number;
+      /** @description Quantidade de lançamentos somados. */
+      transactions_count: number;
+      /** @description Quando foi marcada como paga ("pg"); `null` se não foi. */
+      settled_at: string | null;
+      /** @description Valor efetivamente pago, quando informado. */
+      settled_amount_cents: number | null;
+    };
+    /** @description As faturas dos cartões no ciclo. */
+    StatementList: {
+      /** @description Pela ordem das contas (`sort_order`, nome). */
+      items: components['schemas']['Statement'][];
+    };
+    /**
+     * @description Dados do pagamento da fatura. O corpo pode ser omitido.
+     * @example {}
+     * @example {
+     *       "settled_amount_cents": 400000,
+     *       "settled_at": "2027-01-10T12:00:00Z"
+     *     }
+     */
+    SettleStatement: {
+      /** @description Valor pago, em centavos. Padrão: o valor atual da fatura. */
+      settled_amount_cents?: number;
+      /**
+       * Format: date-time
+       * @description Quando foi paga. Padrão: agora.
+       */
+      settled_at?: string;
+    } | null;
     /**
      * @description Workspace não arquivado em que o usuário é membro, com o papel dele.
      * @example {
@@ -4279,6 +7953,388 @@ export interface components {
       /** @description Quantos lançamentos tiveram as partes recalculadas. Só vem com `reapply_to_open_cycles: true`. */
       reapplied_transactions?: number;
     };
+    /** @description Parte de outra pessoa no lançamento. */
+    Share: {
+      /** Format: uuid */
+      person_id: string;
+      person_name: string;
+      /** @description Parte da pessoa, em centavos. */
+      amount_cents: number;
+    };
+    /**
+     * @description Lançamento: uma linha de despesa ou receita da planilha.
+     * @example {
+     *       "id": "70000000-0000-4000-8000-000000000001",
+     *       "cycle_id": "e4000000-0000-4000-8000-000000000001",
+     *       "type": "expense",
+     *       "account_id": "c2000000-0000-4000-8000-000000000001",
+     *       "category_id": "d3000000-0000-4000-8000-000000000007",
+     *       "description": "Jantar aniversário",
+     *       "amount_cents": 24000,
+     *       "occurred_on": "2026-12-12",
+     *       "due_date": null,
+     *       "settled_at": null,
+     *       "is_settled": false,
+     *       "counterparty_person_id": null,
+     *       "split_rule_id": "f5000000-0000-4000-8000-000000000001",
+     *       "shares": [
+     *         {
+     *           "person_id": "a1000000-0000-4000-8000-000000000002",
+     *           "person_name": "Parceira",
+     *           "amount_cents": 9600
+     *         }
+     *       ],
+     *       "my_amount_cents": 14400,
+     *       "installment_plan_id": null,
+     *       "installment_number": null,
+     *       "installments_count": null,
+     *       "recurring_template_id": null,
+     *       "notes": null,
+     *       "created_by": "9b2f6c1e-3a4d-4e5f-8a6b-7c8d9e0f1a2b",
+     *       "created_at": "2026-12-12T21:10:00Z",
+     *       "updated_at": "2026-12-12T21:10:00Z"
+     *     }
+     */
+    Transaction: {
+      /** Format: uuid */
+      id: string;
+      /** Format: uuid */
+      cycle_id: string;
+      /**
+       * @description `expense` (despesa) ou `income` (receita).
+       * @enum {string}
+       */
+      type: 'expense' | 'income';
+      account_id: string | null;
+      category_id: string | null;
+      description: string;
+      /** @description Diferente de 0. Negativo só em despesa: estorno ou crédito. */
+      amount_cents: number;
+      /** @description Data da compra ou do lançamento. */
+      occurred_on: string;
+      /** @description Vencimento (itens fora do cartão). */
+      due_date: string | null;
+      /** @description Quando foi marcado como pago (fora do cartão). */
+      settled_at: string | null;
+      /** @description Pago. Cartão de crédito: a fatura do ciclo está paga. Outras contas: `settled_at` preenchido. */
+      is_settled: boolean;
+      /** @description Fonte da receita ou beneficiário. */
+      counterparty_person_id: string | null;
+      split_rule_id: string | null;
+      /** @description Partes das outras pessoas, por nome. */
+      shares: components['schemas']['Share'][];
+      /** @description A minha parte: `amount_cents` menos as partes dos outros. */
+      my_amount_cents: number;
+      installment_plan_id: string | null;
+      installment_number: number | null;
+      /** @description Total de parcelas do plano, para mostrar `6/10`. */
+      installments_count: number | null;
+      recurring_template_id: string | null;
+      notes: string | null;
+      created_by: string | null;
+      /** Format: date-time */
+      created_at: string;
+      /** Format: date-time */
+      updated_at: string;
+    };
+    /** @description O plano da parcela, para mostrar "6/10 de Notebook" e levar à edição do plano. */
+    InstallmentPlanSummary: {
+      /** Format: uuid */
+      id: string;
+      description: string;
+      /** @description Total de parcelas. */
+      installments_count: number;
+      /** @description Valor de cada parcela, em centavos. */
+      installment_amount_cents: number;
+    };
+    /**
+     * @description Lançamento com o resumo do parcelamento, quando é parcela.
+     * @example {
+     *       "id": "70000000-0000-4000-8000-000000000006",
+     *       "cycle_id": "e4000000-0000-4000-8000-000000000001",
+     *       "type": "expense",
+     *       "account_id": "c2000000-0000-4000-8000-000000000002",
+     *       "category_id": "d3000000-0000-4000-8000-000000000009",
+     *       "description": "Notebook",
+     *       "amount_cents": 28063,
+     *       "occurred_on": "2026-12-05",
+     *       "due_date": null,
+     *       "settled_at": null,
+     *       "is_settled": false,
+     *       "counterparty_person_id": null,
+     *       "split_rule_id": null,
+     *       "shares": [],
+     *       "my_amount_cents": 28063,
+     *       "installment_plan_id": "90000000-0000-4000-8000-000000000001",
+     *       "installment_number": 6,
+     *       "installments_count": 10,
+     *       "recurring_template_id": null,
+     *       "notes": null,
+     *       "created_by": null,
+     *       "created_at": "2026-07-05T03:00:00Z",
+     *       "updated_at": "2026-07-05T03:00:00Z",
+     *       "installment_plan": {
+     *         "id": "90000000-0000-4000-8000-000000000001",
+     *         "description": "Notebook",
+     *         "installments_count": 10,
+     *         "installment_amount_cents": 28063
+     *       }
+     *     }
+     */
+    TransactionDetail: {
+      /** Format: uuid */
+      id: string;
+      /** Format: uuid */
+      cycle_id: string;
+      /**
+       * @description `expense` (despesa) ou `income` (receita).
+       * @enum {string}
+       */
+      type: 'expense' | 'income';
+      account_id: string | null;
+      category_id: string | null;
+      description: string;
+      /** @description Diferente de 0. Negativo só em despesa: estorno ou crédito. */
+      amount_cents: number;
+      /** @description Data da compra ou do lançamento. */
+      occurred_on: string;
+      /** @description Vencimento (itens fora do cartão). */
+      due_date: string | null;
+      /** @description Quando foi marcado como pago (fora do cartão). */
+      settled_at: string | null;
+      /** @description Pago. Cartão de crédito: a fatura do ciclo está paga. Outras contas: `settled_at` preenchido. */
+      is_settled: boolean;
+      /** @description Fonte da receita ou beneficiário. */
+      counterparty_person_id: string | null;
+      split_rule_id: string | null;
+      /** @description Partes das outras pessoas, por nome. */
+      shares: components['schemas']['Share'][];
+      /** @description A minha parte: `amount_cents` menos as partes dos outros. */
+      my_amount_cents: number;
+      installment_plan_id: string | null;
+      installment_number: number | null;
+      /** @description Total de parcelas do plano, para mostrar `6/10`. */
+      installments_count: number | null;
+      recurring_template_id: string | null;
+      notes: string | null;
+      created_by: string | null;
+      /** Format: date-time */
+      created_at: string;
+      /** Format: date-time */
+      updated_at: string;
+      /** @description Só nas parcelas: o resumo do parcelamento. */
+      installment_plan?: components['schemas']['InstallmentPlanSummary'];
+    };
+    /**
+     * @description Uma página de lançamentos e os totais do filtro inteiro.
+     * @example {
+     *       "items": [],
+     *       "next_cursor": "eyJvIjoiMjAyNi0xMi0xMCIsImMiOiIyMDI2LTEyLTEwVDEyOjAwOjAwLjAwMDAwMFoiLCJpIjoiNzAwMDAwMDAtMDAwMC00MDAwLTgwMDAtMDAwMDAwMDAwMDAxIn0",
+     *       "totals": {
+     *         "count": 38,
+     *         "amount_cents": 412350,
+     *         "my_amount_cents": 301220,
+     *         "by_account": [
+     *           {
+     *             "account_id": "c2000000-0000-4000-8000-000000000001",
+     *             "count": 21,
+     *             "amount_cents": 268900,
+     *             "my_amount_cents": 190110
+     *           },
+     *           {
+     *             "account_id": null,
+     *             "count": 2,
+     *             "amount_cents": 4500,
+     *             "my_amount_cents": 4500
+     *           }
+     *         ]
+     *       }
+     *     }
+     */
+    TransactionList: {
+      items: components['schemas']['Transaction'][];
+      /** @description Cursor da próxima página; `null` na última. */
+      next_cursor: string | null;
+      /** @description Totais do filtro inteiro (todas as páginas), para o rodapé de cada bloco. */
+      totals: {
+        count: number;
+        /** @description Soma do valor cheio. */
+        amount_cents: number;
+        /** @description Soma da minha parte. */
+        my_amount_cents: number;
+        /** @description Os mesmos totais por conta, sobre o filtro inteiro. */
+        by_account: {
+          count: number;
+          /** @description Soma do valor cheio. */
+          amount_cents: number;
+          /** @description Soma da minha parte. */
+          my_amount_cents: number;
+          /** @description `null` = sem conta. */
+          account_id: string | null;
+        }[];
+      };
+    };
+    /**
+     * @description Lança uma despesa, receita ou estorno. Parcelas e recorrentes não são criadas aqui: nascem do plano e do ciclo.
+     * @example {
+     *       "type": "expense",
+     *       "description": "Jantar aniversário",
+     *       "amount_cents": 24000,
+     *       "occurred_on": "2026-12-12",
+     *       "account_id": "c2000000-0000-4000-8000-000000000001",
+     *       "category_id": "d3000000-0000-4000-8000-000000000007",
+     *       "split_rule_id": "f5000000-0000-4000-8000-000000000001"
+     *     }
+     * @example {
+     *       "type": "expense",
+     *       "description": "Condomínio",
+     *       "amount_cents": 65000,
+     *       "occurred_on": "2026-12-05",
+     *       "due_date": "2026-12-10",
+     *       "account_id": "c2000000-0000-4000-8000-000000000003",
+     *       "category_id": "d3000000-0000-4000-8000-000000000002"
+     *     }
+     * @example {
+     *       "type": "expense",
+     *       "description": "Estorno passagem",
+     *       "amount_cents": -35000,
+     *       "occurred_on": "2026-12-14",
+     *       "account_id": "c2000000-0000-4000-8000-000000000002",
+     *       "category_id": "d3000000-0000-4000-8000-000000000005"
+     *     }
+     * @example {
+     *       "type": "expense",
+     *       "description": "Uber mãe",
+     *       "amount_cents": 2350,
+     *       "occurred_on": "2026-12-13",
+     *       "account_id": "c2000000-0000-4000-8000-000000000001",
+     *       "category_id": "d3000000-0000-4000-8000-000000000011",
+     *       "shares": [
+     *         {
+     *           "person_id": "a1000000-0000-4000-8000-000000000003",
+     *           "amount_cents": 2350
+     *         }
+     *       ]
+     *     }
+     * @example {
+     *       "type": "income",
+     *       "description": "Mesada",
+     *       "amount_cents": 50000,
+     *       "occurred_on": "2026-12-05",
+     *       "due_date": "2026-12-05",
+     *       "counterparty_person_id": "a1000000-0000-4000-8000-000000000004",
+     *       "category_id": "d3000000-0000-4000-8000-000000000014"
+     *     }
+     */
+    CreateTransaction: {
+      /**
+       * Format: uuid
+       * @description Gerado pelo cliente (opcional). Repetido dá `409 DUPLICATE_ID`.
+       */
+      id?: string;
+      /**
+       * @description `expense` (despesa ou estorno) ou `income` (receita).
+       * @enum {string}
+       */
+      type: 'expense' | 'income';
+      description: string;
+      /** @description Diferente de 0. Negativo só em despesa: estorno ou crédito. */
+      amount_cents: number;
+      /** @description Data da compra ou do lançamento. */
+      occurred_on: string;
+      /**
+       * Format: uuid
+       * @description Ciclo. Sem ele, usa a sugestão de `GET {ws}/cycles/suggest` pela data e conta.
+       */
+      cycle_id?: string;
+      /** @description Conta ativa. */
+      account_id?: string | null;
+      /** @description Categoria ativa, de `scope` compatível com `type`. */
+      category_id?: string | null;
+      /** @description Vencimento, para contas a vencer. */
+      due_date?: string | null;
+      /** @description Pago. Ausente: fora do cartão e sem `due_date` nasce pago; com `due_date`, pendente. No cartão, `true` dá `422 settle_statement_instead` (pague a fatura). */
+      settled?: boolean;
+      /** @description Quem paga a receita (ex.: a mesada do pai) ou o beneficiário. */
+      counterparty_person_id?: string | null;
+      /** @description Regra de divisão. Exclusivo com `shares`. */
+      split_rule_id?: string | null;
+      /** @description Partes manuais das outras pessoas. Exclusivo com `split_rule_id`. */
+      shares?: {
+        /** Format: uuid */
+        person_id: string;
+        /** @description Parte da pessoa, com o mesmo sinal do valor do lançamento. */
+        amount_cents: number;
+      }[];
+      notes?: string | null;
+    };
+    /**
+     * @description Corrige um lançamento. Parcela: só `notes` e `occurred_on` (o resto é do parcelamento).
+     * @example {
+     *       "amount_cents": 26000
+     *     }
+     * @example {
+     *       "split_rule_id": null,
+     *       "shares": []
+     *     }
+     * @example {
+     *       "cycle_id": "e4000000-0000-4000-8000-000000000002"
+     *     }
+     * @example {
+     *       "notes": "Pago pela Parceira no Pix"
+     *     }
+     */
+    UpdateTransaction: {
+      /**
+       * @description `expense` (despesa ou estorno) ou `income` (receita).
+       * @enum {string}
+       */
+      type?: 'expense' | 'income';
+      description?: string;
+      /** @description Diferente de 0. Negativo só em despesa: estorno ou crédito. */
+      amount_cents?: number;
+      /** @description Data da compra ou do lançamento. */
+      occurred_on?: string;
+      /**
+       * Format: uuid
+       * @description Move para outro ciclo. O atual e o de destino precisam aceitar escrita.
+       */
+      cycle_id?: string;
+      /** @description Conta ativa. */
+      account_id?: string | null;
+      /** @description Categoria ativa, de `scope` compatível com `type`. */
+      category_id?: string | null;
+      /** @description Vencimento, para contas a vencer. */
+      due_date?: string | null;
+      /** @description Pago. Ausente: mantém. No cartão, `true` dá `422 settle_statement_instead` (pague a fatura). */
+      settled?: boolean;
+      /** @description Quem paga a receita (ex.: a mesada do pai) ou o beneficiário. */
+      counterparty_person_id?: string | null;
+      /** @description Regra de divisão: recalcula as partes. `null` com `shares: []`: 100% meu. */
+      split_rule_id?: string | null;
+      /** @description Partes manuais das outras pessoas (substituem as atuais). `[]`: sem partes. */
+      shares?: {
+        /** Format: uuid */
+        person_id: string;
+        /** @description Parte da pessoa, com o mesmo sinal do valor do lançamento. */
+        amount_cents: number;
+      }[];
+      notes?: string | null;
+    };
+    /**
+     * @description Dados do pagamento do lançamento. O corpo pode ser omitido.
+     * @example {}
+     * @example {
+     *       "settled_at": "2026-12-10T12:00:00Z"
+     *     }
+     */
+    SettleTransaction: {
+      /**
+       * Format: date-time
+       * @description Quando foi paga ou recebida. Padrão: agora.
+       */
+      settled_at?: string;
+    } | null;
     /**
      * @description Workspaces do usuário logado.
      * @example {
