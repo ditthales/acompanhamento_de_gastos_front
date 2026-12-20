@@ -224,6 +224,17 @@ Alias `@/` aponta para `src/`.
   Vencido usa a data de hoje no fuso do usuário (`todayIn`) e escreve "vencido". `receivable` é só
   leitura até o FE-071 (ponto de extensão `onSettleReceivable`). "Só pendentes" fica na URL
   (`?pendentes=1`). Ciclo fechado ou `viewer`: caixas desabilitadas.
+- **Gastos por categoria** (FE-042, `features/dashboard/components/CategoryCharts.tsx`): lê
+  `GET …/category-totals` (`useCategoryTotals`, `keys.categoryTotals`, abaixo do ciclo) e desenha
+  pizza ou barras com Recharts, na cor de cada categoria. O Recharts só é baixado quando o gráfico
+  aparece (`lazy`). Alternadores Total | Só meu (`share`, "Só meu" mostra `my_amount_cents`),
+  Categoria | Agrupar subcategorias (`group_by`) e Pizza | Barras ficam na URL
+  (`?share=mine&group_by=parent&chart=bars`). Na pizza, a fatia "Saldo positivo" (cinza listrado,
+  para não se confundir com o cinza liso de "Sem categoria") só aparece com saldo > 0 e no modo
+  Total; os ângulos saem dos valores, porque o saldo não entra no `total_cents`. A tabela ao lado
+  (chip, valor, %, total no rodapé) é a alternativa acessível ao gráfico, e cada categoria leva a
+  `/ciclos/:id/lancamentos?category_id=…` (`none` para "Sem categoria"). Categoria negativa por
+  estorno fica só na tabela.
 - **Textos** só em `src/i18n/pt-BR.ts`, com o helper `t('chave')` tipado (chave errada não
   compila). `t(chave, { nome })` troca os `{nome}` do texto. Sem biblioteca de i18n no MVP.
 - **`fetch` direto é proibido** fora de `src/api/` (regra `no-restricted-globals` do ESLint):
