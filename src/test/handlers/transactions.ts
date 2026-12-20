@@ -7,7 +7,7 @@ import type {
   TransactionShare,
   TransactionTotals,
 } from '@/features/transactions/types';
-import { db, inWorkspace, type Scoped } from '../db';
+import { db, inWorkspace, unscoped, type Scoped } from '../db';
 import { makeTransaction } from '../factories';
 import {
   access,
@@ -31,6 +31,15 @@ const fold = (text: string) =>
     .normalize('NFD')
     .replace(/\p{Diacritic}/gu, '')
     .toLowerCase();
+
+/** Ciclo fechado ou lançamento de cartão não se marcam por aqui. */
+function settleGuard(ws: string, tx: Transaction): Response | null {
+  const cycle = db.cycles.find((c) => c.id === tx.cycle_id);
+  if (cycle?.status === 'closed') return errorResponse(409, 'CYCLE_CLOSED');
+  const account = db.accounts.find((a) => a.workspace_id === ws && a.id === tx.account_id);
+  if (account?.kind === 'credit_card') return businessRule('settle_statement_instead');
+  return null;
+}
 
 /** `occurred_on DESC, created_at DESC, id DESC`, como o backend. */
 function byNewest(a: Transaction, b: Transaction): number {
@@ -214,6 +223,38 @@ export const transactionHandlers: RequestHandler[] = [
     const row: Scoped<Transaction> = { ...result, workspace_id: auth.ws };
     db.transactions.push(row);
     return created(result, `/v1/workspaces/${auth.ws}/transactions/${result.id}`);
+  }),
+
+  /**
+   * Marcar como pago/recebido (BE-075) e desfazer (BE-076), só fora do cartão: no cartão quem se
+   * paga é a fatura (`422 settle_statement_instead`). Ciclo fechado: `409 CYCLE_CLOSED`.
+   */
+  http.post(wsUrl('/transactions/:id/settle'), async ({ request, params }) => {
+    const auth = access(request, params.ws, 'editor');
+    if ('error' in auth) return auth.error;
+    const tx = db.transactions.find((t) => t.workspace_id === auth.ws && t.id === params.id);
+    if (!tx) return notFound();
+    const settleError = settleGuard(auth.ws, tx);
+    if (settleError) return settleError;
+    const text = await request.text();
+    const body = (text ? JSON.parse(text) : {}) as { settled_at?: string };
+    if (tx.settled_at === null) {
+      tx.settled_at = body.settled_at ?? now();
+      tx.is_settled = true;
+    }
+    return HttpResponse.json(unscoped(tx));
+  }),
+
+  http.delete(wsUrl('/transactions/:id/settle'), ({ request, params }) => {
+    const auth = access(request, params.ws, 'editor');
+    if ('error' in auth) return auth.error;
+    const tx = db.transactions.find((t) => t.workspace_id === auth.ws && t.id === params.id);
+    if (!tx) return notFound();
+    const settleError = settleGuard(auth.ws, tx);
+    if (settleError) return settleError;
+    tx.settled_at = null;
+    tx.is_settled = false;
+    return HttpResponse.json(unscoped(tx));
   }),
 
   http.get(wsUrl('/transactions/:id'), ({ request, params }) => {

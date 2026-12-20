@@ -3,13 +3,14 @@ import { useParams } from 'react-router';
 import { useCycle } from '@/features/cycles/api';
 import { t } from '@/i18n/pt-BR';
 import { formatDate } from '@/lib/dates';
+import { Checklist } from '../components/Checklist';
 import { SummaryCards } from '../components/SummaryCards';
 
 /**
  * Painel do ciclo (`/ciclos/:cycleId`, FE-040): a tela principal, com o que na planilha ficava à
  * direita da aba mensal. O `CycleOutlet` já esperou o ciclo carregar (e trata 404 e a faixa de
- * ciclo fechado). As seções seguintes (checklist, gráficos e a receber por pessoa, FE-041 a
- * FE-043) entram abaixo do resumo.
+ * ciclo fechado). Resumo (FE-040) e checklist (FE-041); gráficos e a receber por pessoa (FE-042,
+ * FE-043) entram abaixo.
  */
 export function CycleDashboardPage() {
   const { cycleId } = useParams();
@@ -36,6 +37,8 @@ export function CycleDashboardPage() {
         </Title>
         <SummaryCards cycleId={cycleId} />
       </section>
+
+      <Checklist cycleId={cycleId} readOnly={cycle.status === 'closed'} />
     </Stack>
   );
 }

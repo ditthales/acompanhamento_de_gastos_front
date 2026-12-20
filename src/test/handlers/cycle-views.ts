@@ -91,3 +91,12 @@ export function cycleSummary(ws: string, cycleId: string): CycleSummary {
     items_count: items.length,
   };
 }
+
+/** Pendentes primeiro, depois por vencimento (sem vencimento no fim) e nome, como o BE-059. */
+export function checklistOrder(a: ChecklistItem, b: ChecklistItem): number {
+  return (
+    Number(a.is_settled) - Number(b.is_settled) ||
+    (a.due_date ?? '9999-12-31').localeCompare(b.due_date ?? '9999-12-31') ||
+    a.label.localeCompare(b.label, 'pt-BR')
+  );
+}

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  todayIn,
   addDays,
   addMonths,
   clampDay,
@@ -106,5 +107,13 @@ describe('addDays', () => {
     expect(addDays('2026-12-31', 1)).toBe('2027-01-01');
     expect(addDays('2028-03-01', -1)).toBe('2028-02-29');
     expect(addDays('2027-03-01', -1)).toBe('2027-02-28');
+  });
+});
+
+describe('todayIn', () => {
+  it('usa o fuso do usuário: 02:00 UTC ainda é o dia anterior em São Paulo', () => {
+    const now = new Date('2027-01-11T02:00:00Z');
+    expect(todayIn('America/Sao_Paulo', now)).toBe('2027-01-10');
+    expect(todayIn('UTC', now)).toBe('2027-01-11');
   });
 });
