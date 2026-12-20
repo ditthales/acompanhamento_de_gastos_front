@@ -5,9 +5,24 @@ import { t } from '@/i18n/pt-BR';
 import { colorOrNeutral } from '@/lib/color';
 import { formatDate } from '@/lib/dates';
 import type { AccountGroup as Group } from '../lib/group-transactions';
+import type { Transaction } from '../types';
 import classes from './Transactions.module.css';
 
 export type StatementItem = Extract<ChecklistItem, { item_kind: 'statement' }>;
+export type TransactionItem = Extract<ChecklistItem, { item_kind: 'transaction' }>;
+
+/** Um lançamento fora de cartão no formato do checklist, para o selo do FE-054. */
+export const transactionItem = (tx: Transaction): TransactionItem => ({
+  item_kind: 'transaction',
+  item_id: tx.id,
+  label: tx.description,
+  type: tx.type,
+  due_date: tx.due_date,
+  amount_cents: tx.amount_cents,
+  is_settled: tx.is_settled,
+  account_id: tx.account_id,
+  category_id: tx.category_id,
+});
 
 /** A fatura no formato do checklist, para reaproveitar o `useSettleItem` (FE-041). */
 export const statementItem = (s: Statement): StatementItem => ({

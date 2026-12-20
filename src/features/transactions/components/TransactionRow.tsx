@@ -24,6 +24,11 @@ export interface TransactionRowProps {
   accountName?: string;
   /** Abre a edição (FE-053). */
   editHref: string;
+  /**
+   * Coluna do selo "Pendente"/"Pago" (FE-054). Com `null`, reserva o espaço vazio (lançamento de
+   * cartão), para as colunas dos blocos ficarem alinhadas.
+   */
+  settle?: React.ReactNode;
 }
 
 /**
@@ -36,6 +41,7 @@ export function TransactionRow({
   category,
   accountName,
   editHref,
+  settle,
 }: TransactionRowProps) {
   const installment =
     tx.installment_number !== null && tx.installments_count !== null
@@ -44,7 +50,7 @@ export function TransactionRow({
   const shared = tx.shares.length > 0;
 
   return (
-    <li className={classes.row}>
+    <li className={classes.row} data-settle={settle !== undefined || undefined}>
       <Link
         to={editHref}
         className={classes.rowLink}
@@ -107,6 +113,7 @@ export function TransactionRow({
           )}
         </span>
       </Link>
+      {settle !== undefined && <span className={classes.settleCell}>{settle}</span>}
     </li>
   );
 }

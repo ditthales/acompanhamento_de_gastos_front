@@ -6,14 +6,16 @@ import { EmptyState } from '@/components/EmptyState';
 import { toast } from '@/components/Toast';
 import { useAccountList } from '@/features/accounts/hooks/useAccounts';
 import { useCan } from '@/features/auth/guards';
+import { useSession } from '@/features/auth/session';
 import { useCategoryList } from '@/features/categories/hooks/useCategories';
 import { useCycle } from '@/features/cycles/api';
 import type { Statement } from '@/features/cycles/types';
 import { useSettleItem } from '@/features/dashboard/hooks/useChecklist';
 import { t } from '@/i18n/pt-BR';
-import { formatDate } from '@/lib/dates';
+import { formatDate, todayIn } from '@/lib/dates';
 import { formatMoney } from '@/lib/money';
-import { AccountGroup, statementItem } from '../components/AccountGroup';
+import { AccountGroup, statementItem, transactionItem } from '../components/AccountGroup';
+import { SettleBadge } from '../components/SettleBadge';
 import { EDIT_TRANSACTION_DIALOG } from '../components/TransactionDialog';
 import { TransactionFilters } from '../components/TransactionFilters';
 import { TransactionRow } from '../components/TransactionRow';
@@ -30,11 +32,13 @@ import {
   type TransactionView,
 } from '../lib/filters';
 import { groupTransactions } from '../lib/group-transactions';
+import type { Transaction } from '../types';
 
 /**
  * Lançamentos do ciclo (`/ciclos/:cycleId/lancamentos`, FE-050): os blocos INTER, NU… da aba
  * mensal como grupos por conta (ou tudo numa lista por data), com filtros na URL, totais do
- * filtro inteiro vindos do servidor e "Carregar mais" pelo `next_cursor`.
+ * filtro inteiro vindos do servidor e "Carregar mais" pelo `next_cursor`. Fora de cartão, cada
+ * linha tem o selo "Pendente"/"Pago" (FE-054), com o mesmo otimista e "Desfazer" do checklist.
  */
 export function TransactionsPage() {
   const { cycleId = '' } = useParams();
@@ -50,6 +54,8 @@ export function TransactionsPage() {
   const settle = useSettleItem(cycleId);
   const canPay = useCan('editor') && cycle?.status !== 'closed';
   const [payingId, setPayingId] = useState<string | null>(null);
+  const { user } = useSession();
+  const today = todayIn(user?.timezone);
 
   const setFilter = <K extends keyof Filters>(key: K, value: Filters[K]) =>
     setParams((current) => writeFilter(current, key, value), { replace: true });
@@ -90,6 +96,34 @@ export function TransactionsPage() {
     );
   };
 
+  /** Marca ou desmarca um lançamento fora de cartão, com "Desfazer" que volta ao estado anterior. */
+  const toggleSettled = (tx: Transaction, settled: boolean) => {
+    const item = transactionItem(tx);
+    settle.mutate(
+      { item, settled },
+      {
+        onSuccess: () => {
+          const message = settled
+            ? t(
+                tx.type === 'income' ? 'dashboard.checklist.received' : 'dashboard.checklist.paid',
+                {
+                  label: item.label,
+                },
+              )
+            : t('dashboard.checklist.unpaid', { label: item.label });
+          toast.success(message, {
+            onUndo: () =>
+              settle.mutate(
+                { item, settled: !settled },
+                { onError: (error) => toast.error(errorMessage(error)) },
+              ),
+          });
+        },
+        onError: (error) => toast.error(errorMessage(error)),
+      },
+    );
+  };
+
   if (!cycle) return null;
 
   const firstPage = transactions.data?.pages[0];
@@ -100,13 +134,26 @@ export function TransactionsPage() {
     id === null
       ? t('transactions.list.noAccount')
       : (accounts.find((a) => a.id === id)?.name ?? t('transactions.list.archivedAccount'));
-  const row = (tx: (typeof items)[number], withAccount: boolean) => (
+  const isCard = (id: string | null) =>
+    id !== null && accounts.find((a) => a.id === id)?.kind === 'credit_card';
+  /**
+   * Lançamento de cartão não tem selo: quem é paga é a fatura, no cabeçalho do grupo. A coluna
+   * fica reservada vazia para as colunas dos blocos continuarem alinhadas.
+   */
+  const settleOf = (tx: Transaction) => {
+    if (isCard(tx.account_id)) return null;
+    return (
+      <SettleBadge transaction={tx} today={today} canSettle={canPay} onToggle={toggleSettled} />
+    );
+  };
+  const row = (tx: Transaction, withAccount: boolean) => (
     <TransactionRow
       key={tx.id}
       transaction={tx}
       category={categoryOf(tx.category_id)}
       accountName={withAccount ? accountName(tx.account_id) : undefined}
       editHref={editHref(tx.id)}
+      settle={settleOf(tx)}
     />
   );
 
