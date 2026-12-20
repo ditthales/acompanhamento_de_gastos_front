@@ -235,6 +235,16 @@ Alias `@/` aponta para `src/`.
   (chip, valor, %, total no rodapé) é a alternativa acessível ao gráfico, e cada categoria leva a
   `/ciclos/:id/lancamentos?category_id=…` (`none` para "Sem categoria"). Categoria negativa por
   estorno fica só na tabela.
+- **Lançamentos do ciclo** (FE-050, `/ciclos/:cycleId/lancamentos`, `features/transactions/`):
+  visão "Por conta" (padrão; `groupTransactions` ordena por `sort_order` e põe "Sem conta" no fim)
+  ou "Lista" (`?view=lista`, tudo por data com a conta em cada linha). O total de cada grupo e o
+  rodapé vêm de `totals` e `totals.by_account` do `GET …/transactions`, nunca da soma da página.
+  Cartões mostram a fatura de `GET …/cycles/{id}/statements` (vencimento, "Paga"/"Em aberto" e
+  Pagar, com o `useSettleItem` do checklist). Filtros na URL com os nomes da API (`account_id` e
+  `category_id` repetidos, `type`, `person_id`, `installments`, `pending_only`, `q` com 300 ms de
+  espera); no celular, ficam atrás do botão "Filtros". Páginas pelo `next_cursor`
+  (`useInfiniteQuery`, "Carregar mais", sem repetir `id`). A linha abre a edição por
+  `?dialog=editar&id=…` (FE-053).
 - **Textos** só em `src/i18n/pt-BR.ts`, com o helper `t('chave')` tipado (chave errada não
   compila). `t(chave, { nome })` troca os `{nome}` do texto. Sem biblioteca de i18n no MVP.
 - **`fetch` direto é proibido** fora de `src/api/` (regra `no-restricted-globals` do ESLint):

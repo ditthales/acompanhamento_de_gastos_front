@@ -208,12 +208,12 @@ describe('seletor de ciclo', () => {
 
   it('trocar de ciclo mantém a sub-tela', async () => {
     const { user } = renderAt(`/ciclos/${OPEN}/lancamentos`);
-    expect(await screen.findByRole('heading', { name: 'Lançamentos do ciclo' })).toBeVisible();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Lançamentos' })).toBeVisible();
 
     await user.click(await cycleSelect());
     await user.click(await screen.findByRole('option', { name: /jan-fev-27/ }));
     await expectPath(`/ciclos/${PLANNED}/lancamentos`);
-    expect(await screen.findByRole('heading', { name: 'Lançamentos do ciclo' })).toBeVisible();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Lançamentos' })).toBeVisible();
   });
 
   it('pede no máximo 24 ciclos', async () => {
