@@ -1,9 +1,17 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/api/client';
 import { keys } from '@/api/keys';
 import { useSession } from '@/features/auth/session';
 import { wsPath } from '@/features/workspace/api';
-import type { Cycle, CycleDetail, CycleList } from './types';
+import { addMonths } from '@/lib/dates';
+import type {
+  Cycle,
+  CycleDetail,
+  CycleList,
+  CycleSummary,
+  UpdateCycleBody,
+  UpdatedCycle,
+} from './types';
 
 /** Quantos ciclos o seletor do cabeçalho mostra; as setas alcançam os demais (FE-030). */
 export const RECENT_CYCLES_LIMIT = 24;
@@ -30,6 +38,58 @@ export function useCycle(id: string | null | undefined) {
     queryKey: keys.cycle(ws ?? '', id ?? ''),
     queryFn: ({ signal }) => api.get<CycleDetail>(cyclePath(ws!, id!), { signal }),
     enabled: ws !== null && !!id,
+  });
+}
+
+/**
+ * Todos os ciclos, em páginas de 24, para a lista (FE-030). O BE-050 não tem cursor: a página
+ * seguinte pede `to` = mês anterior ao último recebido. Página com menos de 24 é a última.
+ */
+export function useCycleList() {
+  const { workspaceId: ws } = useSession();
+  return useInfiniteQuery({
+    queryKey: [...keys.cycles(ws ?? ''), 'list'] as const,
+    queryFn: ({ pageParam, signal }) =>
+      api.get<CycleList>(cyclesPath(ws!), {
+        query: { limit: RECENT_CYCLES_LIMIT, ...(pageParam ? { to: pageParam } : {}) },
+        signal,
+      }),
+    initialPageParam: null as string | null,
+    getNextPageParam: (last) => {
+      const oldest = last.items.at(-1);
+      if (last.items.length < RECENT_CYCLES_LIMIT || !oldest) return undefined;
+      return addMonths(oldest.reference_month, -1);
+    },
+    enabled: ws !== null,
+    select: (data) => data.pages.flatMap((page) => page.items),
+  });
+}
+
+/** Resumo do ciclo (BE-058). `enabled: false` adia a consulta (linha fora da tela, FE-030). */
+export function useCycleSummary(id: string, { enabled = true }: { enabled?: boolean } = {}) {
+  const { workspaceId: ws } = useSession();
+  return useQuery({
+    queryKey: keys.summary(ws ?? '', id),
+    queryFn: ({ signal }) => api.get<CycleSummary>(`${cyclePath(ws!, id)}/summary`, { signal }),
+    enabled: ws !== null && enabled,
+  });
+}
+
+/**
+ * Editar rótulo, notas e datas (BE-054). Invalida os ciclos (lista, seletor e o próprio ciclo,
+ * com resumo e checklist) e as listas de lançamentos, cujo período pode ter mudado.
+ */
+export function useUpdateCycle() {
+  const { workspaceId: ws } = useSession();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, body }: { id: string; body: UpdateCycleBody }) =>
+      api.patch<UpdatedCycle>(cyclePath(ws!, id), body),
+    onSuccess: () =>
+      Promise.all([
+        qc.invalidateQueries({ queryKey: keys.cycles(ws!) }),
+        qc.invalidateQueries({ queryKey: ['ws', ws!, 'transactions'] }),
+      ]),
   });
 }
 

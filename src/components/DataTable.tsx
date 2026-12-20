@@ -30,6 +30,8 @@ export interface DataTableProps<Row> {
   withTotals?: boolean;
   /** No lugar da tabela quando não há linhas. */
   empty?: ReactNode;
+  /** Linha em destaque (filete à esquerda), por exemplo o ciclo atual. Só visual. */
+  highlight?: (row: Row) => boolean;
 }
 
 /**
@@ -44,6 +46,7 @@ export function DataTable<Row>({
   rowKey,
   withTotals,
   empty,
+  highlight,
 }: DataTableProps<Row>) {
   const asCards = useMediaQuery(DATA_TABLE_CARDS_QUERY, false, { getInitialValueInEffect: false });
   const showTotals = (withTotals ?? columns.some((c) => c.sum)) && rows.length > 0;
@@ -59,7 +62,11 @@ export function DataTable<Row>({
     return (
       <ul className={classes.cards} aria-label={label}>
         {rows.map((row) => (
-          <li key={rowKey(row)} className={classes.card}>
+          <li
+            key={rowKey(row)}
+            className={classes.card}
+            data-highlighted={highlight?.(row) || undefined}
+          >
             <dl style={{ margin: 0 }}>
               {columns
                 .filter((c) => !c.hideOnCards)
@@ -105,7 +112,11 @@ export function DataTable<Row>({
         </Table.Thead>
         <Table.Tbody>
           {rows.map((row) => (
-            <Table.Tr key={rowKey(row)}>
+            <Table.Tr
+              key={rowKey(row)}
+              className={classes.row}
+              data-highlighted={highlight?.(row) || undefined}
+            >
               {columns.map((c) => (
                 <Table.Td key={c.key} ta={c.align}>
                   {c.render(row)}
