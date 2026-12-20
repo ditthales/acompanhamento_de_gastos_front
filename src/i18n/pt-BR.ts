@@ -671,6 +671,21 @@ export const ptBR = {
       reopen: 'Reabrir {label}',
       reopened: '{label} reaberto',
     },
+    edit: {
+      title: 'Editar lançamento',
+      loading: 'Carregando o lançamento…',
+      notFound: 'Este lançamento não existe mais.',
+      saved: '{description} atualizado',
+      installment:
+        'Esta é a parcela {label} de {plan}. Para mudar valor ou categoria, edite o parcelamento.',
+      recurring: 'Este lançamento veio de um recorrente. Mudar aqui não muda o recorrente.',
+      recurringLink: 'Ver recorrentes',
+      delete: 'Excluir',
+      deleteTitle: 'Excluir lançamento?',
+      deleteMessage: 'Excluir "{description}" de {amount}?',
+      deleted: '{description} excluído',
+      restored: '{description} voltou',
+    },
     filters: {
       label: 'Filtros',
       toggle: 'Filtros',

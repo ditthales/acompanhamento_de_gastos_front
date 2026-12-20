@@ -14,6 +14,7 @@ import { t } from '@/i18n/pt-BR';
 import { formatDate } from '@/lib/dates';
 import { formatMoney } from '@/lib/money';
 import { AccountGroup, statementItem } from '../components/AccountGroup';
+import { EDIT_TRANSACTION_DIALOG } from '../components/TransactionDialog';
 import { TransactionFilters } from '../components/TransactionFilters';
 import { TransactionRow } from '../components/TransactionRow';
 import classes from '../components/Transactions.module.css';
@@ -29,9 +30,6 @@ import {
   type TransactionView,
 } from '../lib/filters';
 import { groupTransactions } from '../lib/group-transactions';
-
-/** "Editar lançamento" (FE-053) abre por `?dialog=editar&id=…`, sobre esta tela. */
-export const EDIT_TRANSACTION_DIALOG = 'editar';
 
 /**
  * Lançamentos do ciclo (`/ciclos/:cycleId/lancamentos`, FE-050): os blocos INTER, NU… da aba

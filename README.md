@@ -258,6 +258,12 @@ Alias `@/` aponta para `src/`.
   descrição, valor e divisão. Cartão esconde "Já pago"; receita esconde "Dividir" e "É estorno".
   O `id` do corpo é gerado uma vez por rascunho (reenvio não duplica). A última conta fica em
   `readPreference('last-account:<userId>')`, que o logout apaga.
+- **Editar e excluir lançamento** (FE-053, mesmo `TransactionDialog`): a linha da lista abre
+  `?dialog=editar&id=…`, que busca `GET /transactions/:id` e reaproveita o formulário de FE-051.
+  O `PATCH` leva só os campos alterados (sem alteração, o diálogo fecha). Parcela de plano trava
+  tudo menos data e observações e não pode ser excluída; recorrente avisa e aponta para
+  `/cadastros/recorrentes`. Excluir pede confirmação e o toast oferece "Desfazer"
+  (`POST …/restore`). Mudar de ciclo invalida o ciclo de origem e o de destino.
 - **Textos** só em `src/i18n/pt-BR.ts`, com o helper `t('chave')` tipado (chave errada não
   compila). `t(chave, { nome })` troca os `{nome}` do texto. Sem biblioteca de i18n no MVP.
 - **`fetch` direto é proibido** fora de `src/api/` (regra `no-restricted-globals` do ESLint):

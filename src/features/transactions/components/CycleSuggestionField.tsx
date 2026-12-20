@@ -13,6 +13,7 @@ export interface CycleSuggestionFieldProps {
   manual: boolean;
   onCreateCycle: (referenceMonth: string) => void;
   error?: string;
+  disabled?: boolean;
 }
 
 /**
@@ -27,6 +28,7 @@ export function CycleSuggestionField({
   manual,
   onCreateCycle,
   error,
+  disabled,
 }: CycleSuggestionFieldProps) {
   const cycles = useRecentCycles().data ?? [];
   const data = cycles
@@ -72,6 +74,7 @@ export function CycleSuggestionField({
         onChange={(id) => onChange(id ?? '')}
         allowDeselect={false}
         error={error}
+        disabled={disabled}
         required
       />
       {hint}
