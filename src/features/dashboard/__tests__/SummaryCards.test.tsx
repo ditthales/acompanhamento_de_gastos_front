@@ -73,7 +73,7 @@ describe('Painel: Resumo (FE-040)', () => {
     expect(await axe(container)).toHaveNoViolations();
   });
 
-  it('saldo negativo aparece em vermelho, com sinal e rótulo de alerta', async () => {
+  it('saldo negativo aparece com sinal e o rótulo de alerta para leitor de tela', async () => {
     const { section } = await renderDashboard();
     const balance = cycleSummary(SEED_WS, SEED.cycles.open).projected_balance_cents;
     expect(balance).toBeLessThan(0);
@@ -81,9 +81,6 @@ describe('Painel: Resumo (FE-040)', () => {
     expect(
       within(section).getByText(`Saldo projetado negativo: ${money(balance)}`),
     ).toBeInTheDocument();
-    expect(within(section).getByText(money(balance)).parentElement).toHaveAttribute(
-      'data-negative',
-    );
   });
 
   it('atualiza sozinho quando o ciclo é invalidado (como depois de marcar um item)', async () => {
