@@ -192,8 +192,8 @@ Alias `@/` aponta para `src/`.
   filete teal (`highlight` do `DataTable`). "Editar" (só `editor`) abre um diálogo com nome, datas
   e notas e manda no `PATCH` só o que mudou; em ciclo fechado as datas ficam travadas e nunca vão.
   `CYCLE_OVERLAP` marca os dois campos de data; `transactions_outside_range > 0` mostra um aviso
-  com link para os lançamentos do ciclo. "Novo ciclo" (só `editor`) abre o diálogo de FE-031. As
-  ações de status chegam com FE-032.
+  com link para os lançamentos do ciclo. "Novo ciclo" (só `editor`) abre o diálogo de FE-031. O
+  menu de cada linha (só `editor`) tem "Editar" e a ação de status de FE-032.
 - **Novo ciclo** (FE-031): diálogo montado no `Layout`, aberto de qualquer tela por
   `?dialog=novo-ciclo` (com `&mes=YYYY-MM` vem com o mês escolhido). Os padrões ficam em
   `features/cycles/lib/cycle-defaults.ts`, iguais aos do backend (BE-052): mês seguinte ao de
@@ -201,6 +201,13 @@ Alias `@/` aponta para `src/`.
   fim = início + 1 mês − 1 dia, rótulo por `defaultLabel` até o usuário editar o nome. O `POST`
   leva os valores explícitos. "Tornar atual" com ciclo aberto avisa que ele será fechado e manda
   `close_current: true`; `OPEN_CYCLE_EXISTS` oferece "Fechar o atual e abrir este".
+- **Status do ciclo** (FE-032): `CycleStatusDialog` (`features/cycles/components/`) faz as três
+  confirmações, usadas pelo menu de cada linha de `/ciclos` e pela faixa de ciclo fechado. Atual →
+  "Fechar ciclo"; planejado futuro → "Tornar atual" (`POST …/open { close_current: true }`, avisando
+  que o atual será fechado); reaberto → "Fechar de novo"; fechado → "Reabrir". Fechar chama antes
+  `POST …/close?dry_run=true` e, com pendentes, lista cada um ("Nubank R$ 1.543,20 ainda não está
+  pago") antes de confirmar. As três invalidam `keys.cycles` (lista, seletor e os ciclos afetados)
+  e `keys.workspace`.
 - **Painel do ciclo** (`/ciclos/:cycleId`, `features/dashboard/`): título com o rótulo e o
   período, e as seções do painel. **Resumo do mês** (FE-040, `SummaryCards`): a conta "A receber −
   A pagar = Saldo projetado" numa faixa só, com o saldo maior e em verde (≥ 0) ou vermelho com

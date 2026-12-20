@@ -1,10 +1,17 @@
-import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  useInfiniteQuery,
+  useMutation,
+  useQuery,
+  useQueryClient,
+  type QueryClient,
+} from '@tanstack/react-query';
 import { api } from '@/api/client';
 import { keys } from '@/api/keys';
 import { useSession } from '@/features/auth/session';
 import { wsPath } from '@/features/workspace/api';
 import { addMonths } from '@/lib/dates';
 import type {
+  ClosedCycle,
   CreateCycleBody,
   CreatedCycle,
   Cycle,
@@ -113,18 +120,49 @@ export function useCreateCycle() {
 }
 
 /**
- * Reabrir ciclo fechado (BE-057): `closed` → `planned`. Invalida a lista e os detalhes dos
- * ciclos (`keys.cycles` é prefixo de `keys.cycle`) e o workspace.
+ * Depois de mudar o status de um ciclo: a lista, o seletor e os detalhes (`keys.cycles` é prefixo
+ * de `keys.cycle`, então pega também o ciclo fechado junto ao tornar outro atual) e o workspace
+ * (`open_cycle_id`).
  */
+function invalidateCycleStatus(qc: QueryClient, ws: string) {
+  return Promise.all([
+    qc.invalidateQueries({ queryKey: keys.cycles(ws) }),
+    qc.invalidateQueries({ queryKey: keys.workspace(ws), exact: true }),
+  ]);
+}
+
+/** Tornar atual (BE-055): `planned` → `open`, fechando o atual na mesma transação. */
+export function useOpenCycle() {
+  const { workspaceId: ws } = useSession();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) =>
+      api.post<Cycle>(`${cyclePath(ws!, id)}/open`, { close_current: true }),
+    onSuccess: () => invalidateCycleStatus(qc, ws!),
+  });
+}
+
+/**
+ * Fechar (BE-056). `dryRun` só confere: devolve os pendentes sem fechar e não invalida nada.
+ */
+export function useCloseCycle() {
+  const { workspaceId: ws } = useSession();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, dryRun = false }: { id: string; dryRun?: boolean }) =>
+      api.post<ClosedCycle>(`${cyclePath(ws!, id)}/close`, undefined, {
+        query: dryRun ? { dry_run: true } : undefined,
+      }),
+    onSuccess: (_data, { dryRun }) => (dryRun ? undefined : invalidateCycleStatus(qc, ws!)),
+  });
+}
+
+/** Reabrir ciclo fechado (BE-057): `closed` → `planned`. */
 export function useReopenCycle() {
   const { workspaceId: ws } = useSession();
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (id: string) => api.post<Cycle>(`${cyclePath(ws!, id)}/reopen`),
-    onSuccess: () =>
-      Promise.all([
-        qc.invalidateQueries({ queryKey: keys.cycles(ws!) }),
-        qc.invalidateQueries({ queryKey: keys.workspace(ws!), exact: true }),
-      ]),
+    onSuccess: () => invalidateCycleStatus(qc, ws!),
   });
 }

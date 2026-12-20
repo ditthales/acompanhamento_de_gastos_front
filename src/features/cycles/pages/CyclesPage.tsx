@@ -8,10 +8,18 @@ import {
   Skeleton,
   Stack,
   Text,
+  Menu,
   Title,
-  Tooltip,
 } from '@mantine/core';
-import { IconCalendarPlus, IconPencil, IconPlus } from '@tabler/icons-react';
+import {
+  IconCalendarPlus,
+  IconDotsVertical,
+  IconLock,
+  IconLockOpen,
+  IconPencil,
+  IconPlayerPlay,
+  IconPlus,
+} from '@tabler/icons-react';
 import { useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { errorMessage } from '@/api/errors';
@@ -20,10 +28,15 @@ import { DataTable, type DataColumn } from '@/components/DataTable';
 import { EmptyState } from '@/components/EmptyState';
 import { useCan } from '@/features/auth/guards';
 import { useWorkspace } from '@/features/workspace/api';
-import { t } from '@/i18n/pt-BR';
-import { cycleBadge, formatDate } from '@/lib/dates';
+import { t, type MessageKey } from '@/i18n/pt-BR';
+import { cycleBadge, formatDate, type CycleBadgeKind } from '@/lib/dates';
 import { useCycle, useCycleList } from '../api';
 import { CycleBalance } from '../components/CycleBalance';
+import {
+  CycleStatusDialog,
+  type CycleStatusAction,
+  type CycleStatusRequest,
+} from '../components/CycleStatusDialog';
 import { EditCycleDialog } from '../components/EditCycleDialog';
 import { NEW_CYCLE_DIALOG } from '../components/NewCycleDialog';
 import type { Cycle, UpdatedCycle } from '../types';
@@ -31,9 +44,23 @@ import type { Cycle, UpdatedCycle } from '../types';
 const cyclePath = (id: string) => `/ciclos/${encodeURIComponent(id)}`;
 
 /**
+ * A ação de status de cada selo (FE-032): atual → Fechar; planejado futuro → Tornar atual;
+ * reaberto → Fechar de novo (não "Tornar atual", decidido na issue); fechado → Reabrir.
+ */
+const STATUS_ACTION: Record<
+  CycleBadgeKind,
+  { action: CycleStatusAction; label: MessageKey; icon: typeof IconLock }
+> = {
+  current: { action: 'close', label: 'cycles.status.close.action', icon: IconLock },
+  planned: { action: 'open', label: 'cycles.status.makeCurrent.action', icon: IconPlayerPlay },
+  reopened: { action: 'close', label: 'cycles.status.close.actionAgain', icon: IconLock },
+  closed: { action: 'reopen', label: 'cycles.reopen.action', icon: IconLockOpen },
+};
+
+/**
  * `/ciclos` (FE-030): todas as "abas", do mais novo para o mais antigo, com período, selo, saldo
- * projetado (consultado só quando a linha aparece) e as ações. Mudar o status (fechar, tornar
- * atual, reabrir) chega com FE-032. "Novo ciclo" abre o diálogo de FE-031 pela URL.
+ * projetado (consultado só quando a linha aparece) e as ações: "Abrir painel" e, para `editor`, o
+ * menu com Editar e a ação de status (FE-032). "Novo ciclo" abre o diálogo de FE-031 pela URL.
  */
 export function CyclesPage() {
   const list = useCycleList();
@@ -41,6 +68,7 @@ export function CyclesPage() {
   const canEdit = useCan('editor');
   const [editing, setEditing] = useState<Cycle | null>(null);
   const [outside, setOutside] = useState<UpdatedCycle | null>(null);
+  const [statusRequest, setStatusRequest] = useState<CycleStatusRequest | null>(null);
   const [, setParams] = useSearchParams();
   const openNew = () => setParams({ dialog: NEW_CYCLE_DIALOG });
 
@@ -103,16 +131,12 @@ export function CyclesPage() {
             {t('cycles.list.open')}
           </Button>
           {canEdit && (
-            <Tooltip label={t('cycles.list.edit')} withArrow>
-              <ActionIcon
-                variant="subtle"
-                color="gray"
-                aria-label={t('cycles.list.editLabel', { label: c.label })}
-                onClick={() => setEditing(c)}
-              >
-                <IconPencil size={18} aria-hidden="true" />
-              </ActionIcon>
-            </Tooltip>
+            <RowMenu
+              cycle={c}
+              kind={cycleBadge(c, openCycle)}
+              onEdit={setEditing}
+              onStatus={setStatusRequest}
+            />
           )}
         </Group>
       ),
@@ -215,6 +239,49 @@ export function CyclesPage() {
       {content}
 
       <EditCycleDialog cycle={editing} onClose={() => setEditing(null)} onSaved={onSaved} />
+      <CycleStatusDialog request={statusRequest} onClose={() => setStatusRequest(null)} />
     </Stack>
+  );
+}
+
+/** Menu da linha (só `editor`): Editar e a ação de status do selo. */
+function RowMenu({
+  cycle,
+  kind,
+  onEdit,
+  onStatus,
+}: {
+  cycle: Cycle;
+  kind: CycleBadgeKind;
+  onEdit: (cycle: Cycle) => void;
+  onStatus: (request: CycleStatusRequest) => void;
+}) {
+  const status = STATUS_ACTION[kind];
+  return (
+    <Menu position="bottom-end" withinPortal>
+      <Menu.Target>
+        <ActionIcon
+          variant="subtle"
+          color="gray"
+          aria-label={t('cycles.status.menu', { label: cycle.label })}
+        >
+          <IconDotsVertical size={18} aria-hidden="true" />
+        </ActionIcon>
+      </Menu.Target>
+      <Menu.Dropdown>
+        <Menu.Item
+          leftSection={<IconPencil size={16} aria-hidden="true" />}
+          onClick={() => onEdit(cycle)}
+        >
+          {t('cycles.list.edit')}
+        </Menu.Item>
+        <Menu.Item
+          leftSection={<status.icon size={16} aria-hidden="true" />}
+          onClick={() => onStatus({ action: status.action, cycle })}
+        >
+          {t(status.label)}
+        </Menu.Item>
+      </Menu.Dropdown>
+    </Menu>
   );
 }
