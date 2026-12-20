@@ -520,6 +520,24 @@ export const ptBR = {
       endBeforeStart: 'O fim não pode ser antes do início.',
     },
   },
+  /** Painel do ciclo (FE-040 a FE-043). */
+  dashboard: {
+    period: '{start} – {end}',
+    summary: {
+      title: 'Resumo do mês',
+      income: 'A receber',
+      expense: 'A pagar',
+      balance: 'Saldo projetado',
+      minus: 'menos',
+      equals: 'igual a',
+      balanceNegative: 'Saldo projetado negativo: {value}',
+      totals: 'Total do ciclo: receitas {income} · despesas {expense}',
+      progress: '{paid} de {total} itens pagos',
+      progressLabel: 'Itens pagos',
+      empty: 'Nada lançado neste ciclo ainda.',
+      loadError: 'Não foi possível carregar o resumo.',
+    },
+  },
   quickEntry: {
     action: 'Lançamento',
     label: 'Novo lançamento',
