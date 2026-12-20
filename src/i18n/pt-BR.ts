@@ -662,6 +662,13 @@ export const ptBR = {
       pay: 'Pagar',
       payLabel: 'Pagar a fatura {label}',
     },
+    settle: {
+      pending: 'Pendente',
+      paid: 'Pago',
+      received: 'Recebido',
+      due: 'vence {date}',
+      overdue: 'venceu {date}',
+    },
     form: {
       title: 'Novo lançamento',
       type: 'Tipo',

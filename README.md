@@ -271,6 +271,12 @@ Alias `@/` aponta para `src/`.
   tudo menos data e observações e não pode ser excluída; recorrente avisa e aponta para
   `/cadastros/recorrentes`. Excluir pede confirmação e o toast oferece "Desfazer"
   (`POST …/restore`). Mudar de ciclo invalida o ciclo de origem e o de destino.
+- **Marcar lançamento como pago** (FE-054, `features/transactions/components/SettleBadge.tsx`):
+  fora de cartão (inclusive sem conta), a linha tem o selo "Pendente"/"Pago" ("Recebido" em
+  receita, `aria-pressed`) com o vencimento, em vermelho quando venceu. Reaproveita o
+  `useSettleItem` do checklist: o otimista vale também nas páginas da lista e no detalhe, erro
+  reverte e o toast tem "Desfazer". Em cartão não há selo (a coluna fica vazia para alinhar os
+  blocos); ciclo fechado ou `viewer` deixam o selo só leitura.
 - **Textos** só em `src/i18n/pt-BR.ts`, com o helper `t('chave')` tipado (chave errada não
   compila). `t(chave, { nome })` troca os `{nome}` do texto. Sem biblioteca de i18n no MVP.
 - **`fetch` direto é proibido** fora de `src/api/` (regra `no-restricted-globals` do ESLint):

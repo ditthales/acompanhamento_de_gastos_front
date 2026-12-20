@@ -1,9 +1,15 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  useMutation,
+  useQuery,
+  useQueryClient,
+  type InfiniteData,
+  type QueryKey,
+} from '@tanstack/react-query';
 import { api } from '@/api/client';
 import { invalidateCycle, keys } from '@/api/keys';
 import { useSession } from '@/features/auth/session';
 import type { ChecklistItem, CycleChecklist, Statement } from '@/features/cycles/types';
-import type { Transaction } from '@/features/transactions/types';
+import type { Transaction, TransactionList } from '@/features/transactions/types';
 import { wsPath } from '@/features/workspace/api';
 
 /** Checklist do ciclo (BE-059). `pendingOnly` filtra no servidor; a chave fica abaixo de `keys.checklist`. */
@@ -38,7 +44,8 @@ const settlePath = (ws: string, item: SettleableItem) =>
  * Marca ou desmarca um item do checklist, pelo endpoint do `item_kind` (FE-041):
  * fatura → `statements/{id}/settle` (BE-062/063); conta ou receita → `transactions/{id}/settle`
  * (BE-075/076). Otimista: a caixa muda na hora em todas as listas do checklist do ciclo; se a API
- * falhar, volta como estava. No fim invalida o ciclo (resumo, checklist, gráficos) e os lançamentos.
+ * falhar, volta como estava. Num lançamento, o otimista vale também nas listas de lançamentos e no
+ * detalhe (FE-054). No fim invalida o ciclo (resumo, checklist, gráficos) e os lançamentos.
  */
 export function useSettleItem(cycleId: string) {
   const { workspaceId: ws } = useSession();
@@ -70,10 +77,31 @@ export function useSettleItem(cycleId: string) {
       qc.setQueriesData<CycleChecklist>({ queryKey: checklistKey }, (data) =>
         data ? { expenses: data.expenses.map(patch), incomes: data.incomes.map(patch) } : data,
       );
-      return { previous };
+      let previousTransactions: [QueryKey, unknown][] = [];
+      if (item.item_kind === 'transaction') {
+        const transactionsKey = ['ws', ws ?? '', 'transactions'];
+        await qc.cancelQueries({ queryKey: transactionsKey });
+        previousTransactions = qc.getQueriesData({ queryKey: transactionsKey });
+        const patchTx = <T extends Transaction>(tx: T): T =>
+          tx.id === item.item_id ? { ...tx, is_settled: settled } : tx;
+        qc.setQueriesData<InfiniteData<TransactionList> | Transaction>(
+          { queryKey: transactionsKey },
+          (data) => {
+            if (!data) return data;
+            if ('pages' in data) {
+              return {
+                ...data,
+                pages: data.pages.map((page) => ({ ...page, items: page.items.map(patchTx) })),
+              };
+            }
+            return patchTx(data);
+          },
+        );
+      }
+      return { previous: [...previous, ...previousTransactions] };
     },
     onError: (_error, _vars, context) => {
-      for (const [key, data] of context?.previous ?? []) qc.setQueryData(key, data);
+      for (const [key, data] of context?.previous ?? []) qc.setQueryData<unknown>(key, data);
     },
     onSettled: () => invalidateCycle(qc, ws!, cycleId),
   });
