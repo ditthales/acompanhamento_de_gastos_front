@@ -25,6 +25,7 @@ import { Can } from '@/features/auth/guards';
 import { useCycle } from '@/features/cycles/api';
 import { CycleSelector } from '@/features/cycles/CycleSelector';
 import { NewCycleDialog } from '@/features/cycles/components/NewCycleDialog';
+import { InstallmentPlanDialog } from '@/features/installments/components/InstallmentPlanDialog';
 import { SelectedCycleProvider } from '@/features/cycles/selected-cycle';
 import {
   NEW_TRANSACTION_DIALOG,
@@ -231,6 +232,11 @@ export function Layout() {
       {/* Lançamento rápido (FE-051), aberto de qualquer tela por `?dialog=lancamento`. */}
       <Can role="editor">
         <TransactionDialog />
+      </Can>
+
+      {/* Compra parcelada (FE-061), aberta de qualquer tela por `?dialog=parcelado`. */}
+      <Can role="editor">
+        <InstallmentPlanDialog />
       </Can>
     </SelectedCycleProvider>
   );

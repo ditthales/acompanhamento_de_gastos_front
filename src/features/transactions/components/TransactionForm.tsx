@@ -72,6 +72,16 @@ export interface TransactionFormProps {
   onCreateCycle: (referenceMonth: string) => void;
   /** Edição (FE-053): o lançamento que o formulário corrige. */
   transaction?: TransactionDetail;
+  /**
+   * "É parcelado?" (FE-061): troca para a compra parcelada levando descrição, conta, categoria e
+   * valor. Sem ela, o link não aparece.
+   */
+  onInstallments?: (prefill: {
+    description: string;
+    account_id: string | null;
+    category_id: string | null;
+    amount_cents: number | null;
+  }) => void;
 }
 
 /** A última conta usada, por usuário (`gastos:last-account:<id>`; o logout apaga). */
@@ -88,6 +98,7 @@ export function TransactionForm({
   onClose,
   onCreateCycle,
   transaction: tx,
+  onInstallments,
 }: TransactionFormProps) {
   const { user } = useSession();
   const accounts = useAccounts().data ?? [];
@@ -551,6 +562,20 @@ export function TransactionForm({
               onClick={() => setConfirmDelete(true)}
             >
               {t('transactions.edit.delete')}
+            </Button>
+          ) : !editing && !isIncome && onInstallments ? (
+            <Button
+              variant="subtle"
+              onClick={() =>
+                onInstallments({
+                  description: form.getValues('description'),
+                  account_id: form.getValues('account_id'),
+                  category_id: form.getValues('category_id'),
+                  amount_cents: form.getValues('amount_cents'),
+                })
+              }
+            >
+              {t('transactions.form.isInstallment')}
             </Button>
           ) : (
             <span />

@@ -8,16 +8,18 @@ import {
   TextInput,
   Title,
 } from '@mantine/core';
-import { IconChartLine, IconCreditCard } from '@tabler/icons-react';
+import { IconChartLine, IconCreditCard, IconPlus } from '@tabler/icons-react';
 import { useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { errorMessage } from '@/api/errors';
 import type { DataTableSort } from '@/components/DataTable';
 import { EmptyState } from '@/components/EmptyState';
 import { useAccounts } from '@/features/accounts/api';
+import { useCan } from '@/features/auth/guards';
 import { useCategories } from '@/features/categories/api';
 import { t } from '@/i18n/pt-BR';
 import { formatMonth } from '@/lib/dates';
+import { NEW_PLAN_DIALOG } from '../components/InstallmentPlanDialog';
 import { InstallmentTable } from '../components/InstallmentTable';
 import { InstallmentTotals } from '../components/InstallmentTotals';
 import { useInstallmentPlans, type PlanStateFilter } from '../hooks/useInstallmentPlans';
@@ -53,6 +55,7 @@ export function InstallmentsPage() {
     [categories],
   );
   const [sort, setSort] = useState<DataTableSort | null>(null);
+  const canEdit = useCan('editor');
 
   const setParam = (key: string, value: string | null) =>
     setParams(
@@ -144,6 +147,14 @@ export function InstallmentsPage() {
           <Button component={Link} to="/prestacoes/credores" variant="default">
             {t('installments.byCreditor')}
           </Button>
+          {canEdit && (
+            <Button
+              leftSection={<IconPlus size={18} aria-hidden="true" />}
+              onClick={() => setParam('dialog', NEW_PLAN_DIALOG)}
+            >
+              {t('installments.newPlan')}
+            </Button>
+          )}
         </Group>
       </Group>
 

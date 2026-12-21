@@ -5,9 +5,12 @@ import type {
   PlanState,
   PlanStatus,
 } from '@/features/installments/types';
-import { monthsBetween } from '@/lib/dates';
+import { createPlanSchema } from '@/features/installments/schemas';
+import type { Cycle } from '@/features/cycles/types';
+import { addMonths, clampDay, monthsBetween, parseIsoDate, toIsoDate } from '@/lib/dates';
 import { db, inWorkspace, unscoped, type Scoped } from '../db';
-import { access, errorResponse, wsUrl } from './shared';
+import { makeTransaction } from '../factories';
+import { access, businessRule, created, errorResponse, now, parseBody, wsUrl } from './shared';
 
 /** Mês de referência padrão (BE-080): o do ciclo `open`, ou o mês corrente. */
 export function currentReferenceMonth(ws: string): string {
@@ -74,12 +77,89 @@ export function planView(row: Scoped<InstallmentPlan>, month: string): Installme
   };
 }
 
+/** Plano novo: a situação é calculada na resposta (`planView`); aqui fica um marcador. */
+const planStatusless = (plan: Omit<InstallmentPlan, 'status'>): InstallmentPlan => ({
+  ...plan,
+  status: planStatus(plan, plan.first_reference_month, 1),
+});
+
 /** Quem termina primeiro, depois a descrição (BE-080). */
 const byEnd = (a: InstallmentPlan, b: InstallmentPlan) =>
   a.last_reference_month.localeCompare(b.last_reference_month) ||
   a.description.localeCompare(b.description, 'pt-BR');
 
 const STATES = ['active', 'not_started', 'finished', 'cancelled', 'all'];
+
+/** `dayInCycle` do backend: o dia `day` dentro do período do ciclo. */
+function dayInCycle(cycle: Cycle, day: number): string {
+  const onDay = (iso: string) => {
+    const { year, month } = parseIsoDate(iso);
+    return toIsoDate({ year, month, day: clampDay(year, month, day) });
+  };
+  let candidate = onDay(cycle.start_date);
+  if (candidate < cycle.start_date) candidate = onDay(addMonths(cycle.start_date, 1));
+  return candidate > cycle.end_date ? cycle.end_date : candidate;
+}
+
+/**
+ * Gera as parcelas nos ciclos que existem e aceitam escrita (BE-087): uma por ciclo cujo mês cai
+ * no intervalo do plano, com as partes da regra. Devolve quantas criou.
+ */
+export function generateInstallments(ws: string, plan: InstallmentPlan, userId: string): number {
+  const account = db.accounts.find((a) => a.id === plan.account_id);
+  const rule = plan.split_rule_id
+    ? inWorkspace(db.splitRules, ws).find((r) => r.id === plan.split_rule_id)
+    : undefined;
+  const shares = (rule?.participants ?? [])
+    .filter((p) => !p.is_self)
+    .map((p) => ({
+      person_id: p.person_id,
+      person_name: p.person_name,
+      amount_cents: Math.round(plan.installment_amount_cents * p.ratio),
+    }));
+  let count = 0;
+  for (const cycle of inWorkspace(db.cycles, ws)) {
+    if (cycle.status === 'closed') continue;
+    const n = monthsBetween(plan.first_reference_month, cycle.reference_month) + 1;
+    if (n < 1 || n > plan.installments_count) continue;
+    if (db.transactions.some((t) => t.installment_plan_id === plan.id && t.cycle_id === cycle.id)) {
+      continue;
+    }
+    const purchaseInCycle =
+      plan.purchase_date !== null &&
+      plan.purchase_date >= cycle.start_date &&
+      plan.purchase_date <= cycle.end_date;
+    const timestamp = now();
+    db.transactions.push({
+      ...makeTransaction({
+        cycle_id: cycle.id,
+        type: 'expense',
+        account_id: plan.account_id,
+        category_id: plan.category_id,
+        description: plan.description,
+        amount_cents: plan.installment_amount_cents,
+        occurred_on: n === 1 && purchaseInCycle ? plan.purchase_date! : cycle.start_date,
+        due_date:
+          account && account.kind !== 'credit_card' && account.due_day
+            ? dayInCycle(cycle, account.due_day)
+            : null,
+        split_rule_id: plan.split_rule_id,
+        shares,
+        my_amount_cents:
+          plan.installment_amount_cents - shares.reduce((sum, x) => sum + x.amount_cents, 0),
+        installment_plan_id: plan.id,
+        installment_number: n,
+        installments_count: plan.installments_count,
+        created_by: userId,
+        created_at: timestamp,
+        updated_at: timestamp,
+      }),
+      workspace_id: ws,
+    });
+    count += 1;
+  }
+  return count;
+}
 
 /** Parcelamentos (BE-080 a BE-086). */
 export const installmentHandlers: RequestHandler[] = [
@@ -131,5 +211,67 @@ export const installmentHandlers: RequestHandler[] = [
       totals,
     };
     return HttpResponse.json(body);
+  }),
+
+  http.post(wsUrl('/installment-plans'), async ({ request, params }) => {
+    const auth = access(request, params.ws, 'editor');
+    if ('error' in auth) return auth.error;
+    const parsed = await parseBody(request, createPlanSchema);
+    if ('error' in parsed) return parsed.error;
+    const body = parsed.data;
+    if (body.id && db.plans.some((p) => p.id === body.id)) {
+      return errorResponse(409, 'DUPLICATE_ID');
+    }
+    const amount =
+      body.installment_amount_cents ??
+      (body.total_amount_cents !== undefined
+        ? Math.round(body.total_amount_cents / body.installments_count)
+        : undefined);
+    if (amount === undefined) {
+      return businessRule('amount_required', { field: 'installment_amount_cents' });
+    }
+    if (
+      body.current_installment !== undefined &&
+      body.current_installment > body.installments_count
+    ) {
+      return businessRule('current_out_of_range', { field: 'current_installment' });
+    }
+    const first =
+      body.first_reference_month ??
+      (body.current_installment !== undefined && body.current_reference_month
+        ? addMonths(body.current_reference_month, -(body.current_installment - 1))
+        : undefined);
+    if (!first) return businessRule('start_required', { field: 'first_reference_month' });
+    const account = inWorkspace(db.accounts, auth.ws).find((a) => a.id === body.account_id);
+    if (!account) {
+      return errorResponse(422, 'INVALID_REFERENCE', [{ field: 'account_id', issue: 'not_found' }]);
+    }
+    if (account.archived_at) return businessRule('account_archived', { field: 'account_id' });
+
+    const row: Scoped<InstallmentPlan> = {
+      ...planStatusless({
+        id: body.id ?? crypto.randomUUID(),
+        description: body.description,
+        account_id: account.id,
+        account_name: account.name,
+        category_id: body.category_id ?? null,
+        split_rule_id: body.split_rule_id ?? null,
+        installment_amount_cents: amount,
+        installments_count: body.installments_count,
+        first_reference_month: first,
+        last_reference_month: addMonths(first, body.installments_count - 1),
+        total_amount_cents: body.total_amount_cents ?? null,
+        purchase_date: body.purchase_date ?? null,
+        cancelled_at: null,
+      }),
+      workspace_id: auth.ws,
+    };
+    db.plans.push(row);
+    const plan = planView(row, currentReferenceMonth(auth.ws));
+    const generated = generateInstallments(auth.ws, plan, auth.user.id);
+    return created(
+      { plan, generated_transactions: generated },
+      `/v1/workspaces/${auth.ws}/installment-plans/${plan.id}`,
+    );
   }),
 ];

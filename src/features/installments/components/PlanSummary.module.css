@@ -1,0 +1,64 @@
+/*
+ * Resumo da compra parcelada (FE-061): uma régua com uma casa por parcela (as já passadas cheias,
+ * a do mês marcada, as que faltam vazias) e, embaixo, a frase do que a tela de Prestações vai
+ * mostrar. Acima de 60 parcelas, a régua vira uma barra contínua.
+ */
+.summary {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: var(--mantine-spacing-sm) var(--mantine-spacing-md);
+  border-left: 3px solid var(--mantine-color-teal-6);
+  background: var(--mantine-color-gray-0);
+  border-radius: 0 var(--mantine-radius-sm) var(--mantine-radius-sm) 0;
+}
+
+.ruler {
+  display: flex;
+  gap: 2px;
+  height: 8px;
+}
+
+.cell {
+  flex: 1 1 0;
+  min-width: 2px;
+  border-radius: 1px;
+  background: var(--mantine-color-gray-3);
+}
+
+.cell[data-step='past'] {
+  background: var(--mantine-color-teal-3);
+}
+
+.cell[data-step='current'] {
+  background: var(--mantine-color-teal-7);
+}
+
+.bar {
+  position: relative;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--mantine-color-gray-3);
+  overflow: hidden;
+}
+
+.bar::after {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: calc(var(--done) * 100%);
+  background: var(--mantine-color-teal-6);
+}
+
+.ends {
+  display: flex;
+  justify-content: space-between;
+  font-size: var(--mantine-font-size-xs);
+  color: var(--mantine-color-dimmed);
+  font-variant-numeric: tabular-nums;
+}
+
+.text {
+  font-size: var(--mantine-font-size-sm);
+  font-variant-numeric: tabular-nums;
+}
