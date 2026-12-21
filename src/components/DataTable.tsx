@@ -1,4 +1,5 @@
-import { Table } from '@mantine/core';
+import { Table, UnstyledButton } from '@mantine/core';
+import { IconArrowDown, IconArrowUp, IconArrowsSort } from '@tabler/icons-react';
 import { useMediaQuery } from '@mantine/hooks';
 import type { ReactNode } from 'react';
 import { t } from '@/i18n/pt-BR';
@@ -18,6 +19,13 @@ export interface DataColumn<Row> {
   sum?: (row: Row) => number;
   /** Some na lista de cartões do celular (ex.: colunas repetidas no título do cartão). */
   hideOnCards?: boolean;
+  /** Cabeçalho clicável para ordenar (com `sort`/`onSort` na tabela). */
+  sortable?: boolean;
+}
+
+export interface DataTableSort {
+  key: string;
+  direction: 'asc' | 'desc';
 }
 
 export interface DataTableProps<Row> {
@@ -32,6 +40,12 @@ export interface DataTableProps<Row> {
   empty?: ReactNode;
   /** Linha em destaque (filete à esquerda), por exemplo o ciclo atual. Só visual. */
   highlight?: (row: Row) => boolean;
+  /**
+   * Ordenação atual. A tabela só mostra e avisa (`onSort`) o clique no cabeçalho de uma coluna
+   * `sortable`; quem ordena as linhas é a tela.
+   */
+  sort?: DataTableSort | null;
+  onSort?: (key: string) => void;
 }
 
 /**
@@ -47,6 +61,8 @@ export function DataTable<Row>({
   withTotals,
   empty,
   highlight,
+  sort,
+  onSort,
 }: DataTableProps<Row>) {
   const asCards = useMediaQuery(DATA_TABLE_CARDS_QUERY, false, { getInitialValueInEffect: false });
   const showTotals = (withTotals ?? columns.some((c) => c.sum)) && rows.length > 0;
@@ -103,11 +119,40 @@ export function DataTable<Row>({
         <caption style={visuallyHidden}>{label}</caption>
         <Table.Thead>
           <Table.Tr>
-            {columns.map((c) => (
-              <Table.Th key={c.key} ta={c.align} scope="col">
-                {c.header}
-              </Table.Th>
-            ))}
+            {columns.map((c) => {
+              const sorted = sort?.key === c.key ? sort.direction : null;
+              const Icon =
+                sorted === 'asc' ? IconArrowUp : sorted === 'desc' ? IconArrowDown : IconArrowsSort;
+              return (
+                <Table.Th
+                  key={c.key}
+                  ta={c.align}
+                  scope="col"
+                  aria-sort={
+                    c.sortable && onSort
+                      ? sorted === 'asc'
+                        ? 'ascending'
+                        : sorted === 'desc'
+                          ? 'descending'
+                          : 'none'
+                      : undefined
+                  }
+                >
+                  {c.sortable && onSort ? (
+                    <UnstyledButton
+                      className={classes.sort}
+                      data-active={sorted !== null || undefined}
+                      onClick={() => onSort(c.key)}
+                    >
+                      {c.header}
+                      <Icon size={14} aria-hidden="true" />
+                    </UnstyledButton>
+                  ) : (
+                    c.header
+                  )}
+                </Table.Th>
+              );
+            })}
           </Table.Tr>
         </Table.Thead>
         <Table.Tbody>

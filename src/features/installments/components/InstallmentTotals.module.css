@@ -1,0 +1,137 @@
+/*
+ * Totais das prestações (FE-060): duas somas à esquerda e, à direita, a régua "Por responsável",
+ * uma barra só dividida em Meu, Dividido e De outros, como o "total meu / total dividido" da aba
+ * `divisão`, mas na proporção de cada fatia.
+ */
+.strip {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 2fr);
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-md);
+}
+
+.block {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding: var(--mantine-spacing-md) var(--mantine-spacing-lg);
+}
+
+.block + .block {
+  border-left: 1px solid var(--mantine-color-default-border);
+}
+
+.label {
+  font-size: var(--mantine-font-size-sm);
+  color: var(--mantine-color-dimmed);
+}
+
+.value {
+  font-size: 1.5rem;
+  font-weight: 600;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.sub {
+  font-size: var(--mantine-font-size-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.bar {
+  display: flex;
+  height: 10px;
+  margin: 8px 0 10px;
+  overflow: hidden;
+  border-radius: 5px;
+  background: var(--mantine-color-gray-1);
+}
+
+.slice {
+  flex: var(--share) 0 0;
+  background: var(--tone);
+
+  & + & {
+    border-left: 2px solid var(--mantine-color-body);
+  }
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px var(--mantine-spacing-lg);
+  margin: 0;
+  font-size: var(--mantine-font-size-sm);
+
+  & div {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+  }
+
+  & dt {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--mantine-color-dimmed);
+  }
+
+  & dt::before {
+    content: '';
+    width: 8px;
+    height: 8px;
+    border-radius: 2px;
+    background: var(--tone);
+  }
+
+  & dd {
+    margin: 0;
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+  }
+}
+
+[data-tone='mine'] {
+  --tone: var(--mantine-color-teal-7);
+}
+
+[data-tone='shared'] {
+  --tone: var(--mantine-color-teal-3);
+}
+
+[data-tone='others'] {
+  --tone: var(--mantine-color-gray-5);
+}
+
+@media (max-width: 48em) {
+  .strip {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .block:last-child {
+    grid-column: 1 / -1;
+    border-left: 0;
+    border-top: 1px solid var(--mantine-color-default-border);
+  }
+}
+
+@media (max-width: 30em) {
+  .strip {
+    grid-template-columns: 1fr;
+  }
+
+  .block {
+    padding: var(--mantine-spacing-sm) var(--mantine-spacing-md);
+  }
+
+  .block + .block {
+    border-left: 0;
+    border-top: 1px solid var(--mantine-color-default-border);
+  }
+
+  .value {
+    font-size: 1.25rem;
+  }
+}
