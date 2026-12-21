@@ -1,0 +1,194 @@
+/*
+ * Linha do tempo das parcelas (FE-062), desenhada como um carnê: cada parcela é um canhoto com o
+ * número grande, o mês e o estado. A borda picotada à esquerda é o que separa um canhoto do outro.
+ * Lançada: papel cheio, com a faixa da cor do pagamento (paga em verde, pendente em laranja).
+ * Futura: só o contorno tracejado. Antes do app: hachurado, apagado.
+ */
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-sm);
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--mantine-spacing-xs) var(--mantine-spacing-lg);
+}
+
+.title {
+  margin: 0;
+  font-size: var(--mantine-font-size-lg);
+  font-weight: 600;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--mantine-font-size-xs);
+  color: var(--mantine-color-dimmed);
+
+  & li {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  & li::before {
+    content: '';
+    width: 12px;
+    height: 12px;
+    border-radius: 2px;
+    border: 1px solid var(--mantine-color-gray-5);
+  }
+
+  & li[data-state='generated']::before {
+    border-color: var(--mantine-color-teal-6);
+    border-left-width: 4px;
+    background: var(--mantine-color-body);
+  }
+
+  & li[data-state='future']::before {
+    border-style: dashed;
+  }
+
+  & li[data-state='not_generated']::before {
+    background: repeating-linear-gradient(
+      -45deg,
+      var(--mantine-color-gray-2) 0 2px,
+      transparent 2px 4px
+    );
+  }
+}
+
+.stubs {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.stub {
+  --edge: var(--mantine-color-gray-4);
+  --tone: var(--mantine-color-gray-4);
+  position: relative;
+  min-width: 0;
+}
+
+.inner {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  grid-template-areas:
+    'number month'
+    'number state'
+    'note note';
+  align-items: baseline;
+  column-gap: 10px;
+  row-gap: 2px;
+  height: 100%;
+  padding: 10px 12px 10px 14px;
+  border: 1px solid var(--edge);
+  border-left: 2px dashed var(--edge);
+  border-radius: 0 var(--mantine-radius-sm) var(--mantine-radius-sm) 0;
+  background: var(--mantine-color-body);
+  color: inherit;
+  text-decoration: none;
+  /* A faixa à esquerda, logo depois do picote, diz se a parcela já foi paga. */
+  box-shadow: inset 4px 0 0 var(--tone);
+}
+
+a.inner:hover {
+  border-color: var(--mantine-color-teal-6);
+}
+
+a.inner:focus-visible {
+  outline: 2px solid var(--mantine-primary-color-filled);
+  outline-offset: 2px;
+}
+
+.number {
+  grid-area: number;
+  font-size: 1.75rem;
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+
+.month {
+  grid-area: month;
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.state {
+  grid-area: state;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 6px;
+  font-size: var(--mantine-font-size-xs);
+  color: var(--mantine-color-dimmed);
+}
+
+.settled {
+  font-weight: 600;
+  color: var(--mantine-color-orange-8);
+}
+
+.settled[data-settled='true'] {
+  color: var(--mantine-color-teal-8);
+}
+
+.note {
+  grid-area: note;
+  margin-top: 6px;
+  font-size: var(--mantine-font-size-xs);
+  color: var(--mantine-color-dimmed);
+}
+
+.stub[data-state='generated'] {
+  --edge: var(--mantine-color-gray-4);
+  --tone: var(--mantine-color-orange-5);
+}
+
+.stub[data-state='generated']:has([data-settled='true']) {
+  --tone: var(--mantine-color-teal-6);
+}
+
+.stub[data-state='future'] .inner {
+  border-style: dashed;
+  background: transparent;
+  box-shadow: none;
+}
+
+.stub[data-state='not_generated'] .inner {
+  box-shadow: none;
+  color: var(--mantine-color-dimmed);
+  background: repeating-linear-gradient(
+    -45deg,
+    var(--mantine-color-gray-1) 0 3px,
+    var(--mantine-color-body) 3px 7px
+  );
+}
+
+.stub[data-current] .inner {
+  border-color: var(--mantine-color-teal-7);
+  border-left-color: var(--mantine-color-teal-7);
+  border-top-width: 2px;
+  border-right-width: 2px;
+  border-bottom-width: 2px;
+}
+
+.stub[data-current] .note {
+  color: var(--mantine-color-teal-8);
+  font-weight: 600;
+}

@@ -85,7 +85,16 @@ export const routes: RouteObject[] = [
               (m) => m.InstallmentsPage,
             ),
           },
-          { path: 'prestacoes/*', element: <PlaceholderPage title="pages.installments" /> },
+          // Projeção (FE-063) e Por credor (FE-064) chegam depois; até lá, a página provisória.
+          { path: 'prestacoes/projecao', element: <PlaceholderPage title="pages.installments" /> },
+          { path: 'prestacoes/credores', element: <PlaceholderPage title="pages.installments" /> },
+          {
+            path: 'prestacoes/:planId',
+            lazy: page(
+              () => import('@/features/installments/pages/InstallmentPlanPage'),
+              (m) => m.InstallmentPlanPage,
+            ),
+          },
           {
             path: 'pessoas',
             lazy: page(

@@ -1,16 +1,28 @@
 import { http, HttpResponse, type RequestHandler } from 'msw';
 import type {
   InstallmentPlan,
+  InstallmentPlanDetail,
   InstallmentPlanList,
+  PlanInstallment,
   PlanState,
   PlanStatus,
 } from '@/features/installments/types';
-import { createPlanSchema } from '@/features/installments/schemas';
+import { createPlanSchema, updatePlanSchema } from '@/features/installments/schemas';
 import type { Cycle } from '@/features/cycles/types';
 import { addMonths, clampDay, monthsBetween, parseIsoDate, toIsoDate } from '@/lib/dates';
 import { db, inWorkspace, unscoped, type Scoped } from '../db';
 import { makeTransaction } from '../factories';
-import { access, businessRule, created, errorResponse, now, parseBody, wsUrl } from './shared';
+import { effectiveSettled } from './cycle-views';
+import {
+  access,
+  businessRule,
+  created,
+  errorResponse,
+  notFound,
+  now,
+  parseBody,
+  wsUrl,
+} from './shared';
 
 /** Mês de referência padrão (BE-080): o do ciclo `open`, ou o mês corrente. */
 export function currentReferenceMonth(ws: string): string {
@@ -161,6 +173,51 @@ export function generateInstallments(ws: string, plan: InstallmentPlan, userId: 
   return count;
 }
 
+/** Parcelas do plano, da 1ª à última, com o estado de cada uma (BE-082). */
+function planInstallments(ws: string, plan: InstallmentPlan): PlanInstallment[] {
+  const cycles = inWorkspace(db.cycles, ws);
+  const firstCycleMonth = cycles.map((c) => c.reference_month).sort()[0];
+  return Array.from({ length: plan.installments_count }, (_, i) => {
+    const number = i + 1;
+    const month = addMonths(plan.first_reference_month, i);
+    const tx = db.transactions.find(
+      (t) => t.installment_plan_id === plan.id && t.installment_number === number,
+    );
+    if (tx) {
+      return {
+        number,
+        reference_month: month,
+        transaction_id: tx.id,
+        cycle_id: tx.cycle_id,
+        state: 'generated',
+        is_settled: effectiveSettled(ws, tx),
+      };
+    }
+    const hasCycle = cycles.some((c) => c.reference_month === month);
+    const before = firstCycleMonth === undefined || month < firstCycleMonth;
+    const future = !plan.cancelled_at && !hasCycle && !before;
+    return {
+      number,
+      reference_month: month,
+      transaction_id: null,
+      cycle_id: null,
+      state: future ? 'future' : 'not_generated',
+    };
+  });
+}
+
+const findPlan = (ws: string, id: unknown) =>
+  db.plans.find((p) => p.workspace_id === ws && p.id === id);
+
+/** Parcelas do plano em ciclos que aceitam escrita, com o ciclo de cada uma. */
+function writableInstallments(ws: string, planId: string) {
+  return db.transactions.flatMap((tx) => {
+    if (tx.installment_plan_id !== planId) return [];
+    const cycle = inWorkspace(db.cycles, ws).find((c) => c.id === tx.cycle_id);
+    return cycle && cycle.status !== 'closed' ? [{ tx, cycle }] : [];
+  });
+}
+
 /** Parcelamentos (BE-080 a BE-086). */
 export const installmentHandlers: RequestHandler[] = [
   http.get(wsUrl('/installment-plans'), ({ request, params }) => {
@@ -211,6 +268,153 @@ export const installmentHandlers: RequestHandler[] = [
       totals,
     };
     return HttpResponse.json(body);
+  }),
+
+  http.get(wsUrl('/installment-plans/:id'), ({ request, params }) => {
+    const auth = access(request, params.ws);
+    if ('error' in auth) return auth.error;
+    const row = findPlan(auth.ws, params.id);
+    if (!row) return notFound();
+    const monthParam = new URL(request.url).searchParams.get('month');
+    const month = monthParam ? `${monthParam.slice(0, 7)}-01` : currentReferenceMonth(auth.ws);
+    const plan = planView(row, month);
+    const body: InstallmentPlanDetail = {
+      ...plan,
+      installments: planInstallments(auth.ws, plan),
+    };
+    return HttpResponse.json(body);
+  }),
+
+  http.patch(wsUrl('/installment-plans/:id'), async ({ request, params }) => {
+    const auth = access(request, params.ws, 'editor');
+    if ('error' in auth) return auth.error;
+    const row = findPlan(auth.ws, params.id);
+    if (!row) return notFound();
+    const parsed = await parseBody(request, updatePlanSchema);
+    if ('error' in parsed) return parsed.error;
+    const body = parsed.data;
+    if (row.cancelled_at) return businessRule('plan_cancelled');
+    if (body.account_id !== undefined) {
+      const account = inWorkspace(db.accounts, auth.ws).find((a) => a.id === body.account_id);
+      if (!account) {
+        return errorResponse(422, 'INVALID_REFERENCE', [
+          { field: 'account_id', issue: 'not_found' },
+        ]);
+      }
+      if (account.archived_at) return businessRule('account_archived', { field: 'account_id' });
+    }
+    const count = body.installments_count ?? row.installments_count;
+    const amount =
+      body.installment_amount_cents ??
+      (typeof body.total_amount_cents === 'number'
+        ? Math.round(body.total_amount_cents / count)
+        : row.installment_amount_cents);
+    const first = body.first_reference_month ?? row.first_reference_month;
+
+    // D-002 do backend: o novo início não pode repetir o número de uma parcela de ciclo fechado.
+    if (first !== row.first_reference_month) {
+      const closedNumbers = new Set(
+        db.transactions
+          .filter(
+            (tx) =>
+              tx.installment_plan_id === row.id &&
+              inWorkspace(db.cycles, auth.ws).some(
+                (c) => c.id === tx.cycle_id && c.status === 'closed',
+              ),
+          )
+          .map((tx) => tx.installment_number),
+      );
+      for (const cycle of inWorkspace(db.cycles, auth.ws)) {
+        if (cycle.status === 'closed') continue;
+        const n = monthsBetween(first, cycle.reference_month) + 1;
+        if (n >= 1 && n <= count && closedNumbers.has(n)) {
+          return businessRule('installment_number_in_closed_cycle', {
+            field: 'first_reference_month',
+            installment_number: n,
+          });
+        }
+      }
+    }
+
+    Object.assign(row, {
+      ...(body.description !== undefined ? { description: body.description } : {}),
+      ...(body.account_id !== undefined ? { account_id: body.account_id } : {}),
+      ...(body.category_id !== undefined ? { category_id: body.category_id } : {}),
+      ...(body.split_rule_id !== undefined ? { split_rule_id: body.split_rule_id } : {}),
+      ...(body.total_amount_cents !== undefined
+        ? { total_amount_cents: body.total_amount_cents }
+        : {}),
+      ...(body.purchase_date !== undefined ? { purchase_date: body.purchase_date } : {}),
+      installments_count: count,
+      installment_amount_cents: amount,
+      first_reference_month: first,
+      last_reference_month: addMonths(first, count - 1),
+    });
+    const account = db.accounts.find((a) => a.id === row.account_id);
+    if (account) row.account_name = account.name;
+
+    const rule = row.split_rule_id
+      ? inWorkspace(db.splitRules, auth.ws).find((r) => r.id === row.split_rule_id)
+      : undefined;
+    const shares = (rule?.participants ?? [])
+      .filter((p) => !p.is_self)
+      .map((p) => ({
+        person_id: p.person_id,
+        person_name: p.person_name,
+        amount_cents: Math.round(amount * p.ratio),
+      }));
+    let updated = 0;
+    let deleted = 0;
+    for (const { tx, cycle } of writableInstallments(auth.ws, row.id)) {
+      const n = monthsBetween(first, cycle.reference_month) + 1;
+      if (n < 1 || n > count) {
+        db.transactions.splice(db.transactions.indexOf(tx), 1);
+        db.deletedTransactions.push(tx);
+        deleted += 1;
+        continue;
+      }
+      Object.assign(tx, {
+        description: row.description,
+        account_id: row.account_id,
+        category_id: row.category_id,
+        amount_cents: amount,
+        split_rule_id: row.split_rule_id,
+        shares,
+        my_amount_cents: amount - shares.reduce((sum, x) => sum + x.amount_cents, 0),
+        installment_number: n,
+        installments_count: count,
+        updated_at: now(),
+      });
+      updated += 1;
+    }
+    const plan = planView(row, currentReferenceMonth(auth.ws));
+    const createdCount = generateInstallments(auth.ws, plan, auth.user.id);
+    return HttpResponse.json({ plan, updated, created: createdCount, deleted });
+  }),
+
+  http.post(wsUrl('/installment-plans/:id/cancel'), async ({ request, params }) => {
+    const auth = access(request, params.ws, 'editor');
+    if ('error' in auth) return auth.error;
+    const row = findPlan(auth.ws, params.id);
+    if (!row) return notFound();
+    const text = await request.text();
+    const body = (text ? JSON.parse(text) : null) as {
+      effective_reference_month?: string;
+    } | null;
+    if (row.cancelled_at) {
+      return HttpResponse.json({ plan: planView(row, currentReferenceMonth(auth.ws)), deleted: 0 });
+    }
+    const effective =
+      body?.effective_reference_month ?? addMonths(currentReferenceMonth(auth.ws), 1);
+    row.cancelled_at = now();
+    let deleted = 0;
+    for (const { tx, cycle } of writableInstallments(auth.ws, row.id)) {
+      if (cycle.reference_month < effective) continue;
+      db.transactions.splice(db.transactions.indexOf(tx), 1);
+      db.deletedTransactions.push(tx);
+      deleted += 1;
+    }
+    return HttpResponse.json({ plan: planView(row, currentReferenceMonth(auth.ws)), deleted });
   }),
 
   http.post(wsUrl('/installment-plans'), async ({ request, params }) => {

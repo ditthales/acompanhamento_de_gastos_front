@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { t } from '@/i18n/pt-BR';
+import { addMonths } from '@/lib/dates';
 import { installmentFromTotal } from './lib/plan-math';
 
 /**
@@ -164,4 +165,93 @@ export function toPlanBody(
     ...start,
     purchase_date: v.purchase_date === '' ? null : v.purchase_date,
   };
+}
+
+/** Corpo de `PATCH {ws}/installment-plans/{id}` (BE-083): só os campos que mudam. */
+export const updatePlanSchema = z.strictObject({
+  description: createPlanSchema.shape.description.optional(),
+  account_id: z.uuid().optional(),
+  category_id: z.uuid().nullable().optional(),
+  split_rule_id: z.uuid().nullable().optional(),
+  installments_count: z.number().int().min(1).max(480).optional(),
+  installment_amount_cents: z.number().int().positive().optional(),
+  total_amount_cents: z.number().int().positive().nullable().optional(),
+  first_reference_month: month.optional(),
+  purchase_date: z.iso.date().nullable().optional(),
+});
+export type UpdatePlanBody = z.input<typeof updatePlanSchema>;
+
+/** O plano que o formulário corrige (FE-062): só o que ele mostra. */
+export interface EditablePlan {
+  description: string;
+  account_id: string;
+  category_id: string | null;
+  split_rule_id: string | null;
+  installment_amount_cents: number;
+  installments_count: number;
+  first_reference_month: string;
+  total_amount_cents: number | null;
+  purchase_date: string | null;
+}
+
+/**
+ * Valores iniciais da edição: o início como "Começa em" no mês da 1ª parcela, que é o que o
+ * `PATCH` grava; "Já estou pagando" continua disponível e é convertido ao salvar.
+ */
+export function planFormFromPlan(plan: EditablePlan, currentMonth: string): PlanFormValues {
+  return {
+    description: plan.description,
+    account_id: plan.account_id,
+    category_id: plan.category_id,
+    amount_mode: 'installment',
+    amount_cents: plan.installment_amount_cents,
+    installments_count: String(plan.installments_count),
+    start_mode: 'starts',
+    current_installment: '',
+    current_month: currentMonth.slice(0, 7),
+    first_month: plan.first_reference_month.slice(0, 7),
+    purchase_date: plan.purchase_date ?? '',
+  };
+}
+
+/**
+ * Formulário (já validado) → `PATCH` só com o que mudou. O `PATCH` não aceita a parcela atual:
+ * "Já estou pagando" vira `first_reference_month = mês − (parcela − 1)` ("na 6ª em dez/26" →
+ * jul/26). "Valor total" manda só o total, e o servidor recalcula a parcela.
+ */
+export function toPlanChanges(
+  v: PlanFormValues,
+  plan: EditablePlan,
+  { currentMonth, splitRuleId }: { currentMonth: string; splitRuleId: string | null },
+): UpdatePlanBody {
+  const body = toPlanBody(v, { currentMonth, splitRuleId });
+  const first =
+    body.first_reference_month ??
+    addMonths(body.current_reference_month!, -(body.current_installment! - 1));
+  const changes: UpdatePlanBody = {};
+  if (body.description !== plan.description) changes.description = body.description;
+  if (body.account_id !== plan.account_id) changes.account_id = body.account_id;
+  if ((body.category_id ?? null) !== plan.category_id) changes.category_id = body.category_id;
+  if (splitRuleId !== plan.split_rule_id) changes.split_rule_id = splitRuleId;
+  if (body.installments_count !== plan.installments_count) {
+    changes.installments_count = body.installments_count;
+  }
+  if (
+    body.installment_amount_cents !== undefined &&
+    body.installment_amount_cents !== plan.installment_amount_cents
+  ) {
+    changes.installment_amount_cents = body.installment_amount_cents;
+  }
+  if (
+    body.total_amount_cents !== undefined &&
+    (body.total_amount_cents !== plan.total_amount_cents ||
+      changes.installments_count !== undefined)
+  ) {
+    changes.total_amount_cents = body.total_amount_cents;
+  }
+  if (first !== plan.first_reference_month) changes.first_reference_month = first;
+  if ((body.purchase_date ?? null) !== plan.purchase_date) {
+    changes.purchase_date = body.purchase_date ?? null;
+  }
+  return changes;
 }

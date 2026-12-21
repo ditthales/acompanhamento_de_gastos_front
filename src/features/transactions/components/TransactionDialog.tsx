@@ -7,13 +7,43 @@ import { planDialogParams } from '@/features/installments/components/Installment
 import { errorMessage, isApiError } from '@/api/errors';
 import { t } from '@/i18n/pt-BR';
 import { useTransaction } from '../hooks/useTransaction';
-import { TransactionForm } from './TransactionForm';
+import { TransactionForm, type TransactionPrefill } from './TransactionForm';
 
 /** `?dialog=lancamento` abre o lançamento rápido de qualquer tela (FE-051). */
 export const NEW_TRANSACTION_DIALOG = 'lancamento';
 
 /** `?dialog=editar&id=…` abre a edição de um lançamento (FE-053). */
 export const EDIT_TRANSACTION_DIALOG = 'editar';
+
+/** Parâmetros que preenchem o lançamento novo (a quitação de um parcelamento, FE-062). */
+export const TRANSACTION_PREFILL_PARAMS = {
+  description: 'descricao',
+  account: 'conta',
+  category: 'categoria',
+} as const;
+
+/** `?dialog=lancamento` com descrição, conta e categoria preenchidas. */
+export function transactionDialogParams(current: URLSearchParams, prefill: TransactionPrefill) {
+  const next = new URLSearchParams(current);
+  next.set('dialog', NEW_TRANSACTION_DIALOG);
+  const set = (key: string, value: string | null | undefined) => {
+    if (value) next.set(key, value);
+    else next.delete(key);
+  };
+  set(TRANSACTION_PREFILL_PARAMS.description, prefill.description);
+  set(TRANSACTION_PREFILL_PARAMS.account, prefill.account_id);
+  set(TRANSACTION_PREFILL_PARAMS.category, prefill.category_id);
+  return next;
+}
+
+function prefillFrom(params: URLSearchParams): TransactionPrefill | undefined {
+  const prefill: TransactionPrefill = {
+    description: params.get(TRANSACTION_PREFILL_PARAMS.description) ?? undefined,
+    account_id: params.get(TRANSACTION_PREFILL_PARAMS.account) ?? undefined,
+    category_id: params.get(TRANSACTION_PREFILL_PARAMS.category) ?? undefined,
+  };
+  return Object.values(prefill).some(Boolean) ? prefill : undefined;
+}
 
 /**
  * Diálogo do lançamento rápido, montado no `Layout` e aberto pelo "+ Lançamento" do cabeçalho
@@ -35,6 +65,7 @@ export function TransactionDialog() {
         const next = new URLSearchParams(current);
         next.delete('dialog');
         next.delete('id');
+        for (const key of Object.values(TRANSACTION_PREFILL_PARAMS)) next.delete(key);
         return next;
       },
       { replace: true },
@@ -75,6 +106,7 @@ export function TransactionDialog() {
       {dialog === NEW_TRANSACTION_DIALOG && (
         <TransactionForm
           defaultCycleId={cycleId}
+          prefill={prefillFrom(params)}
           onClose={close}
           onCreateCycle={(referenceMonth) =>
             setParams((current) => {
