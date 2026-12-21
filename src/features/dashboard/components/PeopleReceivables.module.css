@@ -1,0 +1,78 @@
+/*
+ * A receber por pessoa (FE-043). O valor do ciclo é o destaque do cartão; o que ficou de antes vem
+ * abaixo de um filete, como uma linha à parte da conta, para não parecer somado.
+ */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
+  gap: var(--mantine-spacing-md);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.card {
+  --tone: var(--mantine-color-text);
+  display: flex;
+  flex-direction: column;
+  padding: var(--mantine-spacing-md);
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-md);
+  font-variant-numeric: tabular-nums;
+
+  &[data-direction='owes_me'] {
+    --tone: var(--mantine-color-teal-8);
+  }
+
+  &[data-direction='i_owe'] {
+    --tone: var(--mantine-color-red-8);
+  }
+}
+
+.current {
+  display: flex;
+  flex-direction: column;
+  margin: var(--mantine-spacing-xs) 0 0;
+}
+
+.label {
+  font-size: var(--mantine-font-size-sm);
+}
+
+.amount {
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.25;
+  white-space: nowrap;
+  color: var(--tone);
+}
+
+.detail {
+  margin-top: 2px;
+}
+
+.previous {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 var(--mantine-spacing-sm);
+  margin: var(--mantine-spacing-sm) 0 0;
+  padding-top: var(--mantine-spacing-sm);
+  border-top: 1px solid var(--mantine-color-default-border);
+  font-size: var(--mantine-font-size-sm);
+}
+
+.previousAmount {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* Cartões da mesma linha têm a mesma altura: os botões ficam alinhados no pé. */
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--mantine-spacing-xs);
+  margin-top: auto;
+  padding-top: var(--mantine-spacing-md);
+}

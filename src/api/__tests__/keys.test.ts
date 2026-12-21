@@ -17,7 +17,7 @@ describe('keys', () => {
 });
 
 describe('invalidateCycle', () => {
-  it('invalida tudo do ciclo e os lançamentos, e nada além disso', async () => {
+  it('invalida tudo do ciclo, os lançamentos e os saldos por pessoa, e nada além disso', async () => {
     const qc = new QueryClient();
     const seed = [
       keys.cycle('w', 'c1'),
@@ -25,6 +25,7 @@ describe('invalidateCycle', () => {
       keys.checklist('w', 'c1'),
       keys.transactions('w', { cycle_id: 'c1' }),
       keys.summary('w', 'c2'),
+      keys.peopleBalances('w', 'c2'),
       keys.accounts('w'),
       keys.transactions('outro', {}),
     ];
@@ -37,6 +38,8 @@ describe('invalidateCycle', () => {
     expect(invalid(keys.summary('w', 'c1'))).toBe(true);
     expect(invalid(keys.checklist('w', 'c1'))).toBe(true);
     expect(invalid(keys.transactions('w', { cycle_id: 'c1' }))).toBe(true);
+    // O saldo anterior de c2 pode vir de c1.
+    expect(invalid(keys.peopleBalances('w', 'c2'))).toBe(true);
     expect(invalid(keys.summary('w', 'c2'))).toBe(false);
     expect(invalid(keys.accounts('w'))).toBe(false);
     expect(invalid(keys.transactions('outro', {}))).toBe(false);
