@@ -113,7 +113,13 @@ export const routes: RouteObject[] = [
                   (m) => m.SplitRulesPage,
                 ),
               },
-              { path: 'recorrentes', element: <PlaceholderPage title="pages.recurring" /> },
+              {
+                path: 'recorrentes',
+                lazy: page(
+                  () => import('@/features/recurring/pages/RecurringPage'),
+                  (m) => m.RecurringPage,
+                ),
+              },
               { path: '*', element: <NotFoundPage /> },
             ],
           },
