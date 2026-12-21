@@ -253,6 +253,13 @@ Alias `@/` aponta para `src/`.
   (chip, valor, %, total no rodapé) é a alternativa acessível ao gráfico, e cada categoria leva a
   `/ciclos/:id/lancamentos?category_id=…` (`none` para "Sem categoria"). Categoria negativa por
   estorno fica só na tabela.
+- **A receber por pessoa** (FE-043, `features/dashboard/components/PeopleReceivables.tsx`): lê
+  `GET …/people-balances` (`useCyclePeopleBalances`) e mostra um cartão por pessoa com movimento no
+  ciclo ou saldo anterior, na ordem do servidor. O saldo do ciclo e o "De ciclos anteriores" (só
+  quando ≠ 0) ficam separados; negativo vira "Você deve". "Registrar acerto" abre o diálogo do
+  FE-071 com pessoa e ciclo: desabilitado em ciclo fechado, trocado por uma dica em pessoa
+  arquivada e ausente para `viewer`. Sem ninguém, a seção não aparece. Como o saldo anterior
+  depende de outros ciclos, `invalidateCycle` refaz os saldos por pessoa de todos.
 - **Lançamentos do ciclo** (FE-050, `/ciclos/:cycleId/lancamentos`, `features/transactions/`):
   visão "Por conta" (padrão; `groupTransactions` ordena por `sort_order` e põe "Sem conta" no fim)
   ou "Lista" (`?view=lista`, tudo por data com a conta em cada linha). O total de cada grupo e o

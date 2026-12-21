@@ -14,6 +14,7 @@ import { makeCycle, nextId } from '../factories';
 import { addMonths } from '@/lib/dates';
 import {
   categoryTotals,
+  cyclePeopleBalances,
   checklistItems,
   checklistOrder,
   cycleStatements,
@@ -283,6 +284,16 @@ export const cycleHandlers: RequestHandler[] = [
       ]);
     }
     return HttpResponse.json(categoryTotals(auth.ws, String(params.id), { share, groupBy }));
+  }),
+
+  /** Saldo de cada pessoa no ciclo (BE-104). */
+  http.get(wsUrl('/cycles/:id/people-balances'), ({ request, params }) => {
+    const auth = access(request, params.ws);
+    if ('error' in auth) return auth.error;
+    if (!db.cycles.some((c) => c.workspace_id === auth.ws && c.id === params.id)) {
+      return notFound();
+    }
+    return HttpResponse.json(cyclePeopleBalances(auth.ws, String(params.id)));
   }),
 
   /** Faturas do ciclo (BE-061). */

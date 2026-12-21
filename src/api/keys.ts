@@ -44,11 +44,16 @@ export const keys = {
 
 /**
  * Invalidação "do ciclo": quase toda escrita financeira muda resumo, checklist, gráficos e
- * saldos. Invalida tudo abaixo de `keys.cycle` e todas as listas de lançamentos.
+ * saldos. Invalida tudo abaixo de `keys.cycle`, todas as listas de lançamentos e os saldos por
+ * pessoa dos outros ciclos, que trazem o que ficou dos ciclos anteriores (BE-104).
  */
 export async function invalidateCycle(qc: QueryClient, ws: string, cycleId: string): Promise<void> {
   await Promise.all([
     qc.invalidateQueries({ queryKey: keys.cycle(ws, cycleId) }),
     qc.invalidateQueries({ queryKey: ['ws', ws, 'transactions'] }),
+    qc.invalidateQueries({
+      queryKey: keys.cycles(ws),
+      predicate: ({ queryKey }) => queryKey[4] === 'people-balances',
+    }),
   ]);
 }

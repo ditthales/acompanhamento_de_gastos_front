@@ -5,6 +5,7 @@ import type {
   CycleSummary,
   Statement,
 } from '@/features/cycles/types';
+import type { CyclePeopleBalances } from '@/features/settlements/types';
 import type { Transaction } from '@/features/transactions/types';
 import { db, inWorkspace } from '../db';
 import { personCycleBalances, personName } from '../person-balances';
@@ -66,6 +67,37 @@ export function checklistItems(ws: string, cycleId: string): ChecklistItem[] {
   }));
 
   return [...statements, ...loose, ...receivables];
+}
+
+/**
+ * `GET {ws}/cycles/{id}/people-balances` (BE-104): quem tem movimento no ciclo ou saldo de ciclos
+ * mais antigos (de qualquer status), arquivadas inclusive e "eu" nunca. Quem deve mais primeiro.
+ */
+export function cyclePeopleBalances(ws: string, cycleId: string): CyclePeopleBalances {
+  const cycles = inWorkspace(db.cycles, ws);
+  const month = cycles.find((c) => c.id === cycleId)!.reference_month;
+  const older = new Set(cycles.filter((c) => c.reference_month < month).map((c) => c.id));
+  const items = inWorkspace(db.people, ws)
+    .filter((p) => !p.is_self)
+    .flatMap((p) => {
+      const rows = personCycleBalances(ws, { personId: p.id });
+      const current = rows.find((b) => b.cycle_id === cycleId);
+      const previous = rows
+        .filter((b) => older.has(b.cycle_id))
+        .reduce((sum, b) => sum + b.balance_cents, 0);
+      if (!current && previous === 0) return [];
+      return {
+        person_id: p.id,
+        name: p.name,
+        owed_cents: current?.owed_cents ?? 0,
+        settled_cents: current?.settled_cents ?? 0,
+        balance_cents: current?.balance_cents ?? 0,
+        previous_balance_cents: previous,
+      };
+    });
+  const total = (i: (typeof items)[number]) => i.balance_cents + i.previous_balance_cents;
+  items.sort((a, b) => total(b) - total(a) || a.name.localeCompare(b.name, 'pt-BR'));
+  return { items };
 }
 
 /** `GET {ws}/cycles/{id}/summary` (BE-058) sobre os itens do checklist. */

@@ -1073,6 +1073,22 @@ export const ptBR = {
       emptyHint: 'Os gastos aparecem aqui por categoria assim que forem lançados.',
       loadError: 'Não foi possível carregar os gastos por categoria.',
     },
+    people: {
+      title: 'A receber por pessoa',
+      current: {
+        owes_me: 'Deve neste ciclo',
+        i_owe: 'Você deve neste ciclo',
+        settled: 'Em dia neste ciclo',
+      },
+      detail: '{owed} em partes − {settled} já pagos',
+      previous: 'De ciclos anteriores',
+      previousIOwe: 'Você deve de ciclos anteriores',
+      settleWith: 'Registrar acerto com {name}',
+      statement: 'Ver extrato',
+      statementOf: 'Ver extrato de {name}',
+      archivedHint: 'Pessoa arquivada. Restaure em Pessoas para registrar um acerto.',
+      loadError: 'Não foi possível carregar os saldos por pessoa.',
+    },
   },
   transactions: {
     list: {
