@@ -1,10 +1,11 @@
 import { Anchor, Badge, Button, Group, Skeleton, Stack, Switch, Text, Title } from '@mantine/core';
-import { IconArrowLeft, IconReceipt, IconSearch, IconUser } from '@tabler/icons-react';
+import { IconArrowLeft, IconCash, IconReceipt, IconSearch, IconUser } from '@tabler/icons-react';
 import { Link, useParams, useSearchParams } from 'react-router';
 import { errorMessage, isApiError } from '@/api/errors';
 import { EmptyState } from '@/components/EmptyState';
 import { useCan } from '@/features/auth/guards';
 import { useCycle } from '@/features/cycles/api';
+import { settlementDialogParams } from '@/features/settlements/components/SettlementDialog';
 import { useWorkspace } from '@/features/workspace/api';
 import { t } from '@/i18n/pt-BR';
 import { cycleBadge } from '@/lib/dates';
@@ -142,7 +143,19 @@ export function PersonStatementPage() {
             </Badge>
           )}
         </Group>
-        <Total name={person.name} cents={data.total_balance_cents} />
+        <Group justify="space-between" align="flex-end" gap="md">
+          <Total name={person.name} cents={data.total_balance_cents} />
+          {canEdit && listed?.archived_at === null && (
+            <Button
+              leftSection={<IconCash size={18} aria-hidden="true" />}
+              onClick={() =>
+                setParams((current) => settlementDialogParams(current, { personId: person.id }))
+              }
+            >
+              {t('settlements.action')}
+            </Button>
+          )}
+        </Group>
       </Stack>
 
       <Stack gap="sm">

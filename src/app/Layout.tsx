@@ -31,6 +31,7 @@ import {
   NEW_TRANSACTION_DIALOG,
   TransactionDialog,
 } from '@/features/transactions/components/TransactionDialog';
+import { SettlementDialog } from '@/features/settlements/components/SettlementDialog';
 import { useWorkspace } from '@/features/workspace/api';
 import { t, type MessageKey } from '@/i18n/pt-BR';
 import classes from './Layout.module.css';
@@ -237,6 +238,11 @@ export function Layout() {
       {/* Compra parcelada (FE-061), aberta de qualquer tela por `?dialog=parcelado`. */}
       <Can role="editor">
         <InstallmentPlanDialog />
+      </Can>
+
+      {/* Registrar acerto (FE-071), aberto do checklist, do painel e do extrato por `?dialog=acerto`. */}
+      <Can role="editor">
+        <SettlementDialog />
       </Can>
     </SelectedCycleProvider>
   );

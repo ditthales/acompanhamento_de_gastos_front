@@ -104,10 +104,13 @@ describe('Painel: Checklist (FE-041)', () => {
     expect(within(section).getByRole('checkbox', { name: 'Marcar Inter como pago' })).toBeChecked();
   });
 
-  it('receivable aparece sem caixa, com o detalhe das partes', async () => {
+  it('receivable mostra o detalhe das partes, com link para o extrato', async () => {
     const { section } = await renderDashboard();
     const partner = itemOf(section, 'Parceira');
-    expect(within(partner).queryByRole('checkbox')).not.toBeInTheDocument();
+    expect(within(partner).getByRole('link', { name: 'Parceira' })).toHaveAttribute(
+      'href',
+      `/pessoas/${SEED.people.partner}`,
+    );
     expect(
       within(partner).getByText(`${money(9600)} em partes − ${money(0)} já pagos`),
     ).toBeVisible();

@@ -1,15 +1,26 @@
 import { http, HttpResponse, type RequestHandler } from 'msw';
+import { createSettlementSchema } from '@/features/settlements/schemas';
 import type { PersonBalances, Settlement } from '@/features/settlements/types';
 import { db, inWorkspace } from '../db';
 import { newestSettlement, personCycleBalances, personName, personTotal } from '../person-balances';
-import { access, errorResponse, noContent, notFound, wsUrl } from './shared';
+import {
+  access,
+  businessRule,
+  created,
+  errorResponse,
+  noContent,
+  notFound,
+  now,
+  parseBody,
+  wsUrl,
+} from './shared';
 
 const withName = (ws: string, s: Settlement): Settlement => ({
   ...s,
   person_name: personName(ws, s.person_id),
 });
 
-/** Acertos e saldos (M6 do backend): o extrato da pessoa (BE-103) e excluir acerto (BE-102). */
+/** Acertos e saldos (M6 do backend): o extrato da pessoa (BE-103), registrar e excluir acerto (BE-101, BE-102). */
 export const settlementHandlers: RequestHandler[] = [
   http.get(wsUrl('/people/:id/balances'), ({ request, params }) => {
     const auth = access(request, params.ws);
@@ -64,6 +75,51 @@ export const settlementHandlers: RequestHandler[] = [
       };
     }
     return HttpResponse.json(body);
+  }),
+
+  http.post(wsUrl('/settlements'), async ({ request, params }) => {
+    const auth = access(request, params.ws, 'editor');
+    if ('error' in auth) return auth.error;
+    const body = await parseBody(request, createSettlementSchema);
+    if ('error' in body) return body.error;
+    const { settle_balance, ...input } = body.data;
+    if (input.id && db.settlements.some((s) => s.id === input.id)) {
+      return errorResponse(409, 'DUPLICATE_ID', [{ field: 'id', issue: 'taken' }]);
+    }
+    const missing = (field: string) =>
+      errorResponse(422, 'INVALID_REFERENCE', [{ field, issue: 'not_found' }]);
+    const person = inWorkspace(db.people, auth.ws).find((p) => p.id === input.person_id);
+    if (!person) return missing('person_id');
+    if (person.is_self) return businessRule('self_person', { field: 'person_id' });
+    if (person.archived_at) return businessRule('person_archived', { field: 'person_id' });
+    const cycle = inWorkspace(db.cycles, auth.ws).find((c) => c.id === input.cycle_id);
+    if (!cycle) return missing('cycle_id');
+    if (cycle.status === 'closed') return errorResponse(409, 'CYCLE_CLOSED');
+    if (input.account_id) {
+      const account = inWorkspace(db.accounts, auth.ws).find((a) => a.id === input.account_id);
+      if (!account) return missing('account_id');
+      if (account.archived_at) return businessRule('archived_reference', { field: 'account_id' });
+    }
+    const [current] = personCycleBalances(auth.ws, { personId: person.id, cycleId: cycle.id });
+    const before = current?.balance_cents ?? 0;
+    const amount = settle_balance ? before : (input.amount_cents ?? 0);
+    if (amount === 0) return businessRule('nothing_to_settle', { field: 'settle_balance' });
+    const settlement: Settlement = {
+      id: input.id ?? crypto.randomUUID(),
+      person_id: person.id,
+      person_name: person.name,
+      cycle_id: cycle.id,
+      account_id: input.account_id ?? null,
+      amount_cents: amount,
+      settled_on: input.settled_on ?? now().slice(0, 10),
+      notes: input.notes ?? null,
+      created_at: now(),
+    };
+    db.settlements.push({ ...settlement, workspace_id: auth.ws });
+    return created(
+      { settlement, balance_after_cents: before - amount },
+      `/v1/workspaces/${auth.ws}/settlements/${settlement.id}`,
+    );
   }),
 
   http.delete(wsUrl('/settlements/:id'), ({ request, params }) => {
