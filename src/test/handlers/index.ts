@@ -5,6 +5,7 @@ import { installmentHandlers } from './installments';
 import { meHandlers } from './me';
 import { recurringHandlers } from './recurring';
 import { registerHandlers } from './registers';
+import { settlementHandlers } from './settlements';
 import { transactionHandlers } from './transactions';
 import { workspaceHandlers } from './workspaces';
 
@@ -25,4 +26,5 @@ export const handlers: RequestHandler[] = [
   ...recurringHandlers,
   ...installmentHandlers,
   ...transactionHandlers,
+  ...settlementHandlers,
 ];

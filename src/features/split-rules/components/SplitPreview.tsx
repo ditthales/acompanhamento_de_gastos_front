@@ -1,7 +1,7 @@
 import { Stack, Text, VisuallyHidden } from '@mantine/core';
 import { useId } from 'react';
 import { t } from '@/i18n/pt-BR';
-import { formatMoney } from '@/lib/money';
+import { formatMoney, percent } from '@/lib/money';
 import { splitAmount, weightsFromRule, type SplitMethodName } from '@/lib/split';
 import { percentGap, type ParticipantField } from '../schemas';
 import classes from './SplitPreview.module.css';
@@ -63,11 +63,14 @@ export function SplitPreview({
   amountCents = PREVIEW_AMOUNT_CENTS,
   shares,
   source,
+  showPercent = false,
 }: {
   amountCents?: number;
   /** `null`: ainda não dá para calcular. */
   shares: PreviewShare[] | null;
   source: 'local' | 'server';
+  /** Mostra a % ao lado do valor (primeiro acesso, FE-014). */
+  showPercent?: boolean;
 }) {
   const titleId = useId();
   return (
@@ -85,13 +88,17 @@ export function SplitPreview({
           <SplitRibbon
             size="lg"
             label={t('splitRules.preview.title')}
-            parts={shares.map((s) => ({
-              id: s.person_id,
-              name: shareName(s),
-              isSelf: s.is_self,
-              ratio: amountCents === 0 ? 0 : Math.max(s.amount_cents, 0) / amountCents,
-              value: formatMoney(s.amount_cents),
-            }))}
+            parts={shares.map((s) => {
+              const ratio = amountCents === 0 ? 0 : Math.max(s.amount_cents, 0) / amountCents;
+              const amount = formatMoney(s.amount_cents);
+              return {
+                id: s.person_id,
+                name: shareName(s),
+                isSelf: s.is_self,
+                ratio,
+                value: showPercent ? `${amount} (${percent(ratio)})` : amount,
+              };
+            })}
           />
           <Text size="xs" c="dimmed">
             {t(source === 'server' ? 'splitRules.preview.server' : 'splitRules.preview.local')}

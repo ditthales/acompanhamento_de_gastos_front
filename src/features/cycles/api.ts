@@ -98,6 +98,7 @@ export function useUpdateCycle() {
       Promise.all([
         qc.invalidateQueries({ queryKey: keys.cycles(ws!) }),
         qc.invalidateQueries({ queryKey: ['ws', ws!, 'transactions'] }),
+        qc.invalidateQueries({ queryKey: keys.people(ws!) }),
       ]),
   });
 }
@@ -122,12 +123,13 @@ export function useCreateCycle() {
 /**
  * Depois de mudar o status de um ciclo: a lista, o seletor e os detalhes (`keys.cycles` é prefixo
  * de `keys.cycle`, então pega também o ciclo fechado junto ao tornar outro atual) e o workspace
- * (`open_cycle_id`).
+ * (`open_cycle_id`). As pessoas entram pelo extrato (FE-070), que mostra o status de cada ciclo.
  */
 function invalidateCycleStatus(qc: QueryClient, ws: string) {
   return Promise.all([
     qc.invalidateQueries({ queryKey: keys.cycles(ws) }),
     qc.invalidateQueries({ queryKey: keys.workspace(ws), exact: true }),
+    qc.invalidateQueries({ queryKey: keys.people(ws) }),
   ]);
 }
 

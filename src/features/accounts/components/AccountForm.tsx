@@ -37,6 +37,10 @@ export interface AccountFormProps {
   account?: Account | null;
   /** Posição da conta nova (fim da lista). */
   sortOrder: number;
+  /** Valores iniciais de uma conta nova (sugestões do primeiro acesso, FE-014). */
+  initial?: Partial<AccountFormValues>;
+  /** Só o essencial, sem Instituição e Limite (FE-014); o que eles tinham é mantido ao salvar. */
+  compact?: boolean;
   onDone: () => void;
 }
 
@@ -44,7 +48,13 @@ export interface AccountFormProps {
  * Formulário de conta (FE-020). Fechamento e limite só aparecem para cartão; vencimento para
  * cartão (obrigatório) e empréstimo. Criar manda `POST`; editar manda `PATCH` só com o que mudou.
  */
-export function AccountForm({ account, sortOrder, onDone }: AccountFormProps) {
+export function AccountForm({
+  account,
+  sortOrder,
+  initial,
+  compact = false,
+  onDone,
+}: AccountFormProps) {
   const create = useCreateAccount();
   const update = useUpdateAccount();
   const [formError, setFormError] = useState<string | null>(null);
@@ -57,9 +67,14 @@ export function AccountForm({ account, sortOrder, onDone }: AccountFormProps) {
     formState: { errors },
   } = useForm<AccountFormValues, unknown, AccountFormData>({
     resolver: zodResolver(accountFormSchema),
-    defaultValues: accountFormDefaults(account),
+    defaultValues: { ...accountFormDefaults(account), ...initial },
   });
   const kind = useWatch({ control, name: 'kind' });
+
+  /** No primeiro acesso a lista logo acima já mostra o que foi salvo: sem aviso. */
+  const notify = (message: string) => {
+    if (!compact) toast.success(message);
+  };
 
   const onSubmit = handleSubmit(async (values) => {
     setFormError(null);
@@ -67,10 +82,10 @@ export function AccountForm({ account, sortOrder, onDone }: AccountFormProps) {
       if (account) {
         const body = accountChanges(account, values);
         if (Object.keys(body).length > 0) await update.mutateAsync({ id: account.id, body });
-        toast.success(t('accounts.saved', { name: values.name }));
+        notify(t('accounts.saved', { name: values.name }));
       } else {
         await create.mutateAsync({ ...toAccountFields(values), sort_order: sortOrder });
-        toast.success(t('accounts.created', { name: values.name }));
+        notify(t('accounts.created', { name: values.name }));
       }
       onDone();
     } catch (error) {
@@ -112,13 +127,15 @@ export function AccountForm({ account, sortOrder, onDone }: AccountFormProps) {
           error={errors.kind?.message}
           {...register('kind')}
         />
-        <TextInput
-          label={t('accounts.fields.institution')}
-          description={t('accounts.fields.institutionHint')}
-          maxLength={80}
-          error={errors.institution?.message}
-          {...register('institution')}
-        />
+        {!compact && (
+          <TextInput
+            label={t('accounts.fields.institution')}
+            description={t('accounts.fields.institutionHint')}
+            maxLength={80}
+            error={errors.institution?.message}
+            {...register('institution')}
+          />
+        )}
 
         {hasDueDay(kind) && (
           <SimpleGrid cols={hasCardFields(kind) ? 2 : 1} spacing="md">
@@ -173,20 +190,22 @@ export function AccountForm({ account, sortOrder, onDone }: AccountFormProps) {
             <Text size="xs" c="dimmed" mt={-8}>
               {t('accounts.fields.closingDayHint')}
             </Text>
-            <Controller
-              control={control}
-              name="credit_limit_cents"
-              render={({ field }) => (
-                <MoneyInput
-                  label={t('accounts.fields.limit')}
-                  value={field.value}
-                  onChange={field.onChange}
-                  onBlur={field.onBlur}
-                  name={field.name}
-                  error={errors.credit_limit_cents?.message}
-                />
-              )}
-            />
+            {!compact && (
+              <Controller
+                control={control}
+                name="credit_limit_cents"
+                render={({ field }) => (
+                  <MoneyInput
+                    label={t('accounts.fields.limit')}
+                    value={field.value}
+                    onChange={field.onChange}
+                    onBlur={field.onBlur}
+                    name={field.name}
+                    error={errors.credit_limit_cents?.message}
+                  />
+                )}
+              />
+            )}
           </>
         )}
 

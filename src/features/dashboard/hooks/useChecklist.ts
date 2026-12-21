@@ -26,7 +26,7 @@ export function useChecklist(cycleId: string, { pendingOnly = false } = {}) {
   });
 }
 
-/** Itens que a caixa marca: fatura ou lançamento. `receivable` é só leitura até o FE-071 (M6). */
+/** Itens que a caixa marca: fatura ou lançamento. `receivable` abre "Registrar acerto" (FE-071). */
 export type SettleableItem = Extract<ChecklistItem, { item_kind: 'statement' | 'transaction' }>;
 
 export interface SettleVariables {

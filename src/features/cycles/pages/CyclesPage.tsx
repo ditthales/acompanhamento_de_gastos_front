@@ -177,7 +177,18 @@ export function CyclesPage() {
               icon={<IconCalendarPlus size={30} stroke={1.5} />}
               title={t('cycles.list.empty.title')}
               description={t('cycles.list.empty.body')}
-              action={canEdit ? { label: t('cycles.create.action'), onClick: openNew } : undefined}
+              action={
+                canEdit && (
+                  <Group justify="center" gap="xs" mt="xs">
+                    <Button component={Link} to="/bem-vindo">
+                      {t('cycles.list.empty.guided')}
+                    </Button>
+                    <Button variant="default" onClick={openNew}>
+                      {t('cycles.create.action')}
+                    </Button>
+                  </Group>
+                )
+              }
             />
           }
         />

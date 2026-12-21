@@ -77,8 +77,9 @@ Os `types.ts` de cada feature só dão nomes aos schemas gerados
 (`components['schemas']['Account']`), nunca reescrevem campos. Hoje o contrato cobre auth, `/v1/me`,
 workspaces, pessoas, contas, categorias, regras de divisão, ciclos (com resumo, checklist, totais
 por categoria e faturas), lançamentos, parcelamentos (com projeção e saldo por credor),
-recorrentes e o corpo de erro (`openapi.json` do fim do M5 do backend). Os tipos de acertos ainda
-são escritos à mão, porque o backend só publica essas rotas no M6; a #43 acompanha a troca.
+recorrentes, acertos e saldos (extrato da pessoa e saldos do ciclo) e o corpo de erro com o catálogo
+de códigos (`openapi.json` do fim do M6 do backend). Nenhuma resposta da API tem tipo escrito à mão
+(#43); as listas também usam o schema gerado (`AccountList`, `PersonList`…).
 
 ## Estrutura
 
@@ -136,6 +137,17 @@ Alias `@/` aponta para `src/`.
     cheia no celular (até 48em).
   - `ArchiveAction`: "Arquivar" com confirmação que explica que o histórico continua; arquivados
     têm "Restaurar" (`PATCH { archived: false }`). Quem chama trata a recusa do servidor.
+- **Primeiro acesso** (`/bem-vindo`, FE-014, `features/onboarding/`): cinco passos, da conta vazia ao
+  primeiro ciclo aberto. O cadastro cai aqui, e `/` também, enquanto `cycles_count` for 0; com
+  algum ciclo, a rota volta para `/`. O progresso vem dos dados (`useOnboardingProgress`: contadores
+  do `GET {ws}`, regras e recorrentes): ao abrir ou recarregar, o passo atual é o primeiro vazio que
+  não foi pulado (`firstPending`). Os pulados ficam em `readPreference('onboarding-skipped')`, que o
+  logout apaga. A Divisão só aparece com alguma pessoa cadastrada. Os passos 1 a 4 (`EntryStep`)
+  usam os formulários dos cadastros com `compact` e `initial` (sugestões em `suggestions.ts`), e
+  cada item é salvo na hora. Os recorrentes vão com `apply_to_open_cycles: false`, porque o ciclo
+  do passo 5 já nasce com eles; num mês anterior ao corrente, o passo avisa que ficam de fora.
+  "Alinhar ao fechamento" usa o primeiro cartão com dia de fechamento (`alignedToClosing`).
+  "Configurar depois" leva a `/ciclos`, cujo estado vazio tem o link para continuar.
 - **Contas e cartões** (`/cadastros/contas`, FE-020): a lista lê `GET {ws}/accounts?include_archived=true`
   (`keys.accountsAll`, abaixo de `keys.accounts`, então os seletores e a tela invalidam juntos).
   Reordenar é por arrastar, com [`@dnd-kit/sortable`](https://dndkit.com) (alça com teclado:
@@ -163,8 +175,24 @@ Alias `@/` aponta para `src/`.
   `GET {ws}/split-rules`, links para `/cadastros/divisao`); com `open_balance_cents ≠ 0` a
   confirmação traz o valor e o sentido; senão, a confirmação padrão. Restaurar com
   `409 DUPLICATE_NAME` mostra a mensagem no próprio item. Toda escrita invalida `people`, o
-  `GET {ws}` (`people_count`) e `split-rules` (nomes dos participantes). O nome vira link para o
-  extrato com a FE-070.
+  `GET {ws}` (`people_count`) e `split-rules` (nomes dos participantes). O nome abre o extrato
+  (FE-070), inclusive das arquivadas; "Você" não tem.
+- **Extrato da pessoa** (`/pessoas/:personId`, FE-070): o saldo total numa frase ("Parceira te deve
+  R$ 682,10") e, por ciclo, devido, pago e o que sobrou, tudo de `GET …/people/{id}/balances`
+  (`usePersonBalances`, `keys.personBalances`, abaixo de `keys.people`, então qualquer escrita que
+  invalida as pessoas atualiza o extrato). "Mostrar ciclos zerados" fica na URL (`?zerados=1`).
+  Abrir um ciclo busca `?cycle_id=` (chave própria) e lista as partes, que somam o devido, e os
+  acertos, que somam o pago. A parte abre o lançamento (`?dialog=editar&id=…`); o acerto pode ser
+  excluído com confirmação, menos em ciclo fechado. "Ver lançamentos" abre o ciclo com
+  `?person_id=`.
+- **Registrar acerto** (`?dialog=acerto&person=…&cycle=…`, FE-071, `features/settlements/`):
+  montado no `Layout` e aberto com `settlementDialogParams`. O seletor de ciclo junta os que têm
+  saldo da pessoa (`usePersonBalances`) e os abertos ou planejados sem saldo (`useRecentCycles`);
+  os fechados aparecem desabilitados. A direção ("Recebi de" ou "Paguei a", que envia valor
+  negativo) segue o sinal do saldo até ser trocada. "Valor total devido" preenche o campo; "Recebi
+  tudo" (ou "Paguei tudo") envia `settle_balance: true` sem valor, e o servidor usa o saldo do
+  momento. Passar do saldo é permitido, com o aviso do crédito. `useCreateSettlement` invalida o
+  ciclo do acerto e as pessoas. Mudar status ou nome de um ciclo também invalida as pessoas.
 - **Regras de divisão** (`/cadastros/divisao`, FE-023): a lista lê
   `GET {ws}/split-rules?include_archived=true` (`keys.splitRulesAll`, abaixo de
   `keys.splitRules`) e mostra cada regra como uma fita cortada na proporção de cada pessoa, com a
@@ -221,9 +249,10 @@ Alias `@/` aponta para `src/`.
   as listas do checklist do ciclo, volta se a API falhar e no fim chama `invalidateCycle`. O
   aviso tem "Desfazer" por 5 s, que volta ao estado anterior exato (inclusive o valor pago de uma
   fatura). Fatura tem "Pagar outro valor" (botão e clique direito) com `settled_amount_cents`.
-  Vencido usa a data de hoje no fuso do usuário (`todayIn`) e escreve "vencido". `receivable` é só
-  leitura até o FE-071 (ponto de extensão `onSettleReceivable`). "Só pendentes" fica na URL
-  (`?pendentes=1`). Ciclo fechado ou `viewer`: caixas desabilitadas.
+  Vencido usa a data de hoje no fuso do usuário (`todayIn`) e escreve "vencido". No `receivable`
+  (valor a receber de uma pessoa) o nome abre o extrato e a caixa abre "Registrar acerto" (FE-071)
+  com pessoa e ciclo; já acertado, ela fica marcada e desabilitada (o acerto se exclui no extrato).
+  "Só pendentes" fica na URL (`?pendentes=1`). Ciclo fechado ou `viewer`: caixas desabilitadas.
 - **Gastos por categoria** (FE-042, `features/dashboard/components/CategoryCharts.tsx`): lê
   `GET …/category-totals` (`useCategoryTotals`, `keys.categoryTotals`, abaixo do ciclo) e desenha
   pizza ou barras com Recharts, na cor de cada categoria. O Recharts só é baixado quando o gráfico
@@ -235,6 +264,13 @@ Alias `@/` aponta para `src/`.
   (chip, valor, %, total no rodapé) é a alternativa acessível ao gráfico, e cada categoria leva a
   `/ciclos/:id/lancamentos?category_id=…` (`none` para "Sem categoria"). Categoria negativa por
   estorno fica só na tabela.
+- **A receber por pessoa** (FE-043, `features/dashboard/components/PeopleReceivables.tsx`): lê
+  `GET …/people-balances` (`useCyclePeopleBalances`) e mostra um cartão por pessoa com movimento no
+  ciclo ou saldo anterior, na ordem do servidor. O saldo do ciclo e o "De ciclos anteriores" (só
+  quando ≠ 0) ficam separados; negativo vira "Você deve". "Registrar acerto" abre o diálogo do
+  FE-071 com pessoa e ciclo: desabilitado em ciclo fechado, trocado por uma dica em pessoa
+  arquivada e ausente para `viewer`. Sem ninguém, a seção não aparece. Como o saldo anterior
+  depende de outros ciclos, `invalidateCycle` refaz os saldos por pessoa de todos.
 - **Lançamentos do ciclo** (FE-050, `/ciclos/:cycleId/lancamentos`, `features/transactions/`):
   visão "Por conta" (padrão; `groupTransactions` ordena por `sort_order` e põe "Sem conta" no fim)
   ou "Lista" (`?view=lista`, tudo por data com a conta em cada linha). O total de cada grupo e o
@@ -347,8 +383,9 @@ requestId, retryAfter }`. `errorMessage(e)` traduz pelo `details[0].issue`, depo
     `account_has_active_installments` e `account_has_active_recurring`), o CRUD de categorias
     (FE-021: `DUPLICATE_CODE`, `max_depth`, `scope_in_use`, `archived_reference`; arquivar o pai
     arquiva as filhas; subcategoria sem cor devolve a do pai), o CRUD de pessoas (FE-022:
-    `DUPLICATE_NAME`, `self_person`, `used_in_split_rule` e `DELETE ?dry_run=true`; o seed dá
-    saldo de R$ 682,10 à Parceira e R$ 450,00 à Mãe), o CRUD de regras de divisão (FE-023:
+    `DUPLICATE_NAME`, `self_person`, `used_in_split_rule` e `DELETE ?dry_run=true`; o saldo sai das
+    partes e dos acertos em `person-balances.ts`, o mesmo cálculo do checklist e do extrato: no
+    seed, R$ 682,10 da Parceira e R$ 450,00 da Mãe), o CRUD de regras de divisão (FE-023:
     validações do BE-041, `usage`, `reapply_to_open_cycles` recalculando as partes dos
     lançamentos de ciclos não fechados, `rule_in_use` e `GET …/preview`) e as listas de
     parcelamentos e recorrentes, sem filtros.

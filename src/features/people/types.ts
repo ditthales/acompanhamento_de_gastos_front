@@ -11,3 +11,6 @@ type Schemas = components['schemas'];
  * negativo, eu devo.
  */
 export type Person = Schemas['Person'] & Partial<Pick<Schemas['PersonListItem'], 'balance_cents'>>;
+
+/** `GET {ws}/people` (BE-023): cada pessoa com o saldo total. */
+export type PersonList = Schemas['PersonList'];

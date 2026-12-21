@@ -4,7 +4,13 @@ import { keys } from '@/api/keys';
 import { useSession } from '@/features/auth/session';
 import { wsPath } from '@/features/workspace/api';
 import type { CreateSplitRuleBody, UpdateSplitRuleBody } from '../schemas';
-import type { SplitPreview, SplitRule, SplitRuleDetail, UpdatedSplitRule } from '../types';
+import type {
+  SplitPreview,
+  SplitRule,
+  SplitRuleDetail,
+  SplitRuleList,
+  UpdatedSplitRule,
+} from '../types';
 
 function useWs(): string {
   const { workspaceId } = useSession();
@@ -34,7 +40,7 @@ export function useSplitRuleList() {
   return useQuery({
     queryKey: keys.splitRulesAll(ws),
     queryFn: ({ signal }) =>
-      api.get<{ items: SplitRule[] }>(`${wsPath(ws)}/split-rules`, {
+      api.get<SplitRuleList>(`${wsPath(ws)}/split-rules`, {
         query: { include_archived: true },
         signal,
       }),

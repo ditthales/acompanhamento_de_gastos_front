@@ -5,8 +5,10 @@ import type {
   CycleSummary,
   Statement,
 } from '@/features/cycles/types';
+import type { CyclePeopleBalances } from '@/features/settlements/types';
 import type { Transaction } from '@/features/transactions/types';
 import { db, inWorkspace } from '../db';
+import { personCycleBalances, personName } from '../person-balances';
 
 /**
  * As views do backend (`cycle_checklist`, `cycle_summary` e `cycle_category_totals`, BE-058 a
@@ -52,33 +54,50 @@ export function checklistItems(ws: string, cycleId: string): ChecklistItem[] {
       category_id: t.category_id,
     }));
 
-  const owed = new Map<string, { name: string; owed: number; settled: number }>();
-  for (const t of transactions) {
-    for (const share of t.shares) {
-      const entry = owed.get(share.person_id) ?? { name: share.person_name, owed: 0, settled: 0 };
-      entry.owed += share.amount_cents;
-      owed.set(share.person_id, entry);
-    }
-  }
-  for (const s of inWorkspace(db.settlements, ws).filter((s) => s.cycle_id === cycleId)) {
-    const name = inWorkspace(db.people, ws).find((p) => p.id === s.person_id)?.name ?? '';
-    const entry = owed.get(s.person_id) ?? { name, owed: 0, settled: 0 };
-    entry.settled += s.amount_cents;
-    owed.set(s.person_id, entry);
-  }
-  const receivables: ChecklistItem[] = [...owed].map(([personId, e]) => ({
+  const receivables: ChecklistItem[] = personCycleBalances(ws, { cycleId }).map((b) => ({
     item_kind: 'receivable',
-    item_id: personId,
-    label: e.name,
+    item_id: b.person_id,
+    label: personName(ws, b.person_id),
     type: 'income',
     due_date: null,
-    amount_cents: e.owed - e.settled,
-    is_settled: e.owed - e.settled <= 0,
-    owed_cents: e.owed,
-    settled_cents: e.settled,
+    amount_cents: b.balance_cents,
+    is_settled: b.balance_cents <= 0,
+    owed_cents: b.owed_cents,
+    settled_cents: b.settled_cents,
   }));
 
   return [...statements, ...loose, ...receivables];
+}
+
+/**
+ * `GET {ws}/cycles/{id}/people-balances` (BE-104): quem tem movimento no ciclo ou saldo de ciclos
+ * mais antigos (de qualquer status), arquivadas inclusive e "eu" nunca. Quem deve mais primeiro.
+ */
+export function cyclePeopleBalances(ws: string, cycleId: string): CyclePeopleBalances {
+  const cycles = inWorkspace(db.cycles, ws);
+  const month = cycles.find((c) => c.id === cycleId)!.reference_month;
+  const older = new Set(cycles.filter((c) => c.reference_month < month).map((c) => c.id));
+  const items = inWorkspace(db.people, ws)
+    .filter((p) => !p.is_self)
+    .flatMap((p) => {
+      const rows = personCycleBalances(ws, { personId: p.id });
+      const current = rows.find((b) => b.cycle_id === cycleId);
+      const previous = rows
+        .filter((b) => older.has(b.cycle_id))
+        .reduce((sum, b) => sum + b.balance_cents, 0);
+      if (!current && previous === 0) return [];
+      return {
+        person_id: p.id,
+        name: p.name,
+        owed_cents: current?.owed_cents ?? 0,
+        settled_cents: current?.settled_cents ?? 0,
+        balance_cents: current?.balance_cents ?? 0,
+        previous_balance_cents: previous,
+      };
+    });
+  const total = (i: (typeof items)[number]) => i.balance_cents + i.previous_balance_cents;
+  items.sort((a, b) => total(b) - total(a) || a.name.localeCompare(b.name, 'pt-BR'));
+  return { items };
 }
 
 /** `GET {ws}/cycles/{id}/summary` (BE-058) sobre os itens do checklist. */

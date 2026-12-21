@@ -21,7 +21,32 @@
             "type": "object",
             "properties": {
               "code": {
-                "type": "string"
+                "type": "string",
+                "enum": [
+                  "VALIDATION_ERROR",
+                  "UNAUTHENTICATED",
+                  "TOKEN_EXPIRED",
+                  "INVALID_CREDENTIALS",
+                  "INVALID_REFRESH_TOKEN",
+                  "FORBIDDEN",
+                  "WORKSPACE_NOT_FOUND",
+                  "NOT_FOUND",
+                  "DUPLICATE_ID",
+                  "DUPLICATE_NAME",
+                  "DUPLICATE_CODE",
+                  "EMAIL_TAKEN",
+                  "OPEN_CYCLE_EXISTS",
+                  "CYCLE_OVERLAP",
+                  "REFERENCE_MONTH_TAKEN",
+                  "CYCLE_CLOSED",
+                  "CONFLICT",
+                  "INVALID_REFERENCE",
+                  "BUSINESS_RULE",
+                  "RATE_LIMITED",
+                  "INTERNAL",
+                  "TIMEOUT"
+                ],
+                "description": "Código estável, em inglês: o frontend decide o que fazer por ele (catálogo do BE-005). Em `BUSINESS_RULE`, o motivo está em `details[].issue`."
               },
               "message": {
                 "type": "string"
@@ -2115,6 +2140,84 @@
           }
         ]
       },
+      "CyclePeopleBalancesInput": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "person_id": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "owed_cents": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991,
+                  "description": "Soma das partes dela nos lançamentos do ciclo."
+                },
+                "settled_cents": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991,
+                  "description": "Soma dos acertos dela no ciclo."
+                },
+                "balance_cents": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991,
+                  "description": "Devido − acertado neste ciclo. Positivo: ela ainda me deve."
+                },
+                "previous_balance_cents": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991,
+                  "description": "Soma dos saldos dela nos ciclos com `reference_month` anterior."
+                }
+              },
+              "required": [
+                "person_id",
+                "name",
+                "owed_cents",
+                "settled_cents",
+                "balance_cents",
+                "previous_balance_cents"
+              ]
+            },
+            "description": "Pessoas com partes ou acertos no ciclo, ou com saldo anterior (arquivadas também; \"eu\" nunca), por `balance_cents + previous_balance_cents` decrescente e nome."
+          }
+        },
+        "required": ["items"],
+        "description": "Quanto cada pessoa me deve neste ciclo e o que ficou de ciclos anteriores.",
+        "examples": [
+          {
+            "items": [
+              {
+                "person_id": "a1000000-0000-4000-8000-000000000002",
+                "name": "Parceira",
+                "owed_cents": 68210,
+                "settled_cents": 20000,
+                "balance_cents": 48210,
+                "previous_balance_cents": 50000
+              },
+              {
+                "person_id": "a1000000-0000-4000-8000-000000000003",
+                "name": "Mãe",
+                "owed_cents": 31540,
+                "settled_cents": 0,
+                "balance_cents": 31540,
+                "previous_balance_cents": 0
+              }
+            ]
+          }
+        ]
+      },
       "InstallmentPlanStatusInput": {
         "type": "object",
         "properties": {
@@ -3076,6 +3179,125 @@
           }
         ]
       },
+      "SettlementInput": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "person_id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "person_name": {
+            "type": "string"
+          },
+          "cycle_id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "description": "Ciclo ao qual o acerto se refere."
+          },
+          "account_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Onde o dinheiro entrou ou saiu."
+          },
+          "amount_cents": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Positivo: a pessoa me pagou. Negativo: eu paguei a ela."
+          },
+          "settled_on": {
+            "type": "string"
+          },
+          "notes": {
+            "type": ["string", "null"]
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+          }
+        },
+        "required": [
+          "id",
+          "person_id",
+          "person_name",
+          "cycle_id",
+          "account_id",
+          "amount_cents",
+          "settled_on",
+          "notes",
+          "created_at"
+        ],
+        "description": "Acerto: dinheiro que a pessoa me passou (+) ou que eu passei a ela (−).",
+        "examples": [
+          {
+            "id": "50000000-0000-4000-8000-000000000001",
+            "person_id": "a1000000-0000-4000-8000-000000000002",
+            "person_name": "Parceira",
+            "cycle_id": "e4000000-0000-4000-8000-000000000001",
+            "account_id": "c2000000-0000-4000-8000-000000000003",
+            "amount_cents": 20000,
+            "settled_on": "2026-12-14",
+            "notes": "Pix",
+            "created_at": "2026-12-14T18:00:00Z"
+          }
+        ]
+      },
+      "CreateSettlementResultInput": {
+        "type": "object",
+        "properties": {
+          "settlement": {
+            "$ref": "#/components/schemas/SettlementInput"
+          },
+          "balance_after_cents": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Saldo da pessoa no ciclo depois do acerto. Negativo: ela pagou a mais e ficou com crédito."
+          }
+        },
+        "required": ["settlement", "balance_after_cents"],
+        "description": "O acerto criado e o saldo da pessoa no ciclo depois dele."
+      },
+      "SettlementListInput": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SettlementInput"
+            },
+            "description": "Do mais recente para o mais antigo (`settled_on`)."
+          },
+          "next_cursor": {
+            "description": "Cursor da próxima página; `null` na última.",
+            "type": ["string", "null"]
+          }
+        },
+        "required": ["items", "next_cursor"],
+        "description": "Uma página do histórico de acertos.",
+        "examples": [
+          {
+            "items": [],
+            "next_cursor": null
+          }
+        ]
+      },
       "PersonInput": {
         "type": "object",
         "properties": {
@@ -3309,6 +3531,185 @@
           {
             "open_balance_cents": 15000,
             "split_rules": []
+          }
+        ]
+      },
+      "PersonBalancesInput": {
+        "type": "object",
+        "properties": {
+          "person": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": ["id", "name"]
+          },
+          "total_balance_cents": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Soma dos saldos de todos os ciclos: o que a pessoa me deve no total, inclusive de meses passados (negativo: eu devo a ela). Não muda com `include_zero`."
+          },
+          "cycles": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "cycle_id": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                },
+                "label": {
+                  "type": "string"
+                },
+                "reference_month": {
+                  "type": "string"
+                },
+                "status": {
+                  "type": "string",
+                  "enum": ["planned", "open", "closed"],
+                  "description": "`planned` (ciclo futuro em simulação, ou fechado que foi reaberto), `open` (o ciclo atual, no máximo um por workspace) ou `closed` (somente leitura)."
+                },
+                "owed_cents": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991,
+                  "description": "Soma das partes dela nos lançamentos do ciclo."
+                },
+                "settled_cents": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991,
+                  "description": "Soma dos acertos dela no ciclo."
+                },
+                "balance_cents": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991,
+                  "description": "Devido − acertado. Positivo: ela ainda me deve."
+                }
+              },
+              "required": [
+                "cycle_id",
+                "label",
+                "reference_month",
+                "status",
+                "owed_cents",
+                "settled_cents",
+                "balance_cents"
+              ]
+            },
+            "description": "Ciclo a ciclo, do mais recente para o mais antigo."
+          },
+          "detail": {
+            "description": "Só com `cycle_id`.",
+            "type": "object",
+            "properties": {
+              "cycle_id": {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+              },
+              "shares": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "transaction_id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "description": {
+                      "type": "string"
+                    },
+                    "occurred_on": {
+                      "type": "string"
+                    },
+                    "amount_cents": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991,
+                      "description": "Valor cheio do lançamento."
+                    },
+                    "share_cents": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991,
+                      "description": "A parte dela."
+                    }
+                  },
+                  "required": [
+                    "transaction_id",
+                    "description",
+                    "occurred_on",
+                    "amount_cents",
+                    "share_cents"
+                  ]
+                },
+                "description": "As partes dela nos lançamentos (não excluídos) do ciclo, por data."
+              },
+              "settlements": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/SettlementInput"
+                },
+                "description": "Os acertos dela no ciclo, do mais recente para o mais antigo."
+              }
+            },
+            "required": ["cycle_id", "shares", "settlements"]
+          }
+        },
+        "required": ["person", "total_balance_cents", "cycles"],
+        "description": "Extrato da pessoa: quanto ela devia, quanto pagou e o saldo, ciclo a ciclo.",
+        "examples": [
+          {
+            "person": {
+              "id": "a1000000-0000-4000-8000-000000000002",
+              "name": "Parceira"
+            },
+            "total_balance_cents": 98210,
+            "cycles": [
+              {
+                "cycle_id": "e4000000-0000-4000-8000-000000000001",
+                "label": "dez-26-jan-27",
+                "reference_month": "2026-12-01",
+                "status": "open",
+                "owed_cents": 68210,
+                "settled_cents": 20000,
+                "balance_cents": 48210
+              },
+              {
+                "cycle_id": "e4000000-0000-4000-8000-000000000002",
+                "label": "nov-dez-26",
+                "reference_month": "2026-11-01",
+                "status": "closed",
+                "owed_cents": 91000,
+                "settled_cents": 41000,
+                "balance_cents": 50000
+              }
+            ],
+            "detail": {
+              "cycle_id": "e4000000-0000-4000-8000-000000000001",
+              "shares": [
+                {
+                  "transaction_id": "70000000-0000-4000-8000-000000000001",
+                  "description": "Jantar aniversário",
+                  "occurred_on": "2026-12-12",
+                  "amount_cents": 24000,
+                  "share_cents": 9600
+                }
+              ],
+              "settlements": []
+            }
           }
         ]
       },
@@ -5350,7 +5751,32 @@
             "type": "object",
             "properties": {
               "code": {
-                "type": "string"
+                "type": "string",
+                "enum": [
+                  "VALIDATION_ERROR",
+                  "UNAUTHENTICATED",
+                  "TOKEN_EXPIRED",
+                  "INVALID_CREDENTIALS",
+                  "INVALID_REFRESH_TOKEN",
+                  "FORBIDDEN",
+                  "WORKSPACE_NOT_FOUND",
+                  "NOT_FOUND",
+                  "DUPLICATE_ID",
+                  "DUPLICATE_NAME",
+                  "DUPLICATE_CODE",
+                  "EMAIL_TAKEN",
+                  "OPEN_CYCLE_EXISTS",
+                  "CYCLE_OVERLAP",
+                  "REFERENCE_MONTH_TAKEN",
+                  "CYCLE_CLOSED",
+                  "CONFLICT",
+                  "INVALID_REFERENCE",
+                  "BUSINESS_RULE",
+                  "RATE_LIMITED",
+                  "INTERNAL",
+                  "TIMEOUT"
+                ],
+                "description": "Código estável, em inglês: o frontend decide o que fazer por ele (catálogo do BE-005). Em `BUSINESS_RULE`, o motivo está em `details[].issue`."
               },
               "message": {
                 "type": "string"
@@ -7497,6 +7923,86 @@
           }
         ]
       },
+      "CyclePeopleBalances": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "person_id": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "owed_cents": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991,
+                  "description": "Soma das partes dela nos lançamentos do ciclo."
+                },
+                "settled_cents": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991,
+                  "description": "Soma dos acertos dela no ciclo."
+                },
+                "balance_cents": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991,
+                  "description": "Devido − acertado neste ciclo. Positivo: ela ainda me deve."
+                },
+                "previous_balance_cents": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991,
+                  "description": "Soma dos saldos dela nos ciclos com `reference_month` anterior."
+                }
+              },
+              "required": [
+                "person_id",
+                "name",
+                "owed_cents",
+                "settled_cents",
+                "balance_cents",
+                "previous_balance_cents"
+              ],
+              "additionalProperties": false
+            },
+            "description": "Pessoas com partes ou acertos no ciclo, ou com saldo anterior (arquivadas também; \"eu\" nunca), por `balance_cents + previous_balance_cents` decrescente e nome."
+          }
+        },
+        "required": ["items"],
+        "additionalProperties": false,
+        "description": "Quanto cada pessoa me deve neste ciclo e o que ficou de ciclos anteriores.",
+        "examples": [
+          {
+            "items": [
+              {
+                "person_id": "a1000000-0000-4000-8000-000000000002",
+                "name": "Parceira",
+                "owed_cents": 68210,
+                "settled_cents": 20000,
+                "balance_cents": 48210,
+                "previous_balance_cents": 50000
+              },
+              {
+                "person_id": "a1000000-0000-4000-8000-000000000003",
+                "name": "Mãe",
+                "owed_cents": 31540,
+                "settled_cents": 0,
+                "balance_cents": 31540,
+                "previous_balance_cents": 0
+              }
+            ]
+          }
+        ]
+      },
       "InstallmentPlanStatus": {
         "type": "object",
         "properties": {
@@ -8477,6 +8983,128 @@
           }
         ]
       },
+      "Settlement": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "person_id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "person_name": {
+            "type": "string"
+          },
+          "cycle_id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "description": "Ciclo ao qual o acerto se refere."
+          },
+          "account_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Onde o dinheiro entrou ou saiu."
+          },
+          "amount_cents": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Positivo: a pessoa me pagou. Negativo: eu paguei a ela."
+          },
+          "settled_on": {
+            "type": "string"
+          },
+          "notes": {
+            "type": ["string", "null"]
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+          }
+        },
+        "required": [
+          "id",
+          "person_id",
+          "person_name",
+          "cycle_id",
+          "account_id",
+          "amount_cents",
+          "settled_on",
+          "notes",
+          "created_at"
+        ],
+        "additionalProperties": false,
+        "description": "Acerto: dinheiro que a pessoa me passou (+) ou que eu passei a ela (−).",
+        "examples": [
+          {
+            "id": "50000000-0000-4000-8000-000000000001",
+            "person_id": "a1000000-0000-4000-8000-000000000002",
+            "person_name": "Parceira",
+            "cycle_id": "e4000000-0000-4000-8000-000000000001",
+            "account_id": "c2000000-0000-4000-8000-000000000003",
+            "amount_cents": 20000,
+            "settled_on": "2026-12-14",
+            "notes": "Pix",
+            "created_at": "2026-12-14T18:00:00Z"
+          }
+        ]
+      },
+      "CreateSettlementResult": {
+        "type": "object",
+        "properties": {
+          "settlement": {
+            "$ref": "#/components/schemas/Settlement"
+          },
+          "balance_after_cents": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Saldo da pessoa no ciclo depois do acerto. Negativo: ela pagou a mais e ficou com crédito."
+          }
+        },
+        "required": ["settlement", "balance_after_cents"],
+        "additionalProperties": false,
+        "description": "O acerto criado e o saldo da pessoa no ciclo depois dele."
+      },
+      "SettlementList": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Settlement"
+            },
+            "description": "Do mais recente para o mais antigo (`settled_on`)."
+          },
+          "next_cursor": {
+            "description": "Cursor da próxima página; `null` na última.",
+            "type": ["string", "null"]
+          }
+        },
+        "required": ["items", "next_cursor"],
+        "additionalProperties": false,
+        "description": "Uma página do histórico de acertos.",
+        "examples": [
+          {
+            "items": [],
+            "next_cursor": null
+          }
+        ]
+      },
       "Person": {
         "type": "object",
         "properties": {
@@ -8714,6 +9342,190 @@
           {
             "open_balance_cents": 15000,
             "split_rules": []
+          }
+        ]
+      },
+      "PersonBalances": {
+        "type": "object",
+        "properties": {
+          "person": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": ["id", "name"],
+            "additionalProperties": false
+          },
+          "total_balance_cents": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Soma dos saldos de todos os ciclos: o que a pessoa me deve no total, inclusive de meses passados (negativo: eu devo a ela). Não muda com `include_zero`."
+          },
+          "cycles": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "cycle_id": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                },
+                "label": {
+                  "type": "string"
+                },
+                "reference_month": {
+                  "type": "string"
+                },
+                "status": {
+                  "type": "string",
+                  "enum": ["planned", "open", "closed"],
+                  "description": "`planned` (ciclo futuro em simulação, ou fechado que foi reaberto), `open` (o ciclo atual, no máximo um por workspace) ou `closed` (somente leitura)."
+                },
+                "owed_cents": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991,
+                  "description": "Soma das partes dela nos lançamentos do ciclo."
+                },
+                "settled_cents": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991,
+                  "description": "Soma dos acertos dela no ciclo."
+                },
+                "balance_cents": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991,
+                  "description": "Devido − acertado. Positivo: ela ainda me deve."
+                }
+              },
+              "required": [
+                "cycle_id",
+                "label",
+                "reference_month",
+                "status",
+                "owed_cents",
+                "settled_cents",
+                "balance_cents"
+              ],
+              "additionalProperties": false
+            },
+            "description": "Ciclo a ciclo, do mais recente para o mais antigo."
+          },
+          "detail": {
+            "description": "Só com `cycle_id`.",
+            "type": "object",
+            "properties": {
+              "cycle_id": {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+              },
+              "shares": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "transaction_id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "description": {
+                      "type": "string"
+                    },
+                    "occurred_on": {
+                      "type": "string"
+                    },
+                    "amount_cents": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991,
+                      "description": "Valor cheio do lançamento."
+                    },
+                    "share_cents": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991,
+                      "description": "A parte dela."
+                    }
+                  },
+                  "required": [
+                    "transaction_id",
+                    "description",
+                    "occurred_on",
+                    "amount_cents",
+                    "share_cents"
+                  ],
+                  "additionalProperties": false
+                },
+                "description": "As partes dela nos lançamentos (não excluídos) do ciclo, por data."
+              },
+              "settlements": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/Settlement"
+                },
+                "description": "Os acertos dela no ciclo, do mais recente para o mais antigo."
+              }
+            },
+            "required": ["cycle_id", "shares", "settlements"],
+            "additionalProperties": false
+          }
+        },
+        "required": ["person", "total_balance_cents", "cycles"],
+        "additionalProperties": false,
+        "description": "Extrato da pessoa: quanto ela devia, quanto pagou e o saldo, ciclo a ciclo.",
+        "examples": [
+          {
+            "person": {
+              "id": "a1000000-0000-4000-8000-000000000002",
+              "name": "Parceira"
+            },
+            "total_balance_cents": 98210,
+            "cycles": [
+              {
+                "cycle_id": "e4000000-0000-4000-8000-000000000001",
+                "label": "dez-26-jan-27",
+                "reference_month": "2026-12-01",
+                "status": "open",
+                "owed_cents": 68210,
+                "settled_cents": 20000,
+                "balance_cents": 48210
+              },
+              {
+                "cycle_id": "e4000000-0000-4000-8000-000000000002",
+                "label": "nov-dez-26",
+                "reference_month": "2026-11-01",
+                "status": "closed",
+                "owed_cents": 91000,
+                "settled_cents": 41000,
+                "balance_cents": 50000
+              }
+            ],
+            "detail": {
+              "cycle_id": "e4000000-0000-4000-8000-000000000001",
+              "shares": [
+                {
+                  "transaction_id": "70000000-0000-4000-8000-000000000001",
+                  "description": "Jantar aniversário",
+                  "occurred_on": "2026-12-12",
+                  "amount_cents": 24000,
+                  "share_cents": 9600
+                }
+              ],
+              "settlements": []
+            }
           }
         ]
       },
@@ -11665,6 +12477,108 @@
         }
       }
     },
+    "/v1/workspaces/{workspaceId}/people/{id}/balances": {
+      "get": {
+        "summary": "Extrato da pessoa",
+        "tags": ["settlements"],
+        "description": "Ciclo a ciclo, quanto a pessoa devia (soma das partes dela nos lançamentos), quanto acertou e o saldo, do ciclo mais recente para o mais antigo. Ciclos com saldo 0 só com `include_zero=true`. `total_balance_cents` soma os saldos de todos os ciclos (o que ela deve no total, inclusive de meses passados). Com `cycle_id`, `detail` traz as partes e os acertos daquele ciclo. Vale para pessoa arquivada. Pessoa ou ciclo que não existem: `404`.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "enum": ["true", "false"]
+            },
+            "in": "query",
+            "name": "include_zero",
+            "required": false,
+            "description": "`true` inclui os ciclos com saldo 0."
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "query",
+            "name": "cycle_id",
+            "required": false,
+            "description": "Devolve também o detalhe deste ciclo (`detail`): partes e acertos."
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "workspaceId",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PersonBalances"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/workspaces/{workspaceId}/people/{id}": {
       "patch": {
         "summary": "Editar pessoa",
@@ -13880,6 +14794,87 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/CycleSummary"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/workspaces/{workspaceId}/cycles/{id}/people-balances": {
+      "get": {
+        "summary": "Saldos por pessoa no ciclo",
+        "tags": ["settlements"],
+        "description": "Para o painel do ciclo: quanto cada pessoa me deve neste ciclo (devido, acertado e saldo) e o que ficou de ciclos anteriores (`previous_balance_cents`, soma dos saldos nos ciclos com mês de referência anterior). Pessoas sem partes nem acertos no ciclo e sem saldo anterior não aparecem; arquivadas com saldo aparecem; \"eu\" nunca. Ciclo que não existe no workspace dá `404 NOT_FOUND`.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "workspaceId",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CyclePeopleBalances"
                 }
               }
             }
@@ -17051,6 +18046,391 @@
             }
           },
           "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/workspaces/{workspaceId}/settlements": {
+      "get": {
+        "summary": "Listar acertos",
+        "tags": ["settlements"],
+        "description": "Histórico de acertos com pessoas (cada Pix recebido, cada pagamento feito), do mais recente para o mais antigo (`settled_on`, depois `created_at`). Filtros `person_id` e `cycle_id`. Paginado por `cursor` (o `next_cursor` da página anterior; `null` na última); cursor inválido dá `400`.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "query",
+            "name": "person_id",
+            "required": false,
+            "description": "Só os acertos desta pessoa."
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "query",
+            "name": "cycle_id",
+            "required": false,
+            "description": "Só os acertos deste ciclo."
+          },
+          {
+            "schema": {
+              "default": 100,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 500
+            },
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "description": "Itens por página. Padrão 100, máximo 500."
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "description": "O `next_cursor` da página anterior."
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "workspaceId",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SettlementList"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Registrar acerto",
+        "tags": ["settlements"],
+        "description": "Registra que uma pessoa me pagou (valor positivo) ou que eu paguei a ela (negativo), num ciclo (pode ser um anterior ao atual). Mande `amount_cents` ou `settle_balance: true` (usa o saldo atual da pessoa no ciclo: o \"marcar recebido\" do checklist); os dois juntos, ou nenhum, dão `400`. `settled_on` padrão é hoje no fuso do usuário. Acerto maior que o saldo é permitido e deixa `balance_after_cents` negativo (crédito da pessoa). Ciclo fechado dá `409 CYCLE_CLOSED`; pessoa, ciclo ou conta inexistente, `422 INVALID_REFERENCE`. Erros de negócio em `422 BUSINESS_RULE`: `self_person`, `person_archived`, `archived_reference` (conta), `nothing_to_settle`.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "description": "Gerado pelo cliente (opcional). Repetido dá `409 DUPLICATE_ID`.",
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                  },
+                  "person_id": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                    "description": "Pessoa ativa, que não seja \"eu\"."
+                  },
+                  "cycle_id": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                    "description": "Ciclo ao qual o acerto se refere (pode ser anterior ao atual). Fechado dá `409`."
+                  },
+                  "amount_cents": {
+                    "description": "Valor, diferente de 0. Positivo: a pessoa me pagou; negativo: eu paguei a ela. Mande este ou `settle_balance`.",
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "settle_balance": {
+                    "description": "`true`: usa o saldo atual da pessoa no ciclo como valor (\"marcar recebido\" do checklist). Saldo 0 dá `422 nothing_to_settle`.",
+                    "type": "boolean",
+                    "enum": [true]
+                  },
+                  "settled_on": {
+                    "description": "Padrão: hoje, no fuso do usuário.",
+                    "type": "string"
+                  },
+                  "account_id": {
+                    "description": "Conta ativa onde o dinheiro entrou ou saiu.",
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "notes": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 500
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": ["person_id", "cycle_id"],
+                "additionalProperties": false
+              },
+              "examples": {
+                "example1": {
+                  "value": {
+                    "person_id": "a1000000-0000-4000-8000-000000000002",
+                    "cycle_id": "e4000000-0000-4000-8000-000000000001",
+                    "amount_cents": 20000,
+                    "notes": "Pix"
+                  }
+                },
+                "example2": {
+                  "value": {
+                    "person_id": "a1000000-0000-4000-8000-000000000002",
+                    "cycle_id": "e4000000-0000-4000-8000-000000000001",
+                    "settle_balance": true
+                  }
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "workspaceId",
+            "required": true
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreateSettlementResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/workspaces/{workspaceId}/settlements/{id}": {
+      "delete": {
+        "summary": "Apagar acerto",
+        "tags": ["settlements"],
+        "description": "Apaga de vez um acerto lançado errado (acertos não têm exclusão suave): o saldo da pessoa no ciclo volta ao que era. Devolve `204`. Ciclo fechado dá `409 CYCLE_CLOSED`; acerto que não existe, `404`.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "workspaceId",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Acerto apagado."
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
             "description": "Default Response",
             "content": {
               "application/json": {

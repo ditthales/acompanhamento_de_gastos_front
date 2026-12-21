@@ -66,6 +66,13 @@ export interface RecurringFormProps {
   template?: RecurringTemplate | null;
   /** Mês de hoje (dia 1): início padrão de um item novo. */
   currentMonth: string;
+  /** Valores iniciais de um item novo (sugestões do primeiro acesso, FE-014). */
+  initial?: Partial<RecurringFormValues>;
+  /**
+   * Primeiro acesso (FE-014): sem pessoa, período nem "lançar também no ciclo atual". Ainda não há
+   * ciclo, então vai `apply_to_open_cycles: false`, e o item começa em `currentMonth`.
+   */
+  compact?: boolean;
   onDone: () => void;
 }
 
@@ -74,7 +81,13 @@ export interface RecurringFormProps {
  * também no ciclo atual e nos planejados" (marcado); editar oferece "Atualizar também os
  * lançamentos pendentes" quando muda algo que vai para o lançamento.
  */
-export function RecurringForm({ template, currentMonth, onDone }: RecurringFormProps) {
+export function RecurringForm({
+  template,
+  currentMonth,
+  initial,
+  compact = false,
+  onDone,
+}: RecurringFormProps) {
   const create = useCreateRecurring();
   const update = useUpdateRecurring();
   const categories = useCategories().data;
@@ -92,7 +105,11 @@ export function RecurringForm({ template, currentMonth, onDone }: RecurringFormP
     formState: { errors, dirtyFields },
   } = useForm<RecurringFormValues, unknown, RecurringFormData>({
     resolver: zodResolver(recurringFormSchema),
-    defaultValues: recurringFormDefaults(template, currentMonth),
+    defaultValues: {
+      ...recurringFormDefaults(template, currentMonth),
+      ...initial,
+      ...(compact ? { apply: false } : {}),
+    },
   });
   const type = useWatch({ control, name: 'type' });
   const isIncome = type === 'income';
@@ -117,20 +134,25 @@ export function RecurringForm({ template, currentMonth, onDone }: RecurringFormP
     if (next === 'income') setValue('split_rule_id', null, { shouldDirty: true });
   };
 
+  /** No primeiro acesso a lista logo acima já mostra o que foi salvo: sem aviso. */
+  const notify = (message: string) => {
+    if (!compact) toast.success(message);
+  };
+
   const onSubmit = handleSubmit(async (values) => {
     setFormError(null);
     try {
       if (template) {
         const changes = recurringChanges(template, values);
         if (Object.keys(changes).length === 0) {
-          toast.success(t('recurring.saved', { name: values.description }));
+          notify(t('recurring.saved', { name: values.description }));
         } else {
           const applyToPending = values.apply && changesTransactions(changes);
           const result = await update.mutateAsync({
             id: template.id,
             body: { ...changes, ...(applyToPending ? { apply_to_pending: true } : {}) },
           });
-          toast.success(
+          notify(
             result.updated_transactions > 0
               ? t('recurring.savedWithTransactions', {
                   name: values.description,
@@ -144,7 +166,7 @@ export function RecurringForm({ template, currentMonth, onDone }: RecurringFormP
           ...toRecurringFields(values),
           apply_to_open_cycles: values.apply,
         });
-        toast.success(
+        notify(
           result.generated_transactions > 0
             ? t('recurring.createdWithTransactions', {
                 name: values.description,
@@ -255,24 +277,26 @@ export function RecurringForm({ template, currentMonth, onDone }: RecurringFormP
             />
           )}
         />
-        <Controller
-          control={control}
-          name="counterparty_person_id"
-          render={({ field }) => (
-            <PersonPicker
-              label={isIncome ? t('recurring.fields.payer') : t('recurring.fields.beneficiary')}
-              description={
-                isIncome ? t('recurring.fields.payerHint') : t('recurring.fields.beneficiaryHint')
-              }
-              excludeSelf
-              clearable
-              value={field.value}
-              onChange={(id) => field.onChange(id)}
-              error={errors.counterparty_person_id?.message}
-            />
-          )}
-        />
-        {!isIncome && (
+        {!compact && (
+          <Controller
+            control={control}
+            name="counterparty_person_id"
+            render={({ field }) => (
+              <PersonPicker
+                label={isIncome ? t('recurring.fields.payer') : t('recurring.fields.beneficiary')}
+                description={
+                  isIncome ? t('recurring.fields.payerHint') : t('recurring.fields.beneficiaryHint')
+                }
+                excludeSelf
+                clearable
+                value={field.value}
+                onChange={(id) => field.onChange(id)}
+                error={errors.counterparty_person_id?.message}
+              />
+            )}
+          />
+        )}
+        {!isIncome && !(compact && ruleOptions.length === 0) && (
           <Controller
             control={control}
             name="split_rule_id"
@@ -292,31 +316,33 @@ export function RecurringForm({ template, currentMonth, onDone }: RecurringFormP
           />
         )}
 
-        <SimpleGrid cols={2} spacing="md" style={{ alignItems: 'end' }}>
-          <TextInput
-            type="month"
-            label={t('recurring.fields.startsOn')}
-            required
-            error={errors.starts_on?.message}
-            {...register('starts_on')}
-          />
-          <TextInput
-            type="month"
-            label={t('recurring.fields.endsOn')}
-            description={t('recurring.fields.endsOnHint')}
-            error={errors.ends_on?.message}
-            {...register('ends_on')}
-          />
-        </SimpleGrid>
+        {!compact && (
+          <SimpleGrid cols={2} spacing="md" style={{ alignItems: 'end' }}>
+            <TextInput
+              type="month"
+              label={t('recurring.fields.startsOn')}
+              required
+              error={errors.starts_on?.message}
+              {...register('starts_on')}
+            />
+            <TextInput
+              type="month"
+              label={t('recurring.fields.endsOn')}
+              description={t('recurring.fields.endsOnHint')}
+              error={errors.ends_on?.message}
+              {...register('ends_on')}
+            />
+          </SimpleGrid>
+        )}
 
-        {!editing && (
+        {!compact && !editing && (
           <Checkbox
             label={t('recurring.fields.applyToOpen')}
             description={t('recurring.fields.applyToOpenHint')}
             {...register('apply')}
           />
         )}
-        {editing && touchesTransactions && (
+        {!compact && editing && touchesTransactions && (
           <Checkbox
             label={t('recurring.fields.applyToPending')}
             description={t('recurring.fields.applyToPendingHint')}

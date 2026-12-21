@@ -2,7 +2,7 @@ import { Anchor, Button, Center, Container, Loader, Stack, Text, Title } from '@
 import { Link, Navigate } from 'react-router';
 import { errorMessage } from '@/api/errors';
 import { useWorkspace } from '@/features/workspace/api';
-import { t, type MessageKey } from '@/i18n/pt-BR';
+import { t } from '@/i18n/pt-BR';
 
 /**
  * `/` (FE-004): abre o ciclo atual. Sem ciclo nenhum → onboarding (`/bem-vindo`, FE-014); com
@@ -44,16 +44,6 @@ export function RouteFallback() {
   );
 }
 
-/** Lugar de uma tela que chega numa issue seguinte. */
-export function PlaceholderPage({ title }: { title: MessageKey }) {
-  return (
-    <Stack gap="xs">
-      <Title order={2}>{t(title)}</Title>
-      <Text c="dimmed">{t('pages.comingSoon')}</Text>
-    </Stack>
-  );
-}
-
 export function NotFoundPage() {
   return (
     <Stack gap="xs">
@@ -62,23 +52,5 @@ export function NotFoundPage() {
         {t('errors.backToHome')}
       </Anchor>
     </Stack>
-  );
-}
-
-/**
- * `/bem-vindo` provisória (decidido em 15/12/2026): o cadastro (FE-010) cai aqui até o primeiro
- * acesso (FE-014) chegar, com um link para `/ciclos`.
- */
-export function WelcomePlaceholderPage() {
-  return (
-    <Container size="xs" py="xl">
-      <Stack gap="xs" align="flex-start">
-        <Title order={1}>{t('pages.welcome')}</Title>
-        <Text c="dimmed">{t('auth.welcome.body')}</Text>
-        <Anchor component={Link} to="/ciclos">
-          {t('auth.welcome.goToCycles')}
-        </Anchor>
-      </Stack>
-    </Container>
   );
 }
