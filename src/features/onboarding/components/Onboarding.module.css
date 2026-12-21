@@ -1,0 +1,180 @@
+/*
+ * Primeiro acesso (FE-014). À esquerda, os passos e o que cada um já tem; à direita, só o passo
+ * atual. No último, o nome do ciclo aparece grande, como a aba que está para nascer.
+ */
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--mantine-spacing-sm);
+  padding: 10px var(--mantine-spacing-md);
+  border-bottom: 1px solid var(--mantine-color-default-border);
+}
+
+.main {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 560px);
+  gap: var(--mantine-spacing-lg) 56px;
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 40px var(--mantine-spacing-md) 64px;
+}
+
+.intro {
+  grid-column: 1 / -1;
+}
+
+.rail {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.railStep {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr);
+  align-items: center;
+  gap: 0 var(--mantine-spacing-sm);
+  width: 100%;
+  padding: 8px;
+  border-radius: var(--mantine-radius-md);
+
+  &:hover {
+    background: var(--mantine-color-default-hover);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--mantine-primary-color-filled);
+    outline-offset: -2px;
+  }
+
+  &[aria-current='step'] {
+    font-weight: 700;
+  }
+}
+
+.marker {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: 50%;
+  font-size: var(--mantine-font-size-sm);
+  font-variant-numeric: tabular-nums;
+
+  .railStep[aria-current='step'] & {
+    border-color: var(--mantine-color-teal-8);
+    background: var(--mantine-color-teal-8);
+    color: var(--mantine-color-white);
+  }
+
+  .railStep[data-done]:not([aria-current='step']) & {
+    border-color: var(--mantine-color-teal-8);
+    color: var(--mantine-color-teal-8);
+  }
+}
+
+.railDetail {
+  grid-column: 2;
+  font-size: var(--mantine-font-size-xs);
+  font-weight: 400;
+  color: var(--mantine-color-dimmed);
+}
+
+.stepTitle:focus {
+  outline: none;
+}
+
+.entries {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-md);
+  overflow: hidden;
+}
+
+.entry {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--mantine-spacing-sm);
+  padding: 10px var(--mantine-spacing-sm) 10px var(--mantine-spacing-md);
+  /* A cor da conta corre pela borda, como na tela de contas. */
+  border-left: 5px solid var(--entry-color, transparent);
+
+  & + & {
+    border-top: 1px solid var(--mantine-color-default-border);
+  }
+}
+
+.entryBody {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.formPanel {
+  padding: var(--mantine-spacing-md);
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-md);
+}
+
+.cycleName {
+  margin: 0;
+  padding: var(--mantine-spacing-md);
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-md);
+}
+
+.cycleLabel {
+  display: block;
+  font-size: 2.25rem;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  color: var(--mantine-color-teal-8);
+}
+
+@media (max-width: 48em) {
+  .header {
+    padding-inline: var(--mantine-spacing-xs);
+    font-size: var(--mantine-font-size-sm);
+    line-height: 1.3;
+  }
+
+  .main {
+    grid-template-columns: minmax(0, 1fr);
+    padding-top: var(--mantine-spacing-lg);
+  }
+
+  /* No celular a trilha vira uma faixa de números; o título do passo diz o resto. */
+  .rail {
+    display: flex;
+    gap: 4px;
+  }
+
+  .railStep {
+    display: block;
+    padding: 6px;
+  }
+
+  .railText {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  /* Sem a moldura, o formulário tem a mesma largura da tela de cadastro no celular. */
+  .formPanel {
+    padding: 0;
+    border: 0;
+  }
+
+  .cycleLabel {
+    font-size: 1.75rem;
+  }
+}

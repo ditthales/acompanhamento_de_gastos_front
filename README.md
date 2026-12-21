@@ -137,6 +137,17 @@ Alias `@/` aponta para `src/`.
     cheia no celular (até 48em).
   - `ArchiveAction`: "Arquivar" com confirmação que explica que o histórico continua; arquivados
     têm "Restaurar" (`PATCH { archived: false }`). Quem chama trata a recusa do servidor.
+- **Primeiro acesso** (`/bem-vindo`, FE-014, `features/onboarding/`): cinco passos, da conta vazia ao
+  primeiro ciclo aberto. O cadastro cai aqui, e `/` também, enquanto `cycles_count` for 0; com
+  algum ciclo, a rota volta para `/`. O progresso vem dos dados (`useOnboardingProgress`: contadores
+  do `GET {ws}`, regras e recorrentes): ao abrir ou recarregar, o passo atual é o primeiro vazio que
+  não foi pulado (`firstPending`). Os pulados ficam em `readPreference('onboarding-skipped')`, que o
+  logout apaga. A Divisão só aparece com alguma pessoa cadastrada. Os passos 1 a 4 (`EntryStep`)
+  usam os formulários dos cadastros com `compact` e `initial` (sugestões em `suggestions.ts`), e
+  cada item é salvo na hora. Os recorrentes vão com `apply_to_open_cycles: false`, porque o ciclo
+  do passo 5 já nasce com eles; num mês anterior ao corrente, o passo avisa que ficam de fora.
+  "Alinhar ao fechamento" usa o primeiro cartão com dia de fechamento (`alignedToClosing`).
+  "Configurar depois" leva a `/ciclos`, cujo estado vazio tem o link para continuar.
 - **Contas e cartões** (`/cadastros/contas`, FE-020): a lista lê `GET {ws}/accounts?include_archived=true`
   (`keys.accountsAll`, abaixo de `keys.accounts`, então os seletores e a tela invalidam juntos).
   Reordenar é por arrastar, com [`@dnd-kit/sortable`](https://dndkit.com) (alça com teclado:

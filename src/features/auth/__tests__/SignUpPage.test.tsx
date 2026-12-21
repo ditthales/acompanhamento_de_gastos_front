@@ -102,11 +102,8 @@ describe('/cadastro (FE-010)', () => {
     await user.click(submit());
 
     await waitFor(() => expect(window.location.pathname).toBe('/bem-vindo'));
-    expect(await screen.findByRole('heading', { name: 'Bem-vindo' })).toBeVisible();
-    expect(screen.getByRole('link', { name: 'Ir para os ciclos' })).toHaveAttribute(
-      'href',
-      '/ciclos',
-    );
+    expect(await screen.findByRole('heading', { name: 'Olá, Bruno' })).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Configurar depois' })).toBeVisible();
     expect(bodies).toEqual([
       { display_name: 'Bruno', email: 'Bruno@Exemplo.com', password: PASSWORD },
     ]);

@@ -4,7 +4,7 @@ import { RegistersLayout } from '@/components/registry/RegistersLayout';
 import { RequireAnonymous, RequireAuth } from '@/features/auth/guards';
 import { CycleOutlet } from '@/features/cycles/CycleOutlet';
 import { Layout } from './Layout';
-import { HomeRedirect, NotFoundPage, RouteFallback, WelcomePlaceholderPage } from './pages';
+import { HomeRedirect, NotFoundPage, RouteFallback } from './pages';
 
 /**
  * Tela carregada sob demanda (#42): cada página vira um chunk próprio, baixado na primeira vez
@@ -41,7 +41,13 @@ export const routes: RouteObject[] = [
     hydrateFallbackElement: <RouteFallback />,
     children: [
       { index: true, element: <HomeRedirect /> },
-      { path: 'bem-vindo', element: <WelcomePlaceholderPage /> },
+      {
+        path: 'bem-vindo',
+        lazy: page(
+          () => import('@/features/onboarding/pages/WelcomePage'),
+          (m) => m.WelcomePage,
+        ),
+      },
       {
         element: <Layout />,
         children: [
