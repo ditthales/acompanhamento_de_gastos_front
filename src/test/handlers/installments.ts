@@ -3,6 +3,7 @@ import type {
   InstallmentPlan,
   InstallmentPlanDetail,
   InstallmentPlanList,
+  InstallmentProjection,
   PlanInstallment,
   PlanState,
   PlanStatus,
@@ -266,6 +267,45 @@ export const installmentHandlers: RequestHandler[] = [
       reference_month: month,
       items: state === 'all' ? plans : plans.filter((p) => p.status.state === state),
       totals,
+    };
+    return HttpResponse.json(body);
+  }),
+
+  http.get(wsUrl('/installments/projection'), ({ request, params }) => {
+    const auth = access(request, params.ws);
+    if ('error' in auth) return auth.error;
+    const url = new URL(request.url);
+    const months = Number(url.searchParams.get('months') ?? 24);
+    if (!Number.isInteger(months) || months < 1 || months > 120) {
+      return errorResponse(400, 'VALIDATION_ERROR', [{ field: 'months', issue: 'invalid' }]);
+    }
+    const fromParam = url.searchParams.get('from');
+    const from = fromParam ? `${fromParam.slice(0, 7)}-01` : currentReferenceMonth(auth.ws);
+    const plans = db.plans
+      .filter((p) => p.workspace_id === auth.ws && !p.cancelled_at)
+      .map((p) => ({
+        amount: p.installment_amount_cents,
+        first: p.first_reference_month,
+        last: addMonths(p.first_reference_month, p.installments_count - 1),
+        ratio: selfRatio(auth.ws, p.split_rule_id),
+      }));
+    const body: InstallmentProjection = {
+      from,
+      items: Array.from({ length: months }, (_, i) => {
+        const month = addMonths(from, i);
+        const paying = plans.filter((p) => p.first <= month && month <= p.last);
+        const ending = plans.filter((p) => p.last === month);
+        const sum = (list: typeof plans, mine: boolean) =>
+          Math.round(list.reduce((acc, p) => acc + p.amount * (mine ? p.ratio : 1), 0));
+        return {
+          month,
+          total_cents: sum(paying, false),
+          my_cents: sum(paying, true),
+          ending_cents: sum(ending, false),
+          my_ending_cents: sum(ending, true),
+          ending_count: ending.length,
+        };
+      }),
     };
     return HttpResponse.json(body);
   }),

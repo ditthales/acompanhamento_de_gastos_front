@@ -601,6 +601,58 @@ export const ptBR = {
       filtered: 'Nada com esses filtros. Troque a situação ou o local.',
     },
   },
+  /** `/prestacoes/projecao` (FE-063). */
+  projection: {
+    title: 'Projeção de término',
+    description:
+      'Quanto se paga de parcelas em cada mês daqui para a frente e quando o orçamento alivia porque alguma compra termina.',
+    back: 'Prestações',
+    loadError: 'Não foi possível carregar a projeção.',
+    controls: {
+      from: 'A partir de',
+      months: 'Quantos meses',
+      monthsOption: '{n} meses',
+      share: 'Valores',
+      shares: { total: 'Total', mine: 'Só meu' },
+    },
+    relief: {
+      total: 'Em {month} a parcela mensal cai {amount}',
+      mine: 'Em {month} sua parcela mensal cai {amount}',
+      detail: '{count} compra(s) termina(m) em {ending}. Antes: {before} por mês; depois: {after}.',
+      none: 'Nenhuma prestação termina nos próximos {months} meses.',
+      noneBody: 'A parcela mensal fica em {amount} até {last}.',
+    },
+    chartLabel:
+      'Barras de quanto se paga de parcelas por mês, de {first} a {last}. Os valores estão na tabela abaixo.',
+    chartTitle: 'Parcelas por mês',
+    tooltip: {
+      paying: 'Paga no mês {amount}',
+      ending: '{count} termina(m): {amount}',
+    },
+    tableLabel: 'Projeção mês a mês',
+    columns: {
+      month: 'Mês',
+      paying: 'Paga no mês',
+      ending: 'Termina neste mês',
+      mine: 'Minha parte',
+    },
+    endingButton: { one: '{amount} (1 plano)', other: '{amount} ({count} planos)' },
+    endingLabel: 'Ver os planos que terminam em {month}',
+    endingNone: '–',
+    ending: {
+      hint: 'Clique num mês com prestações terminando para ver quais são.',
+      title: 'Terminam em {month}',
+      close: 'Fechar a lista',
+      loading: 'Carregando os planos',
+      error: 'Não foi possível carregar os planos.',
+      item: '{count}× {amount}',
+      mine: 'minha parte {amount}',
+    },
+    empty: {
+      title: 'Nenhuma prestação pela frente',
+      body: 'Sem compras parceladas em andamento neste período. Cadastre uma em Prestações.',
+    },
+  },
   /** `/cadastros/recorrentes` (FE-024). */
   recurring: {
     title: 'Itens recorrentes',
