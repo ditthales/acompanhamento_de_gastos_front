@@ -1,0 +1,204 @@
+import { z } from 'zod';
+import { t } from '@/i18n/pt-BR';
+import type { RecurringTemplate } from './types';
+
+/**
+ * Itens recorrentes (FE-024). Dois níveis: os corpos da API (`POST`/`PATCH`, BE-091 e BE-092), que
+ * os mocks (FE-007) usam para validar, e o formulário da tela, que vira um desses corpos.
+ */
+
+const month = z.iso.date().refine((v) => v.endsWith('-01'), 'must be the first day of a month');
+
+const fields = {
+  type: z.enum(['expense', 'income']),
+  description: z.string().trim().min(1).max(140),
+  amount_cents: z.number().int().positive(),
+  account_id: z.uuid().nullable().optional(),
+  category_id: z.uuid().nullable().optional(),
+  counterparty_person_id: z.uuid().nullable().optional(),
+  split_rule_id: z.uuid().nullable().optional(),
+  day_of_month: z.number().int().min(1).max(31).nullable().optional(),
+  starts_on_month: month,
+  ends_on_month: month.nullable().optional(),
+};
+
+/** `ends_on_month` antes de `starts_on_month` dá `400`, como no backend. */
+const endsAfterStart = (
+  v: { starts_on_month?: string | undefined; ends_on_month?: string | null | undefined },
+  ctx: z.RefinementCtx,
+) => {
+  if (v.starts_on_month && v.ends_on_month && v.ends_on_month < v.starts_on_month) {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['ends_on_month'],
+      message: 'must not be before starts_on_month',
+    });
+  }
+};
+
+/** Corpo de `POST {ws}/recurring-templates` (BE-091). */
+export const createRecurringSchema = z
+  .strictObject({
+    id: z.uuid().optional(),
+    ...fields,
+    apply_to_open_cycles: z.boolean().optional(),
+  })
+  .superRefine(endsAfterStart);
+export type CreateRecurringBody = z.input<typeof createRecurringSchema>;
+
+/** Corpo de `PATCH {ws}/recurring-templates/{id}` (BE-092): tudo opcional. */
+export const updateRecurringSchema = z
+  .strictObject({
+    ...fields,
+    type: fields.type.optional(),
+    description: fields.description.optional(),
+    amount_cents: fields.amount_cents.optional(),
+    starts_on_month: fields.starts_on_month.optional(),
+    archived: z.literal(false).optional(),
+    apply_to_pending: z.boolean().optional(),
+  })
+  .superRefine(endsAfterStart);
+export type UpdateRecurringBody = z.input<typeof updateRecurringSchema>;
+
+/**
+ * Formulário da tela. Os meses vêm do `<input type="month">` (`YYYY-MM`); o dia é texto livre
+ * (vazio = sem dia).
+ */
+export const recurringFormSchema = z
+  .object({
+    type: z.enum(['expense', 'income']),
+    description: z
+      .string()
+      .trim()
+      .min(1, t('validation.description'))
+      .max(140, t('validation.description')),
+    amount_cents: z
+      .number({ error: t('recurring.validation.amount') })
+      .int()
+      .positive(t('recurring.validation.amount'))
+      .nullable()
+      .refine((v) => v !== null, t('recurring.validation.amount')),
+    day_of_month: z
+      .string()
+      .trim()
+      .refine((v) => v === '' || (/^\d+$/.test(v) && +v >= 1 && +v <= 31), t('validation.day')),
+    account_id: z.string().nullable(),
+    category_id: z.string().nullable(),
+    counterparty_person_id: z.string().nullable(),
+    split_rule_id: z.string().nullable(),
+    starts_on: z.string().regex(/^\d{4}-\d{2}$/, t('recurring.validation.month')),
+    ends_on: z
+      .string()
+      .refine((v) => v === '' || /^\d{4}-\d{2}$/.test(v), t('recurring.validation.month')),
+    apply: z.boolean(),
+  })
+  .superRefine((v, ctx) => {
+    if (v.ends_on && v.starts_on && v.ends_on < v.starts_on) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['ends_on'],
+        message: t('recurring.validation.endsBeforeStart'),
+      });
+    }
+  });
+export type RecurringFormValues = z.input<typeof recurringFormSchema>;
+export type RecurringFormData = z.output<typeof recurringFormSchema>;
+
+/** `2026-12-01` → `2026-12` (valor do `<input type="month">`). */
+const toMonthInput = (iso: string | null) => (iso ? iso.slice(0, 7) : '');
+const fromMonthInput = (value: string) => (value === '' ? null : `${value}-01`);
+
+export function recurringFormDefaults(
+  template: RecurringTemplate | null | undefined,
+  currentMonth: string,
+): RecurringFormValues {
+  return {
+    type: template?.type ?? 'expense',
+    description: template?.description ?? '',
+    amount_cents: template?.amount_cents ?? null,
+    day_of_month: template?.day_of_month ? String(template.day_of_month) : '',
+    account_id: template?.account_id ?? null,
+    category_id: template?.category_id ?? null,
+    counterparty_person_id: template?.counterparty_person_id ?? null,
+    split_rule_id: template?.split_rule_id ?? null,
+    starts_on: toMonthInput(template?.starts_on_month ?? currentMonth),
+    ends_on: toMonthInput(template?.ends_on_month ?? null),
+    // Criar: "lançar também nos ciclos abertos" vem marcado. Editar: "atualizar pendentes" não.
+    apply: !template,
+  };
+}
+
+export interface RecurringFields {
+  type: 'expense' | 'income';
+  description: string;
+  amount_cents: number;
+  day_of_month: number | null;
+  account_id: string | null;
+  category_id: string | null;
+  counterparty_person_id: string | null;
+  split_rule_id: string | null;
+  starts_on_month: string;
+  ends_on_month: string | null;
+}
+
+/** Formulário → campos da API. Receita nunca leva regra de divisão. */
+export function toRecurringFields(v: RecurringFormData): RecurringFields {
+  return {
+    type: v.type,
+    description: v.description,
+    amount_cents: v.amount_cents,
+    day_of_month: v.day_of_month === '' ? null : Number(v.day_of_month),
+    account_id: v.account_id,
+    category_id: v.category_id,
+    counterparty_person_id: v.counterparty_person_id,
+    split_rule_id: v.type === 'income' ? null : v.split_rule_id,
+    starts_on_month: fromMonthInput(v.starts_on)!,
+    ends_on_month: fromMonthInput(v.ends_on),
+  };
+}
+
+/** Só o que mudou em relação ao modelo (corpo do `PATCH`, sem `apply_to_pending`). */
+export function recurringChanges(
+  template: RecurringTemplate,
+  v: RecurringFormData,
+): Partial<RecurringFields> {
+  const next = toRecurringFields(v);
+  const body: Partial<Record<keyof RecurringFields, unknown>> = {};
+  for (const key of Object.keys(next) as (keyof RecurringFields)[]) {
+    if (next[key] !== (template[key] ?? null)) body[key] = next[key];
+  }
+  return body as Partial<RecurringFields>;
+}
+
+/**
+ * Campos que mudam o lançamento gerado (BE-092 reescreve descrição, valor, referências, vencimento e
+ * partes). Mudar só início ou fim não mexe nos lançamentos já gerados.
+ */
+const TRANSACTION_FIELDS: (keyof RecurringFields)[] = [
+  'type',
+  'description',
+  'amount_cents',
+  'day_of_month',
+  'account_id',
+  'category_id',
+  'counterparty_person_id',
+  'split_rule_id',
+];
+
+export const changesTransactions = (changes: Partial<RecurringFields>) =>
+  TRANSACTION_FIELDS.some((key) => key in changes);
+
+export type RecurringPhase = 'active' | 'ended' | 'upcoming' | 'archived';
+
+/**
+ * Situação do modelo no mês de referência. `is_active_now: false` não quer dizer só "encerrado":
+ * também é `false` antes de começar (BE-090), então a tela olha as datas. `currentMonth` é o mês
+ * de hoje (dia 1), o mesmo que o backend usa quando não há ciclo aberto.
+ */
+export function recurringPhase(template: RecurringTemplate, currentMonth: string): RecurringPhase {
+  if (template.archived_at !== null) return 'archived';
+  if (template.is_active_now) return 'active';
+  if (template.ends_on_month !== null && template.ends_on_month < currentMonth) return 'ended';
+  if (template.starts_on_month > currentMonth) return 'upcoming';
+  return 'active';
+}

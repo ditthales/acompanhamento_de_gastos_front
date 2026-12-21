@@ -1,0 +1,149 @@
+/*
+ * Itens recorrentes (FE-024): duas colunas de um "calendário do mês". Cada linha começa pela folha
+ * do dia em que o item cai, como as datas presas na geladeira; o valor fica à direita, em
+ * algarismos tabulares, como na planilha.
+ */
+.section {
+  --tone: var(--mantine-color-red-8);
+}
+
+.section[data-type='income'] {
+  --tone: var(--mantine-color-teal-8);
+}
+
+.header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--mantine-spacing-sm);
+  padding: 0 2px 6px;
+  border-bottom: 2px solid var(--tone);
+}
+
+.total {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  color: var(--tone);
+  white-space: nowrap;
+}
+
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--mantine-spacing-sm);
+  min-height: 64px;
+  padding: 10px 2px;
+  border-bottom: 1px solid var(--mantine-color-default-border);
+}
+
+.row[data-dim] {
+  color: var(--mantine-color-dimmed);
+}
+
+/* Folha do dia: faixa no topo com a cor do tipo e o número grande. */
+.leaf {
+  display: grid;
+  grid-template-rows: 12px 1fr;
+  width: 42px;
+  height: 46px;
+  flex-shrink: 0;
+  overflow: hidden;
+  border-radius: 6px;
+  background: var(--mantine-color-body);
+  box-shadow: inset 0 0 0 1px var(--mantine-color-gray-3);
+  text-align: center;
+}
+
+.leaf::before {
+  content: '';
+  background: var(--tone);
+}
+
+.leafDay {
+  align-self: center;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: var(--mantine-color-text);
+}
+
+.leaf[data-empty] .leafDay {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--mantine-color-dimmed);
+}
+
+.row[data-dim] .leaf {
+  box-shadow: inset 0 0 0 1px var(--mantine-color-gray-3);
+}
+
+.row[data-dim] .leaf::before {
+  background: var(--mantine-color-gray-4);
+}
+
+.row[data-dim] .leafDay {
+  color: var(--mantine-color-dimmed);
+}
+
+.body {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  font-size: var(--mantine-font-size-sm);
+  color: var(--mantine-color-dimmed);
+}
+
+.amount {
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.row[data-dim] .amount {
+  text-decoration: line-through;
+  text-decoration-thickness: 1px;
+}
+
+.row[data-phase='upcoming'] .amount {
+  text-decoration: none;
+}
+
+.actions {
+  flex-shrink: 0;
+}
+
+.empty {
+  padding: 14px 2px;
+}
+
+@media (max-width: 30em) {
+  .row {
+    flex-wrap: wrap;
+  }
+
+  .body {
+    flex-basis: calc(100% - 56px);
+  }
+
+  .amount {
+    margin-left: 52px;
+  }
+
+  .actions {
+    margin-left: auto;
+  }
+}
