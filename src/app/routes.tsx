@@ -92,8 +92,13 @@ export const routes: RouteObject[] = [
               (m) => m.ProjectionPage,
             ),
           },
-          // Por credor (FE-064) chega depois; até lá, a página provisória.
-          { path: 'prestacoes/credores', element: <PlaceholderPage title="pages.installments" /> },
+          {
+            path: 'prestacoes/credores',
+            lazy: page(
+              () => import('@/features/installments/pages/CreditorsPage'),
+              (m) => m.CreditorsPage,
+            ),
+          },
           {
             path: 'prestacoes/:planId',
             lazy: page(

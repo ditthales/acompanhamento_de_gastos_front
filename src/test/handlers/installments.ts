@@ -4,6 +4,7 @@ import type {
   InstallmentPlanDetail,
   InstallmentPlanList,
   InstallmentProjection,
+  InstallmentsByAccount,
   PlanInstallment,
   PlanState,
   PlanStatus,
@@ -268,6 +269,50 @@ export const installmentHandlers: RequestHandler[] = [
       items: state === 'all' ? plans : plans.filter((p) => p.status.state === state),
       totals,
     };
+    return HttpResponse.json(body);
+  }),
+
+  http.get(wsUrl('/installments/by-account'), ({ request, params }) => {
+    const auth = access(request, params.ws);
+    if ('error' in auth) return auth.error;
+    const url = new URL(request.url);
+    const maxParam = url.searchParams.get('max_remaining');
+    const max = maxParam === null ? undefined : Number(maxParam);
+    if (max !== undefined && (!Number.isInteger(max) || max < 0)) {
+      return errorResponse(400, 'VALIDATION_ERROR', [{ field: 'max_remaining', issue: 'invalid' }]);
+    }
+    const monthParam = url.searchParams.get('month');
+    const month = monthParam ? `${monthParam.slice(0, 7)}-01` : currentReferenceMonth(auth.ws);
+    const groups = new Map<string, InstallmentsByAccount['items'][number]>();
+    for (const row of db.plans) {
+      if (row.workspace_id !== auth.ws) continue;
+      const plan = planView(row, month);
+      if (plan.status.state !== 'active') continue;
+      if (max !== undefined && plan.status.remaining > max) continue;
+      const account = db.accounts.find((a) => a.id === plan.account_id);
+      const group = groups.get(plan.account_id) ?? {
+        account_id: plan.account_id,
+        account_name: account?.name ?? plan.account_name,
+        kind: account?.kind ?? 'other',
+        plans_count: 0,
+        outstanding_cents: 0,
+        monthly_cents: 0,
+        my_outstanding_cents: 0,
+      };
+      group.plans_count += 1;
+      group.outstanding_cents += plan.status.outstanding_cents;
+      group.monthly_cents += plan.installment_amount_cents;
+      group.my_outstanding_cents += plan.status.outstanding_cents * plan.status.my_ratio;
+      groups.set(plan.account_id, group);
+    }
+    const items = [...groups.values()]
+      .map((g) => ({ ...g, my_outstanding_cents: Math.round(g.my_outstanding_cents) }))
+      .sort(
+        (a, b) =>
+          b.outstanding_cents - a.outstanding_cents ||
+          a.account_name.localeCompare(b.account_name, 'pt-BR'),
+      );
+    const body: InstallmentsByAccount = { reference_month: month, items };
     return HttpResponse.json(body);
   }),
 
