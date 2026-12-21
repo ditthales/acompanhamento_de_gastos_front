@@ -211,9 +211,9 @@ export function seed(db: Db): void {
 
   db.people = add([
     makePerson({ id: people.self, name: 'Ana', is_self: true }),
-    // Saldos totais (BE-023) do exemplo da especificação: as duas me devem.
-    makePerson({ id: people.partner, name: 'Parceira', balance_cents: 68210 }),
-    makePerson({ id: people.mother, name: 'Mãe', balance_cents: 45000 }),
+    // Os saldos totais (BE-023) saem das partes e dos acertos: Parceira R$ 682,10, Mãe R$ 450,00.
+    makePerson({ id: people.partner, name: 'Parceira' }),
+    makePerson({ id: people.mother, name: 'Mãe' }),
   ]);
   db.people.push({
     ...makePerson({ id: mockId('person', 4), name: 'Ana', is_self: true }),
@@ -290,6 +290,36 @@ export function seed(db: Db): void {
       is_settled: true,
       created_at: '2026-11-20T19:00:00Z',
       updated_at: '2026-11-20T19:00:00Z',
+    }),
+    // Partes do ciclo fechado, para o extrato (BE-103) ter saldo de um mês anterior.
+    makeTransaction({
+      id: mockId('transaction', 7),
+      cycle_id: cycles.closed,
+      account_id: accounts.nubank,
+      category_id: cat(5),
+      description: 'Pousada na serra',
+      amount_cents: 196525,
+      split_rule_id: SEED.splitRule,
+      shares: [{ person_id: people.partner, person_name: 'Parceira', amount_cents: 78610 }],
+      my_amount_cents: 117915,
+      occurred_on: '2026-11-14',
+      is_settled: true,
+      created_at: '2026-11-14T12:00:00Z',
+      updated_at: '2026-11-14T12:00:00Z',
+    }),
+    makeTransaction({
+      id: mockId('transaction', 8),
+      cycle_id: cycles.closed,
+      account_id: accounts.nubank,
+      category_id: cat(4),
+      description: 'Óculos da mãe',
+      amount_cents: 42650,
+      shares: [{ person_id: people.mother, person_name: 'Mãe', amount_cents: 42650 }],
+      my_amount_cents: 0,
+      occurred_on: '2026-11-18',
+      is_settled: true,
+      created_at: '2026-11-18T12:00:00Z',
+      updated_at: '2026-11-18T12:00:00Z',
     }),
   ]);
 

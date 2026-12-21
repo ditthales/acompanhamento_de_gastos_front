@@ -61,6 +61,16 @@
   color: var(--mantine-color-dimmed);
 }
 
+/* O nome abre o extrato: sublinhado leve, para não competir com o saldo. */
+.name {
+  text-decoration-color: var(--mantine-color-gray-4);
+  text-underline-offset: 3px;
+
+  &:hover {
+    text-decoration-color: currentColor;
+  }
+}
+
 .body {
   flex: 1 1 auto;
   min-width: 0;

@@ -7,6 +7,7 @@ import type {
 } from '@/features/cycles/types';
 import type { Transaction } from '@/features/transactions/types';
 import { db, inWorkspace } from '../db';
+import { personCycleBalances, personName } from '../person-balances';
 
 /**
  * As views do backend (`cycle_checklist`, `cycle_summary` e `cycle_category_totals`, BE-058 a
@@ -52,30 +53,16 @@ export function checklistItems(ws: string, cycleId: string): ChecklistItem[] {
       category_id: t.category_id,
     }));
 
-  const owed = new Map<string, { name: string; owed: number; settled: number }>();
-  for (const t of transactions) {
-    for (const share of t.shares) {
-      const entry = owed.get(share.person_id) ?? { name: share.person_name, owed: 0, settled: 0 };
-      entry.owed += share.amount_cents;
-      owed.set(share.person_id, entry);
-    }
-  }
-  for (const s of inWorkspace(db.settlements, ws).filter((s) => s.cycle_id === cycleId)) {
-    const name = inWorkspace(db.people, ws).find((p) => p.id === s.person_id)?.name ?? '';
-    const entry = owed.get(s.person_id) ?? { name, owed: 0, settled: 0 };
-    entry.settled += s.amount_cents;
-    owed.set(s.person_id, entry);
-  }
-  const receivables: ChecklistItem[] = [...owed].map(([personId, e]) => ({
+  const receivables: ChecklistItem[] = personCycleBalances(ws, { cycleId }).map((b) => ({
     item_kind: 'receivable',
-    item_id: personId,
-    label: e.name,
+    item_id: b.person_id,
+    label: personName(ws, b.person_id),
     type: 'income',
     due_date: null,
-    amount_cents: e.owed - e.settled,
-    is_settled: e.owed - e.settled <= 0,
-    owed_cents: e.owed,
-    settled_cents: e.settled,
+    amount_cents: b.balance_cents,
+    is_settled: b.balance_cents <= 0,
+    owed_cents: b.owed_cents,
+    settled_cents: b.settled_cents,
   }));
 
   return [...statements, ...loose, ...receivables];

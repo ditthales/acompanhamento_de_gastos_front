@@ -14,6 +14,7 @@ import { percentSum, ratiosOf, splitAmount, weightsFromRule } from '@/lib/split'
 import { addMonths, clampDay, parseIsoDate, toIsoDate } from '@/lib/dates';
 import { db, inWorkspace, unscoped, type Scoped } from '../db';
 import { makeStatement } from '../factories';
+import { personTotal } from '../person-balances';
 import {
   access,
   businessRule,
@@ -346,7 +347,6 @@ const peopleHandlers: RequestHandler[] = [
       is_self: false,
       notes: fields.notes ?? null,
       archived_at: null,
-      balance_cents: 0,
       workspace_id: auth.ws,
     };
     db.people.push(row);
@@ -377,7 +377,10 @@ const peopleHandlers: RequestHandler[] = [
     if (row.is_self) return businessRule('self_person');
     const rules = activeRulesOf(auth.ws, row.id);
     if (new URL(request.url).searchParams.get('dry_run') === 'true') {
-      return HttpResponse.json({ open_balance_cents: row.balance_cents ?? 0, split_rules: rules });
+      return HttpResponse.json({
+        open_balance_cents: personTotal(auth.ws, row.id),
+        split_rules: rules,
+      });
     }
     if (rules.length > 0) return businessRule('used_in_split_rule', { split_rule_ids: rules });
     row.archived_at ??= now();
@@ -652,7 +655,7 @@ export const registerHandlers: RequestHandler[] = [
           Number(b.is_self) - Number(a.is_self) ||
           a.name.toLowerCase().localeCompare(b.name.toLowerCase(), 'pt-BR'),
       )
-      .map((p) => ({ ...p, balance_cents: p.balance_cents ?? 0 }));
+      .map((p) => ({ ...p, balance_cents: personTotal(auth.ws, p.id) }));
     return HttpResponse.json({ items });
   }),
 ];

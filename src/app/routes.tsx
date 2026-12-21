@@ -4,13 +4,7 @@ import { RegistersLayout } from '@/components/registry/RegistersLayout';
 import { RequireAnonymous, RequireAuth } from '@/features/auth/guards';
 import { CycleOutlet } from '@/features/cycles/CycleOutlet';
 import { Layout } from './Layout';
-import {
-  HomeRedirect,
-  NotFoundPage,
-  PlaceholderPage,
-  RouteFallback,
-  WelcomePlaceholderPage,
-} from './pages';
+import { HomeRedirect, NotFoundPage, RouteFallback, WelcomePlaceholderPage } from './pages';
 
 /**
  * Tela carregada sob demanda (#42): cada página vira um chunk próprio, baixado na primeira vez
@@ -113,7 +107,13 @@ export const routes: RouteObject[] = [
               (m) => m.PeoplePage,
             ),
           },
-          { path: 'pessoas/*', element: <PlaceholderPage title="pages.people" /> },
+          {
+            path: 'pessoas/:personId',
+            lazy: page(
+              () => import('@/features/people/pages/PersonStatementPage'),
+              (m) => m.PersonStatementPage,
+            ),
+          },
           {
             path: 'cadastros',
             element: <RegistersLayout />,

@@ -2,7 +2,7 @@ import { Anchor, Button, Center, Container, Loader, Stack, Text, Title } from '@
 import { Link, Navigate } from 'react-router';
 import { errorMessage } from '@/api/errors';
 import { useWorkspace } from '@/features/workspace/api';
-import { t, type MessageKey } from '@/i18n/pt-BR';
+import { t } from '@/i18n/pt-BR';
 
 /**
  * `/` (FE-004): abre o ciclo atual. Sem ciclo nenhum → onboarding (`/bem-vindo`, FE-014); com
@@ -41,16 +41,6 @@ export function RouteFallback() {
     <Center mih="100dvh" role="status" aria-live="polite">
       <Loader aria-label={t('app.loading')} />
     </Center>
-  );
-}
-
-/** Lugar de uma tela que chega numa issue seguinte. */
-export function PlaceholderPage({ title }: { title: MessageKey }) {
-  return (
-    <Stack gap="xs">
-      <Title order={2}>{t(title)}</Title>
-      <Text c="dimmed">{t('pages.comingSoon')}</Text>
-    </Stack>
   );
 }
 
