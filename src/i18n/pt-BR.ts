@@ -653,6 +653,36 @@ export const ptBR = {
       body: 'Sem compras parceladas em andamento neste período. Cadastre uma em Prestações.',
     },
   },
+  /** `/prestacoes/credores` (FE-064). */
+  creditors: {
+    title: 'Saldo por credor',
+    description:
+      'Quanto falta quitar em cada cartão, loja ou empréstimo, e quanto sai por mês, nas compras parceladas em andamento no mês escolhido.',
+    back: 'Prestações',
+    loadError: 'Não foi possível carregar o saldo por credor.',
+    tableLabel: 'Saldo devedor por local',
+    filters: {
+      month: 'Mês de referência',
+      maxRemaining: 'Terminam em até',
+      maxRemainingAll: 'Qualquer prazo',
+      maxRemainingOption: { one: '1 parcela', other: '{n} parcelas' },
+      maxRemainingHint: 'Parcelas que faltam depois da do mês.',
+    },
+    columns: {
+      account: 'Local',
+      kind: 'Tipo',
+      plans: 'Parcelamentos',
+      monthly: 'Por mês',
+      outstanding: 'Pra quitar',
+      mine: 'Minha parte do saldo',
+    },
+    openAccount: 'Ver as prestações de {name}',
+    empty: {
+      title: 'Nada a quitar',
+      body: 'Nenhuma compra parcelada em andamento em {month}.',
+      filtered: 'Nenhum parcelamento termina em até {n} parcela(s) depois de {month}.',
+    },
+  },
   /** `/cadastros/recorrentes` (FE-024). */
   recurring: {
     title: 'Itens recorrentes',
