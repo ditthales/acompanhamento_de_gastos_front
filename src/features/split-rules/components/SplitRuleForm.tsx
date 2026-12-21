@@ -78,6 +78,10 @@ export function usageText(usage: { installment_plans: number; recurring_template
 export interface SplitRuleFormProps {
   /** Regra a editar; sem ela, cria uma nova. */
   rule?: SplitRule | null;
+  /** Nome e método sugeridos de uma regra nova (FE-014). */
+  initial?: Partial<Pick<SplitRuleFormValues, 'name' | 'method'>>;
+  /** Primeiro acesso (FE-014): já com a primeira pessoa além de "eu", e a prévia mostra a %. */
+  compact?: boolean;
   onDone: () => void;
 }
 
@@ -86,7 +90,7 @@ export interface SplitRuleFormProps {
  * edição, se a divisão mudar, mostra o uso da regra (BE-042) e sempre a caixa de reaplicar nos
  * ciclos abertos (BE-043), porque o `usage` não conta lançamentos avulsos.
  */
-export function SplitRuleForm({ rule, onDone }: SplitRuleFormProps) {
+export function SplitRuleForm({ rule, initial, compact = false, onDone }: SplitRuleFormProps) {
   const people = usePeople();
   if (!rule && !people.data) {
     return (
@@ -98,16 +102,25 @@ export function SplitRuleForm({ rule, onDone }: SplitRuleFormProps) {
     );
   }
   const self = people.data?.find((p) => p.is_self) ?? null;
-  return <RuleFormInner rule={rule ?? null} self={self} onDone={onDone} />;
+  const other = compact ? people.data?.find((p) => !p.is_self) : undefined;
+  const defaults = {
+    ...splitRuleFormDefaults(rule, self, other ? [other] : []),
+    ...(rule ? {} : initial),
+  };
+  return (
+    <RuleFormInner rule={rule ?? null} defaults={defaults} compact={compact} onDone={onDone} />
+  );
 }
 
 function RuleFormInner({
   rule,
-  self,
+  defaults,
+  compact,
   onDone,
 }: {
   rule: SplitRule | null;
-  self: { id: string; name: string } | null;
+  defaults: SplitRuleFormValues;
+  compact: boolean;
   onDone: () => void;
 }) {
   const create = useCreateSplitRule();
@@ -125,7 +138,7 @@ function RuleFormInner({
     formState: { errors, isSubmitted },
   } = useForm<SplitRuleFormValues>({
     resolver: zodResolver(splitRuleFormSchema),
-    defaultValues: splitRuleFormDefaults(rule, self),
+    defaultValues: defaults,
   });
 
   const method = useWatch({ control, name: 'method' });
@@ -145,6 +158,11 @@ function RuleFormInner({
 
   const usage = detail.data ? usageText(detail.data.usage) : null;
 
+  /** No primeiro acesso a lista logo acima já mostra o que foi salvo: sem aviso. */
+  const notify = (message: string) => {
+    if (!compact) toast.success(message);
+  };
+
   const onSubmit = handleSubmit(async (values) => {
     setFormError(null);
     try {
@@ -155,9 +173,9 @@ function RuleFormInner({
           const result = await update.mutateAsync({ id: rule.id, body });
           reapplied = result.reapplied_transactions;
         }
-        toast.success(t('splitRules.saved', { name: values.name.trim() }));
+        notify(t('splitRules.saved', { name: values.name.trim() }));
         if (reapplied !== undefined) {
-          toast.success(
+          notify(
             reapplied === 1
               ? t('splitRules.reappliedOne')
               : t('splitRules.reapplied', { count: reapplied }),
@@ -169,7 +187,7 @@ function RuleFormInner({
           method: values.method,
           participants: toParticipantsIn(values.method, values.participants),
         });
-        toast.success(t('splitRules.created', { name: values.name.trim() }));
+        notify(t('splitRules.created', { name: values.name.trim() }));
       }
       onDone();
     } catch (error) {
@@ -229,7 +247,7 @@ function RuleFormInner({
 
         <ParticipantsField control={control} errors={errors} />
 
-        <SplitPreview shares={shares} source={source} />
+        <SplitPreview shares={shares} source={source} showPercent={compact} />
 
         {rule && changed && (
           <Stack gap="xs">

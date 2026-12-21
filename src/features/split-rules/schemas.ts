@@ -156,9 +156,22 @@ export const splitRuleFormSchema = z
     }
   });
 
+const newParticipant = (
+  { id, name }: { id: string; name: string },
+  is_self: boolean,
+): ParticipantField => ({
+  person_id: id,
+  person_name: name,
+  is_self,
+  percent: null,
+  income_cents: null,
+});
+
+/** Valores iniciais: a regra a editar, ou uma nova com "eu" e quem mais vier em `others`. */
 export function splitRuleFormDefaults(
   rule: SplitRule | null | undefined,
   self: { id: string; name: string } | null,
+  others: { id: string; name: string }[] = [],
 ): SplitRuleFormValues {
   if (rule) {
     return {
@@ -176,17 +189,10 @@ export function splitRuleFormDefaults(
   return {
     name: '',
     method: 'income_proportional',
-    participants: self
-      ? [
-          {
-            person_id: self.id,
-            person_name: self.name,
-            is_self: true,
-            percent: null,
-            income_cents: null,
-          },
-        ]
-      : [],
+    participants: [
+      ...(self ? [newParticipant(self, true)] : []),
+      ...others.map((p) => newParticipant(p, false)),
+    ],
   };
 }
 

@@ -28,11 +28,15 @@ export const personErrors: ErrorMessageOverrides = {
 export interface PersonFormProps {
   /** Pessoa a editar; sem ela, cadastra uma nova. */
   person?: Person | null;
+  /** Nome sugerido de uma pessoa nova (FE-014). */
+  initialName?: string;
+  /** Só o nome, sem as notas (FE-014). */
+  compact?: boolean;
   onDone: () => void;
 }
 
 /** Formulário de pessoa (FE-022): nome e notas. Editar manda `PATCH` só com o que mudou. */
-export function PersonForm({ person, onDone }: PersonFormProps) {
+export function PersonForm({ person, initialName, compact = false, onDone }: PersonFormProps) {
   const create = useCreatePerson();
   const update = useUpdatePerson();
   const [formError, setFormError] = useState<string | null>(null);
@@ -44,8 +48,16 @@ export function PersonForm({ person, onDone }: PersonFormProps) {
     formState: { errors },
   } = useForm<PersonFormValues, unknown, PersonFormData>({
     resolver: zodResolver(personFormSchema),
-    defaultValues: personFormDefaults(person),
+    defaultValues: {
+      ...personFormDefaults(person),
+      ...(initialName ? { name: initialName } : {}),
+    },
   });
+
+  /** No primeiro acesso a lista logo acima já mostra o que foi salvo: sem aviso. */
+  const notify = (message: string) => {
+    if (!compact) toast.success(message);
+  };
 
   const onSubmit = handleSubmit(async (values) => {
     setFormError(null);
@@ -53,10 +65,10 @@ export function PersonForm({ person, onDone }: PersonFormProps) {
       if (person) {
         const body = personChanges(person, values);
         if (Object.keys(body).length > 0) await update.mutateAsync({ id: person.id, body });
-        toast.success(t('people.saved', { name: values.name }));
+        notify(t('people.saved', { name: values.name }));
       } else {
         await create.mutateAsync(toPersonFields(values));
-        toast.success(t('people.created', { name: values.name }));
+        notify(t('people.created', { name: values.name }));
       }
       onDone();
     } catch (error) {
@@ -84,16 +96,18 @@ export function PersonForm({ person, onDone }: PersonFormProps) {
           error={errors.name?.message}
           {...register('name')}
         />
-        <Textarea
-          label={t('people.fields.notes')}
-          description={t('people.fields.notesHint')}
-          maxLength={500}
-          autosize
-          minRows={3}
-          maxRows={8}
-          error={errors.notes?.message}
-          {...register('notes')}
-        />
+        {!compact && (
+          <Textarea
+            label={t('people.fields.notes')}
+            description={t('people.fields.notesHint')}
+            maxLength={500}
+            autosize
+            minRows={3}
+            maxRows={8}
+            error={errors.notes?.message}
+            {...register('notes')}
+          />
+        )}
         <Group justify="flex-end" mt="sm">
           <Button variant="default" onClick={onDone}>
             {t('actions.cancel')}
