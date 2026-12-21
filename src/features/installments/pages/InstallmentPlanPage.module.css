@@ -1,0 +1,89 @@
+/*
+ * Detalhe do parcelamento (FE-062): o cabeçalho com os dados do plano numa lista de definição
+ * corrida e, embaixo, a faixa dos quatro números do mês, no mesmo desenho dos totais de
+ * Prestações (FE-060), para a tela parecer a continuação da tabela.
+ */
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  align-self: flex-start;
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 24px;
+  margin: 0;
+  font-size: var(--mantine-font-size-sm);
+
+  & div {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+  }
+
+  & dt {
+    color: var(--mantine-color-dimmed);
+  }
+
+  & dd {
+    margin: 0;
+    font-weight: 500;
+  }
+}
+
+.num {
+  font-variant-numeric: tabular-nums;
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-md);
+}
+
+.fact {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding: var(--mantine-spacing-md) var(--mantine-spacing-lg);
+
+  & + & {
+    border-left: 1px solid var(--mantine-color-default-border);
+  }
+}
+
+.factLabel {
+  font-size: var(--mantine-font-size-sm);
+  color: var(--mantine-color-dimmed);
+}
+
+.factValue {
+  font-size: 1.5rem;
+  font-weight: 600;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.factSub {
+  font-size: var(--mantine-font-size-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 48em) {
+  .facts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .fact:nth-child(3) {
+    border-left: 0;
+  }
+
+  .fact:nth-child(n + 3) {
+    border-top: 1px solid var(--mantine-color-default-border);
+  }
+}

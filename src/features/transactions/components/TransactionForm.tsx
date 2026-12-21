@@ -72,6 +72,8 @@ export interface TransactionFormProps {
   onCreateCycle: (referenceMonth: string) => void;
   /** Edição (FE-053): o lançamento que o formulário corrige. */
   transaction?: TransactionDetail;
+  /** Valores iniciais de um lançamento novo (ex.: a quitação de um parcelamento, FE-062). */
+  prefill?: TransactionPrefill;
   /**
    * "É parcelado?" (FE-061): troca para a compra parcelada levando descrição, conta, categoria e
    * valor. Sem ela, o link não aparece.
@@ -82,6 +84,12 @@ export interface TransactionFormProps {
     category_id: string | null;
     amount_cents: number | null;
   }) => void;
+}
+
+export interface TransactionPrefill {
+  description?: string;
+  account_id?: string | null;
+  category_id?: string | null;
 }
 
 /** A última conta usada, por usuário (`gastos:last-account:<id>`; o logout apaga). */
@@ -98,6 +106,7 @@ export function TransactionForm({
   onClose,
   onCreateCycle,
   transaction: tx,
+  prefill,
   onInstallments,
 }: TransactionFormProps) {
   const { user } = useSession();
@@ -122,9 +131,9 @@ export function TransactionForm({
     defaultValues: initial ?? {
       type: 'expense',
       occurred_on: todayIn(user?.timezone),
-      account_id: lastAccount,
-      description: '',
-      category_id: null,
+      account_id: prefill?.account_id ?? lastAccount,
+      description: prefill?.description ?? '',
+      category_id: prefill?.category_id ?? null,
       amount_cents: null,
       refund: false,
       cycle_id: defaultCycleId ?? '',
