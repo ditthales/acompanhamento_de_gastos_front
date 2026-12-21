@@ -1,6 +1,7 @@
-import { ActionIcon, Badge, Group, Text, Tooltip } from '@mantine/core';
+import { ActionIcon, Anchor, Badge, Group, Text, Tooltip } from '@mantine/core';
 import { IconArchive, IconPencil, IconRestore } from '@tabler/icons-react';
 import type { CSSProperties } from 'react';
+import { Link } from 'react-router';
 import { t } from '@/i18n/pt-BR';
 import { absMoney, balanceDirection } from '../balance';
 import type { Person } from '../types';
@@ -34,7 +35,8 @@ function initials(name: string): string {
 /**
  * Lista de pessoas (FE-022). Cada linha tem o saldo total à direita, como uma coluna de extrato:
  * quem te deve em verde, a quem você deve em vermelho. A barra sob o valor compara os saldos
- * entre si (o maior enche a barra), para ver de relance quem concentra a dívida.
+ * entre si (o maior enche a barra), para ver de relance quem concentra a dívida. O nome abre o
+ * extrato (FE-070), menos em "Você".
  */
 export function PersonList({
   people,
@@ -71,9 +73,23 @@ export function PersonList({
             </span>
             <div className={classes.body}>
               <Group gap={8} wrap="nowrap">
-                <Text fw={600} truncate>
-                  {person.name}
-                </Text>
+                {person.is_self ? (
+                  <Text fw={600} truncate>
+                    {person.name}
+                  </Text>
+                ) : (
+                  <Anchor
+                    component={Link}
+                    to={`/pessoas/${encodeURIComponent(person.id)}`}
+                    fw={600}
+                    truncate
+                    c="inherit"
+                    underline="always"
+                    className={classes.name}
+                  >
+                    {person.name}
+                  </Anchor>
+                )}
                 {person.is_self && (
                   <Badge size="sm" variant="light" radius="sm" tt="none">
                     {t('people.you')}

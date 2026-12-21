@@ -164,8 +164,16 @@ Alias `@/` aponta para `src/`.
   `GET {ws}/split-rules`, links para `/cadastros/divisao`); com `open_balance_cents ≠ 0` a
   confirmação traz o valor e o sentido; senão, a confirmação padrão. Restaurar com
   `409 DUPLICATE_NAME` mostra a mensagem no próprio item. Toda escrita invalida `people`, o
-  `GET {ws}` (`people_count`) e `split-rules` (nomes dos participantes). O nome vira link para o
-  extrato com a FE-070.
+  `GET {ws}` (`people_count`) e `split-rules` (nomes dos participantes). O nome abre o extrato
+  (FE-070), inclusive das arquivadas; "Você" não tem.
+- **Extrato da pessoa** (`/pessoas/:personId`, FE-070): o saldo total numa frase ("Parceira te deve
+  R$ 682,10") e, por ciclo, devido, pago e o que sobrou, tudo de `GET …/people/{id}/balances`
+  (`usePersonBalances`, `keys.personBalances`, abaixo de `keys.people`, então qualquer escrita que
+  invalida as pessoas atualiza o extrato). "Mostrar ciclos zerados" fica na URL (`?zerados=1`).
+  Abrir um ciclo busca `?cycle_id=` (chave própria) e lista as partes, que somam o devido, e os
+  acertos, que somam o pago. A parte abre o lançamento (`?dialog=editar&id=…`); o acerto pode ser
+  excluído com confirmação, menos em ciclo fechado. "Ver lançamentos" abre o ciclo com
+  `?person_id=`.
 - **Regras de divisão** (`/cadastros/divisao`, FE-023): a lista lê
   `GET {ws}/split-rules?include_archived=true` (`keys.splitRulesAll`, abaixo de
   `keys.splitRules`) e mostra cada regra como uma fita cortada na proporção de cada pessoa, com a
@@ -348,8 +356,9 @@ requestId, retryAfter }`. `errorMessage(e)` traduz pelo `details[0].issue`, depo
     `account_has_active_installments` e `account_has_active_recurring`), o CRUD de categorias
     (FE-021: `DUPLICATE_CODE`, `max_depth`, `scope_in_use`, `archived_reference`; arquivar o pai
     arquiva as filhas; subcategoria sem cor devolve a do pai), o CRUD de pessoas (FE-022:
-    `DUPLICATE_NAME`, `self_person`, `used_in_split_rule` e `DELETE ?dry_run=true`; o seed dá
-    saldo de R$ 682,10 à Parceira e R$ 450,00 à Mãe), o CRUD de regras de divisão (FE-023:
+    `DUPLICATE_NAME`, `self_person`, `used_in_split_rule` e `DELETE ?dry_run=true`; o saldo sai das
+    partes e dos acertos em `person-balances.ts`, o mesmo cálculo do checklist e do extrato: no
+    seed, R$ 682,10 da Parceira e R$ 450,00 da Mãe), o CRUD de regras de divisão (FE-023:
     validações do BE-041, `usage`, `reapply_to_open_cycles` recalculando as partes dos
     lançamentos de ciclos não fechados, `rule_in_use` e `GET …/preview`) e as listas de
     parcelamentos e recorrentes, sem filtros.
