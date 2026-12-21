@@ -1,17 +1,22 @@
 /**
- * Tipos copiados dos contratos do backend. O `openapi.json` ainda não tem essas rotas; quando tiver,
- * trocar pelos tipos gerados (#43).
+ * Tipos gerados do `openapi.json` do backend (`npm run api:types`, #43). Não escreva à mão os
+ * campos daqui: copie o `openapi.json` novo e gere de novo.
  */
+import type { components } from '@/api/types';
+
+type Schemas = components['schemas'];
 
 /** Objeto Acerto (BE-100). Positivo: a pessoa me pagou; negativo: eu paguei a ela. */
-export interface Settlement {
-  id: string;
-  person_id: string;
-  person_name: string;
-  cycle_id: string;
-  account_id: string | null;
-  amount_cents: number;
-  settled_on: string;
-  notes: string | null;
-  created_at: string;
-}
+export type Settlement = Schemas['Settlement'];
+
+/** `GET {ws}/settlements` (BE-100): página e cursor. */
+export type SettlementList = Schemas['SettlementList'];
+
+/** Resposta de `POST {ws}/settlements` (BE-101), com o saldo da pessoa no ciclo depois do acerto. */
+export type CreatedSettlement = Schemas['CreateSettlementResult'];
+
+/** `GET {ws}/people/{id}/balances` (BE-103): o extrato da pessoa, com `detail` de um ciclo. */
+export type PersonBalances = Schemas['PersonBalances'];
+
+/** `GET {ws}/cycles/{id}/people-balances` (BE-104): quanto cada pessoa deve no ciclo. */
+export type CyclePeopleBalances = Schemas['CyclePeopleBalances'];

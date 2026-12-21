@@ -896,6 +896,89 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/v1/workspaces/{workspaceId}/people/{id}/balances': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Extrato da pessoa
+     * @description Ciclo a ciclo, quanto a pessoa devia (soma das partes dela nos lançamentos), quanto acertou e o saldo, do ciclo mais recente para o mais antigo. Ciclos com saldo 0 só com `include_zero=true`. `total_balance_cents` soma os saldos de todos os ciclos (o que ela deve no total, inclusive de meses passados). Com `cycle_id`, `detail` traz as partes e os acertos daquele ciclo. Vale para pessoa arquivada. Pessoa ou ciclo que não existem: `404`.
+     */
+    get: {
+      parameters: {
+        query?: {
+          /** @description `true` inclui os ciclos com saldo 0. */
+          include_zero?: 'true' | 'false';
+          /** @description Devolve também o detalhe deste ciclo (`detail`): partes e acertos. */
+          cycle_id?: string;
+        };
+        header?: never;
+        path: {
+          workspaceId: string;
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Default Response */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['PersonBalances'];
+          };
+        };
+        /** @description Default Response */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        429: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/v1/workspaces/{workspaceId}/people/{id}': {
     parameters: {
       query?: never;
@@ -2797,6 +2880,84 @@ export interface paths {
           };
           content: {
             'application/json': components['schemas']['CycleSummary'];
+          };
+        };
+        /** @description Default Response */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        429: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/workspaces/{workspaceId}/cycles/{id}/people-balances': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Saldos por pessoa no ciclo
+     * @description Para o painel do ciclo: quanto cada pessoa me deve neste ciclo (devido, acertado e saldo) e o que ficou de ciclos anteriores (`previous_balance_cents`, soma dos saldos nos ciclos com mês de referência anterior). Pessoas sem partes nem acertos no ciclo e sem saldo anterior não aparecem; arquivadas com saldo aparecem; "eu" nunca. Ciclo que não existe no workspace dá `404 NOT_FOUND`.
+     */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          workspaceId: string;
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Default Response */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['CyclePeopleBalances'];
           };
         };
         /** @description Default Response */
@@ -5348,6 +5509,297 @@ export interface paths {
     };
     trace?: never;
   };
+  '/v1/workspaces/{workspaceId}/settlements': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Listar acertos
+     * @description Histórico de acertos com pessoas (cada Pix recebido, cada pagamento feito), do mais recente para o mais antigo (`settled_on`, depois `created_at`). Filtros `person_id` e `cycle_id`. Paginado por `cursor` (o `next_cursor` da página anterior; `null` na última); cursor inválido dá `400`.
+     */
+    get: {
+      parameters: {
+        query?: {
+          /** @description Só os acertos desta pessoa. */
+          person_id?: string;
+          /** @description Só os acertos deste ciclo. */
+          cycle_id?: string;
+          /** @description Itens por página. Padrão 100, máximo 500. */
+          limit?: number;
+          /** @description O `next_cursor` da página anterior. */
+          cursor?: string;
+        };
+        header?: never;
+        path: {
+          workspaceId: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Default Response */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['SettlementList'];
+          };
+        };
+        /** @description Default Response */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        429: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    put?: never;
+    /**
+     * Registrar acerto
+     * @description Registra que uma pessoa me pagou (valor positivo) ou que eu paguei a ela (negativo), num ciclo (pode ser um anterior ao atual). Mande `amount_cents` ou `settle_balance: true` (usa o saldo atual da pessoa no ciclo: o "marcar recebido" do checklist); os dois juntos, ou nenhum, dão `400`. `settled_on` padrão é hoje no fuso do usuário. Acerto maior que o saldo é permitido e deixa `balance_after_cents` negativo (crédito da pessoa). Ciclo fechado dá `409 CYCLE_CLOSED`; pessoa, ciclo ou conta inexistente, `422 INVALID_REFERENCE`. Erros de negócio em `422 BUSINESS_RULE`: `self_person`, `person_archived`, `archived_reference` (conta), `nothing_to_settle`.
+     */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          workspaceId: string;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': {
+            /**
+             * Format: uuid
+             * @description Gerado pelo cliente (opcional). Repetido dá `409 DUPLICATE_ID`.
+             */
+            id?: string;
+            /**
+             * Format: uuid
+             * @description Pessoa ativa, que não seja "eu".
+             */
+            person_id: string;
+            /**
+             * Format: uuid
+             * @description Ciclo ao qual o acerto se refere (pode ser anterior ao atual). Fechado dá `409`.
+             */
+            cycle_id: string;
+            /** @description Valor, diferente de 0. Positivo: a pessoa me pagou; negativo: eu paguei a ela. Mande este ou `settle_balance`. */
+            amount_cents?: number;
+            /**
+             * @description `true`: usa o saldo atual da pessoa no ciclo como valor ("marcar recebido" do checklist). Saldo 0 dá `422 nothing_to_settle`.
+             * @enum {boolean}
+             */
+            settle_balance?: true;
+            /** @description Padrão: hoje, no fuso do usuário. */
+            settled_on?: string;
+            /** @description Conta ativa onde o dinheiro entrou ou saiu. */
+            account_id?: string | null;
+            notes?: string | null;
+          };
+        };
+      };
+      responses: {
+        /** @description Default Response */
+        201: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['CreateSettlementResult'];
+          };
+        };
+        /** @description Default Response */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        422: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        429: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/workspaces/{workspaceId}/settlements/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /**
+     * Apagar acerto
+     * @description Apaga de vez um acerto lançado errado (acertos não têm exclusão suave): o saldo da pessoa no ciclo volta ao que era. Devolve `204`. Ciclo fechado dá `409 CYCLE_CLOSED`; acerto que não existe, `404`.
+     */
+    delete: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          workspaceId: string;
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Acerto apagado. */
+        204: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+        /** @description Default Response */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        429: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -5370,7 +5822,33 @@ export interface components {
      */
     ErrorResponseInput: {
       error: {
-        code: string;
+        /**
+         * @description Código estável, em inglês: o frontend decide o que fazer por ele (catálogo do BE-005). Em `BUSINESS_RULE`, o motivo está em `details[].issue`.
+         * @enum {string}
+         */
+        code:
+          | 'VALIDATION_ERROR'
+          | 'UNAUTHENTICATED'
+          | 'TOKEN_EXPIRED'
+          | 'INVALID_CREDENTIALS'
+          | 'INVALID_REFRESH_TOKEN'
+          | 'FORBIDDEN'
+          | 'WORKSPACE_NOT_FOUND'
+          | 'NOT_FOUND'
+          | 'DUPLICATE_ID'
+          | 'DUPLICATE_NAME'
+          | 'DUPLICATE_CODE'
+          | 'EMAIL_TAKEN'
+          | 'OPEN_CYCLE_EXISTS'
+          | 'CYCLE_OVERLAP'
+          | 'REFERENCE_MONTH_TAKEN'
+          | 'CYCLE_CLOSED'
+          | 'CONFLICT'
+          | 'INVALID_REFERENCE'
+          | 'BUSINESS_RULE'
+          | 'RATE_LIMITED'
+          | 'INTERNAL'
+          | 'TIMEOUT';
         message: string;
         details?: ({
           field?: string;
@@ -6403,6 +6881,45 @@ export interface components {
        */
       settled_at?: string;
     } | null;
+    /**
+     * @description Quanto cada pessoa me deve neste ciclo e o que ficou de ciclos anteriores.
+     * @example {
+     *       "items": [
+     *         {
+     *           "person_id": "a1000000-0000-4000-8000-000000000002",
+     *           "name": "Parceira",
+     *           "owed_cents": 68210,
+     *           "settled_cents": 20000,
+     *           "balance_cents": 48210,
+     *           "previous_balance_cents": 50000
+     *         },
+     *         {
+     *           "person_id": "a1000000-0000-4000-8000-000000000003",
+     *           "name": "Mãe",
+     *           "owed_cents": 31540,
+     *           "settled_cents": 0,
+     *           "balance_cents": 31540,
+     *           "previous_balance_cents": 0
+     *         }
+     *       ]
+     *     }
+     */
+    CyclePeopleBalancesInput: {
+      /** @description Pessoas com partes ou acertos no ciclo, ou com saldo anterior (arquivadas também; "eu" nunca), por `balance_cents + previous_balance_cents` decrescente e nome. */
+      items: {
+        /** Format: uuid */
+        person_id: string;
+        name: string;
+        /** @description Soma das partes dela nos lançamentos do ciclo. */
+        owed_cents: number;
+        /** @description Soma dos acertos dela no ciclo. */
+        settled_cents: number;
+        /** @description Devido − acertado neste ciclo. Positivo: ela ainda me deve. */
+        balance_cents: number;
+        /** @description Soma dos saldos dela nos ciclos com `reference_month` anterior. */
+        previous_balance_cents: number;
+      }[];
+    };
     /** @description Parcela atual, restantes e saldo no mês. */
     InstallmentPlanStatusInput: {
       /** @description Mês de referência da "foto" (dia 1). */
@@ -6834,6 +7351,59 @@ export interface components {
       default_workspace_id: string | null;
     };
     /**
+     * @description Acerto: dinheiro que a pessoa me passou (+) ou que eu passei a ela (−).
+     * @example {
+     *       "id": "50000000-0000-4000-8000-000000000001",
+     *       "person_id": "a1000000-0000-4000-8000-000000000002",
+     *       "person_name": "Parceira",
+     *       "cycle_id": "e4000000-0000-4000-8000-000000000001",
+     *       "account_id": "c2000000-0000-4000-8000-000000000003",
+     *       "amount_cents": 20000,
+     *       "settled_on": "2026-12-14",
+     *       "notes": "Pix",
+     *       "created_at": "2026-12-14T18:00:00Z"
+     *     }
+     */
+    SettlementInput: {
+      /** Format: uuid */
+      id: string;
+      /** Format: uuid */
+      person_id: string;
+      person_name: string;
+      /**
+       * Format: uuid
+       * @description Ciclo ao qual o acerto se refere.
+       */
+      cycle_id: string;
+      /** @description Onde o dinheiro entrou ou saiu. */
+      account_id: string | null;
+      /** @description Positivo: a pessoa me pagou. Negativo: eu paguei a ela. */
+      amount_cents: number;
+      settled_on: string;
+      notes: string | null;
+      /** Format: date-time */
+      created_at: string;
+    };
+    /** @description O acerto criado e o saldo da pessoa no ciclo depois dele. */
+    CreateSettlementResultInput: {
+      settlement: components['schemas']['SettlementInput'];
+      /** @description Saldo da pessoa no ciclo depois do acerto. Negativo: ela pagou a mais e ficou com crédito. */
+      balance_after_cents: number;
+    };
+    /**
+     * @description Uma página do histórico de acertos.
+     * @example {
+     *       "items": [],
+     *       "next_cursor": null
+     *     }
+     */
+    SettlementListInput: {
+      /** @description Do mais recente para o mais antigo (`settled_on`). */
+      items: components['schemas']['SettlementInput'][];
+      /** @description Cursor da próxima página; `null` na última. */
+      next_cursor: string | null;
+    };
+    /**
      * @description Pessoa com quem o dinheiro é dividido ou trocado.
      * @example {
      *       "id": "a1000000-0000-4000-8000-000000000002",
@@ -6954,6 +7524,94 @@ export interface components {
       open_balance_cents: number;
       /** @description Ids das regras de divisão ativas em que a pessoa participa. Se não estiver vazia, o `DELETE` real dá `422 used_in_split_rule`. */
       split_rules: string[];
+    };
+    /**
+     * @description Extrato da pessoa: quanto ela devia, quanto pagou e o saldo, ciclo a ciclo.
+     * @example {
+     *       "person": {
+     *         "id": "a1000000-0000-4000-8000-000000000002",
+     *         "name": "Parceira"
+     *       },
+     *       "total_balance_cents": 98210,
+     *       "cycles": [
+     *         {
+     *           "cycle_id": "e4000000-0000-4000-8000-000000000001",
+     *           "label": "dez-26-jan-27",
+     *           "reference_month": "2026-12-01",
+     *           "status": "open",
+     *           "owed_cents": 68210,
+     *           "settled_cents": 20000,
+     *           "balance_cents": 48210
+     *         },
+     *         {
+     *           "cycle_id": "e4000000-0000-4000-8000-000000000002",
+     *           "label": "nov-dez-26",
+     *           "reference_month": "2026-11-01",
+     *           "status": "closed",
+     *           "owed_cents": 91000,
+     *           "settled_cents": 41000,
+     *           "balance_cents": 50000
+     *         }
+     *       ],
+     *       "detail": {
+     *         "cycle_id": "e4000000-0000-4000-8000-000000000001",
+     *         "shares": [
+     *           {
+     *             "transaction_id": "70000000-0000-4000-8000-000000000001",
+     *             "description": "Jantar aniversário",
+     *             "occurred_on": "2026-12-12",
+     *             "amount_cents": 24000,
+     *             "share_cents": 9600
+     *           }
+     *         ],
+     *         "settlements": []
+     *       }
+     *     }
+     */
+    PersonBalancesInput: {
+      person: {
+        /** Format: uuid */
+        id: string;
+        name: string;
+      };
+      /** @description Soma dos saldos de todos os ciclos: o que a pessoa me deve no total, inclusive de meses passados (negativo: eu devo a ela). Não muda com `include_zero`. */
+      total_balance_cents: number;
+      /** @description Ciclo a ciclo, do mais recente para o mais antigo. */
+      cycles: {
+        /** Format: uuid */
+        cycle_id: string;
+        label: string;
+        reference_month: string;
+        /**
+         * @description `planned` (ciclo futuro em simulação, ou fechado que foi reaberto), `open` (o ciclo atual, no máximo um por workspace) ou `closed` (somente leitura).
+         * @enum {string}
+         */
+        status: 'planned' | 'open' | 'closed';
+        /** @description Soma das partes dela nos lançamentos do ciclo. */
+        owed_cents: number;
+        /** @description Soma dos acertos dela no ciclo. */
+        settled_cents: number;
+        /** @description Devido − acertado. Positivo: ela ainda me deve. */
+        balance_cents: number;
+      }[];
+      /** @description Só com `cycle_id`. */
+      detail?: {
+        /** Format: uuid */
+        cycle_id: string;
+        /** @description As partes dela nos lançamentos (não excluídos) do ciclo, por data. */
+        shares: {
+          /** Format: uuid */
+          transaction_id: string;
+          description: string;
+          occurred_on: string;
+          /** @description Valor cheio do lançamento. */
+          amount_cents: number;
+          /** @description A parte dela. */
+          share_cents: number;
+        }[];
+        /** @description Os acertos dela no ciclo, do mais recente para o mais antigo. */
+        settlements: components['schemas']['SettlementInput'][];
+      };
     };
     /**
      * @description Modelo recorrente: vira um lançamento em cada ciclo novo.
@@ -7901,7 +8559,33 @@ export interface components {
      */
     ErrorResponse: {
       error: {
-        code: string;
+        /**
+         * @description Código estável, em inglês: o frontend decide o que fazer por ele (catálogo do BE-005). Em `BUSINESS_RULE`, o motivo está em `details[].issue`.
+         * @enum {string}
+         */
+        code:
+          | 'VALIDATION_ERROR'
+          | 'UNAUTHENTICATED'
+          | 'TOKEN_EXPIRED'
+          | 'INVALID_CREDENTIALS'
+          | 'INVALID_REFRESH_TOKEN'
+          | 'FORBIDDEN'
+          | 'WORKSPACE_NOT_FOUND'
+          | 'NOT_FOUND'
+          | 'DUPLICATE_ID'
+          | 'DUPLICATE_NAME'
+          | 'DUPLICATE_CODE'
+          | 'EMAIL_TAKEN'
+          | 'OPEN_CYCLE_EXISTS'
+          | 'CYCLE_OVERLAP'
+          | 'REFERENCE_MONTH_TAKEN'
+          | 'CYCLE_CLOSED'
+          | 'CONFLICT'
+          | 'INVALID_REFERENCE'
+          | 'BUSINESS_RULE'
+          | 'RATE_LIMITED'
+          | 'INTERNAL'
+          | 'TIMEOUT';
         message: string;
         details?: ({
           field?: string;
@@ -8964,6 +9648,45 @@ export interface components {
        */
       settled_at?: string;
     } | null;
+    /**
+     * @description Quanto cada pessoa me deve neste ciclo e o que ficou de ciclos anteriores.
+     * @example {
+     *       "items": [
+     *         {
+     *           "person_id": "a1000000-0000-4000-8000-000000000002",
+     *           "name": "Parceira",
+     *           "owed_cents": 68210,
+     *           "settled_cents": 20000,
+     *           "balance_cents": 48210,
+     *           "previous_balance_cents": 50000
+     *         },
+     *         {
+     *           "person_id": "a1000000-0000-4000-8000-000000000003",
+     *           "name": "Mãe",
+     *           "owed_cents": 31540,
+     *           "settled_cents": 0,
+     *           "balance_cents": 31540,
+     *           "previous_balance_cents": 0
+     *         }
+     *       ]
+     *     }
+     */
+    CyclePeopleBalances: {
+      /** @description Pessoas com partes ou acertos no ciclo, ou com saldo anterior (arquivadas também; "eu" nunca), por `balance_cents + previous_balance_cents` decrescente e nome. */
+      items: {
+        /** Format: uuid */
+        person_id: string;
+        name: string;
+        /** @description Soma das partes dela nos lançamentos do ciclo. */
+        owed_cents: number;
+        /** @description Soma dos acertos dela no ciclo. */
+        settled_cents: number;
+        /** @description Devido − acertado neste ciclo. Positivo: ela ainda me deve. */
+        balance_cents: number;
+        /** @description Soma dos saldos dela nos ciclos com `reference_month` anterior. */
+        previous_balance_cents: number;
+      }[];
+    };
     /** @description Parcela atual, restantes e saldo no mês. */
     InstallmentPlanStatus: {
       /** @description Mês de referência da "foto" (dia 1). */
@@ -9395,6 +10118,59 @@ export interface components {
       default_workspace_id: string | null;
     };
     /**
+     * @description Acerto: dinheiro que a pessoa me passou (+) ou que eu passei a ela (−).
+     * @example {
+     *       "id": "50000000-0000-4000-8000-000000000001",
+     *       "person_id": "a1000000-0000-4000-8000-000000000002",
+     *       "person_name": "Parceira",
+     *       "cycle_id": "e4000000-0000-4000-8000-000000000001",
+     *       "account_id": "c2000000-0000-4000-8000-000000000003",
+     *       "amount_cents": 20000,
+     *       "settled_on": "2026-12-14",
+     *       "notes": "Pix",
+     *       "created_at": "2026-12-14T18:00:00Z"
+     *     }
+     */
+    Settlement: {
+      /** Format: uuid */
+      id: string;
+      /** Format: uuid */
+      person_id: string;
+      person_name: string;
+      /**
+       * Format: uuid
+       * @description Ciclo ao qual o acerto se refere.
+       */
+      cycle_id: string;
+      /** @description Onde o dinheiro entrou ou saiu. */
+      account_id: string | null;
+      /** @description Positivo: a pessoa me pagou. Negativo: eu paguei a ela. */
+      amount_cents: number;
+      settled_on: string;
+      notes: string | null;
+      /** Format: date-time */
+      created_at: string;
+    };
+    /** @description O acerto criado e o saldo da pessoa no ciclo depois dele. */
+    CreateSettlementResult: {
+      settlement: components['schemas']['Settlement'];
+      /** @description Saldo da pessoa no ciclo depois do acerto. Negativo: ela pagou a mais e ficou com crédito. */
+      balance_after_cents: number;
+    };
+    /**
+     * @description Uma página do histórico de acertos.
+     * @example {
+     *       "items": [],
+     *       "next_cursor": null
+     *     }
+     */
+    SettlementList: {
+      /** @description Do mais recente para o mais antigo (`settled_on`). */
+      items: components['schemas']['Settlement'][];
+      /** @description Cursor da próxima página; `null` na última. */
+      next_cursor: string | null;
+    };
+    /**
      * @description Pessoa com quem o dinheiro é dividido ou trocado.
      * @example {
      *       "id": "a1000000-0000-4000-8000-000000000002",
@@ -9515,6 +10291,94 @@ export interface components {
       open_balance_cents: number;
       /** @description Ids das regras de divisão ativas em que a pessoa participa. Se não estiver vazia, o `DELETE` real dá `422 used_in_split_rule`. */
       split_rules: string[];
+    };
+    /**
+     * @description Extrato da pessoa: quanto ela devia, quanto pagou e o saldo, ciclo a ciclo.
+     * @example {
+     *       "person": {
+     *         "id": "a1000000-0000-4000-8000-000000000002",
+     *         "name": "Parceira"
+     *       },
+     *       "total_balance_cents": 98210,
+     *       "cycles": [
+     *         {
+     *           "cycle_id": "e4000000-0000-4000-8000-000000000001",
+     *           "label": "dez-26-jan-27",
+     *           "reference_month": "2026-12-01",
+     *           "status": "open",
+     *           "owed_cents": 68210,
+     *           "settled_cents": 20000,
+     *           "balance_cents": 48210
+     *         },
+     *         {
+     *           "cycle_id": "e4000000-0000-4000-8000-000000000002",
+     *           "label": "nov-dez-26",
+     *           "reference_month": "2026-11-01",
+     *           "status": "closed",
+     *           "owed_cents": 91000,
+     *           "settled_cents": 41000,
+     *           "balance_cents": 50000
+     *         }
+     *       ],
+     *       "detail": {
+     *         "cycle_id": "e4000000-0000-4000-8000-000000000001",
+     *         "shares": [
+     *           {
+     *             "transaction_id": "70000000-0000-4000-8000-000000000001",
+     *             "description": "Jantar aniversário",
+     *             "occurred_on": "2026-12-12",
+     *             "amount_cents": 24000,
+     *             "share_cents": 9600
+     *           }
+     *         ],
+     *         "settlements": []
+     *       }
+     *     }
+     */
+    PersonBalances: {
+      person: {
+        /** Format: uuid */
+        id: string;
+        name: string;
+      };
+      /** @description Soma dos saldos de todos os ciclos: o que a pessoa me deve no total, inclusive de meses passados (negativo: eu devo a ela). Não muda com `include_zero`. */
+      total_balance_cents: number;
+      /** @description Ciclo a ciclo, do mais recente para o mais antigo. */
+      cycles: {
+        /** Format: uuid */
+        cycle_id: string;
+        label: string;
+        reference_month: string;
+        /**
+         * @description `planned` (ciclo futuro em simulação, ou fechado que foi reaberto), `open` (o ciclo atual, no máximo um por workspace) ou `closed` (somente leitura).
+         * @enum {string}
+         */
+        status: 'planned' | 'open' | 'closed';
+        /** @description Soma das partes dela nos lançamentos do ciclo. */
+        owed_cents: number;
+        /** @description Soma dos acertos dela no ciclo. */
+        settled_cents: number;
+        /** @description Devido − acertado. Positivo: ela ainda me deve. */
+        balance_cents: number;
+      }[];
+      /** @description Só com `cycle_id`. */
+      detail?: {
+        /** Format: uuid */
+        cycle_id: string;
+        /** @description As partes dela nos lançamentos (não excluídos) do ciclo, por data. */
+        shares: {
+          /** Format: uuid */
+          transaction_id: string;
+          description: string;
+          occurred_on: string;
+          /** @description Valor cheio do lançamento. */
+          amount_cents: number;
+          /** @description A parte dela. */
+          share_cents: number;
+        }[];
+        /** @description Os acertos dela no ciclo, do mais recente para o mais antigo. */
+        settlements: components['schemas']['Settlement'][];
+      };
     };
     /**
      * @description Modelo recorrente: vira um lançamento em cada ciclo novo.

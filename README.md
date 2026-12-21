@@ -77,8 +77,9 @@ Os `types.ts` de cada feature só dão nomes aos schemas gerados
 (`components['schemas']['Account']`), nunca reescrevem campos. Hoje o contrato cobre auth, `/v1/me`,
 workspaces, pessoas, contas, categorias, regras de divisão, ciclos (com resumo, checklist, totais
 por categoria e faturas), lançamentos, parcelamentos (com projeção e saldo por credor),
-recorrentes e o corpo de erro (`openapi.json` do fim do M5 do backend). Os tipos de acertos ainda
-são escritos à mão, porque o backend só publica essas rotas no M6; a #43 acompanha a troca.
+recorrentes, acertos e saldos (extrato da pessoa e saldos do ciclo) e o corpo de erro com o catálogo
+de códigos (`openapi.json` do fim do M6 do backend). Nenhuma resposta da API tem tipo escrito à mão
+(#43); as listas também usam o schema gerado (`AccountList`, `PersonList`…).
 
 ## Estrutura
 

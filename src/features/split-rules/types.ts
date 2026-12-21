@@ -9,6 +9,9 @@ type Schemas = components['schemas'];
 /** Objeto Regra (BE-040). */
 export type SplitRule = Schemas['SplitRule'];
 
+/** `GET {ws}/split-rules` (BE-040). */
+export type SplitRuleList = Schemas['SplitRuleList'];
+
 export type SplitMethod = SplitRule['method'];
 
 export type SplitParticipant = Schemas['SplitRuleParticipant'];

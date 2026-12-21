@@ -9,4 +9,7 @@ type Schemas = components['schemas'];
 /** Objeto Categoria (BE-035). */
 export type Category = Schemas['Category'];
 
+/** `GET {ws}/categories` (BE-035). */
+export type CategoryList = Schemas['CategoryList'];
+
 export type CategoryScope = Category['scope'];

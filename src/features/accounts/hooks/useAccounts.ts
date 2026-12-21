@@ -2,14 +2,12 @@ import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tansta
 import { api } from '@/api/client';
 import { keys } from '@/api/keys';
 import { useSession } from '@/features/auth/session';
-import type { InstallmentPlan } from '@/features/installments/types';
-import type { RecurringTemplate } from '@/features/recurring/types';
+import type { InstallmentPlanList } from '@/features/installments/types';
+import type { RecurringTemplateList } from '@/features/recurring/types';
 import { wsPath } from '@/features/workspace/api';
 import { applySortOrder, type SortOrderChange } from '../order';
 import type { CreateAccountBody, UpdateAccountBody } from '../schemas';
-import type { Account } from '../types';
-
-type AccountList = { items: Account[] };
+import type { Account, AccountList } from '../types';
 
 function useWs(): string {
   const { workspaceId } = useSession();
@@ -144,7 +142,7 @@ export function useBlockerNames(
   const planNames = useQuery({
     queryKey: keys.plans(ws, filters),
     queryFn: ({ signal }) =>
-      api.get<{ items: InstallmentPlan[] }>(`${wsPath(ws)}/installment-plans`, {
+      api.get<InstallmentPlanList>(`${wsPath(ws)}/installment-plans`, {
         query: filters,
         signal,
       }),
@@ -154,7 +152,7 @@ export function useBlockerNames(
   const recurringNames = useQuery({
     queryKey: keys.recurring(ws),
     queryFn: ({ signal }) =>
-      api.get<{ items: RecurringTemplate[] }>(`${wsPath(ws)}/recurring-templates`, { signal }),
+      api.get<RecurringTemplateList>(`${wsPath(ws)}/recurring-templates`, { signal }),
     enabled: recurring && ws !== '',
     select: (data) => new Map(data.items.map((r) => [r.id, r.description])),
   });

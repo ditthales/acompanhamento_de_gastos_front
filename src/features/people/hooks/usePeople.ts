@@ -3,10 +3,10 @@ import { api } from '@/api/client';
 import { keys } from '@/api/keys';
 import type { components } from '@/api/types';
 import { useSession } from '@/features/auth/session';
-import type { SplitRule } from '@/features/split-rules/types';
+import type { SplitRuleList } from '@/features/split-rules/types';
 import { wsPath } from '@/features/workspace/api';
 import type { CreatePersonBody, UpdatePersonBody } from '../schemas';
-import type { Person } from '../types';
+import type { Person, PersonList } from '../types';
 
 /** Resposta de `DELETE {ws}/people/{id}?dry_run=true` (BE-026). */
 export type ArchivePersonPreview = components['schemas']['ArchivePersonPreview'];
@@ -36,7 +36,7 @@ export function usePeopleList() {
   return useQuery({
     queryKey: keys.peopleAll(ws),
     queryFn: ({ signal }) =>
-      api.get<{ items: Person[] }>(`${wsPath(ws)}/people`, {
+      api.get<PersonList>(`${wsPath(ws)}/people`, {
         query: { include_archived: true },
         signal,
       }),
@@ -93,8 +93,7 @@ export function useSplitRuleNames(enabled: boolean) {
   const ws = useWs();
   return useQuery({
     queryKey: keys.splitRules(ws),
-    queryFn: ({ signal }) =>
-      api.get<{ items: SplitRule[] }>(`${wsPath(ws)}/split-rules`, { signal }),
+    queryFn: ({ signal }) => api.get<SplitRuleList>(`${wsPath(ws)}/split-rules`, { signal }),
     enabled: enabled && ws !== '',
     select: (data) => new Map(data.items.map((r) => [r.id, r.name])),
   });
