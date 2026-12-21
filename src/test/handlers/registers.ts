@@ -655,22 +655,4 @@ export const registerHandlers: RequestHandler[] = [
       .map((p) => ({ ...p, balance_cents: p.balance_cents ?? 0 }));
     return HttpResponse.json({ items });
   }),
-
-  // Só as listas, para dar nome aos bloqueios de arquivamento (FE-020). As telas de prestações
-  // (FE-060) e recorrentes (FE-024) completam.
-  http.get(wsUrl('/installment-plans'), ({ request, params }) => {
-    const auth = access(request, params.ws);
-    if ('error' in auth) return auth.error;
-    return HttpResponse.json({ items: inWorkspace(db.plans, auth.ws) });
-  }),
-
-  http.get(wsUrl('/recurring-templates'), ({ request, params }) => {
-    const auth = access(request, params.ws);
-    if ('error' in auth) return auth.error;
-    const url = new URL(request.url);
-    const items = inWorkspace(db.recurring, auth.ws).filter(
-      (r) => includeArchived(url) || r.archived_at === null,
-    );
-    return HttpResponse.json({ items });
-  }),
 ];

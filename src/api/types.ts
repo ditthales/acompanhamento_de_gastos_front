@@ -4309,6 +4309,1045 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/v1/workspaces/{workspaceId}/installment-plans': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Listar parcelamentos (tabela de Prestações)
+     * @description Cada parcelamento ou empréstimo com a situação no mês de referência (`month`, padrão o do ciclo aberto): parcela atual, restantes, saldo devedor e a minha parte pela regra. Filtra por `state` (padrão `active`; `all` traz todos) e por `account_id`. Ordem: os que terminam antes primeiro, depois pela descrição. `totals` soma só os planos **ativos no mês**, qualquer que seja o `state`, no geral e por responsável (`mine`, `shared`, `others`), com a proporção real da regra em vez do `/2` da planilha.
+     */
+    get: {
+      parameters: {
+        query?: {
+          /** @description Mês de referência da "foto" (dia 1). Padrão: o do ciclo aberto, ou o mês corrente. */
+          month?: string;
+          /** @description Situação no mês. Padrão `active`; `all` traz todos. */
+          state?: 'active' | 'not_started' | 'finished' | 'cancelled' | 'all';
+          /** @description Só os planos desta conta (o "local" da planilha). */
+          account_id?: string;
+        };
+        header?: never;
+        path: {
+          workspaceId: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Default Response */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['InstallmentPlanList'];
+          };
+        };
+        /** @description Default Response */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        429: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    put?: never;
+    /**
+     * Registrar parcelamento ou empréstimo
+     * @description Registra uma compra parcelada ou um empréstimo, nova ou antiga. **Valor:** `installment_amount_cents` ou `total_amount_cents` (só o total: parcela = `round(total / installments_count)`, sem distribuir a diferença de centavos). **Início:** `first_reference_month`, ou `current_installment` + `current_reference_month` para compra antiga ("estou na 6ª em dez/26" → 1ª em jul/26). Gera na hora as parcelas que caem nos ciclos abertos ou planejados que já existem (`generated_transactions`); ciclo fechado não recebe parcela, e as demais nascem quando o ciclo for criado. `status` é a situação no mês do ciclo aberto. A descrição não leva o `X/Y` (`400`). Erros de negócio em `422 BUSINESS_RULE`: `amount_required`, `start_required`, `current_out_of_range`, `account_archived`, `archived_reference` (categoria ou regra), `category_scope_mismatch`.
+     */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          workspaceId: string;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          /**
+           * @example {
+           *       "description": "Notebook",
+           *       "account_id": "c2000000-0000-4000-8000-000000000001",
+           *       "category_id": "d3000000-0000-4000-8000-000000000004",
+           *       "installments_count": 12,
+           *       "total_amount_cents": 336751,
+           *       "current_installment": 6,
+           *       "current_reference_month": "2026-12-01",
+           *       "purchase_date": "2026-07-02"
+           *     }
+           */
+          'application/json': {
+            /**
+             * Format: uuid
+             * @description Gerado pelo cliente (opcional). Repetido dá `409 DUPLICATE_ID`.
+             */
+            id?: string;
+            /** @description 1 a 140 caracteres, **sem** o `X/Y` ("Notebook", não "Notebook 6/12"). */
+            description: string;
+            /**
+             * Format: uuid
+             * @description Conta ativa: cartão, loja, empréstimo ou conta.
+             */
+            account_id: string;
+            /** @description Categoria ativa de despesa. */
+            category_id?: string | null;
+            /** @description Regra ativa. Sem regra = 100% meu. */
+            split_rule_id?: string | null;
+            /** @description Número de parcelas, 1 a 480. */
+            installments_count: number;
+            /** @description Valor de cada parcela. Este ou `total_amount_cents`. */
+            installment_amount_cents?: number;
+            /** @description Valor da compra. Sozinho, a parcela é `round(total / installments_count)`; a diferença de centavos não é distribuída. */
+            total_amount_cents?: number;
+            /** @description Mês da parcela 1 (dia 1). Este ou `current_installment` + `current_reference_month`. */
+            first_reference_month?: string;
+            /** @description Compra antiga: a parcela em que está em `current_reference_month`. */
+            current_installment?: number;
+            /** @description Compra antiga: o mês (dia 1) em que está na `current_installment`. */
+            current_reference_month?: string;
+            /** @description Data da compra. */
+            purchase_date?: string | null;
+          };
+        };
+      };
+      responses: {
+        /** @description Default Response */
+        201: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['CreateInstallmentPlanResult'];
+          };
+        };
+        /** @description Default Response */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        422: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        429: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/workspaces/{workspaceId}/installment-plans/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Detalhar parcelamento
+     * @description O plano (situação no mês `month`, padrão o do ciclo aberto) e todas as parcelas, da 1ª à última. `generated`: virou lançamento (`transaction_id`, `cycle_id` e `is_settled`; no cartão, pago = fatura paga). `future`: o ciclo do mês ainda não existe; a parcela nasce quando ele for criado. `not_generated`: não vai nascer, porque o mês é anterior ao primeiro ciclo do app (normal em compras antigas), o ciclo do mês está fechado ou o plano foi cancelado. Plano de outro workspace dá `404`.
+     */
+    get: {
+      parameters: {
+        query?: {
+          /** @description Mês de referência da "foto" (dia 1). Padrão: o do ciclo aberto, ou o mês corrente. */
+          month?: string;
+        };
+        header?: never;
+        path: {
+          workspaceId: string;
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Default Response */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['InstallmentPlanDetail'];
+          };
+        };
+        /** @description Default Response */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        429: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /**
+     * Corrigir parcelamento
+     * @description Corrige o plano; só os campos enviados mudam. Depois sincroniza as parcelas dos ciclos abertos e planejados: as que continuam no intervalo recebem descrição, conta, categoria, valor e partes novos (`updated`); as que saíram, por exemplo ao reduzir de 12 para 10, são excluídas (`deleted`); as que entraram são criadas (`created`). Mudar `first_reference_month` renumera as parcelas (recriadas, contam em `updated`). Ciclo fechado não muda. O `occurred_on` que o usuário editou numa parcela é mantido. `total_amount_cents` sem `installment_amount_cents` recalcula a parcela. Erros de negócio em `422 BUSINESS_RULE`: `plan_cancelled`, `account_archived`, `installment_number_in_closed_cycle` (o novo mês inicial daria a uma parcela de ciclo aberto o número de uma parcela que já está num ciclo fechado; vem com `installment_number`), `archived_reference` (categoria ou regra novas), `category_scope_mismatch`.
+     */
+    patch: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          workspaceId: string;
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': {
+            /** @description 1 a 140 caracteres, **sem** o `X/Y` ("Notebook", não "Notebook 6/12"). */
+            description?: string;
+            /**
+             * Format: uuid
+             * @description Conta ativa: cartão, loja, empréstimo ou conta.
+             */
+            account_id?: string;
+            /** @description Categoria ativa de despesa. */
+            category_id?: string | null;
+            /** @description Regra ativa. Sem regra = 100% meu. */
+            split_rule_id?: string | null;
+            /** @description Número de parcelas, 1 a 480. */
+            installments_count?: number;
+            /** @description Valor de cada parcela. */
+            installment_amount_cents?: number;
+            /** @description Valor da compra (informativo). Sem `installment_amount_cents` no mesmo corpo, a parcela é recalculada: `round(total / installments_count)`. `null` apaga. */
+            total_amount_cents?: number | null;
+            /** @description Mês da parcela 1 (dia 1). Mudar renumera as parcelas dos ciclos abertos e planejados. */
+            first_reference_month?: string;
+            /** @description Data da compra. */
+            purchase_date?: string | null;
+          };
+        };
+      };
+      responses: {
+        /** @description Default Response */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['UpdateInstallmentPlanResult'];
+          };
+        };
+        /** @description Default Response */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        422: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        429: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    trace?: never;
+  };
+  '/v1/workspaces/{workspaceId}/installment-plans/{id}/cancel': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Quitar ou cancelar parcelamento
+     * @description Quitação antecipada ou cancelamento: o plano para de gerar parcelas, sai da projeção e fica com `status.state: cancelled`. As parcelas a partir de `effective_reference_month` (padrão: o mês seguinte ao do ciclo aberto, então a parcela do mês atual fica) em ciclos abertos e planejados são excluídas (suave); ciclo fechado não muda. O mês da parcela é o do ciclo em que ela está. O valor pago na quitação é um lançamento comum, criado à parte (`POST {ws}/transactions`). Já cancelado devolve `200` com `deleted: 0`. O corpo pode ser omitido.
+     */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          workspaceId: string;
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['CancelInstallmentPlanInput'];
+        };
+      };
+      responses: {
+        /** @description Default Response */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['CancelInstallmentPlanResult'];
+          };
+        };
+        /** @description Default Response */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        429: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/workspaces/{workspaceId}/installments/projection': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Projeção de término das prestações
+     * @description Para cada um dos `months` meses (padrão 24, máximo 120) a partir de `from` (padrão: o mês do ciclo aberto), quanto se paga de parcelas (`total_cents`) e quanto alivia porque algum plano termina naquele mês (`ending_cents`, `ending_count`): no mês seguinte, `total_cents` cai por esse valor. `my_*` usa a proporção real da regra de cada plano (0 numa regra sem "eu"), em vez do `/2` fixo da planilha. Planos cancelados não entram. Mês sem plano vem com zeros.
+     */
+    get: {
+      parameters: {
+        query?: {
+          /** @description Primeiro mês (dia 1). Padrão: o do ciclo aberto, ou o mês corrente. */
+          from?: string;
+          /** @description Quantos meses. Padrão 24, máximo 120. */
+          months?: number;
+        };
+        header?: never;
+        path: {
+          workspaceId: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Default Response */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['InstallmentProjection'];
+          };
+        };
+        /** @description Default Response */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        429: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/workspaces/{workspaceId}/installments/by-account': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Saldo devedor por credor
+     * @description O consolidado de prestações da aba `divisão`: para cada cartão, loja ou empréstimo com plano ativo no mês (`month`, padrão o do ciclo aberto), quantos planos, quanto falta pagar depois da parcela atual (`outstanding_cents`), quanto se paga por mês (`monthly_cents`) e a minha parte do saldo pela regra de cada plano. `max_remaining` conta só os planos com até N parcelas restantes. Do maior saldo ao menor. Sem `max_remaining`, a soma de `outstanding_cents` é o saldo devedor total de `GET {ws}/installment-plans`.
+     */
+    get: {
+      parameters: {
+        query?: {
+          /** @description Mês de referência da "foto" (dia 1). Padrão: o do ciclo aberto, ou o mês corrente. */
+          month?: string;
+          /** @description Conta só os planos com até N parcelas restantes depois da atual (o filtro de contagem da planilha). */
+          max_remaining?: number;
+        };
+        header?: never;
+        path: {
+          workspaceId: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Default Response */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['InstallmentsByAccount'];
+          };
+        };
+        /** @description Default Response */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        429: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/workspaces/{workspaceId}/recurring-templates': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Listar modelos recorrentes
+     * @description Os modelos recorrentes: receitas primeiro, depois por `day_of_month` (sem dia no fim) e descrição. Arquivados só com `include_archived=true`; `type` filtra por despesa ou receita. `is_active_now`: não arquivado e o mês do ciclo aberto (ou o corrente) está no intervalo. `totals` soma por tipo os ativos agora, qualquer que seja o filtro (útil no onboarding).
+     */
+    get: {
+      parameters: {
+        query?: {
+          /** @description Só despesas (`expense`) ou só receitas (`income`). */
+          type?: 'expense' | 'income';
+          /** @description `true` inclui os arquivados. */
+          include_archived?: 'true' | 'false';
+        };
+        header?: never;
+        path: {
+          workspaceId: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Default Response */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['RecurringTemplateList'];
+          };
+        };
+        /** @description Default Response */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        429: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    put?: never;
+    /**
+     * Criar modelo recorrente
+     * @description Salário, mesada, condomínio, assinatura: o que se repete todo ciclo. Com `apply_to_open_cycles` (padrão `true`), já cria o lançamento nos ciclos abertos e planejados cujo mês está entre `starts_on_month` e `ends_on_month` (`generated_transactions`); os próximos ciclos recebem o item ao serem criados. O lançamento nasce pendente, com vencimento no `day_of_month` (sem vencimento no cartão). Referências como em `POST {ws}/transactions`. `ends_on_month` antes do início dá `400`. Erros de negócio em `422 BUSINESS_RULE`: `income_cannot_be_split`, `archived_reference`, `category_scope_mismatch`.
+     */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          workspaceId: string;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          /**
+           * @example {
+           *       "type": "income",
+           *       "description": "Salário",
+           *       "amount_cents": 900000,
+           *       "account_id": "c2000000-0000-4000-8000-000000000003",
+           *       "category_id": "d3000000-0000-4000-8000-000000000013",
+           *       "day_of_month": 5,
+           *       "starts_on_month": "2026-12-01"
+           *     }
+           */
+          'application/json': {
+            /**
+             * Format: uuid
+             * @description Gerado pelo cliente (opcional). Repetido dá `409 DUPLICATE_ID`.
+             */
+            id?: string;
+            /**
+             * @description `expense` (despesa) ou `income` (receita).
+             * @enum {string}
+             */
+            type: 'expense' | 'income';
+            description: string;
+            /** @description Valor de cada ciclo, maior que 0. */
+            amount_cents: number;
+            /** @description Conta ativa. */
+            account_id?: string | null;
+            /** @description Categoria ativa, de `scope` compatível com `type`. */
+            category_id?: string | null;
+            /** @description Pessoa ativa: fonte da receita ou beneficiário. */
+            counterparty_person_id?: string | null;
+            /** @description Regra ativa. Receita não é dividida (`422 income_cannot_be_split`). */
+            split_rule_id?: string | null;
+            /** @description Dia de vencimento ou de recebimento. Mês curto usa o último dia. */
+            day_of_month?: number | null;
+            /** @description Primeiro mês (dia 1). */
+            starts_on_month: string;
+            /** @description Último mês (dia 1), igual ou depois do início. Ex.: seguro de 12 meses. */
+            ends_on_month?: string | null;
+            /**
+             * @description Padrão `true`: já cria o lançamento nos ciclos abertos e planejados cujo mês está no intervalo.
+             * @default true
+             */
+            apply_to_open_cycles?: boolean;
+          };
+        };
+      };
+      responses: {
+        /** @description Default Response */
+        201: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['CreateRecurringTemplateResult'];
+          };
+        };
+        /** @description Default Response */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        422: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        429: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/workspaces/{workspaceId}/recurring-templates/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /**
+     * Arquivar modelo recorrente
+     * @description Arquiva o modelo: ele para de gerar lançamento nos ciclos criados depois. Os lançamentos já gerados ficam (apague-os pelo `DELETE {ws}/transactions/{id}`, se quiser). Devolve `204`; arquivar de novo também dá `204`. Desarquivar é pelo `PATCH` (`"archived": false`).
+     */
+    delete: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          workspaceId: string;
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Modelo arquivado. */
+        204: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+        /** @description Default Response */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        429: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    options?: never;
+    head?: never;
+    /**
+     * Editar modelo recorrente
+     * @description O condomínio subiu, o salário mudou: edita-se o modelo. Só os campos enviados mudam. Por padrão a mudança vale só para os próximos ciclos. Com `apply_to_pending: true`, também reescreve os lançamentos deste modelo ainda pendentes em ciclos não fechados (descrição, valor, referências, vencimento e partes); os pagos não mudam (`updated_transactions`). `archived: false` desarquiva. Validações como na criação, sobre o resultado: `ends_on_month` antes do início dá `400`; erros de negócio em `422 BUSINESS_RULE`: `income_cannot_be_split`, `archived_reference` (só nas referências alteradas), `category_scope_mismatch`.
+     */
+    patch: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          workspaceId: string;
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['UpdateRecurringTemplateInput'];
+        };
+      };
+      responses: {
+        /** @description Default Response */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['UpdateRecurringTemplateResult'];
+          };
+        };
+        /** @description Default Response */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        422: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        429: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -5364,6 +6403,384 @@ export interface components {
        */
       settled_at?: string;
     } | null;
+    /** @description Parcela atual, restantes e saldo no mês. */
+    InstallmentPlanStatusInput: {
+      /** @description Mês de referência da "foto" (dia 1). */
+      reference_month: string;
+      /**
+       * @description `active` (1 ≤ atual ≤ total), `not_started` (atual < 1), `finished` (atual > total) ou `cancelled`.
+       * @enum {string}
+       */
+      state: 'active' | 'not_started' | 'finished' | 'cancelled';
+      /** @description Parcela do mês; `null` fora do intervalo. */
+      current_number: number | null;
+      /** @description Parcelas que faltam depois da atual (todas, em `not_started`). */
+      remaining: number;
+      /** @description Saldo devedor: `remaining × installment_amount_cents`. */
+      outstanding_cents: number;
+      /** @description Minha proporção pela regra: 1 sem regra, 0 numa regra sem "eu" ("100% Mãe"). */
+      my_ratio: number;
+      /** @description `round(installment_amount_cents × my_ratio)`. */
+      my_installment_cents: number;
+      /** @description `round(outstanding_cents × my_ratio)`. */
+      my_outstanding_cents: number;
+      /**
+       * @description `mine` (my_ratio = 1), `shared` (entre 0 e 1) ou `others` (my_ratio = 0).
+       * @enum {string}
+       */
+      responsibility: 'mine' | 'shared' | 'others';
+    };
+    /**
+     * @description Parcelamento ou empréstimo: uma linha da tabela de Prestações.
+     * @example {
+     *       "id": "80000000-0000-4000-8000-000000000001",
+     *       "description": "Notebook",
+     *       "account_id": "c2000000-0000-4000-8000-000000000001",
+     *       "account_name": "Inter",
+     *       "category_id": "d3000000-0000-4000-8000-000000000004",
+     *       "split_rule_id": null,
+     *       "installment_amount_cents": 28063,
+     *       "installments_count": 12,
+     *       "first_reference_month": "2026-07-01",
+     *       "last_reference_month": "2027-06-01",
+     *       "total_amount_cents": 336751,
+     *       "purchase_date": "2026-07-02",
+     *       "cancelled_at": null,
+     *       "status": {
+     *         "reference_month": "2026-12-01",
+     *         "state": "active",
+     *         "current_number": 6,
+     *         "remaining": 6,
+     *         "outstanding_cents": 168378,
+     *         "my_ratio": 1,
+     *         "my_installment_cents": 28063,
+     *         "my_outstanding_cents": 168378,
+     *         "responsibility": "mine"
+     *       }
+     *     }
+     */
+    InstallmentPlanInput: {
+      /** Format: uuid */
+      id: string;
+      /** @description Sem o `X/Y`: o número da parcela é calculado. */
+      description: string;
+      /** Format: uuid */
+      account_id: string;
+      account_name: string;
+      category_id: string | null;
+      /** @description `null` = 100% meu. */
+      split_rule_id: string | null;
+      /** @description Valor de cada parcela, em centavos. */
+      installment_amount_cents: number;
+      /** @description Total de parcelas (1 a 480). */
+      installments_count: number;
+      /** @description Mês da parcela 1 (dia 1). */
+      first_reference_month: string;
+      /** @description Mês da última parcela (dia 1). */
+      last_reference_month: string;
+      /** @description Valor da compra, informativo. */
+      total_amount_cents: number | null;
+      purchase_date: string | null;
+      /** @description Quitado antecipadamente ou cancelado. */
+      cancelled_at: string | null;
+      status: components['schemas']['InstallmentPlanStatusInput'];
+    };
+    /** @description O plano criado e quantas parcelas já viraram lançamento. */
+    CreateInstallmentPlanResultInput: {
+      plan: components['schemas']['InstallmentPlanInput'];
+      /** @description Parcelas criadas agora, nos ciclos que já existem e aceitam escrita. */
+      generated_transactions: number;
+    };
+    /**
+     * @description A tabela de Prestações do mês e os totais por responsável.
+     * @example {
+     *       "reference_month": "2026-12-01",
+     *       "items": [],
+     *       "totals": {
+     *         "monthly_cents": 214500,
+     *         "my_monthly_cents": 161200,
+     *         "outstanding_cents": 1532000,
+     *         "my_outstanding_cents": 1104000,
+     *         "by_responsibility": {
+     *           "mine": {
+     *             "monthly_cents": 120000,
+     *             "outstanding_cents": 780000
+     *           },
+     *           "shared": {
+     *             "monthly_cents": 82000,
+     *             "my_monthly_cents": 41200,
+     *             "outstanding_cents": 690000
+     *           },
+     *           "others": {
+     *             "monthly_cents": 12500,
+     *             "outstanding_cents": 62000
+     *           }
+     *         }
+     *       }
+     *     }
+     */
+    InstallmentPlanListInput: {
+      /** @description Mês de referência usado (dia 1). */
+      reference_month: string;
+      items: components['schemas']['InstallmentPlanInput'][];
+      /** @description Somas dos planos **ativos no mês**, qualquer que seja o filtro `state` (respeita `account_id`). */
+      totals: {
+        /** @description Soma das parcelas do mês. */
+        monthly_cents: number;
+        /** @description Soma do saldo devedor. */
+        outstanding_cents: number;
+        /** @description Soma da minha parte das parcelas do mês. */
+        my_monthly_cents: number;
+        /** @description Soma da minha parte do saldo devedor. */
+        my_outstanding_cents: number;
+        /** @description "Total meu / dividido / de outros" da aba `divisão`, pela proporção real. */
+        by_responsibility: {
+          mine: {
+            /** @description Soma das parcelas do mês. */
+            monthly_cents: number;
+            /** @description Soma do saldo devedor. */
+            outstanding_cents: number;
+          };
+          shared: {
+            /** @description Soma das parcelas do mês. */
+            monthly_cents: number;
+            /** @description Soma do saldo devedor. */
+            outstanding_cents: number;
+            /** @description A minha parte das parcelas divididas. */
+            my_monthly_cents: number;
+          };
+          others: {
+            /** @description Soma das parcelas do mês. */
+            monthly_cents: number;
+            /** @description Soma do saldo devedor. */
+            outstanding_cents: number;
+          };
+        };
+      };
+    };
+    /** @description Uma parcela do plano e se já virou lançamento. */
+    PlanInstallmentInput: {
+      /** @description Número da parcela, de 1 a `installments_count`. */
+      number: number;
+      /** @description Mês da parcela (dia 1). */
+      reference_month: string;
+      /** @description O lançamento da parcela, quando gerado. */
+      transaction_id: string | null;
+      /** @description O ciclo do lançamento, quando gerado. */
+      cycle_id: string | null;
+      /**
+       * @description `generated` (virou lançamento), `future` (o ciclo do mês ainda não existe) ou `not_generated` (mês antes do primeiro ciclo do app, ciclo fechado ou plano cancelado: não vai ser gerada).
+       * @enum {string}
+       */
+      state: 'generated' | 'future' | 'not_generated';
+      /** @description Só em `generated`: pago (no cartão, a fatura do ciclo está paga). */
+      is_settled?: boolean;
+    };
+    /**
+     * @description Parcelamento com a lista de parcelas e quais já viraram lançamento.
+     * @example {
+     *       "id": "80000000-0000-4000-8000-000000000001",
+     *       "description": "Notebook",
+     *       "account_id": "c2000000-0000-4000-8000-000000000001",
+     *       "account_name": "Inter",
+     *       "category_id": "d3000000-0000-4000-8000-000000000004",
+     *       "split_rule_id": null,
+     *       "installment_amount_cents": 28063,
+     *       "installments_count": 4,
+     *       "first_reference_month": "2026-11-01",
+     *       "last_reference_month": "2027-02-01",
+     *       "total_amount_cents": 112252,
+     *       "purchase_date": "2026-11-08",
+     *       "cancelled_at": null,
+     *       "status": {
+     *         "reference_month": "2026-12-01",
+     *         "state": "active",
+     *         "current_number": 2,
+     *         "remaining": 2,
+     *         "outstanding_cents": 56126,
+     *         "my_ratio": 1,
+     *         "my_installment_cents": 28063,
+     *         "my_outstanding_cents": 56126,
+     *         "responsibility": "mine"
+     *       },
+     *       "installments": [
+     *         {
+     *           "number": 1,
+     *           "reference_month": "2026-11-01",
+     *           "transaction_id": null,
+     *           "cycle_id": null,
+     *           "state": "not_generated"
+     *         },
+     *         {
+     *           "number": 2,
+     *           "reference_month": "2026-12-01",
+     *           "transaction_id": "70000000-0000-4000-8000-000000000101",
+     *           "cycle_id": "e4000000-0000-4000-8000-000000000001",
+     *           "state": "generated",
+     *           "is_settled": false
+     *         },
+     *         {
+     *           "number": 3,
+     *           "reference_month": "2027-01-01",
+     *           "transaction_id": "70000000-0000-4000-8000-000000000102",
+     *           "cycle_id": "e4000000-0000-4000-8000-000000000003",
+     *           "state": "generated",
+     *           "is_settled": false
+     *         },
+     *         {
+     *           "number": 4,
+     *           "reference_month": "2027-02-01",
+     *           "transaction_id": null,
+     *           "cycle_id": null,
+     *           "state": "future"
+     *         }
+     *       ]
+     *     }
+     */
+    InstallmentPlanDetailInput: {
+      /** Format: uuid */
+      id: string;
+      /** @description Sem o `X/Y`: o número da parcela é calculado. */
+      description: string;
+      /** Format: uuid */
+      account_id: string;
+      account_name: string;
+      category_id: string | null;
+      /** @description `null` = 100% meu. */
+      split_rule_id: string | null;
+      /** @description Valor de cada parcela, em centavos. */
+      installment_amount_cents: number;
+      /** @description Total de parcelas (1 a 480). */
+      installments_count: number;
+      /** @description Mês da parcela 1 (dia 1). */
+      first_reference_month: string;
+      /** @description Mês da última parcela (dia 1). */
+      last_reference_month: string;
+      /** @description Valor da compra, informativo. */
+      total_amount_cents: number | null;
+      purchase_date: string | null;
+      /** @description Quitado antecipadamente ou cancelado. */
+      cancelled_at: string | null;
+      status: components['schemas']['InstallmentPlanStatusInput'];
+      /** @description Todas as parcelas, da 1ª à última. */
+      installments: components['schemas']['PlanInstallmentInput'][];
+    };
+    /** @description O plano corrigido e o que mudou nas parcelas dos ciclos abertos e planejados. */
+    UpdateInstallmentPlanResultInput: {
+      plan: components['schemas']['InstallmentPlanInput'];
+      /** @description Parcelas alteradas (inclui as renumeradas, que são recriadas). */
+      updated: number;
+      /** @description Parcelas criadas porque entraram no intervalo. */
+      created: number;
+      /** @description Parcelas excluídas porque saíram do intervalo. */
+      deleted: number;
+    };
+    /**
+     * @description Quando o cancelamento vale. O corpo pode ser omitido.
+     * @example {}
+     * @example {
+     *       "effective_reference_month": "2026-12-01"
+     *     }
+     */
+    CancelInstallmentPlanInput: {
+      /** @description A partir de qual mês (dia 1) as parcelas deixam de existir. Padrão: o mês seguinte ao do ciclo aberto (a parcela do mês atual fica). */
+      effective_reference_month?: string;
+    } | null;
+    /** @description O plano cancelado e quantas parcelas saíram dos ciclos abertos e planejados. */
+    CancelInstallmentPlanResultInput: {
+      plan: components['schemas']['InstallmentPlanInput'];
+      /** @description Parcelas excluídas (0 se o plano já estava cancelado). */
+      deleted: number;
+    };
+    /**
+     * @description Projeção de término das prestações: quanto se paga e quanto alivia em cada mês.
+     * @example {
+     *       "from": "2026-12-01",
+     *       "items": [
+     *         {
+     *           "month": "2026-12-01",
+     *           "total_cents": 214500,
+     *           "my_cents": 161200,
+     *           "ending_cents": 18990,
+     *           "my_ending_cents": 18990,
+     *           "ending_count": 1
+     *         },
+     *         {
+     *           "month": "2027-01-01",
+     *           "total_cents": 195510,
+     *           "my_cents": 142210,
+     *           "ending_cents": 0,
+     *           "my_ending_cents": 0,
+     *           "ending_count": 0
+     *         }
+     *       ]
+     *     }
+     */
+    InstallmentProjectionInput: {
+      /** @description Primeiro mês da projeção. */
+      from: string;
+      /** @description Exatamente `months` meses consecutivos, sem repetir. */
+      items: {
+        /** @description Mês (dia 1). */
+        month: string;
+        /** @description Quanto de parcela se paga no mês. */
+        total_cents: number;
+        /** @description A minha parte disso, pela proporção real da regra. */
+        my_cents: number;
+        /** @description Parcelas que terminam neste mês (a coluna "total" da planilha). No mês seguinte, `total_cents` cai por esse valor. */
+        ending_cents: number;
+        /** @description A minha parte das que terminam. */
+        my_ending_cents: number;
+        /** @description Quantos planos terminam neste mês. */
+        ending_count: number;
+      }[];
+    };
+    /**
+     * @description Saldo devedor das prestações por credor (cartão, loja ou empréstimo).
+     * @example {
+     *       "reference_month": "2026-12-01",
+     *       "items": [
+     *         {
+     *           "account_id": "c2000000-0000-4000-8000-000000000001",
+     *           "account_name": "Inter",
+     *           "kind": "credit_card",
+     *           "plans_count": 7,
+     *           "outstanding_cents": 640000,
+     *           "monthly_cents": 92000,
+     *           "my_outstanding_cents": 512000
+     *         },
+     *         {
+     *           "account_id": "c2000000-0000-4000-8000-000000000004",
+     *           "account_name": "Nu empréstimo",
+     *           "kind": "loan",
+     *           "plans_count": 1,
+     *           "outstanding_cents": 420000,
+     *           "monthly_cents": 35000,
+     *           "my_outstanding_cents": 420000
+     *         }
+     *       ]
+     *     }
+     */
+    InstallmentsByAccountInput: {
+      /** @description Mês de referência usado (dia 1). */
+      reference_month: string;
+      /** @description Uma linha por conta com plano ativo no mês, do maior saldo devedor ao menor. */
+      items: {
+        /** Format: uuid */
+        account_id: string;
+        account_name: string;
+        /** @description Tipo da conta: `credit_card`, `loan`, `checking`… */
+        kind: string;
+        /** @description Planos ativos no mês nesta conta. */
+        plans_count: number;
+        /** @description "Pra quitar": saldo devedor depois da parcela atual. */
+        outstanding_cents: number;
+        /** @description "Por mês": soma das parcelas do mês. */
+        monthly_cents: number;
+        /** @description A minha parte do saldo devedor. */
+        my_outstanding_cents: number;
+      }[];
+    };
     /**
      * @description Workspace não arquivado em que o usuário é membro, com o papel dele.
      * @example {
@@ -5537,6 +6954,130 @@ export interface components {
       open_balance_cents: number;
       /** @description Ids das regras de divisão ativas em que a pessoa participa. Se não estiver vazia, o `DELETE` real dá `422 used_in_split_rule`. */
       split_rules: string[];
+    };
+    /**
+     * @description Modelo recorrente: vira um lançamento em cada ciclo novo.
+     * @example {
+     *       "id": "90000000-0000-4000-8000-000000000001",
+     *       "type": "expense",
+     *       "description": "Condomínio",
+     *       "amount_cents": 65000,
+     *       "account_id": "c2000000-0000-4000-8000-000000000003",
+     *       "category_id": "d3000000-0000-4000-8000-000000000002",
+     *       "counterparty_person_id": null,
+     *       "split_rule_id": null,
+     *       "day_of_month": 10,
+     *       "starts_on_month": "2026-01-01",
+     *       "ends_on_month": null,
+     *       "archived_at": null,
+     *       "is_active_now": true
+     *     }
+     */
+    RecurringTemplateInput: {
+      /** Format: uuid */
+      id: string;
+      /**
+       * @description `expense` (despesa) ou `income` (receita).
+       * @enum {string}
+       */
+      type: 'expense' | 'income';
+      description: string;
+      /** @description Valor de cada ciclo, em centavos. */
+      amount_cents: number;
+      account_id: string | null;
+      category_id: string | null;
+      /** @description Fonte da receita ou beneficiário. */
+      counterparty_person_id: string | null;
+      split_rule_id: string | null;
+      /** @description Dia de vencimento ou de recebimento (1 a 31). */
+      day_of_month: number | null;
+      /** @description Primeiro mês (dia 1). */
+      starts_on_month: string;
+      /** @description Último mês (dia 1); `null` = sem fim. */
+      ends_on_month: string | null;
+      archived_at: string | null;
+      /** @description Não arquivado e o mês do ciclo aberto (ou o mês corrente) está entre o início e o fim. */
+      is_active_now: boolean;
+    };
+    /** @description O modelo criado e quantos lançamentos ele já gerou. */
+    CreateRecurringTemplateResultInput: {
+      template: components['schemas']['RecurringTemplateInput'];
+      /** @description Lançamentos criados agora nos ciclos abertos e planejados (0 sem `apply_to_open_cycles`). */
+      generated_transactions: number;
+    };
+    /**
+     * @description Os modelos recorrentes e quanto entra e sai por mês com eles.
+     * @example {
+     *       "items": [],
+     *       "totals": {
+     *         "income_cents": 1450000,
+     *         "expense_cents": 382000
+     *       }
+     *     }
+     */
+    RecurringTemplateListInput: {
+      /** @description Receitas primeiro, depois por `day_of_month` (sem dia no fim) e descrição. */
+      items: components['schemas']['RecurringTemplateInput'][];
+      /** @description Somas dos modelos com `is_active_now`, por tipo, qualquer que seja o filtro `type` ou `include_archived`. */
+      totals: {
+        /** @description Soma mensal das receitas ativas agora. */
+        income_cents: number;
+        /** @description Soma mensal das despesas ativas agora. */
+        expense_cents: number;
+      };
+    };
+    /**
+     * @description Edita um modelo recorrente. Só os campos enviados mudam.
+     * @example {
+     *       "amount_cents": 70000
+     *     }
+     * @example {
+     *       "amount_cents": 70000,
+     *       "apply_to_pending": true
+     *     }
+     * @example {
+     *       "archived": false
+     *     }
+     */
+    UpdateRecurringTemplateInput: {
+      /**
+       * @description `expense` (despesa) ou `income` (receita).
+       * @enum {string}
+       */
+      type?: 'expense' | 'income';
+      description?: string;
+      /** @description Valor de cada ciclo, maior que 0. */
+      amount_cents?: number;
+      /** @description Conta ativa. */
+      account_id?: string | null;
+      /** @description Categoria ativa, de `scope` compatível com `type`. */
+      category_id?: string | null;
+      /** @description Pessoa ativa: fonte da receita ou beneficiário. */
+      counterparty_person_id?: string | null;
+      /** @description Regra ativa. Receita não é dividida (`422 income_cannot_be_split`). */
+      split_rule_id?: string | null;
+      /** @description Dia de vencimento ou de recebimento. Mês curto usa o último dia. */
+      day_of_month?: number | null;
+      /** @description Primeiro mês (dia 1). */
+      starts_on_month?: string;
+      /** @description Último mês (dia 1), igual ou depois do início. Ex.: seguro de 12 meses. */
+      ends_on_month?: string | null;
+      /**
+       * @description `false` desarquiva o modelo. Arquivar é pelo `DELETE`.
+       * @constant
+       */
+      archived?: false;
+      /**
+       * @description Padrão `false`: a mudança vale só para os próximos ciclos. `true`: corrige também os lançamentos deste modelo ainda pendentes em ciclos não fechados (os pagos não mudam).
+       * @default false
+       */
+      apply_to_pending: boolean;
+    };
+    /** @description O modelo editado e quantos lançamentos pendentes foram corrigidos. */
+    UpdateRecurringTemplateResultInput: {
+      template: components['schemas']['RecurringTemplateInput'];
+      /** @description Lançamentos pendentes corrigidos agora (0 sem `apply_to_pending`). */
+      updated_transactions: number;
     };
     /** @description Participante de uma regra de divisão. */
     SplitRuleParticipantInput: {
@@ -7423,6 +8964,384 @@ export interface components {
        */
       settled_at?: string;
     } | null;
+    /** @description Parcela atual, restantes e saldo no mês. */
+    InstallmentPlanStatus: {
+      /** @description Mês de referência da "foto" (dia 1). */
+      reference_month: string;
+      /**
+       * @description `active` (1 ≤ atual ≤ total), `not_started` (atual < 1), `finished` (atual > total) ou `cancelled`.
+       * @enum {string}
+       */
+      state: 'active' | 'not_started' | 'finished' | 'cancelled';
+      /** @description Parcela do mês; `null` fora do intervalo. */
+      current_number: number | null;
+      /** @description Parcelas que faltam depois da atual (todas, em `not_started`). */
+      remaining: number;
+      /** @description Saldo devedor: `remaining × installment_amount_cents`. */
+      outstanding_cents: number;
+      /** @description Minha proporção pela regra: 1 sem regra, 0 numa regra sem "eu" ("100% Mãe"). */
+      my_ratio: number;
+      /** @description `round(installment_amount_cents × my_ratio)`. */
+      my_installment_cents: number;
+      /** @description `round(outstanding_cents × my_ratio)`. */
+      my_outstanding_cents: number;
+      /**
+       * @description `mine` (my_ratio = 1), `shared` (entre 0 e 1) ou `others` (my_ratio = 0).
+       * @enum {string}
+       */
+      responsibility: 'mine' | 'shared' | 'others';
+    };
+    /**
+     * @description Parcelamento ou empréstimo: uma linha da tabela de Prestações.
+     * @example {
+     *       "id": "80000000-0000-4000-8000-000000000001",
+     *       "description": "Notebook",
+     *       "account_id": "c2000000-0000-4000-8000-000000000001",
+     *       "account_name": "Inter",
+     *       "category_id": "d3000000-0000-4000-8000-000000000004",
+     *       "split_rule_id": null,
+     *       "installment_amount_cents": 28063,
+     *       "installments_count": 12,
+     *       "first_reference_month": "2026-07-01",
+     *       "last_reference_month": "2027-06-01",
+     *       "total_amount_cents": 336751,
+     *       "purchase_date": "2026-07-02",
+     *       "cancelled_at": null,
+     *       "status": {
+     *         "reference_month": "2026-12-01",
+     *         "state": "active",
+     *         "current_number": 6,
+     *         "remaining": 6,
+     *         "outstanding_cents": 168378,
+     *         "my_ratio": 1,
+     *         "my_installment_cents": 28063,
+     *         "my_outstanding_cents": 168378,
+     *         "responsibility": "mine"
+     *       }
+     *     }
+     */
+    InstallmentPlan: {
+      /** Format: uuid */
+      id: string;
+      /** @description Sem o `X/Y`: o número da parcela é calculado. */
+      description: string;
+      /** Format: uuid */
+      account_id: string;
+      account_name: string;
+      category_id: string | null;
+      /** @description `null` = 100% meu. */
+      split_rule_id: string | null;
+      /** @description Valor de cada parcela, em centavos. */
+      installment_amount_cents: number;
+      /** @description Total de parcelas (1 a 480). */
+      installments_count: number;
+      /** @description Mês da parcela 1 (dia 1). */
+      first_reference_month: string;
+      /** @description Mês da última parcela (dia 1). */
+      last_reference_month: string;
+      /** @description Valor da compra, informativo. */
+      total_amount_cents: number | null;
+      purchase_date: string | null;
+      /** @description Quitado antecipadamente ou cancelado. */
+      cancelled_at: string | null;
+      status: components['schemas']['InstallmentPlanStatus'];
+    };
+    /** @description O plano criado e quantas parcelas já viraram lançamento. */
+    CreateInstallmentPlanResult: {
+      plan: components['schemas']['InstallmentPlan'];
+      /** @description Parcelas criadas agora, nos ciclos que já existem e aceitam escrita. */
+      generated_transactions: number;
+    };
+    /**
+     * @description A tabela de Prestações do mês e os totais por responsável.
+     * @example {
+     *       "reference_month": "2026-12-01",
+     *       "items": [],
+     *       "totals": {
+     *         "monthly_cents": 214500,
+     *         "my_monthly_cents": 161200,
+     *         "outstanding_cents": 1532000,
+     *         "my_outstanding_cents": 1104000,
+     *         "by_responsibility": {
+     *           "mine": {
+     *             "monthly_cents": 120000,
+     *             "outstanding_cents": 780000
+     *           },
+     *           "shared": {
+     *             "monthly_cents": 82000,
+     *             "my_monthly_cents": 41200,
+     *             "outstanding_cents": 690000
+     *           },
+     *           "others": {
+     *             "monthly_cents": 12500,
+     *             "outstanding_cents": 62000
+     *           }
+     *         }
+     *       }
+     *     }
+     */
+    InstallmentPlanList: {
+      /** @description Mês de referência usado (dia 1). */
+      reference_month: string;
+      items: components['schemas']['InstallmentPlan'][];
+      /** @description Somas dos planos **ativos no mês**, qualquer que seja o filtro `state` (respeita `account_id`). */
+      totals: {
+        /** @description Soma das parcelas do mês. */
+        monthly_cents: number;
+        /** @description Soma do saldo devedor. */
+        outstanding_cents: number;
+        /** @description Soma da minha parte das parcelas do mês. */
+        my_monthly_cents: number;
+        /** @description Soma da minha parte do saldo devedor. */
+        my_outstanding_cents: number;
+        /** @description "Total meu / dividido / de outros" da aba `divisão`, pela proporção real. */
+        by_responsibility: {
+          mine: {
+            /** @description Soma das parcelas do mês. */
+            monthly_cents: number;
+            /** @description Soma do saldo devedor. */
+            outstanding_cents: number;
+          };
+          shared: {
+            /** @description Soma das parcelas do mês. */
+            monthly_cents: number;
+            /** @description Soma do saldo devedor. */
+            outstanding_cents: number;
+            /** @description A minha parte das parcelas divididas. */
+            my_monthly_cents: number;
+          };
+          others: {
+            /** @description Soma das parcelas do mês. */
+            monthly_cents: number;
+            /** @description Soma do saldo devedor. */
+            outstanding_cents: number;
+          };
+        };
+      };
+    };
+    /** @description Uma parcela do plano e se já virou lançamento. */
+    PlanInstallment: {
+      /** @description Número da parcela, de 1 a `installments_count`. */
+      number: number;
+      /** @description Mês da parcela (dia 1). */
+      reference_month: string;
+      /** @description O lançamento da parcela, quando gerado. */
+      transaction_id: string | null;
+      /** @description O ciclo do lançamento, quando gerado. */
+      cycle_id: string | null;
+      /**
+       * @description `generated` (virou lançamento), `future` (o ciclo do mês ainda não existe) ou `not_generated` (mês antes do primeiro ciclo do app, ciclo fechado ou plano cancelado: não vai ser gerada).
+       * @enum {string}
+       */
+      state: 'generated' | 'future' | 'not_generated';
+      /** @description Só em `generated`: pago (no cartão, a fatura do ciclo está paga). */
+      is_settled?: boolean;
+    };
+    /**
+     * @description Parcelamento com a lista de parcelas e quais já viraram lançamento.
+     * @example {
+     *       "id": "80000000-0000-4000-8000-000000000001",
+     *       "description": "Notebook",
+     *       "account_id": "c2000000-0000-4000-8000-000000000001",
+     *       "account_name": "Inter",
+     *       "category_id": "d3000000-0000-4000-8000-000000000004",
+     *       "split_rule_id": null,
+     *       "installment_amount_cents": 28063,
+     *       "installments_count": 4,
+     *       "first_reference_month": "2026-11-01",
+     *       "last_reference_month": "2027-02-01",
+     *       "total_amount_cents": 112252,
+     *       "purchase_date": "2026-11-08",
+     *       "cancelled_at": null,
+     *       "status": {
+     *         "reference_month": "2026-12-01",
+     *         "state": "active",
+     *         "current_number": 2,
+     *         "remaining": 2,
+     *         "outstanding_cents": 56126,
+     *         "my_ratio": 1,
+     *         "my_installment_cents": 28063,
+     *         "my_outstanding_cents": 56126,
+     *         "responsibility": "mine"
+     *       },
+     *       "installments": [
+     *         {
+     *           "number": 1,
+     *           "reference_month": "2026-11-01",
+     *           "transaction_id": null,
+     *           "cycle_id": null,
+     *           "state": "not_generated"
+     *         },
+     *         {
+     *           "number": 2,
+     *           "reference_month": "2026-12-01",
+     *           "transaction_id": "70000000-0000-4000-8000-000000000101",
+     *           "cycle_id": "e4000000-0000-4000-8000-000000000001",
+     *           "state": "generated",
+     *           "is_settled": false
+     *         },
+     *         {
+     *           "number": 3,
+     *           "reference_month": "2027-01-01",
+     *           "transaction_id": "70000000-0000-4000-8000-000000000102",
+     *           "cycle_id": "e4000000-0000-4000-8000-000000000003",
+     *           "state": "generated",
+     *           "is_settled": false
+     *         },
+     *         {
+     *           "number": 4,
+     *           "reference_month": "2027-02-01",
+     *           "transaction_id": null,
+     *           "cycle_id": null,
+     *           "state": "future"
+     *         }
+     *       ]
+     *     }
+     */
+    InstallmentPlanDetail: {
+      /** Format: uuid */
+      id: string;
+      /** @description Sem o `X/Y`: o número da parcela é calculado. */
+      description: string;
+      /** Format: uuid */
+      account_id: string;
+      account_name: string;
+      category_id: string | null;
+      /** @description `null` = 100% meu. */
+      split_rule_id: string | null;
+      /** @description Valor de cada parcela, em centavos. */
+      installment_amount_cents: number;
+      /** @description Total de parcelas (1 a 480). */
+      installments_count: number;
+      /** @description Mês da parcela 1 (dia 1). */
+      first_reference_month: string;
+      /** @description Mês da última parcela (dia 1). */
+      last_reference_month: string;
+      /** @description Valor da compra, informativo. */
+      total_amount_cents: number | null;
+      purchase_date: string | null;
+      /** @description Quitado antecipadamente ou cancelado. */
+      cancelled_at: string | null;
+      status: components['schemas']['InstallmentPlanStatus'];
+      /** @description Todas as parcelas, da 1ª à última. */
+      installments: components['schemas']['PlanInstallment'][];
+    };
+    /** @description O plano corrigido e o que mudou nas parcelas dos ciclos abertos e planejados. */
+    UpdateInstallmentPlanResult: {
+      plan: components['schemas']['InstallmentPlan'];
+      /** @description Parcelas alteradas (inclui as renumeradas, que são recriadas). */
+      updated: number;
+      /** @description Parcelas criadas porque entraram no intervalo. */
+      created: number;
+      /** @description Parcelas excluídas porque saíram do intervalo. */
+      deleted: number;
+    };
+    /**
+     * @description Quando o cancelamento vale. O corpo pode ser omitido.
+     * @example {}
+     * @example {
+     *       "effective_reference_month": "2026-12-01"
+     *     }
+     */
+    CancelInstallmentPlan: {
+      /** @description A partir de qual mês (dia 1) as parcelas deixam de existir. Padrão: o mês seguinte ao do ciclo aberto (a parcela do mês atual fica). */
+      effective_reference_month?: string;
+    } | null;
+    /** @description O plano cancelado e quantas parcelas saíram dos ciclos abertos e planejados. */
+    CancelInstallmentPlanResult: {
+      plan: components['schemas']['InstallmentPlan'];
+      /** @description Parcelas excluídas (0 se o plano já estava cancelado). */
+      deleted: number;
+    };
+    /**
+     * @description Projeção de término das prestações: quanto se paga e quanto alivia em cada mês.
+     * @example {
+     *       "from": "2026-12-01",
+     *       "items": [
+     *         {
+     *           "month": "2026-12-01",
+     *           "total_cents": 214500,
+     *           "my_cents": 161200,
+     *           "ending_cents": 18990,
+     *           "my_ending_cents": 18990,
+     *           "ending_count": 1
+     *         },
+     *         {
+     *           "month": "2027-01-01",
+     *           "total_cents": 195510,
+     *           "my_cents": 142210,
+     *           "ending_cents": 0,
+     *           "my_ending_cents": 0,
+     *           "ending_count": 0
+     *         }
+     *       ]
+     *     }
+     */
+    InstallmentProjection: {
+      /** @description Primeiro mês da projeção. */
+      from: string;
+      /** @description Exatamente `months` meses consecutivos, sem repetir. */
+      items: {
+        /** @description Mês (dia 1). */
+        month: string;
+        /** @description Quanto de parcela se paga no mês. */
+        total_cents: number;
+        /** @description A minha parte disso, pela proporção real da regra. */
+        my_cents: number;
+        /** @description Parcelas que terminam neste mês (a coluna "total" da planilha). No mês seguinte, `total_cents` cai por esse valor. */
+        ending_cents: number;
+        /** @description A minha parte das que terminam. */
+        my_ending_cents: number;
+        /** @description Quantos planos terminam neste mês. */
+        ending_count: number;
+      }[];
+    };
+    /**
+     * @description Saldo devedor das prestações por credor (cartão, loja ou empréstimo).
+     * @example {
+     *       "reference_month": "2026-12-01",
+     *       "items": [
+     *         {
+     *           "account_id": "c2000000-0000-4000-8000-000000000001",
+     *           "account_name": "Inter",
+     *           "kind": "credit_card",
+     *           "plans_count": 7,
+     *           "outstanding_cents": 640000,
+     *           "monthly_cents": 92000,
+     *           "my_outstanding_cents": 512000
+     *         },
+     *         {
+     *           "account_id": "c2000000-0000-4000-8000-000000000004",
+     *           "account_name": "Nu empréstimo",
+     *           "kind": "loan",
+     *           "plans_count": 1,
+     *           "outstanding_cents": 420000,
+     *           "monthly_cents": 35000,
+     *           "my_outstanding_cents": 420000
+     *         }
+     *       ]
+     *     }
+     */
+    InstallmentsByAccount: {
+      /** @description Mês de referência usado (dia 1). */
+      reference_month: string;
+      /** @description Uma linha por conta com plano ativo no mês, do maior saldo devedor ao menor. */
+      items: {
+        /** Format: uuid */
+        account_id: string;
+        account_name: string;
+        /** @description Tipo da conta: `credit_card`, `loan`, `checking`… */
+        kind: string;
+        /** @description Planos ativos no mês nesta conta. */
+        plans_count: number;
+        /** @description "Pra quitar": saldo devedor depois da parcela atual. */
+        outstanding_cents: number;
+        /** @description "Por mês": soma das parcelas do mês. */
+        monthly_cents: number;
+        /** @description A minha parte do saldo devedor. */
+        my_outstanding_cents: number;
+      }[];
+    };
     /**
      * @description Workspace não arquivado em que o usuário é membro, com o papel dele.
      * @example {
@@ -7596,6 +9515,130 @@ export interface components {
       open_balance_cents: number;
       /** @description Ids das regras de divisão ativas em que a pessoa participa. Se não estiver vazia, o `DELETE` real dá `422 used_in_split_rule`. */
       split_rules: string[];
+    };
+    /**
+     * @description Modelo recorrente: vira um lançamento em cada ciclo novo.
+     * @example {
+     *       "id": "90000000-0000-4000-8000-000000000001",
+     *       "type": "expense",
+     *       "description": "Condomínio",
+     *       "amount_cents": 65000,
+     *       "account_id": "c2000000-0000-4000-8000-000000000003",
+     *       "category_id": "d3000000-0000-4000-8000-000000000002",
+     *       "counterparty_person_id": null,
+     *       "split_rule_id": null,
+     *       "day_of_month": 10,
+     *       "starts_on_month": "2026-01-01",
+     *       "ends_on_month": null,
+     *       "archived_at": null,
+     *       "is_active_now": true
+     *     }
+     */
+    RecurringTemplate: {
+      /** Format: uuid */
+      id: string;
+      /**
+       * @description `expense` (despesa) ou `income` (receita).
+       * @enum {string}
+       */
+      type: 'expense' | 'income';
+      description: string;
+      /** @description Valor de cada ciclo, em centavos. */
+      amount_cents: number;
+      account_id: string | null;
+      category_id: string | null;
+      /** @description Fonte da receita ou beneficiário. */
+      counterparty_person_id: string | null;
+      split_rule_id: string | null;
+      /** @description Dia de vencimento ou de recebimento (1 a 31). */
+      day_of_month: number | null;
+      /** @description Primeiro mês (dia 1). */
+      starts_on_month: string;
+      /** @description Último mês (dia 1); `null` = sem fim. */
+      ends_on_month: string | null;
+      archived_at: string | null;
+      /** @description Não arquivado e o mês do ciclo aberto (ou o mês corrente) está entre o início e o fim. */
+      is_active_now: boolean;
+    };
+    /** @description O modelo criado e quantos lançamentos ele já gerou. */
+    CreateRecurringTemplateResult: {
+      template: components['schemas']['RecurringTemplate'];
+      /** @description Lançamentos criados agora nos ciclos abertos e planejados (0 sem `apply_to_open_cycles`). */
+      generated_transactions: number;
+    };
+    /**
+     * @description Os modelos recorrentes e quanto entra e sai por mês com eles.
+     * @example {
+     *       "items": [],
+     *       "totals": {
+     *         "income_cents": 1450000,
+     *         "expense_cents": 382000
+     *       }
+     *     }
+     */
+    RecurringTemplateList: {
+      /** @description Receitas primeiro, depois por `day_of_month` (sem dia no fim) e descrição. */
+      items: components['schemas']['RecurringTemplate'][];
+      /** @description Somas dos modelos com `is_active_now`, por tipo, qualquer que seja o filtro `type` ou `include_archived`. */
+      totals: {
+        /** @description Soma mensal das receitas ativas agora. */
+        income_cents: number;
+        /** @description Soma mensal das despesas ativas agora. */
+        expense_cents: number;
+      };
+    };
+    /**
+     * @description Edita um modelo recorrente. Só os campos enviados mudam.
+     * @example {
+     *       "amount_cents": 70000
+     *     }
+     * @example {
+     *       "amount_cents": 70000,
+     *       "apply_to_pending": true
+     *     }
+     * @example {
+     *       "archived": false
+     *     }
+     */
+    UpdateRecurringTemplate: {
+      /**
+       * @description `expense` (despesa) ou `income` (receita).
+       * @enum {string}
+       */
+      type?: 'expense' | 'income';
+      description?: string;
+      /** @description Valor de cada ciclo, maior que 0. */
+      amount_cents?: number;
+      /** @description Conta ativa. */
+      account_id?: string | null;
+      /** @description Categoria ativa, de `scope` compatível com `type`. */
+      category_id?: string | null;
+      /** @description Pessoa ativa: fonte da receita ou beneficiário. */
+      counterparty_person_id?: string | null;
+      /** @description Regra ativa. Receita não é dividida (`422 income_cannot_be_split`). */
+      split_rule_id?: string | null;
+      /** @description Dia de vencimento ou de recebimento. Mês curto usa o último dia. */
+      day_of_month?: number | null;
+      /** @description Primeiro mês (dia 1). */
+      starts_on_month?: string;
+      /** @description Último mês (dia 1), igual ou depois do início. Ex.: seguro de 12 meses. */
+      ends_on_month?: string | null;
+      /**
+       * @description `false` desarquiva o modelo. Arquivar é pelo `DELETE`.
+       * @constant
+       */
+      archived?: false;
+      /**
+       * @description Padrão `false`: a mudança vale só para os próximos ciclos. `true`: corrige também os lançamentos deste modelo ainda pendentes em ciclos não fechados (os pagos não mudam).
+       * @default false
+       */
+      apply_to_pending: boolean;
+    };
+    /** @description O modelo editado e quantos lançamentos pendentes foram corrigidos. */
+    UpdateRecurringTemplateResult: {
+      template: components['schemas']['RecurringTemplate'];
+      /** @description Lançamentos pendentes corrigidos agora (0 sem `apply_to_pending`). */
+      updated_transactions: number;
     };
     /** @description Participante de uma regra de divisão. */
     SplitRuleParticipant: {

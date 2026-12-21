@@ -78,7 +78,34 @@ export const routes: RouteObject[] = [
               },
             ],
           },
-          { path: 'prestacoes/*', element: <PlaceholderPage title="pages.installments" /> },
+          {
+            path: 'prestacoes',
+            lazy: page(
+              () => import('@/features/installments/pages/InstallmentsPage'),
+              (m) => m.InstallmentsPage,
+            ),
+          },
+          {
+            path: 'prestacoes/projecao',
+            lazy: page(
+              () => import('@/features/installments/pages/ProjectionPage'),
+              (m) => m.ProjectionPage,
+            ),
+          },
+          {
+            path: 'prestacoes/credores',
+            lazy: page(
+              () => import('@/features/installments/pages/CreditorsPage'),
+              (m) => m.CreditorsPage,
+            ),
+          },
+          {
+            path: 'prestacoes/:planId',
+            lazy: page(
+              () => import('@/features/installments/pages/InstallmentPlanPage'),
+              (m) => m.InstallmentPlanPage,
+            ),
+          },
           {
             path: 'pessoas',
             lazy: page(
@@ -113,7 +140,13 @@ export const routes: RouteObject[] = [
                   (m) => m.SplitRulesPage,
                 ),
               },
-              { path: 'recorrentes', element: <PlaceholderPage title="pages.recurring" /> },
+              {
+                path: 'recorrentes',
+                lazy: page(
+                  () => import('@/features/recurring/pages/RecurringPage'),
+                  (m) => m.RecurringPage,
+                ),
+              },
               { path: '*', element: <NotFoundPage /> },
             ],
           },

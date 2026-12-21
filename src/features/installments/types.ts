@@ -1,38 +1,40 @@
 /**
- * Tipos copiados dos contratos do backend. O `openapi.json` ainda não tem essas rotas; quando tiver,
- * trocar pelos tipos gerados (#43).
+ * Tipos gerados do `openapi.json` do backend (`npm run api:types`, #43). Não escreva à mão os
+ * campos daqui: copie o `openapi.json` novo e gere de novo.
  */
+import type { components } from '@/api/types';
 
-export type PlanState = 'active' | 'not_started' | 'finished' | 'cancelled';
-export type Responsibility = 'mine' | 'shared' | 'others';
+type Schemas = components['schemas'];
 
 /** Situação do plano num mês de referência (`installment_status()`). */
-export interface PlanStatus {
-  reference_month: string;
-  state: PlanState;
-  current_number: number | null;
-  remaining: number;
-  outstanding_cents: number;
-  my_ratio: number;
-  my_installment_cents: number;
-  my_outstanding_cents: number;
-  responsibility: Responsibility;
-}
+export type PlanStatus = Schemas['InstallmentPlanStatus'];
+
+export type PlanState = PlanStatus['state'];
+export type Responsibility = PlanStatus['responsibility'];
 
 /** Objeto Plano (BE-080). */
-export interface InstallmentPlan {
-  id: string;
-  description: string;
-  account_id: string;
-  account_name: string;
-  category_id: string | null;
-  split_rule_id: string | null;
-  installment_amount_cents: number;
-  installments_count: number;
-  first_reference_month: string;
-  last_reference_month: string;
-  total_amount_cents: number;
-  purchase_date: string | null;
-  cancelled_at: string | null;
-  status: PlanStatus;
-}
+export type InstallmentPlan = Schemas['InstallmentPlan'];
+
+/** `GET {ws}/installment-plans` (BE-080): planos do mês de referência e os totais. */
+export type InstallmentPlanList = Schemas['InstallmentPlanList'];
+
+/** Plano com as parcelas (BE-082). */
+export type InstallmentPlanDetail = Schemas['InstallmentPlanDetail'];
+
+/** Uma parcela do plano (BE-082). */
+export type PlanInstallment = Schemas['PlanInstallment'];
+
+/** Resposta de `POST {ws}/installment-plans` (BE-081). */
+export type CreatedInstallmentPlan = Schemas['CreateInstallmentPlanResult'];
+
+/** Resposta de `PATCH {ws}/installment-plans/{id}` (BE-083). */
+export type UpdatedInstallmentPlan = Schemas['UpdateInstallmentPlanResult'];
+
+/** Resposta de `POST {ws}/installment-plans/{id}/cancel` (BE-084). */
+export type CancelledInstallmentPlan = Schemas['CancelInstallmentPlanResult'];
+
+/** `GET {ws}/installments/projection` (BE-085). */
+export type InstallmentProjection = Schemas['InstallmentProjection'];
+
+/** `GET {ws}/installments/by-account` (BE-086). */
+export type InstallmentsByAccount = Schemas['InstallmentsByAccount'];

@@ -1,0 +1,155 @@
+/*
+ * Projeção de término (FE-063). O que importa na tela é a frase do alívio ("Em jun/27 sua
+ * parcela mensal cai R$ 450,00"): vem grande, logo acima das barras, com o filete verde das
+ * outras somas de Prestações. Barras numa cor só; a tabela e a lista dos planos que terminam
+ * ficam lado a lado no computador e empilhadas no celular.
+ */
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  align-self: flex-start;
+}
+
+.relief {
+  padding: var(--mantine-spacing-sm) 0 var(--mantine-spacing-sm) var(--mantine-spacing-lg);
+  border-left: 3px solid var(--mantine-color-teal-6);
+}
+
+.reliefTitle {
+  margin: 0;
+  max-width: 34ch;
+  font-size: clamp(1.375rem, 1.1rem + 1.2vw, 1.875rem);
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+  text-wrap: balance;
+}
+
+.reliefDetail {
+  margin: 6px 0 0;
+  font-size: var(--mantine-font-size-sm);
+  color: var(--mantine-color-dimmed);
+  font-variant-numeric: tabular-nums;
+}
+
+.sectionTitle {
+  margin: 0 0 var(--mantine-spacing-xs);
+  font-size: var(--mantine-font-size-lg);
+  font-weight: 600;
+}
+
+.chart {
+  min-width: 0;
+}
+
+.tooltip {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px 10px;
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-sm);
+  background: var(--mantine-color-body);
+  box-shadow: var(--mantine-shadow-xs);
+  font-size: var(--mantine-font-size-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.tooltipName {
+  font-weight: 500;
+}
+
+.split {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: var(--mantine-spacing-lg);
+  align-items: start;
+}
+
+.aside {
+  position: sticky;
+  top: calc(var(--app-shell-header-height, 56px) + var(--mantine-spacing-md));
+  padding-top: var(--mantine-spacing-xs);
+}
+
+.num {
+  font-variant-numeric: tabular-nums;
+}
+
+.none {
+  color: var(--mantine-color-dimmed);
+}
+
+.endingButton {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  color: var(--mantine-color-teal-8);
+  text-decoration: underline;
+  text-decoration-style: dotted;
+  text-underline-offset: 3px;
+
+  &[aria-pressed='true'] {
+    text-decoration-style: solid;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--mantine-primary-color-filled);
+    outline-offset: 2px;
+  }
+}
+
+.ending {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-sm);
+  padding: var(--mantine-spacing-md);
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-md);
+}
+
+.endingHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--mantine-spacing-xs);
+}
+
+.endingTitle {
+  margin: 0;
+  font-size: var(--mantine-font-size-md);
+  font-weight: 600;
+}
+
+.endingList {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-sm);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  & li {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+}
+
+.endingMeta {
+  font-size: var(--mantine-font-size-sm);
+  color: var(--mantine-color-dimmed);
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 62em) {
+  .split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .aside {
+    position: static;
+    order: -1;
+  }
+}

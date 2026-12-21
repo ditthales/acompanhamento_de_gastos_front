@@ -34,6 +34,8 @@ export const keys = {
   splitPreview: (ws: string, id: string, amountCents: number) =>
     ['ws', ws, 'split-rules', id, 'preview', amountCents] as const,
   plans: (ws: string, f: object) => ['ws', ws, 'installment-plans', f] as const,
+  /** Um plano com as parcelas (BE-082). */
+  plan: (ws: string, id: string) => ['ws', ws, 'installment-plans', 'detail', id] as const,
   projection: (ws: string, f: object) => ['ws', ws, 'installments', 'projection', f] as const,
   byAccount: (ws: string, f: object) => ['ws', ws, 'installments', 'by-account', f] as const,
   recurring: (ws: string) => ['ws', ws, 'recurring-templates'] as const,

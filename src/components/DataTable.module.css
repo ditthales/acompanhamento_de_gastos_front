@@ -47,3 +47,21 @@
   background: var(--mantine-color-default-hover);
   font-weight: 600;
 }
+
+/* Cabeçalho ordenável: o texto e a seta; a seta só ganha cor na coluna ordenada. */
+.sort {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font: inherit;
+  color: inherit;
+  white-space: nowrap;
+
+  & svg {
+    color: var(--mantine-color-dimmed);
+  }
+
+  &[data-active] svg {
+    color: var(--mantine-color-teal-7);
+  }
+}
