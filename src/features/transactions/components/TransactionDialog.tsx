@@ -3,6 +3,7 @@ import { useMediaQuery } from '@mantine/hooks';
 import { useSearchParams } from 'react-router';
 import { NEW_CYCLE_DIALOG } from '@/features/cycles/components/NewCycleDialog';
 import { useSelectedCycle } from '@/features/cycles/selected-cycle';
+import { planDialogParams } from '@/features/installments/components/InstallmentPlanDialog';
 import { errorMessage, isApiError } from '@/api/errors';
 import { t } from '@/i18n/pt-BR';
 import { useTransaction } from '../hooks/useTransaction';
@@ -82,6 +83,9 @@ export function TransactionDialog() {
               next.set('mes', referenceMonth.slice(0, 7));
               return next;
             })
+          }
+          onInstallments={(prefill) =>
+            setParams((current) => planDialogParams(current, prefill), { replace: true })
           }
         />
       )}
