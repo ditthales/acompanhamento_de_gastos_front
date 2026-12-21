@@ -9,4 +9,7 @@ type Schemas = components['schemas'];
 /** Objeto Conta (BE-030). */
 export type Account = Schemas['Account'];
 
+/** `GET {ws}/accounts` (BE-030). */
+export type AccountList = Schemas['AccountList'];
+
 export type AccountKind = Account['kind'];

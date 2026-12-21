@@ -4,7 +4,7 @@ import { keys } from '@/api/keys';
 import { useSession } from '@/features/auth/session';
 import { wsPath } from '@/features/workspace/api';
 import type { CreateCategoryBody, UpdateCategoryBody } from '../schemas';
-import type { Category } from '../types';
+import type { Category, CategoryList } from '../types';
 
 function useWs(): string {
   const { workspaceId } = useSession();
@@ -31,7 +31,7 @@ export function useCategoryList() {
   return useQuery({
     queryKey: keys.categoriesAll(ws),
     queryFn: ({ signal }) =>
-      api.get<{ items: Category[] }>(`${wsPath(ws)}/categories`, {
+      api.get<CategoryList>(`${wsPath(ws)}/categories`, {
         query: { include_archived: true },
         signal,
       }),
