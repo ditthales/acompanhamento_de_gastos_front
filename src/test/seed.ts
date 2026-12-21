@@ -312,7 +312,32 @@ export function seed(db: Db): void {
     },
   ]);
 
-  db.plans = add([makePlan({ id: mockId('plan', 1) })]);
+  db.plans = add([
+    makePlan({ id: mockId('plan', 1) }),
+    makePlan({
+      id: mockId('plan', 2),
+      description: 'Sofá',
+      account_id: accounts.nubank,
+      account_name: 'Nubank',
+      category_id: cat(2),
+      installment_amount_cents: 45000,
+      installments_count: 10,
+      first_reference_month: '2026-03-01',
+      last_reference_month: '2026-12-01',
+      total_amount_cents: 450000,
+      purchase_date: '2026-02-20',
+    }),
+    makePlan({
+      id: mockId('plan', 3),
+      description: 'Celular',
+      installment_amount_cents: 32500,
+      installments_count: 4,
+      first_reference_month: '2026-01-01',
+      last_reference_month: '2026-04-01',
+      total_amount_cents: 130000,
+      purchase_date: '2025-12-28',
+    }),
+  ]);
   db.recurring = add([makeRecurring({ id: mockId('recurring', 1) })]);
   db.settlements = add([
     makeSettlement({

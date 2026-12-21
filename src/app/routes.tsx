@@ -78,6 +78,13 @@ export const routes: RouteObject[] = [
               },
             ],
           },
+          {
+            path: 'prestacoes',
+            lazy: page(
+              () => import('@/features/installments/pages/InstallmentsPage'),
+              (m) => m.InstallmentsPage,
+            ),
+          },
           { path: 'prestacoes/*', element: <PlaceholderPage title="pages.installments" /> },
           {
             path: 'pessoas',

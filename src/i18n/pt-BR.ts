@@ -415,6 +415,67 @@ export const ptBR = {
       rule_in_use: 'Esta regra é usada por parcelamentos ou recorrentes ativos.',
     },
   },
+  /** `/prestacoes` e telas de parcelamento (FE-060 a FE-064). */
+  installments: {
+    title: 'Prestações',
+    description:
+      'Cada compra parcelada cadastrada uma vez só. Parcela atual, restantes e saldo são calculados para o mês escolhido.',
+    loadError: 'Não foi possível carregar as prestações.',
+    tableLabel: 'Prestações do mês',
+    projection: 'Projeção',
+    byCreditor: 'Por credor',
+    filters: {
+      month: 'Mês de referência',
+      state: 'Situação',
+      account: 'Local',
+      allAccounts: 'Todos os locais',
+      states: {
+        active: 'Em andamento',
+        not_started: 'Não começou',
+        finished: 'Terminado',
+        cancelled: 'Cancelado',
+        all: 'Todos',
+      },
+    },
+    totals: {
+      label: 'Totais das prestações em andamento em {month}',
+      monthly: 'Por mês',
+      outstanding: 'Saldo devedor',
+      mine: 'minha parte {amount}',
+      byResponsibility: 'Por responsável, nas parcelas do mês',
+      sharedMine: '{amount} (minha parte {mine})',
+    },
+    responsibility: {
+      mine: 'Meu',
+      shared: 'Dividido',
+      others: 'De outros',
+    },
+    columns: {
+      description: 'Descrição',
+      account: 'Local',
+      category: 'Categoria',
+      current: 'Parcela',
+      amount: 'Valor da parcela',
+      mine: 'Minha parte',
+      remaining: 'Restantes',
+      outstanding: 'Saldo devedor',
+      endsOn: 'Termina em',
+      responsibility: 'Responsável',
+    },
+    sortBy: 'Ordenar por {column}',
+    state: {
+      not_started: 'Não começou',
+      finished: 'Terminado',
+      cancelled: 'Cancelado',
+    },
+    lastInstallment: 'Última parcela',
+    progress: 'Parcela {current} de {total}',
+    empty: {
+      title: 'Nenhuma prestação aqui',
+      active: 'Nenhuma compra parcelada em andamento em {month}.',
+      filtered: 'Nada com esses filtros. Troque a situação ou o local.',
+    },
+  },
   /** `/cadastros/recorrentes` (FE-024). */
   recurring: {
     title: 'Itens recorrentes',
