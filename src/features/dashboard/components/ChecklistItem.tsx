@@ -17,11 +17,8 @@ export interface ChecklistItemProps {
   canSettle: boolean;
   onToggle: (item: SettleableItem, settled: boolean) => void;
   onPayOther: (item: SettleableItem) => void;
-  /**
-   * Ponto de extensão do FE-071 (M6): com ele, o valor a receber de uma pessoa ganha a caixa que
-   * abre "Registrar acerto". Até lá, `receivable` é só leitura.
-   */
-  onSettleReceivable?: (item: Extract<Item, { item_kind: 'receivable' }>) => void;
+  /** O valor a receber de uma pessoa não se marca direto: a caixa abre "Registrar acerto" (FE-071). */
+  onSettleReceivable: (item: Extract<Item, { item_kind: 'receivable' }>) => void;
 }
 
 /** Uma linha do checklist: caixa, nome, vencimento (com "vencido") e valor. */
@@ -32,6 +29,7 @@ export function ChecklistItem({
   canSettle,
   onToggle,
   onPayOther,
+  onSettleReceivable,
 }: ChecklistItemProps) {
   const overdue = !item.is_settled && item.due_date !== null && item.due_date < today;
   const income = item.type === 'income';
@@ -61,6 +59,15 @@ export function ChecklistItem({
       >
         {item.label}
       </Anchor>
+    ) : item.item_kind === 'receivable' ? (
+      <Anchor
+        component={Link}
+        to={`/pessoas/${encodeURIComponent(item.item_id)}`}
+        className={classes.name}
+        c="inherit"
+      >
+        {item.label}
+      </Anchor>
     ) : (
       <span className={classes.name}>{item.label}</span>
     );
@@ -80,7 +87,14 @@ export function ChecklistItem({
       }
     >
       {item.item_kind === 'receivable' ? (
-        <span className={classes.spacer} aria-hidden="true" />
+        // Já acertado não desmarca aqui: o acerto é excluído no extrato (link no nome).
+        <Checkbox
+          checked={item.is_settled}
+          disabled={!canSettle || item.is_settled}
+          aria-haspopup="dialog"
+          aria-label={t('dashboard.checklist.markReceived', { label: item.label })}
+          onChange={() => onSettleReceivable(item)}
+        />
       ) : (
         <Checkbox
           checked={item.is_settled}

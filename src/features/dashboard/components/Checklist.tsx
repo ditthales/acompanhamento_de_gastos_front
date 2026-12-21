@@ -6,6 +6,7 @@ import { toast } from '@/components/Toast';
 import { useCan } from '@/features/auth/guards';
 import { useSession } from '@/features/auth/session';
 import type { ChecklistItem as Item } from '@/features/cycles/types';
+import { settlementDialogParams } from '@/features/settlements/components/SettlementDialog';
 import { t } from '@/i18n/pt-BR';
 import { todayIn } from '@/lib/dates';
 import { formatMoney } from '@/lib/money';
@@ -23,7 +24,8 @@ const pendingTotal = (items: Item[]) =>
 /**
  * Checklist de despesas e receitas (FE-041), a coluna `pg` da planilha. A caixa chama o endpoint
  * do `item_kind` (`useSettleItem`), muda na hora e volta se a API falhar; o aviso de sucesso tem
- * "Desfazer" por 5 s. Ciclo fechado ou `viewer`: caixas desabilitadas.
+ * "Desfazer" por 5 s. No valor a receber de uma pessoa, a caixa abre "Registrar acerto" (FE-071).
+ * Ciclo fechado ou `viewer`: caixas desabilitadas.
  */
 export function Checklist({ cycleId, readOnly }: { cycleId: string; readOnly: boolean }) {
   const [params, setParams] = useSearchParams();
@@ -141,6 +143,11 @@ export function Checklist({ cycleId, readOnly }: { cycleId: string; readOnly: bo
                     canSettle={canSettle}
                     onToggle={(i, settled) => toggle(i, settled)}
                     onPayOther={setPayingOther}
+                    onSettleReceivable={(i) =>
+                      setParams((current) =>
+                        settlementDialogParams(current, { personId: i.item_id, cycleId }),
+                      )
+                    }
                   />
                 ))}
               </ul>

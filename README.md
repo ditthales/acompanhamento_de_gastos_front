@@ -174,6 +174,14 @@ Alias `@/` aponta para `src/`.
   acertos, que somam o pago. A parte abre o lançamento (`?dialog=editar&id=…`); o acerto pode ser
   excluído com confirmação, menos em ciclo fechado. "Ver lançamentos" abre o ciclo com
   `?person_id=`.
+- **Registrar acerto** (`?dialog=acerto&person=…&cycle=…`, FE-071, `features/settlements/`):
+  montado no `Layout` e aberto com `settlementDialogParams`. O seletor de ciclo junta os que têm
+  saldo da pessoa (`usePersonBalances`) e os abertos ou planejados sem saldo (`useRecentCycles`);
+  os fechados aparecem desabilitados. A direção ("Recebi de" ou "Paguei a", que envia valor
+  negativo) segue o sinal do saldo até ser trocada. "Valor total devido" preenche o campo; "Recebi
+  tudo" (ou "Paguei tudo") envia `settle_balance: true` sem valor, e o servidor usa o saldo do
+  momento. Passar do saldo é permitido, com o aviso do crédito. `useCreateSettlement` invalida o
+  ciclo do acerto e as pessoas. Mudar status ou nome de um ciclo também invalida as pessoas.
 - **Regras de divisão** (`/cadastros/divisao`, FE-023): a lista lê
   `GET {ws}/split-rules?include_archived=true` (`keys.splitRulesAll`, abaixo de
   `keys.splitRules`) e mostra cada regra como uma fita cortada na proporção de cada pessoa, com a
@@ -230,9 +238,10 @@ Alias `@/` aponta para `src/`.
   as listas do checklist do ciclo, volta se a API falhar e no fim chama `invalidateCycle`. O
   aviso tem "Desfazer" por 5 s, que volta ao estado anterior exato (inclusive o valor pago de uma
   fatura). Fatura tem "Pagar outro valor" (botão e clique direito) com `settled_amount_cents`.
-  Vencido usa a data de hoje no fuso do usuário (`todayIn`) e escreve "vencido". `receivable` é só
-  leitura até o FE-071 (ponto de extensão `onSettleReceivable`). "Só pendentes" fica na URL
-  (`?pendentes=1`). Ciclo fechado ou `viewer`: caixas desabilitadas.
+  Vencido usa a data de hoje no fuso do usuário (`todayIn`) e escreve "vencido". No `receivable`
+  (valor a receber de uma pessoa) o nome abre o extrato e a caixa abre "Registrar acerto" (FE-071)
+  com pessoa e ciclo; já acertado, ela fica marcada e desabilitada (o acerto se exclui no extrato).
+  "Só pendentes" fica na URL (`?pendentes=1`). Ciclo fechado ou `viewer`: caixas desabilitadas.
 - **Gastos por categoria** (FE-042, `features/dashboard/components/CategoryCharts.tsx`): lê
   `GET …/category-totals` (`useCategoryTotals`, `keys.categoryTotals`, abaixo do ciclo) e desenha
   pizza ou barras com Recharts, na cor de cada categoria. O Recharts só é baixado quando o gráfico
