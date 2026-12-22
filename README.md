@@ -229,14 +229,19 @@ Alias `@/` aponta para `src/`.
   maior `reference_month`, início no dia seguinte ao fim do ciclo anterior (sem anterior, dia 1),
   fim = início + 1 mês − 1 dia, rótulo por `defaultLabel` até o usuário editar o nome. O `POST`
   leva os valores explícitos. "Tornar atual" com ciclo aberto avisa que ele será fechado e manda
-  `close_current: true`; `OPEN_CYCLE_EXISTS` oferece "Fechar o atual e abrir este".
+  `close_current: true`; `OPEN_CYCLE_EXISTS` oferece "Fechar o atual e abrir este". O aviso final
+  conta os recorrentes, as parcelas e os saldos trazidos de ciclos fechados (`generated.carryovers`).
 - **Status do ciclo** (FE-032): `CycleStatusDialog` (`features/cycles/components/`) faz as três
   confirmações, usadas pelo menu de cada linha de `/ciclos` e pela faixa de ciclo fechado. Atual →
   "Fechar ciclo"; planejado futuro → "Tornar atual" (`POST …/open { close_current: true }`, avisando
   que o atual será fechado); reaberto → "Fechar de novo"; fechado → "Reabrir". Fechar chama antes
-  `POST …/close?dry_run=true` e, com pendentes, lista cada um ("Nubank R$ 1.543,20 ainda não está
-  pago") antes de confirmar. As três invalidam `keys.cycles` (lista, seletor e os ciclos afetados)
-  e `keys.workspace`.
+  `POST …/close?dry_run=true` e mostra dois blocos (FE-082, `ClosePreview`): "Passa para
+  jan-fev-27", com os `carryovers` (saldo das pessoas e resto das faturas pagas em parte), e "Fica
+  pendente em dez-26-jan-27", com os `pending_items`. Bloco vazio não aparece; sem próximo ciclo,
+  avisa que os valores entram quando ele for criado. "Tornar atual" confere o ciclo atual do mesmo
+  jeito. Reabrir avisa que os saldos voltam; em `carryover_in_closed_cycle`, o diálogo fica aberto
+  com o link "Reabra dez-26-jan-27 primeiro". As três invalidam `keys.cycles` (lista, seletor e os
+  ciclos afetados, inclusive o que recebe os saldos), `keys.workspace` e `keys.people`.
 - **Painel do ciclo** (`/ciclos/:cycleId`, `features/dashboard/`): título com o rótulo e o
   período, e as seções do painel. **Resumo do mês** (FE-040, `SummaryCards`): a conta "A receber −
   A pagar = Saldo projetado" numa faixa só, com o saldo maior e em verde (≥ 0) ou vermelho com
@@ -359,8 +364,9 @@ requestId, retryAfter }`. `errorMessage(e)` traduz pelo `details[0].issue`, depo
   `code`, depois usa o `message` do servidor; `applyFieldErrors(e, setError)` liga os erros por
   campo ao formulário. As tabelas de mensagens ficam em `apiErrors` no `pt-BR.ts`.
 - **Cache** (`src/api/keys.ts`): toda chave do workspace começa por `['ws', ws]`.
-  `invalidateCycle(qc, ws, cycleId)` invalida tudo do ciclo e as listas de lançamentos. O
-  `QueryClient` não repete erros 4xx.
+  `invalidateCycle(qc, ws, cycleId)` invalida tudo do ciclo, as listas de lançamentos e, nos
+  outros ciclos, resumo, checklist, faturas e saldos por pessoa, porque a dívida e o resto da
+  fatura passam de um ciclo para o seguinte. O `QueryClient` não repete erros 4xx.
 - **Dinheiro** (`src/lib/money.ts`, FE-005): sempre centavos inteiros. Texto só com
   `formatMoney`/`percent` na exibição e `parseMoney`/`evalMoneyExpression` na entrada, que devolvem
   `{ ok, cents }` ou `{ ok: false, error }` (mensagem em `moneyErrorMessage`), nunca `NaN`. A
