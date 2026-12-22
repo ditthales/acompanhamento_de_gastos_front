@@ -1211,6 +1211,22 @@ export const ptBR = {
       empty: 'Nada lançado neste ciclo ainda.',
       loadError: 'Não foi possível carregar o resumo.',
     },
+    /** Bloco "Orçamentos" (FE-091). */
+    budgets: {
+      title: 'Orçamentos',
+      usage: '{spent} de {limit}',
+      remaining: 'restam {value}',
+      reached: 'chegou ao limite',
+      over: 'passou {value}',
+      meter: 'Orçamento de {name}',
+      totals: 'No total, {spent} de {limit}, só a sua parte.',
+      showAll: 'Ver todos os {count}',
+      showLess: 'Ver menos',
+      empty: 'Nenhuma categoria tem limite de gasto.',
+      define: 'Definir limites',
+      overToast: '{name} passou do limite em {value}.',
+      loadError: 'Não foi possível carregar os orçamentos.',
+    },
     checklist: {
       title: 'Checklist',
       pendingOnly: 'Só pendentes',
