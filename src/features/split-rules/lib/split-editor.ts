@@ -154,6 +154,27 @@ export function splitError(state: SplitState, amountCents: number | null): Split
   return sum > Math.abs(amountCents) ? 'exceeds' : null;
 }
 
+/**
+ * Quem está na divisão sem poder estar: numa despesa paga por outra pessoa, só "eu" e quem pagou
+ * têm parte (`422 third_party_share`, BE-111). Devolve os nomes; vazio, está tudo certo.
+ */
+export function thirdParties(
+  state: SplitState,
+  rule: SplitRule | null,
+  payerId: string | null,
+): string[] {
+  if (payerId === null) return [];
+  if (state.mode === 'rule') {
+    return (rule?.participants ?? [])
+      .filter((p) => !p.is_self && p.person_id !== payerId)
+      .map((p) => p.person_name);
+  }
+  if (state.mode !== 'manual') return [];
+  return state.rows
+    .filter((r) => r.person_id !== null && r.person_id !== payerId)
+    .map((r) => r.person_name);
+}
+
 /** O pedaço do corpo do `POST`/`PATCH` com a divisão. */
 export function toSplitBody(
   state: SplitState,

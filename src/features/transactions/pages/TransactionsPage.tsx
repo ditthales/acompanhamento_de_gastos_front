@@ -10,6 +10,7 @@ import { useSession } from '@/features/auth/session';
 import { useCategoryList } from '@/features/categories/hooks/useCategories';
 import { useCycle } from '@/features/cycles/api';
 import type { Statement } from '@/features/cycles/types';
+import { usePeopleList } from '@/features/people/hooks/usePeople';
 import { useSettleItem } from '@/features/dashboard/hooks/useChecklist';
 import { t } from '@/i18n/pt-BR';
 import { formatDate, todayIn } from '@/lib/dates';
@@ -49,6 +50,7 @@ export function TransactionsPage() {
 
   const accounts = useAccountList().data ?? [];
   const categories = useCategoryList().data ?? [];
+  const people = usePeopleList().data ?? [];
   const transactions = useCycleTransactions(cycleId, filters);
   const statements = useCycleStatements(cycleId).data ?? [];
   const settle = useSettleItem(cycleId);
@@ -143,7 +145,13 @@ export function TransactionsPage() {
   const settleOf = (tx: Transaction) => {
     if (isCard(tx.account_id)) return null;
     return (
-      <SettleBadge transaction={tx} today={today} canSettle={canPay} onToggle={toggleSettled} />
+      <SettleBadge
+        transaction={tx}
+        today={today}
+        // O que outra pessoa pagou está sempre pago (BE-111).
+        canSettle={canPay && tx.paid_by_person_id === null}
+        onToggle={toggleSettled}
+      />
     );
   };
   const row = (tx: Transaction, withAccount: boolean) => (
@@ -152,6 +160,11 @@ export function TransactionsPage() {
       transaction={tx}
       category={categoryOf(tx.category_id)}
       accountName={withAccount ? accountName(tx.account_id) : undefined}
+      payerName={
+        tx.paid_by_person_id === null
+          ? undefined
+          : (people.find((p) => p.id === tx.paid_by_person_id)?.name ?? '')
+      }
       editHref={editHref(tx.id)}
       settle={settleOf(tx)}
     />

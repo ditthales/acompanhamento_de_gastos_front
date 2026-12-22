@@ -12,9 +12,12 @@ import classes from './SplitEditor.module.css';
  */
 export function ManualSharesField({
   rows,
+  payer,
   onChange,
 }: {
   rows: ManualRow[];
+  /** Quem pagou, se não fui eu: a única pessoa que pode ter parte (FE-081). */
+  payer?: { id: string; name: string };
   onChange: (rows: ManualRow[]) => void;
 }) {
   const update = (key: string, patch: Partial<ManualRow>) =>
@@ -29,6 +32,7 @@ export function ManualSharesField({
           <div key={row.key} className={classes.manualRow}>
             <PersonPicker
               excludeSelf
+              onlyId={payer?.id}
               label={t('splitRules.editor.person')}
               labelProps={{ className: classes.srOnlyLabel }}
               value={row.person_id}
@@ -79,16 +83,18 @@ export function ManualSharesField({
           </div>
         );
       })}
-      <Group>
-        <Button
-          variant="subtle"
-          size="compact-sm"
-          leftSection={<IconPlus size={14} aria-hidden="true" />}
-          onClick={() => onChange([...rows, newRow()])}
-        >
-          {t('splitRules.editor.add')}
-        </Button>
-      </Group>
+      {!(payer && rows.some((r) => r.person_id === payer.id)) && (
+        <Group>
+          <Button
+            variant="subtle"
+            size="compact-sm"
+            leftSection={<IconPlus size={14} aria-hidden="true" />}
+            onClick={() => onChange([...rows, newRow(payer)])}
+          >
+            {t('splitRules.editor.add')}
+          </Button>
+        </Group>
+      )}
     </Stack>
   );
 }

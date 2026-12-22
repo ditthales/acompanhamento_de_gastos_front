@@ -263,9 +263,26 @@
   align-items: center;
   gap: 6px;
   min-width: 0;
+
+  /* "pago por Parceira" vai numa segunda linha, sem espremer a descrição. */
+  &[data-payer] {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0;
+  }
+}
+
+.payer {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--mantine-font-size-xs);
+  color: var(--mantine-color-dimmed);
 }
 
 .descriptionText {
+  max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
