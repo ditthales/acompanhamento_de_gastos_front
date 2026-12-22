@@ -284,6 +284,14 @@ Alias `@/` aponta para `src/`.
   o acerto em "Paguei a", com o valor. Os totais somam `pending_cents`; quando ele difere do valor, a
   linha diz "faltam R$ 60,00 de R$ 100,00". `item_kind` desconhecido vira uma linha só de leitura.
   "Só pendentes" fica na URL (`?pendentes=1`). Ciclo fechado ou `viewer`: caixas desabilitadas.
+- **Orçamentos no painel** (FE-091, `features/budgets/components/CycleBudgets.tsx`): lê
+  `GET …/cycles/{id}/budgets` (`useCycleBudgets`, `keys.cycleBudgets`, abaixo do ciclo) e mostra
+  até 5 categorias na ordem da API (passou, perto, tranquilo), com "Ver todos" no lugar. A
+  `BudgetBar` é `role="meter"` com os valores por extenso; passou do limite, ela enche e um corte
+  mostra onde o limite estava. O estado vem em ícone, texto e cor. A linha abre os lançamentos da
+  categoria. Sem limites, só quem pode editar vê o atalho para o cadastro. Ao salvar um lançamento
+  (novo ou editado), `useBudgetWatch` compara o cache de antes com a consulta refeita, e o aviso de
+  sucesso ganha "Comer fora passou do limite em R$ 40,00" só na vez em que passou.
 - **Gastos por categoria** (FE-042, `features/dashboard/components/CategoryCharts.tsx`): lê
   `GET …/category-totals` (`useCategoryTotals`, `keys.categoryTotals`, abaixo do ciclo) e desenha
   pizza ou barras com Recharts, na cor de cada categoria. O Recharts só é baixado quando o gráfico

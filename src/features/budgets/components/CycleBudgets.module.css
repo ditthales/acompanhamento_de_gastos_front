@@ -1,0 +1,139 @@
+/*
+ * Orçamentos no painel (FE-091). A barra é o destaque; a cor repete o que o ícone e o texto dizem.
+ * Cores conferidas no validador da skill dataviz: separam-se entre si com daltonismo e têm 3:1
+ * contra o fundo nos dois temas.
+ */
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-md);
+  font-size: var(--mantine-font-size-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.item {
+  --status: light-dark(var(--mantine-color-teal-8), var(--mantine-color-teal-6));
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 13rem) minmax(0, 1fr) 13rem 9.5rem;
+  align-items: center;
+  gap: var(--mantine-spacing-md);
+  padding: 12px var(--mantine-spacing-md);
+
+  &[data-status='near'] {
+    --status: light-dark(var(--mantine-color-yellow-9), var(--mantine-color-yellow-6));
+  }
+
+  &[data-status='over'] {
+    --status: light-dark(var(--mantine-color-red-9), var(--mantine-color-red-6));
+  }
+
+  &:hover {
+    background: var(--mantine-color-default-hover);
+  }
+}
+
+.item + .item {
+  border-top: 1px solid var(--mantine-color-default-border);
+}
+
+/* O link é o nome; a área clicável é a linha toda. */
+.link {
+  display: flex;
+  min-width: 0;
+  color: inherit;
+  text-decoration: none;
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: var(--mantine-radius-md);
+  }
+
+  &:focus-visible {
+    outline: none;
+  }
+
+  &:focus-visible::after {
+    outline: 2px solid var(--mantine-primary-color-filled);
+    outline-offset: -2px;
+  }
+}
+
+.track {
+  position: relative;
+  height: 10px;
+  border-radius: 5px;
+  background: light-dark(var(--mantine-color-gray-2), var(--mantine-color-dark-4));
+  overflow: hidden;
+}
+
+.fill {
+  display: block;
+  height: 100%;
+  border-radius: 0 4px 4px 0;
+  background: var(--status);
+}
+
+/* Onde o limite estava: um corte na cor do fundo. O que vem depois é o que passou. */
+.limitMark {
+  position: absolute;
+  inset-block: 0;
+  width: 3px;
+  margin-left: -1.5px;
+  background: var(--mantine-color-body);
+}
+
+.usage {
+  text-align: right;
+  white-space: nowrap;
+  color: var(--mantine-color-dimmed);
+}
+
+.status {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  font-weight: 500;
+
+  & svg {
+    flex-shrink: 0;
+    color: var(--status);
+  }
+}
+
+.footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px var(--mantine-spacing-md);
+  margin-top: var(--mantine-spacing-xs);
+}
+
+@media (max-width: 62em) {
+  .item {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 6px var(--mantine-spacing-sm);
+  }
+
+  .track {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+
+  .usage {
+    grid-column: 1 / -1;
+    grid-row: 3;
+    text-align: left;
+  }
+
+  .status {
+    grid-column: 2;
+    grid-row: 1;
+  }
+}

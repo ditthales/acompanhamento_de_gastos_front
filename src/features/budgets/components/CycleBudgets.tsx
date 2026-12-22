@@ -1,0 +1,121 @@
+import { Anchor, Button, Skeleton, Stack, Text, Title } from '@mantine/core';
+import { IconAlertTriangle, IconCircleCheck, IconCircleX } from '@tabler/icons-react';
+import { useState } from 'react';
+import { Link } from 'react-router';
+import { errorMessage } from '@/api/errors';
+import { CategoryChip } from '@/components/CategoryChip';
+import { useCan } from '@/features/auth/guards';
+import { transactionsHref } from '@/features/dashboard/hooks/useCategoryTotals';
+import { t } from '@/i18n/pt-BR';
+import { formatMoney } from '@/lib/money';
+import { useCycleBudgets } from '../hooks/useCycleBudgets';
+import type { CycleBudget } from '../types';
+import { BudgetBar, remainingText, usageText } from './BudgetBar';
+import classes from './CycleBudgets.module.css';
+
+/** Quantos aparecem antes do "Ver todos". */
+const PREVIEW = 5;
+const BUDGETS_PATH = '/cadastros/orcamentos';
+
+const STATUS_ICON = { ok: IconCircleCheck, near: IconAlertTriangle, over: IconCircleX };
+
+/**
+ * Orçamentos do ciclo no painel (FE-091), na ordem da API: passou, perto e tranquilo. Sem nenhum
+ * limite, só quem pode editar vê uma linha com o atalho para o cadastro.
+ */
+export function CycleBudgets({ cycleId, readOnly }: { cycleId: string; readOnly: boolean }) {
+  const budgets = useCycleBudgets(cycleId);
+  const canEdit = useCan('editor') && !readOnly;
+  const [expanded, setExpanded] = useState(false);
+
+  const items = budgets.data?.items;
+  if (items?.length === 0 && !canEdit) return null;
+
+  let content;
+  if (items?.length === 0) {
+    content = (
+      <Text size="sm" c="dimmed">
+        {t('dashboard.budgets.empty')}{' '}
+        <Anchor component={Link} to={BUDGETS_PATH} inherit>
+          {t('dashboard.budgets.define')}
+        </Anchor>
+      </Text>
+    );
+  } else if (budgets.data) {
+    const { totals } = budgets.data;
+    const all = budgets.data.items;
+    content = (
+      <>
+        <ul className={classes.list} id="budgets-list" aria-labelledby="budgets-title">
+          {(expanded ? all : all.slice(0, PREVIEW)).map((budget) => (
+            <BudgetItem key={budget.category_id} cycleId={cycleId} budget={budget} />
+          ))}
+        </ul>
+        <div className={classes.footer}>
+          <Text size="sm" c="dimmed" style={{ fontVariantNumeric: 'tabular-nums' }}>
+            {t('dashboard.budgets.totals', {
+              spent: formatMoney(totals.spent_cents),
+              limit: formatMoney(totals.limit_cents),
+            })}
+          </Text>
+          {all.length > PREVIEW && (
+            <Button
+              variant="subtle"
+              size="compact-sm"
+              aria-expanded={expanded}
+              aria-controls="budgets-list"
+              onClick={() => setExpanded((e) => !e)}
+            >
+              {expanded
+                ? t('dashboard.budgets.showLess')
+                : t('dashboard.budgets.showAll', { count: all.length })}
+            </Button>
+          )}
+        </div>
+      </>
+    );
+  } else if (budgets.isError) {
+    content = (
+      <Stack gap="sm" align="flex-start">
+        <Text role="alert">
+          {t('dashboard.budgets.loadError')} {errorMessage(budgets.error)}
+        </Text>
+        <Button variant="default" onClick={() => void budgets.refetch()}>
+          {t('actions.retry')}
+        </Button>
+      </Stack>
+    );
+  } else {
+    content = <Skeleton height={96} role="status" aria-label={t('app.loading')} />;
+  }
+
+  return (
+    <section aria-labelledby="budgets-title">
+      <Title order={2} size="h4" id="budgets-title" mb="sm">
+        {t('dashboard.budgets.title')}
+      </Title>
+      {content}
+    </section>
+  );
+}
+
+function BudgetItem({ cycleId, budget }: { cycleId: string; budget: CycleBudget }) {
+  const StatusIcon = STATUS_ICON[budget.status];
+  return (
+    <li className={classes.item} data-status={budget.status}>
+      <Link
+        to={transactionsHref(cycleId, budget)}
+        className={classes.link}
+        title={t('dashboard.categories.open', { name: budget.name })}
+      >
+        <CategoryChip category={budget} />
+      </Link>
+      <BudgetBar budget={budget} />
+      <span className={classes.usage}>{usageText(budget)}</span>
+      <span className={classes.status}>
+        <StatusIcon size={16} aria-hidden="true" />
+        {remainingText(budget)}
+      </span>
+    </li>
+  );
+}
