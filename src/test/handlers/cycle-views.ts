@@ -89,14 +89,15 @@ export function checklistItems(ws: string, cycleId: string): ChecklistItem[] {
       category_id: t.category_id,
     }));
 
-  // Saldo negativo: eu devo a ela, e o item vira despesa (BE-110).
+  // Saldo negativo: eu devo a ela, e o item vira despesa (BE-110). O previsto do ciclo anterior
+  // entra no valor, e o combinado limita o que falta (BE-114).
   const people: ChecklistItem[] = personCycleBalances(ws, { cycleId }).map((b) => ({
-    item_kind: b.balance_cents < 0 ? 'payable' : 'receivable',
+    item_kind: b.balance_cents + b.forecast_in_cents < 0 ? 'payable' : 'receivable',
     item_id: b.person_id,
     label: personName(ws, b.person_id),
-    type: b.balance_cents < 0 ? 'expense' : 'income',
+    type: b.balance_cents + b.forecast_in_cents < 0 ? 'expense' : 'income',
     due_date: null,
-    amount_cents: Math.abs(b.balance_cents),
+    amount_cents: Math.abs(b.balance_cents + b.forecast_in_cents),
     pending_cents: Math.abs(b.pending_cents),
     is_settled: b.pending_cents === 0,
     owed_cents: b.owed_cents,

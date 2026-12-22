@@ -152,6 +152,9 @@ export function Checklist({ cycleId, readOnly }: { cycleId: string; readOnly: bo
                             direction: 'paid',
                             amountCents: i.pending_cents,
                           }),
+                          // Com combinado, o acerto esperado é o que falta dele (FE-083).
+                          ...(i.item_kind === 'receivable' &&
+                            i.agreed_cents !== null && { amountCents: i.pending_cents }),
                         }),
                       )
                     }

@@ -1,8 +1,9 @@
-import { http, HttpResponse, type RequestHandler } from 'msw';
-import { createSettlementSchema } from '@/features/settlements/schemas';
-import type { PersonBalances, Settlement } from '@/features/settlements/types';
-import { db, inWorkspace } from '../db';
+import { http, HttpResponse, type PathParams, type RequestHandler } from 'msw';
+import { createSettlementSchema, putAgreementSchema } from '@/features/settlements/schemas';
+import type { Agreement, PersonBalances, Settlement } from '@/features/settlements/types';
+import { db, inWorkspace, type DbAgreement } from '../db';
 import {
+  deferredCents,
   newestSettlement,
   personCycleAmounts,
   personCycleBalances,
@@ -26,7 +27,29 @@ const withName = (ws: string, s: Settlement): Settlement => ({
   person_name: personName(ws, s.person_id),
 });
 
-/** Acertos e saldos (M6 do backend): o extrato da pessoa (BE-103), registrar e excluir acerto (BE-101, BE-102). */
+/** Quem edita, o ciclo (não fechado) e a pessoa das rotas do combinado, ou o erro. */
+function agreementTarget(request: Request, params: PathParams) {
+  const auth = access(request, params.ws, 'editor');
+  if ('error' in auth) return auth;
+  const cycle = inWorkspace(db.cycles, auth.ws).find((c) => c.id === params.id);
+  const person = inWorkspace(db.people, auth.ws).find((p) => p.id === params.personId);
+  if (!cycle || !person) return { error: notFound() };
+  if (cycle.status === 'closed') return { error: errorResponse(409, 'CYCLE_CLOSED') };
+  return { ws: auth.ws, cycle, person };
+}
+
+const withoutAgreement = (ids: Omit<DbAgreement, 'amount_cents'>) =>
+  db.agreements.filter(
+    (a) =>
+      a.workspace_id !== ids.workspace_id ||
+      a.cycle_id !== ids.cycle_id ||
+      a.person_id !== ids.person_id,
+  );
+
+/**
+ * Acertos e saldos: o extrato da pessoa (BE-103), registrar e excluir acerto (BE-101, BE-102) e o
+ * valor combinado (BE-114).
+ */
 export const settlementHandlers: RequestHandler[] = [
   http.get(wsUrl('/people/:id/balances'), ({ request, params }) => {
     const auth = access(request, params.ws);
@@ -42,7 +65,14 @@ export const settlementHandlers: RequestHandler[] = [
       person: { id: person.id, name: person.name },
       total_balance_cents: personTotal(auth.ws, person.id),
       cycles: personCycleBalances(auth.ws, { personId: person.id })
-        .filter((b) => query.get('include_zero') === 'true' || b.balance_cents !== 0)
+        .filter(
+          (b) =>
+            query.get('include_zero') === 'true' ||
+            // Zerado por transferência ou só com previsão continua visível (BE-115).
+            [b.balance_cents, b.carried_in_cents, b.carried_out_cents, b.forecast_in_cents].some(
+              (cents) => cents !== 0,
+            ),
+        )
         .map((b) => {
           const cycle = cycles.find((c) => c.id === b.cycle_id)!;
           return {
@@ -135,6 +165,44 @@ export const settlementHandlers: RequestHandler[] = [
       { settlement, balance_after_cents: before - amount },
       `/v1/workspaces/${auth.ws}/settlements/${settlement.id}`,
     );
+  }),
+
+  /** Valor combinado com a pessoa no ciclo (BE-114). */
+  http.put(wsUrl('/cycles/:id/people/:personId/agreement'), async ({ request, params }) => {
+    const found = agreementTarget(request, params);
+    if ('error' in found) return found.error;
+    const { ws, cycle, person } = found;
+    const parsed = await parseBody(request, putAgreementSchema);
+    if ('error' in parsed) return parsed.error;
+    if (person.is_self) return businessRule('self_person');
+    if (person.archived_at) return businessRule('person_archived');
+    const { amount_cents } = parsed.data;
+    const ids = { workspace_id: ws, cycle_id: cycle.id, person_id: person.id };
+    db.agreements = [...withoutAgreement(ids), { ...ids, amount_cents }];
+    const [row] = personCycleBalances(ws, { personId: person.id, cycleId: cycle.id });
+    const { balance_cents, forecast_in_cents, pending_cents } = personCycleAmounts(row);
+    const body: Agreement = {
+      person_id: person.id,
+      cycle_id: cycle.id,
+      agreed_cents: amount_cents,
+      balance_cents,
+      forecast_in_cents,
+      pending_cents,
+      deferred_cents: row ? deferredCents(row, amount_cents) : 0,
+    };
+    return HttpResponse.json(body);
+  }),
+
+  http.delete(wsUrl('/cycles/:id/people/:personId/agreement'), ({ request, params }) => {
+    const found = agreementTarget(request, params);
+    if ('error' in found) return found.error;
+    const { ws, cycle, person } = found;
+    db.agreements = withoutAgreement({
+      workspace_id: ws,
+      cycle_id: cycle.id,
+      person_id: person.id,
+    });
+    return noContent();
   }),
 
   http.delete(wsUrl('/settlements/:id'), ({ request, params }) => {

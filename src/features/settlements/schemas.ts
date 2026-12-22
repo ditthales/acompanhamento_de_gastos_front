@@ -34,6 +34,16 @@ export const createSettlementSchema = z
   });
 export type CreateSettlementBody = z.input<typeof createSettlementSchema>;
 
+/** Corpo de `PUT {ws}/cycles/{id}/people/{personId}/agreement` (BE-114). 0: não paga nada no ciclo. */
+export const putAgreementSchema = z.strictObject({
+  amount_cents: z
+    .number()
+    .int(t('validation.integerCents'))
+    .min(0, t('validation.invalid'))
+    .max(MAX_CENTS, t('validation.amountTooBig')),
+});
+export type PutAgreementBody = z.input<typeof putAgreementSchema>;
+
 /** `received`: a pessoa me pagou (valor positivo). `paid`: eu paguei a ela (negativo). */
 export type SettlementDirection = 'received' | 'paid';
 

@@ -31,6 +31,7 @@ import {
   NEW_TRANSACTION_DIALOG,
   TransactionDialog,
 } from '@/features/transactions/components/TransactionDialog';
+import { AgreementDialog } from '@/features/settlements/components/AgreementDialog';
 import { SettlementDialog } from '@/features/settlements/components/SettlementDialog';
 import { useWorkspace } from '@/features/workspace/api';
 import { t, type MessageKey } from '@/i18n/pt-BR';
@@ -243,6 +244,11 @@ export function Layout() {
       {/* Registrar acerto (FE-071), aberto do checklist, do painel e do extrato por `?dialog=acerto`. */}
       <Can role="editor">
         <SettlementDialog />
+      </Can>
+
+      {/* Combinar valor (FE-083), aberto do cartão da pessoa no painel por `?dialog=combinar`. */}
+      <Can role="editor">
+        <AgreementDialog />
       </Can>
     </SelectedCycleProvider>
   );
