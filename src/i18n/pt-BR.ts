@@ -4,7 +4,7 @@
  */
 export const ptBR = {
   app: {
-    name: 'Acompanhamento de gastos',
+    name: 'Tudo Acertado',
     loading: 'Carregando…',
   },
   nav: {

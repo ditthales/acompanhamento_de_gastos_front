@@ -1,8 +1,8 @@
 {
   "openapi": "3.1.0",
   "info": {
-    "title": "Acompanhamento de gastos API",
-    "description": "API do Acompanhamento de gastos. Valores em centavos (inteiros), datas `YYYY-MM-DD` e erros no formato único `{ \"error\": { … } }`.",
+    "title": "Tudo Acertado API",
+    "description": "API do Tudo Acertado. Valores em centavos (inteiros), datas `YYYY-MM-DD` e erros no formato único `{ \"error\": { … } }`.",
     "version": "0.1.0"
   },
   "components": {

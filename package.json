@@ -2,7 +2,7 @@
   "name": "acompanhamento-de-gastos-front",
   "version": "0.1.0",
   "private": true,
-  "description": "App web do Acompanhamento de gastos",
+  "description": "App web do Tudo Acertado",
   "type": "module",
   "engines": {
     "node": ">=26"
