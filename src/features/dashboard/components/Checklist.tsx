@@ -18,13 +18,13 @@ import { SettleAmountDialog } from './SettleAmountDialog';
 /** `?pendentes=1` liga o filtro "Só pendentes" (fica na URL, para voltar com ele). */
 const PENDING_PARAM = 'pendentes';
 
-const pendingTotal = (items: Item[]) =>
-  items.filter((i) => !i.is_settled).reduce((sum, i) => sum + i.amount_cents, 0);
+const pendingTotal = (items: Item[]) => items.reduce((sum, i) => sum + i.pending_cents, 0);
 
 /**
  * Checklist de despesas e receitas (FE-041), a coluna `pg` da planilha. A caixa chama o endpoint
  * do `item_kind` (`useSettleItem`), muda na hora e volta se a API falhar; o aviso de sucesso tem
- * "Desfazer" por 5 s. No valor a receber de uma pessoa, a caixa abre "Registrar acerto" (FE-071).
+ * "Desfazer" por 5 s. No saldo com uma pessoa, a caixa abre "Registrar acerto" (FE-071); no que eu
+ * devo a ela, já no sentido "Paguei a" e com o valor (FE-080).
  * Ciclo fechado ou `viewer`: caixas desabilitadas.
  */
 export function Checklist({ cycleId, readOnly }: { cycleId: string; readOnly: boolean }) {
@@ -143,9 +143,16 @@ export function Checklist({ cycleId, readOnly }: { cycleId: string; readOnly: bo
                     canSettle={canSettle}
                     onToggle={(i, settled) => toggle(i, settled)}
                     onPayOther={setPayingOther}
-                    onSettleReceivable={(i) =>
+                    onSettlePerson={(i) =>
                       setParams((current) =>
-                        settlementDialogParams(current, { personId: i.item_id, cycleId }),
+                        settlementDialogParams(current, {
+                          personId: i.item_id,
+                          cycleId,
+                          ...(i.item_kind === 'payable' && {
+                            direction: 'paid',
+                            amountCents: i.pending_cents,
+                          }),
+                        }),
                       )
                     }
                   />

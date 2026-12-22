@@ -19,6 +19,7 @@ export const transactionItem = (tx: Transaction): TransactionItem => ({
   type: tx.type,
   due_date: tx.due_date,
   amount_cents: tx.amount_cents,
+  pending_cents: tx.is_settled ? 0 : tx.amount_cents,
   is_settled: tx.is_settled,
   account_id: tx.account_id,
   category_id: tx.category_id,
@@ -32,9 +33,13 @@ export const statementItem = (s: Statement): StatementItem => ({
   type: 'expense',
   due_date: s.due_date,
   amount_cents: s.amount_cents,
-  is_settled: s.settled_at !== null,
+  pending_cents: s.pending_cents,
+  is_settled: s.status === 'paid',
   account_id: s.account_id,
   settled_amount_cents: s.settled_amount_cents,
+  status: s.status,
+  carried_in_cents: s.carried_in_cents,
+  carried_out_cents: s.carried_out_cents,
 });
 
 const countText = (count: number) =>

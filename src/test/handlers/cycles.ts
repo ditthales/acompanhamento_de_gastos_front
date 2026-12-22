@@ -2,6 +2,7 @@ import { http, HttpResponse, type RequestHandler } from 'msw';
 import { defaultDates } from '@/features/cycles/lib/cycle-defaults';
 import { createCycleSchema, updateCycleSchema } from '@/features/cycles/schemas';
 import type {
+  ChecklistItem,
   ClosedCycle,
   CreatedCycle,
   CycleDetail,
@@ -31,6 +32,8 @@ import {
   parseBody,
   wsUrl,
 } from './shared';
+
+type PendingKind = { item_kind: PendingItem['item_kind'] };
 
 /** Ciclos do workspace, mais novo primeiro (pelo `reference_month`). */
 const newestFirst = (ws: string) =>
@@ -194,6 +197,7 @@ export const cycleHandlers: RequestHandler[] = [
             p.first_reference_month <= ref &&
             p.last_reference_month >= ref,
         ).length,
+        carryovers: 0,
       },
     };
     return created(response, `/v1/workspaces/${auth.ws}/cycles/${cycle.id}`);
@@ -319,11 +323,14 @@ export const cycleHandlers: RequestHandler[] = [
       settled_amount_cents?: number;
       settled_at?: string;
     };
-    if (statement.settled_at === null) {
+    // O valor informado é o total pago (BE-116); sem ele, paga o valor atual. Já quitada: sem mudança.
+    const view = () =>
+      cycleStatements(auth.ws, statement.cycle_id).find((s) => s.id === statement.id)!;
+    if (view().status !== 'paid') {
+      statement.settled_amount_cents = body.settled_amount_cents ?? view().amount_cents;
       statement.settled_at = body.settled_at ?? now();
-      statement.settled_amount_cents = body.settled_amount_cents ?? null;
     }
-    return HttpResponse.json(unscoped(statement));
+    return HttpResponse.json(view());
   }),
 
   http.delete(wsUrl('/statements/:id/settle'), ({ request, params }) => {
@@ -335,7 +342,9 @@ export const cycleHandlers: RequestHandler[] = [
     if (cycle?.status === 'closed') return errorResponse(409, 'CYCLE_CLOSED');
     statement.settled_at = null;
     statement.settled_amount_cents = null;
-    return HttpResponse.json(unscoped(statement));
+    return HttpResponse.json(
+      cycleStatements(auth.ws, statement.cycle_id).find((s) => s.id === statement.id),
+    );
   }),
 
   /** Tornar atual (BE-055): `planned` → `open`, fechando o atual com `close_current`. */
@@ -366,7 +375,8 @@ export const cycleHandlers: RequestHandler[] = [
 
   /**
    * Fechar (BE-056), com `?dry_run=true` para conferir antes. Os pendentes são os itens não
-   * quitados do checklist: receitas primeiro, depois por vencimento.
+   * quitados do checklist: receitas primeiro, depois por vencimento. O saldo das pessoas e o resto
+   * da fatura paga em parte vêm em `carryovers` (os mocks só listam; a transferência é da FE-082).
    */
   http.post(wsUrl('/cycles/:id/close'), ({ request, params }) => {
     const auth = access(request, params.ws, 'editor');
@@ -374,21 +384,50 @@ export const cycleHandlers: RequestHandler[] = [
     const cycle = db.cycles.find((c) => c.workspace_id === auth.ws && c.id === params.id);
     if (!cycle) return notFound();
     const dryRun = new URL(request.url).searchParams.get('dry_run') === 'true';
-    const pending: PendingItem[] = checklistItems(auth.ws, cycle.id)
-      .filter((i) => !i.is_settled)
+    const items = checklistItems(auth.ws, cycle.id);
+    const isPending = (i: ChecklistItem): i is Extract<ChecklistItem, PendingKind> =>
+      !i.is_settled &&
+      (i.item_kind === 'transaction' || (i.item_kind === 'statement' && i.status === 'open'));
+    const pending: PendingItem[] = items
+      .filter(isPending)
       .sort(
         (a, b) =>
           (a.type === 'income' ? 0 : 1) - (b.type === 'income' ? 0 : 1) ||
           (a.due_date ?? '9999').localeCompare(b.due_date ?? '9999'),
       )
-      .map(({ item_kind, item_id, label, type, due_date, amount_cents }) => ({
+      .map(({ item_kind, item_id, label, type, due_date, pending_cents }) => ({
         item_kind,
         item_id,
         label,
         type,
         due_date,
-        amount_cents,
+        amount_cents: pending_cents,
+        pending_cents,
       }));
+    const next = newestFirst(auth.ws)
+      .filter((c) => c.status !== 'closed' && c.reference_month > cycle.reference_month)
+      .at(-1);
+    const to_cycle = next ? { id: next.id, label: next.label } : null;
+    const carryovers = items
+      .flatMap((i): ClosedCycle['carryovers'] => {
+        const common = { label: i.label, to_cycle };
+        if (i.item_kind === 'statement' && i.status === 'partial') {
+          return [
+            {
+              kind: 'statement',
+              account_id: i.account_id,
+              amount_cents: i.pending_cents,
+              ...common,
+            },
+          ];
+        }
+        if ((i.item_kind === 'receivable' || i.item_kind === 'payable') && i.amount_cents !== 0) {
+          const amount_cents = i.item_kind === 'payable' ? -i.amount_cents : i.amount_cents;
+          return [{ kind: 'person', person_id: i.item_id, amount_cents, ...common }];
+        }
+        return [];
+      })
+      .sort((a, b) => a.kind.localeCompare(b.kind) || a.label.localeCompare(b.label, 'pt-BR'));
     if (!dryRun && cycle.status !== 'closed') {
       cycle.status = 'closed';
       cycle.closed_at = now();
@@ -396,6 +435,7 @@ export const cycleHandlers: RequestHandler[] = [
     const body: ClosedCycle = {
       cycle: dryRun ? { ...unscoped(cycle), status: 'closed', closed_at: now() } : unscoped(cycle),
       pending_items: pending,
+      carryovers,
     };
     return HttpResponse.json(body);
   }),

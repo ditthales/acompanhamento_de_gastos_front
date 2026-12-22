@@ -1,4 +1,4 @@
-import type { Settlement } from '@/features/settlements/types';
+import type { PersonBalances, Settlement } from '@/features/settlements/types';
 import { db, inWorkspace } from './db';
 
 /**
@@ -6,12 +6,32 @@ import { db, inWorkspace } from './db';
  * (partes dos lançamentos), o acertado e o saldo. Só entra par com partes ou acertos. A lista de
  * pessoas (BE-023), o checklist (BE-059) e o extrato (BE-103) saem daqui, então batem entre si.
  */
-export interface PersonCycleBalance {
+export type PersonCycleAmounts = Omit<
+  PersonBalances['cycles'][number],
+  'cycle_id' | 'label' | 'reference_month' | 'status'
+>;
+export interface PersonCycleBalance extends PersonCycleAmounts {
   person_id: string;
   cycle_id: string;
-  owed_cents: number;
-  settled_cents: number;
-  balance_cents: number;
+}
+
+/**
+ * Só os valores de uma linha; sem linha, tudo 0. O que ela pagou (FE-081), a transferência entre
+ * ciclos (FE-082) e o combinado (FE-083) ainda não existem nos mocks e vêm vazios.
+ */
+export function personCycleAmounts(row?: PersonCycleBalance): PersonCycleAmounts {
+  const balance = row?.balance_cents ?? 0;
+  return {
+    owed_cents: row?.owed_cents ?? 0,
+    i_owe_cents: 0,
+    settled_cents: row?.settled_cents ?? 0,
+    carried_in_cents: 0,
+    carried_out_cents: 0,
+    balance_cents: balance,
+    agreed_cents: null,
+    forecast_in_cents: 0,
+    pending_cents: balance,
+  };
 }
 
 export function personCycleBalances(
@@ -26,13 +46,12 @@ export function personCycleBalances(
     const row = rows.get(key) ?? {
       person_id,
       cycle_id,
-      owed_cents: 0,
-      settled_cents: 0,
-      balance_cents: 0,
+      ...personCycleAmounts(),
     };
     row.owed_cents += owed;
     row.settled_cents += settled;
     row.balance_cents = row.owed_cents - row.settled_cents;
+    row.pending_cents = row.balance_cents;
     rows.set(key, row);
   };
   for (const t of inWorkspace(db.transactions, ws)) {

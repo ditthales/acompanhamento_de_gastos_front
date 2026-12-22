@@ -246,7 +246,7 @@ describe('workspaces (M2)', () => {
     const res = await call('GET', ws());
     expect(res.json).toMatchObject({
       accounts_count: 3,
-      people_count: 2,
+      people_count: 3,
       cycles_count: 3,
       open_cycle_id: SEED.cycles.open,
     });

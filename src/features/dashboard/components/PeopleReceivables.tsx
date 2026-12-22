@@ -41,7 +41,14 @@ export function PeopleReceivables({ cycleId, readOnly }: { cycleId: string; read
               canEdit
                 ? () =>
                     setParams((current) =>
-                      settlementDialogParams(current, { personId: person.person_id, cycleId }),
+                      settlementDialogParams(current, {
+                        personId: person.person_id,
+                        cycleId,
+                        ...(person.balance_cents < 0 && {
+                          direction: 'paid',
+                          amountCents: -person.balance_cents,
+                        }),
+                      }),
                     )
                 : undefined
             }

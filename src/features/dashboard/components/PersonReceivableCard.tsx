@@ -16,7 +16,10 @@ export interface PersonReceivableCardProps {
   onSettle?: () => void;
 }
 
-/** O que uma pessoa deve neste ciclo e, separado, o que ficou de ciclos anteriores (FE-043). */
+/**
+ * O que uma pessoa deve neste ciclo e, separado, o que ficou de ciclos anteriores (FE-043). Se sou eu
+ * quem deve, o botão é "Pagar" (FE-080).
+ */
 export function PersonReceivableCard({
   person,
   archived,
@@ -25,6 +28,7 @@ export function PersonReceivableCard({
 }: PersonReceivableCardProps) {
   const { name, balance_cents, previous_balance_cents: previous } = person;
   const direction = balanceDirection(balance_cents);
+  const iOwe = direction === 'i_owe';
 
   return (
     <li className={classes.card} data-direction={direction}>
@@ -55,10 +59,12 @@ export function PersonReceivableCard({
             size="xs"
             variant="light"
             disabled={readOnly}
-            aria-label={t('dashboard.people.settleWith', { name })}
+            aria-label={t(iOwe ? 'dashboard.people.payTo' : 'dashboard.people.settleWith', {
+              name,
+            })}
             onClick={onSettle}
           >
-            {t('settlements.action')}
+            {t(iOwe ? 'dashboard.people.pay' : 'settlements.action')}
           </Button>
         )}
         <Button

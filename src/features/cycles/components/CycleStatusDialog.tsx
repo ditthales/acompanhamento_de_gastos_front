@@ -7,7 +7,7 @@ import { useWorkspace } from '@/features/workspace/api';
 import { t } from '@/i18n/pt-BR';
 import { formatMoney } from '@/lib/money';
 import { useCloseCycle, useCycle, useOpenCycle, useReopenCycle } from '../api';
-import type { Cycle, PendingItem } from '../types';
+import type { ClosedCycle, Cycle, PendingItem } from '../types';
 
 export type CycleStatusAction = 'open' | 'close' | 'reopen';
 
@@ -82,6 +82,36 @@ function pendingLine(item: PendingItem) {
     : t('cycles.status.close.pendingExpense', vars);
 }
 
+/**
+ * O saldo das pessoas e o resto das faturas pagas em parte vêm em `carryovers`, não em
+ * `pending_items` (BE-113, BE-117). Até a FE-082 separar o que passa do que fica, entram na mesma
+ * lista: o que eu devo a alguém é uma despesa (FE-080).
+ */
+function carryoverLine(item: ClosedCycle['carryovers'][number]) {
+  const vars = { label: item.label, amount: formatMoney(Math.abs(item.amount_cents)) };
+  if (item.kind === 'statement') return t('cycles.status.close.pendingExpense', vars);
+  return item.amount_cents < 0
+    ? t('cycles.status.close.pendingPayable', vars)
+    : t('cycles.status.close.pendingIncome', vars);
+}
+
+/** As linhas do aviso de fechar, na ordem do servidor: receitas primeiro, depois despesas. */
+function pendingLines({ pending_items, carryovers }: ClosedCycle) {
+  const carried = carryovers.map((item) => ({
+    key: item.kind === 'person' ? `person-${item.person_id}` : `account-${item.account_id}`,
+    income: item.kind === 'person' && item.amount_cents > 0,
+    text: carryoverLine(item),
+  }));
+  return [
+    ...carried.filter((line) => line.income),
+    ...pending_items.map((item) => ({
+      key: `${item.item_kind}-${item.item_id}`,
+      text: pendingLine(item),
+    })),
+    ...carried.filter((line) => !line.income),
+  ];
+}
+
 function CloseDialog({ cycle, onClose }: DialogProps) {
   const check = useCloseCycle();
   const close = useCloseCycle();
@@ -122,7 +152,7 @@ function CloseDialog({ cycle, onClose }: DialogProps) {
     );
   }
 
-  const pending = check.data.pending_items;
+  const pending = pendingLines(check.data);
   const confirm = () =>
     close.mutate(
       { id: cycle.id },
@@ -151,7 +181,7 @@ function CloseDialog({ cycle, onClose }: DialogProps) {
             <Text size="sm">{t('cycles.status.close.pendingIntro')}</Text>
             <List size="sm" spacing={4} aria-label={t('cycles.status.close.pendingIntro')}>
               {pending.map((item) => (
-                <List.Item key={`${item.item_kind}-${item.item_id}`}>{pendingLine(item)}</List.Item>
+                <List.Item key={item.key}>{item.text}</List.Item>
               ))}
             </List>
             <Text size="sm">{t('cycles.status.close.pendingOutro')}</Text>

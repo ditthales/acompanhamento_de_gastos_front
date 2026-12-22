@@ -9,7 +9,7 @@ import { t } from '@/i18n/pt-BR';
 const isoDate = z.iso.date(t('validation.date'));
 const id = z.uuid(t('validation.invalid'));
 /** |valor| ≤ 10¹¹ centavos, como nos lançamentos. */
-const MAX_CENTS = 100_000_000_000;
+export const MAX_CENTS = 100_000_000_000;
 
 /** Corpo de `POST {ws}/settlements`: `amount_cents` ou `settle_balance`, nunca os dois. */
 export const createSettlementSchema = z

@@ -37,7 +37,12 @@ export const SEED = {
     nubank: mockId('account', 2),
     checking: mockId('account', 3),
   },
-  people: { self: mockId('person', 1), partner: mockId('person', 2), mother: mockId('person', 3) },
+  people: {
+    self: mockId('person', 1),
+    partner: mockId('person', 2),
+    mother: mockId('person', 3),
+    friend: mockId('person', 5),
+  },
   splitRule: mockId('splitRule', 1),
 } as const;
 
@@ -214,6 +219,8 @@ export function seed(db: Db): void {
     // Os saldos totais (BE-023) saem das partes e dos acertos: Parceira R$ 682,10, Mãe R$ 450,00.
     makePerson({ id: people.partner, name: 'Parceira' }),
     makePerson({ id: people.mother, name: 'Mãe' }),
+    // Me emprestou R$ 30,00: saldo negativo no ciclo atual, "Pagar a Bruno" (FE-080).
+    makePerson({ id: people.friend, name: 'Bruno' }),
   ]);
   db.people.push({
     ...makePerson({ id: mockId('person', 4), name: 'Ana', is_self: true }),
@@ -374,6 +381,14 @@ export function seed(db: Db): void {
       id: mockId('settlement', 1),
       cycle_id: cycles.closed,
       settled_on: '2026-12-01',
+    }),
+    makeSettlement({
+      id: mockId('settlement', 90),
+      person_id: people.friend,
+      person_name: 'Bruno',
+      amount_cents: 3000,
+      settled_on: '2026-12-09',
+      created_at: '2026-12-09T18:00:00Z',
     }),
   ]);
 }

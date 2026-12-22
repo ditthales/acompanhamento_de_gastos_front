@@ -255,12 +255,17 @@ describe('PersonPicker', () => {
     await utils.user.click(screen.getByRole('combobox', { name: 'Quem' }));
     expect(screen.getAllByRole('option').map((o) => o.textContent)).toEqual([
       'Ana (eu)',
+      'Bruno',
       'Mãe',
       'Parceira',
     ]);
     await utils.user.keyboard('{Escape}');
     await utils.user.click(screen.getByRole('combobox', { name: 'Outra pessoa' }));
-    expect(screen.getAllByRole('option').map((o) => o.textContent)).toEqual(['Mãe', 'Parceira']);
+    expect(screen.getAllByRole('option').map((o) => o.textContent)).toEqual([
+      'Bruno',
+      'Mãe',
+      'Parceira',
+    ]);
   });
 });
 
