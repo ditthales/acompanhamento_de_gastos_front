@@ -88,6 +88,7 @@ export const ptBR = {
     tabs: {
       accounts: 'Contas e cartões',
       categories: 'Categorias',
+      budgets: 'Orçamentos',
       splitRules: 'Divisão',
       recurring: 'Recorrentes',
     },
@@ -235,6 +236,45 @@ export const ptBR = {
     },
   },
   /** `/pessoas` (FE-022). */
+  /** `/cadastros/orcamentos` (FE-090). */
+  budgets: {
+    title: 'Orçamentos',
+    description:
+      'Quanto você quer gastar por categoria em cada ciclo. O orçamento só avisa: não impede nenhum lançamento.',
+    readOnly: 'Você pode ver os orçamentos, mas não editar.',
+    scope: 'O limite vale para',
+    everyCycle: 'Todos os ciclos',
+    onlyCycle: 'Só {cycle}',
+    spentHint: 'Gastos de {cycle}, só a sua parte.',
+    closedHint: 'Este ciclo está fechado: os limites dele não mudam mais.',
+    showAll: 'Mostrar todas as categorias',
+    add: 'Adicionar categoria',
+    addPlaceholder: 'Código ou nome',
+    subcategoriesOf: 'Subcategorias de {name}',
+    spent: 'Gastou {value}',
+    inputLabel: 'Limite de {name}',
+    noLimit: 'Sem limite',
+    limitValue: 'Limite de {value}',
+    defaultValue: 'Padrão: {value}',
+    onlyThisCycle: 'Só neste ciclo',
+    cycleException: '{value} só em {cycle}',
+    useDefault: 'Voltar ao padrão de {value}',
+    useDefaultLabel: 'Voltar {name} ao padrão de {value}',
+    saved: 'Limite de {name} salvo.',
+    removed: '{name} ficou sem limite próprio.',
+    saveError: 'O limite de {name} não foi salvo. {reason}',
+    separate:
+      'O limite de {name} já conta as subcategorias, e cada limite é conferido separadamente.',
+    exceeds: 'Os das subcategorias somam {children}, mais que os {parent} de {name}.',
+    loadError: 'Não foi possível carregar os orçamentos.',
+    empty: {
+      title: 'Nenhum limite ainda',
+      body: 'Escolha uma categoria e diga quanto quer gastar nela por ciclo. O painel avisa quando o gasto chegar perto.',
+      viewer: 'Quando alguém definir limites neste espaço, eles aparecem aqui.',
+      suggestions: 'Onde você mais gastou em {cycle}',
+      suggestion: 'Definir limite para {name}, gasto de {value}',
+    },
+  },
   people: {
     title: 'Pessoas',
     description:

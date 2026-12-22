@@ -19,6 +19,10 @@ export interface MoneyInputProps extends Omit<
   onChange: (cents: number | null) => void;
   /** Aceita valor negativo (estornos). Sem isso, negativo é recusado. */
   allowNegative?: boolean;
+  /** Mudar este número descarta o que foi digitado e volta a mostrar o `value` (Esc numa lista). */
+  revision?: number;
+  /** Mostra o resultado só quando o texto é uma conta, sem reservar a linha embaixo do campo. */
+  compactPreview?: boolean;
 }
 
 type Reading = { cents: number; error: null } | { cents: null; error: string | null };
@@ -33,6 +37,8 @@ function read(text: string, allowNegative: boolean): Reading {
   return { cents: result.cents, error: null };
 }
 
+const IS_EXPRESSION = /[=+*/()]|\d\s*-/;
+
 /**
  * Campo de valor que aceita expressão, como a célula da planilha (`=3367,51/12`). Guarda o texto
  * livre e entrega centavos (ou `null`) a cada mudança; o resultado aparece embaixo (`= R$ 280,63`),
@@ -43,6 +49,8 @@ export function MoneyInput({
   value,
   onChange,
   allowNegative = false,
+  revision = 0,
+  compactPreview = false,
   error,
   description,
   ...props
@@ -52,12 +60,18 @@ export function MoneyInput({
   // O último valor entregue: se o `value` de fora mudar para outro (reset do formulário), o texto
   // passa a ser o valor novo.
   const [emitted, setEmitted] = useState<number | null>(value);
-  if (value !== emitted) {
+  const [seenRevision, setSeenRevision] = useState(revision);
+  if (value !== emitted || revision !== seenRevision) {
     setEmitted(value);
+    setSeenRevision(revision);
     setText(value === null ? '' : formatMoneyInput(value));
   }
 
   const reading = read(text, allowNegative);
+  const preview =
+    reading.cents !== null && text.trim() !== '' && (!compactPreview || IS_EXPRESSION.test(text))
+      ? t('components.moneyInput.preview', { value: formatMoney(reading.cents) })
+      : null;
 
   const handleChange = (event: ChangeEvent<HTMLInputElement>) => {
     const next = event.currentTarget.value;
@@ -80,10 +94,15 @@ export function MoneyInput({
       inputContainer={(children) => (
         <>
           {children}
-          <Text id={previewId} size="xs" c="dimmed" mt={4} aria-live="polite" mih="1.2em">
-            {reading.cents !== null && text.trim() !== ''
-              ? t('components.moneyInput.preview', { value: formatMoney(reading.cents) })
-              : null}
+          <Text
+            id={previewId}
+            size="xs"
+            c="dimmed"
+            mt={compactPreview && !preview ? 0 : 4}
+            aria-live="polite"
+            mih={compactPreview ? undefined : '1.2em'}
+          >
+            {preview}
           </Text>
         </>
       )}

@@ -1,5 +1,6 @@
 import type { ClosedCycle, Cycle } from '@/features/cycles/types';
 import { db, inWorkspace } from './db';
+import { freezeBudgets } from './handlers/budgets';
 import { cycleStatements } from './handlers/cycle-views';
 import { createStatements } from './handlers/registers';
 import { personCycleBalances, personName } from './person-balances';
@@ -66,8 +67,9 @@ export function carryOut(ws: string, fromId: string, toId: string): void {
   }
 }
 
-/** Fecha o ciclo e passa os saldos para o seguinte, se houver. */
+/** Fecha o ciclo, guarda nele os limites que valiam (BE-121) e passa os saldos para o seguinte. */
 export function closeAndCarry(ws: string, cycle: Cycle, closedAt: string): void {
+  freezeBudgets(ws, cycle.id);
   const to = carryTarget(ws, cycle);
   if (to) carryOut(ws, cycle.id, to.id);
   cycle.status = 'closed';

@@ -593,6 +593,309 @@
           }
         ]
       },
+      "PutBudgetInput": {
+        "type": "object",
+        "properties": {
+          "amount_cents": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "description": "Limite de gasto por ciclo, em centavos. 0: não gastar nada aqui."
+          },
+          "cycle_id": {
+            "default": null,
+            "description": "Ciclo em que o limite vale; vence o padrão só nele. `null` ou ausente: padrão.",
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": ["amount_cents"],
+        "additionalProperties": false,
+        "description": "Limite de gasto de uma categoria, padrão ou de um ciclo.",
+        "examples": [
+          {
+            "amount_cents": 60000
+          },
+          {
+            "amount_cents": 80000,
+            "cycle_id": "e4000000-0000-4000-8000-000000000001"
+          }
+        ]
+      },
+      "BudgetInput": {
+        "type": "object",
+        "properties": {
+          "category_id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "cycle_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Ciclo em que o limite vale; `null` é o padrão."
+          },
+          "amount_cents": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Limite de gasto por ciclo, em centavos."
+          }
+        },
+        "required": ["category_id", "cycle_id", "amount_cents"],
+        "description": "Limite de gasto de uma categoria.",
+        "examples": [
+          {
+            "category_id": "d3000000-0000-4000-8000-000000000006",
+            "cycle_id": null,
+            "amount_cents": 60000
+          }
+        ]
+      },
+      "BudgetListInput": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "category_id": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                },
+                "cycle_id": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "Ciclo em que o limite vale; `null` é o padrão."
+                },
+                "amount_cents": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991,
+                  "description": "Limite de gasto por ciclo, em centavos."
+                },
+                "name": {
+                  "type": "string",
+                  "description": "Nome da categoria."
+                },
+                "code": {
+                  "description": "Código curto da categoria.",
+                  "type": ["string", "null"]
+                },
+                "color": {
+                  "description": "Cor `#RRGGBB`. Subcategoria sem cor própria devolve a cor do pai.",
+                  "type": ["string", "null"]
+                },
+                "parent_id": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "Categoria pai, quando é subcategoria."
+                }
+              },
+              "required": [
+                "category_id",
+                "cycle_id",
+                "amount_cents",
+                "name",
+                "code",
+                "color",
+                "parent_id"
+              ]
+            },
+            "description": "Na ordem das categorias: `sort_order` e depois nome."
+          }
+        },
+        "required": ["items"],
+        "description": "Limites padrão, ou os próprios de um ciclo.",
+        "examples": [
+          {
+            "items": [
+              {
+                "category_id": "d3000000-0000-4000-8000-000000000006",
+                "cycle_id": null,
+                "amount_cents": 60000,
+                "name": "Transporte",
+                "code": "T",
+                "color": "#F6B26B",
+                "parent_id": null
+              }
+            ]
+          }
+        ]
+      },
+      "CycleBudgetsInput": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "category_id": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                },
+                "name": {
+                  "type": "string",
+                  "description": "Nome da categoria."
+                },
+                "code": {
+                  "description": "Código curto da categoria.",
+                  "type": ["string", "null"]
+                },
+                "color": {
+                  "description": "Cor `#RRGGBB`. Subcategoria sem cor própria devolve a cor do pai.",
+                  "type": ["string", "null"]
+                },
+                "parent_id": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "Categoria pai, quando é subcategoria."
+                },
+                "limit_cents": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991,
+                  "description": "Limite que vale no ciclo."
+                },
+                "spent_cents": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991,
+                  "description": "A minha parte das despesas do ciclo. Negativo se houver mais estornos que gastos."
+                },
+                "remaining_cents": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991,
+                  "description": "Limite − gasto. Negativo quando passou do limite."
+                },
+                "is_override": {
+                  "type": "boolean",
+                  "description": "`true` se o limite é próprio deste ciclo."
+                },
+                "percent": {
+                  "type": "number",
+                  "description": "Gasto ÷ limite, com 3 casas; passa de 1 acima do limite. Limite 0: 0 sem gasto e 1 com gasto. Gasto negativo: 0."
+                },
+                "status": {
+                  "type": "string",
+                  "enum": ["ok", "near", "over"],
+                  "description": "`ok`: abaixo de 80% do limite; `near`: de 80% até o limite, inclusive; `over`: acima dele."
+                }
+              },
+              "required": [
+                "category_id",
+                "name",
+                "code",
+                "color",
+                "parent_id",
+                "limit_cents",
+                "spent_cents",
+                "remaining_cents",
+                "is_override",
+                "percent",
+                "status"
+              ]
+            },
+            "description": "`over`, depois `near`, depois `ok`; em cada um, maior `percent` primeiro."
+          },
+          "totals": {
+            "type": "object",
+            "properties": {
+              "limit_cents": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991,
+                "description": "Limite que vale no ciclo."
+              },
+              "spent_cents": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991,
+                "description": "A minha parte das despesas do ciclo. Negativo se houver mais estornos que gastos."
+              },
+              "remaining_cents": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991,
+                "description": "Limite − gasto. Negativo quando passou do limite."
+              }
+            },
+            "required": ["limit_cents", "spent_cents", "remaining_cents"],
+            "description": "Soma sem repetição: subcategoria cujo pai também tem limite não entra."
+          }
+        },
+        "required": ["items", "totals"],
+        "description": "Gasto contra limite de cada categoria com orçamento no ciclo.",
+        "examples": [
+          {
+            "items": [
+              {
+                "category_id": "d3000000-0000-4000-8000-000000000006",
+                "name": "Transporte",
+                "code": "T",
+                "color": "#F6B26B",
+                "parent_id": null,
+                "limit_cents": 60000,
+                "is_override": false,
+                "spent_cents": 52000,
+                "remaining_cents": 8000,
+                "percent": 0.867,
+                "status": "near"
+              }
+            ],
+            "totals": {
+              "limit_cents": 60000,
+              "spent_cents": 52000,
+              "remaining_cents": 8000
+            }
+          }
+        ]
+      },
       "CategoryInput": {
         "type": "object",
         "properties": {
@@ -1247,6 +1550,12 @@
                 "maximum": 9007199254740991,
                 "description": "Parcelas de parcelamentos que caem no mês."
               },
+              "goal_contributions": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991,
+                "description": "Reservas com aporte planejado para o ciclo."
+              },
               "carryovers": {
                 "type": "integer",
                 "minimum": -9007199254740991,
@@ -1258,13 +1567,14 @@
               "statements",
               "recurring_transactions",
               "installment_transactions",
+              "goal_contributions",
               "carryovers"
             ],
             "description": "Contadores do que o ciclo novo ganhou."
           }
         },
         "required": ["cycle", "generated"],
-        "description": "Ciclo criado, com as faturas, recorrentes e parcelas geradas.",
+        "description": "Ciclo criado, com as faturas, recorrentes, parcelas e aportes gerados.",
         "examples": [
           {
             "cycle": {
@@ -1282,6 +1592,7 @@
               "statements": 6,
               "recurring_transactions": 9,
               "installment_transactions": 23,
+              "goal_contributions": 1,
               "carryovers": 2
             }
           }
@@ -1444,18 +1755,18 @@
         "properties": {
           "item_kind": {
             "type": "string",
-            "enum": ["statement", "transaction"],
-            "description": "`statement` (fatura de cartão) ou `transaction` (conta, empréstimo ou receita fora do cartão)."
+            "enum": ["statement", "transaction", "goal_contribution"],
+            "description": "`statement` (fatura de cartão), `transaction` (conta, empréstimo ou receita fora do cartão) ou `goal_contribution` (aporte numa reserva)."
           },
           "item_id": {
             "type": "string",
             "format": "uuid",
             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
-            "description": "Id da fatura ou do lançamento, conforme `item_kind`."
+            "description": "Id da fatura, do lançamento ou da reserva, conforme `item_kind`."
           },
           "label": {
             "type": "string",
-            "description": "Nome do cartão ou descrição do lançamento."
+            "description": "Nome do cartão, descrição do lançamento ou nome da reserva."
           },
           "type": {
             "type": "string",
@@ -1604,7 +1915,7 @@
             "items": {
               "$ref": "#/components/schemas/PendingItemInput"
             },
-            "description": "Faturas e lançamentos não quitados do ciclo. Não impedem o fechamento; o frontend avisa. Receitas primeiro, depois por vencimento. O saldo das pessoas e a fatura paga em parte vêm em `carryovers`; a fatura sem pagamento registrado fica aqui."
+            "description": "Faturas, lançamentos e aportes não quitados do ciclo. Não impedem o fechamento; o frontend avisa. Receitas primeiro, depois por vencimento. O aporte não feito não passa para o ciclo seguinte. O saldo das pessoas e a fatura paga em parte vêm em `carryovers`; a fatura sem pagamento registrado fica aqui."
           },
           "carryovers": {
             "type": "array",
@@ -1755,7 +2066,7 @@
           },
           "label": {
             "type": "string",
-            "description": "Nome do cartão, descrição do lançamento ou nome da pessoa."
+            "description": "Nome do cartão, da pessoa ou da reserva, ou descrição do lançamento."
           },
           "type": {
             "type": "string",
@@ -1851,7 +2162,7 @@
           },
           "label": {
             "type": "string",
-            "description": "Nome do cartão, descrição do lançamento ou nome da pessoa."
+            "description": "Nome do cartão, da pessoa ou da reserva, ou descrição do lançamento."
           },
           "type": {
             "type": "string",
@@ -1934,7 +2245,7 @@
           },
           "label": {
             "type": "string",
-            "description": "Nome do cartão, descrição do lançamento ou nome da pessoa."
+            "description": "Nome do cartão, da pessoa ou da reserva, ou descrição do lançamento."
           },
           "type": {
             "type": "string",
@@ -2031,7 +2342,7 @@
           },
           "label": {
             "type": "string",
-            "description": "Nome do cartão, descrição do lançamento ou nome da pessoa."
+            "description": "Nome do cartão, da pessoa ou da reserva, ou descrição do lançamento."
           },
           "type": {
             "type": "string",
@@ -2113,6 +2424,130 @@
         ],
         "description": "Valor que eu devo a uma pessoa (saldo negativo no ciclo), sempre despesa pendente: `settled_cents − owed_cents`, mais a minha parte no que ela pagou. Quitar: `POST {ws}/settlements` com `settle_balance: true` (grava um acerto negativo)."
       },
+      "ChecklistGoalContributionItemInput": {
+        "type": "object",
+        "properties": {
+          "item_kind": {
+            "type": "string",
+            "const": "goal_contribution"
+          },
+          "item_id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "description": "Id da reserva (`goals.id`)."
+          },
+          "label": {
+            "type": "string",
+            "description": "Nome do cartão, da pessoa ou da reserva, ou descrição do lançamento."
+          },
+          "type": {
+            "type": "string",
+            "enum": ["expense", "income"],
+            "description": "`expense` (a pagar) ou `income` (a receber)."
+          },
+          "due_date": {
+            "description": "Vencimento, quando houver.",
+            "type": ["string", "null"]
+          },
+          "amount_cents": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Valor em centavos."
+          },
+          "pending_cents": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Quanto ainda falta pagar ou receber, em centavos. Quitado: 0."
+          },
+          "is_settled": {
+            "type": "boolean",
+            "description": "Já marcado como pago (a coluna `pg` da planilha)."
+          },
+          "planned_cents": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Aporte planejado para o ciclo."
+          },
+          "deposited_cents": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Quanto já foi aportado no ciclo."
+          }
+        },
+        "required": [
+          "item_kind",
+          "item_id",
+          "label",
+          "type",
+          "due_date",
+          "amount_cents",
+          "pending_cents",
+          "is_settled",
+          "planned_cents",
+          "deposited_cents"
+        ],
+        "description": "Aporte numa reserva. `amount_cents` é o maior entre planejado e aportado, e `pending_cents`, o que falta do planejado. Marcar: `POST {ws}/goals/{id}/movements` com `fulfill_plan: true` e o `cycle_id`."
+      },
+      "ChecklistGoalWithdrawalItemInput": {
+        "type": "object",
+        "properties": {
+          "item_kind": {
+            "type": "string",
+            "const": "goal_withdrawal"
+          },
+          "item_id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "description": "Id da reserva (`goals.id`)."
+          },
+          "label": {
+            "type": "string",
+            "description": "Nome do cartão, da pessoa ou da reserva, ou descrição do lançamento."
+          },
+          "type": {
+            "type": "string",
+            "enum": ["expense", "income"],
+            "description": "`expense` (a pagar) ou `income` (a receber)."
+          },
+          "due_date": {
+            "description": "Vencimento, quando houver.",
+            "type": ["string", "null"]
+          },
+          "amount_cents": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Valor em centavos."
+          },
+          "pending_cents": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Quanto ainda falta pagar ou receber, em centavos. Quitado: 0."
+          },
+          "is_settled": {
+            "type": "boolean",
+            "description": "Já marcado como pago (a coluna `pg` da planilha)."
+          }
+        },
+        "required": [
+          "item_kind",
+          "item_id",
+          "label",
+          "type",
+          "due_date",
+          "amount_cents",
+          "pending_cents",
+          "is_settled"
+        ],
+        "description": "Total retirado de uma reserva no ciclo. Vem sempre quitado e não muda o saldo projetado."
+      },
       "CycleChecklistInput": {
         "type": "object",
         "properties": {
@@ -2131,6 +2566,12 @@
                 },
                 {
                   "$ref": "#/components/schemas/ChecklistPayableItemInput"
+                },
+                {
+                  "$ref": "#/components/schemas/ChecklistGoalContributionItemInput"
+                },
+                {
+                  "$ref": "#/components/schemas/ChecklistGoalWithdrawalItemInput"
                 }
               ]
             },
@@ -2151,6 +2592,12 @@
                 },
                 {
                   "$ref": "#/components/schemas/ChecklistPayableItemInput"
+                },
+                {
+                  "$ref": "#/components/schemas/ChecklistGoalContributionItemInput"
+                },
+                {
+                  "$ref": "#/components/schemas/ChecklistGoalWithdrawalItemInput"
                 }
               ]
             },
@@ -2763,6 +3210,582 @@
             "forecast_in_cents": 0,
             "pending_cents": 140000,
             "deferred_cents": 90000
+          }
+        ]
+      },
+      "GoalInput": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "name": {
+            "type": "string"
+          },
+          "target_cents": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Alvo da reserva."
+          },
+          "initial_balance_cents": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Quanto já havia antes de usar o app."
+          },
+          "monthly_contribution_cents": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Aporte de cada ciclo; 0 = sem aporte fixo."
+          },
+          "target_date": {
+            "description": "Até quando chegar ao alvo, se houver prazo.",
+            "type": ["string", "null"]
+          },
+          "color": {
+            "type": ["string", "null"]
+          },
+          "notes": {
+            "type": ["string", "null"]
+          },
+          "balance_cents": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Saldo: inicial + aportes − retiradas."
+          },
+          "remaining_cents": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Quanto falta para o alvo; nunca menor que 0."
+          },
+          "months_left": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Meses até o alvo com o aporte atual. 0: já chegou. `null`: sem aporte mensal."
+          },
+          "expected_date": {
+            "description": "Mês (dia 1) em que chega ao alvo com o aporte atual, contado do ciclo aberto (ou do mês corrente). `null` se já chegou ou se não há aporte mensal.",
+            "type": ["string", "null"]
+          },
+          "suggested_contribution_cents": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Com `target_date`, quanto aportar por mês para chegar a tempo. 0: já chegou. `null`: sem prazo ou prazo vencido."
+          },
+          "archived_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "target_cents",
+          "initial_balance_cents",
+          "monthly_contribution_cents",
+          "target_date",
+          "color",
+          "notes",
+          "balance_cents",
+          "remaining_cents",
+          "months_left",
+          "expected_date",
+          "suggested_contribution_cents",
+          "archived_at"
+        ],
+        "description": "Meta ou reserva de dinheiro.",
+        "examples": [
+          {
+            "id": "91000000-0000-4000-8000-000000000001",
+            "name": "Reserva de emergência",
+            "target_cents": 1000000,
+            "initial_balance_cents": 100000,
+            "monthly_contribution_cents": 50000,
+            "target_date": null,
+            "color": null,
+            "notes": null,
+            "balance_cents": 100000,
+            "remaining_cents": 900000,
+            "months_left": 18,
+            "expected_date": "2028-06-01",
+            "suggested_contribution_cents": null,
+            "archived_at": null
+          }
+        ]
+      },
+      "GoalListInput": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GoalInput"
+            },
+            "description": "Por nome, sem diferenciar maiúsculas."
+          }
+        },
+        "required": ["items"],
+        "description": "Reservas do workspace.",
+        "examples": [
+          {
+            "items": [
+              {
+                "id": "91000000-0000-4000-8000-000000000001",
+                "name": "Reserva de emergência",
+                "target_cents": 1000000,
+                "initial_balance_cents": 100000,
+                "monthly_contribution_cents": 50000,
+                "target_date": null,
+                "color": null,
+                "notes": null,
+                "balance_cents": 100000,
+                "remaining_cents": 900000,
+                "months_left": 18,
+                "expected_date": "2028-06-01",
+                "suggested_contribution_cents": null,
+                "archived_at": null
+              }
+            ]
+          }
+        ]
+      },
+      "CreateGoalInput": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "description": "Gerado pelo cliente (opcional). Repetido dá `409 DUPLICATE_ID`.",
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80,
+            "description": "Nome, 1 a 80 caracteres, único entre as ativas (`409 DUPLICATE_NAME`)."
+          },
+          "target_cents": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991,
+            "description": "Alvo, maior que 0."
+          },
+          "initial_balance_cents": {
+            "default": 0,
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "description": "Quanto já há guardado. Padrão 0."
+          },
+          "monthly_contribution_cents": {
+            "default": 0,
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "description": "Aporte de cada ciclo. Padrão 0."
+          },
+          "target_date": {
+            "description": "Até quando chegar ao alvo.",
+            "type": ["string", "null"]
+          },
+          "color": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^#[0-9A-Fa-f]{6}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "apply_to_open_cycles": {
+            "default": true,
+            "description": "Padrão `true`: já põe o aporte no checklist dos ciclos não fechados.",
+            "type": "boolean"
+          }
+        },
+        "required": ["name", "target_cents"],
+        "additionalProperties": false,
+        "description": "Cria uma reserva.",
+        "examples": [
+          {
+            "name": "Reserva de emergência",
+            "target_cents": 1000000,
+            "initial_balance_cents": 100000,
+            "monthly_contribution_cents": 50000
+          }
+        ]
+      },
+      "UpdateGoalInput": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80,
+            "description": "Nome, 1 a 80 caracteres, único entre as ativas (`409 DUPLICATE_NAME`)."
+          },
+          "target_cents": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991,
+            "description": "Alvo, maior que 0."
+          },
+          "initial_balance_cents": {
+            "description": "Quanto já havia guardado. Mudar recalcula o saldo.",
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "monthly_contribution_cents": {
+            "description": "Aporte de cada ciclo.",
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "target_date": {
+            "description": "Até quando chegar ao alvo.",
+            "type": ["string", "null"]
+          },
+          "color": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^#[0-9A-Fa-f]{6}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "archived": {
+            "description": "`false` restaura a reserva. Arquivar é pelo `DELETE`.",
+            "type": "boolean",
+            "const": false
+          },
+          "apply_to_open_cycles": {
+            "default": true,
+            "description": "Padrão `true`: se o alvo, o saldo inicial ou o aporte mudou, ou se a reserva foi restaurada, recalcula o planejado dos ciclos não fechados.",
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false,
+        "description": "Edita ou restaura uma reserva. Só os campos enviados mudam.",
+        "examples": [
+          {
+            "monthly_contribution_cents": 70000
+          },
+          {
+            "target_date": "2027-12-01",
+            "apply_to_open_cycles": false
+          },
+          {
+            "archived": false
+          }
+        ]
+      },
+      "GoalMovementInput": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "goal_id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "cycle_id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "amount_cents": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Positivo: aporte. Negativo: retirada."
+          },
+          "occurred_on": {
+            "type": "string"
+          },
+          "notes": {
+            "type": ["string", "null"]
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+          }
+        },
+        "required": [
+          "id",
+          "goal_id",
+          "cycle_id",
+          "amount_cents",
+          "occurred_on",
+          "notes",
+          "created_at"
+        ],
+        "description": "Dinheiro que entrou (+) ou saiu (−) da reserva.",
+        "examples": [
+          {
+            "id": "92000000-0000-4000-8000-000000000001",
+            "goal_id": "91000000-0000-4000-8000-000000000001",
+            "cycle_id": "e4000000-0000-4000-8000-000000000001",
+            "amount_cents": -70000,
+            "occurred_on": "2026-12-06",
+            "notes": "Conserto do carro",
+            "created_at": "2026-12-06T15:00:00Z"
+          }
+        ]
+      },
+      "CreateGoalMovementInput": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "description": "Gerado pelo cliente (opcional). Repetido dá `409 DUPLICATE_ID`.",
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "amount_cents": {
+            "description": "Positivo: aporte; negativo: retirada. Mande este ou `fulfill_plan`.",
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "fulfill_plan": {
+            "description": "`true`: aporta o que falta do planejado no ciclo (a caixa do checklist). Nada faltando dá `422 nothing_to_contribute`.",
+            "type": "boolean",
+            "const": true
+          },
+          "occurred_on": {
+            "description": "Padrão: hoje, no fuso do usuário.",
+            "type": "string"
+          },
+          "cycle_id": {
+            "description": "Ciclo em que o movimento conta. Padrão: o que contém `occurred_on`.",
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "description": "Registra um aporte ou uma retirada.",
+        "examples": [
+          {
+            "amount_cents": -70000,
+            "notes": "Conserto do carro"
+          },
+          {
+            "fulfill_plan": true,
+            "cycle_id": "e4000000-0000-4000-8000-000000000001"
+          }
+        ]
+      },
+      "CreateGoalMovementResultInput": {
+        "type": "object",
+        "properties": {
+          "movement": {
+            "$ref": "#/components/schemas/GoalMovementInput"
+          },
+          "goal": {
+            "$ref": "#/components/schemas/GoalInput"
+          }
+        },
+        "required": ["movement", "goal"],
+        "description": "O movimento criado e a reserva atualizada.",
+        "examples": [
+          {
+            "movement": {
+              "id": "92000000-0000-4000-8000-000000000001",
+              "goal_id": "91000000-0000-4000-8000-000000000001",
+              "cycle_id": "e4000000-0000-4000-8000-000000000001",
+              "amount_cents": -70000,
+              "occurred_on": "2026-12-06",
+              "notes": "Conserto do carro",
+              "created_at": "2026-12-06T15:00:00Z"
+            },
+            "goal": {
+              "id": "91000000-0000-4000-8000-000000000001",
+              "name": "Reserva de emergência",
+              "target_cents": 1000000,
+              "initial_balance_cents": 100000,
+              "monthly_contribution_cents": 50000,
+              "target_date": null,
+              "color": null,
+              "notes": null,
+              "balance_cents": 30000,
+              "remaining_cents": 970000,
+              "months_left": 20,
+              "expected_date": "2028-08-01",
+              "suggested_contribution_cents": null,
+              "archived_at": null
+            }
+          }
+        ]
+      },
+      "GoalMovementListInput": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GoalMovementInput"
+            },
+            "description": "Do mais recente para o mais antigo (`occurred_on`)."
+          },
+          "next_cursor": {
+            "description": "Cursor da próxima página; `null` na última.",
+            "type": ["string", "null"]
+          }
+        },
+        "required": ["items", "next_cursor"],
+        "description": "Uma página dos aportes e retiradas da reserva.",
+        "examples": [
+          {
+            "items": [
+              {
+                "id": "92000000-0000-4000-8000-000000000001",
+                "goal_id": "91000000-0000-4000-8000-000000000001",
+                "cycle_id": "e4000000-0000-4000-8000-000000000001",
+                "amount_cents": -70000,
+                "occurred_on": "2026-12-06",
+                "notes": "Conserto do carro",
+                "created_at": "2026-12-06T15:00:00Z"
+              }
+            ],
+            "next_cursor": null
+          }
+        ]
+      },
+      "PutGoalPlanInput": {
+        "type": "object",
+        "properties": {
+          "planned_cents": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "description": "Quanto aportar neste ciclo. 0: neste ciclo não vou guardar."
+          }
+        },
+        "required": ["planned_cents"],
+        "additionalProperties": false,
+        "description": "Aporte planejado da reserva num ciclo.",
+        "examples": [
+          {
+            "planned_cents": 0
+          }
+        ]
+      },
+      "GoalPlanInput": {
+        "type": "object",
+        "properties": {
+          "goal_id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "cycle_id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "planned_cents": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Aporte planejado para o ciclo."
+          },
+          "deposited_cents": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Quanto já foi aportado no ciclo."
+          },
+          "pending_cents": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "O que falta do planejado. Já aportado: 0."
+          }
+        },
+        "required": ["goal_id", "cycle_id", "planned_cents", "deposited_cents", "pending_cents"],
+        "description": "O planejado de uma reserva num ciclo e quanto dele já foi aportado.",
+        "examples": [
+          {
+            "goal_id": "91000000-0000-4000-8000-000000000001",
+            "cycle_id": "e4000000-0000-4000-8000-000000000001",
+            "planned_cents": 30000,
+            "deposited_cents": 10000,
+            "pending_cents": 20000
           }
         ]
       },
@@ -7158,6 +8181,315 @@
           }
         ]
       },
+      "PutBudget": {
+        "type": "object",
+        "properties": {
+          "amount_cents": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "description": "Limite de gasto por ciclo, em centavos. 0: não gastar nada aqui."
+          },
+          "cycle_id": {
+            "default": null,
+            "description": "Ciclo em que o limite vale; vence o padrão só nele. `null` ou ausente: padrão.",
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": ["amount_cents", "cycle_id"],
+        "additionalProperties": false,
+        "description": "Limite de gasto de uma categoria, padrão ou de um ciclo.",
+        "examples": [
+          {
+            "amount_cents": 60000
+          },
+          {
+            "amount_cents": 80000,
+            "cycle_id": "e4000000-0000-4000-8000-000000000001"
+          }
+        ]
+      },
+      "Budget": {
+        "type": "object",
+        "properties": {
+          "category_id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "cycle_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Ciclo em que o limite vale; `null` é o padrão."
+          },
+          "amount_cents": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Limite de gasto por ciclo, em centavos."
+          }
+        },
+        "required": ["category_id", "cycle_id", "amount_cents"],
+        "additionalProperties": false,
+        "description": "Limite de gasto de uma categoria.",
+        "examples": [
+          {
+            "category_id": "d3000000-0000-4000-8000-000000000006",
+            "cycle_id": null,
+            "amount_cents": 60000
+          }
+        ]
+      },
+      "BudgetList": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "category_id": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                },
+                "cycle_id": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "Ciclo em que o limite vale; `null` é o padrão."
+                },
+                "amount_cents": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991,
+                  "description": "Limite de gasto por ciclo, em centavos."
+                },
+                "name": {
+                  "type": "string",
+                  "description": "Nome da categoria."
+                },
+                "code": {
+                  "description": "Código curto da categoria.",
+                  "type": ["string", "null"]
+                },
+                "color": {
+                  "description": "Cor `#RRGGBB`. Subcategoria sem cor própria devolve a cor do pai.",
+                  "type": ["string", "null"]
+                },
+                "parent_id": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "Categoria pai, quando é subcategoria."
+                }
+              },
+              "required": [
+                "category_id",
+                "cycle_id",
+                "amount_cents",
+                "name",
+                "code",
+                "color",
+                "parent_id"
+              ],
+              "additionalProperties": false
+            },
+            "description": "Na ordem das categorias: `sort_order` e depois nome."
+          }
+        },
+        "required": ["items"],
+        "additionalProperties": false,
+        "description": "Limites padrão, ou os próprios de um ciclo.",
+        "examples": [
+          {
+            "items": [
+              {
+                "category_id": "d3000000-0000-4000-8000-000000000006",
+                "cycle_id": null,
+                "amount_cents": 60000,
+                "name": "Transporte",
+                "code": "T",
+                "color": "#F6B26B",
+                "parent_id": null
+              }
+            ]
+          }
+        ]
+      },
+      "CycleBudgets": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "category_id": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                },
+                "name": {
+                  "type": "string",
+                  "description": "Nome da categoria."
+                },
+                "code": {
+                  "description": "Código curto da categoria.",
+                  "type": ["string", "null"]
+                },
+                "color": {
+                  "description": "Cor `#RRGGBB`. Subcategoria sem cor própria devolve a cor do pai.",
+                  "type": ["string", "null"]
+                },
+                "parent_id": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "Categoria pai, quando é subcategoria."
+                },
+                "limit_cents": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991,
+                  "description": "Limite que vale no ciclo."
+                },
+                "spent_cents": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991,
+                  "description": "A minha parte das despesas do ciclo. Negativo se houver mais estornos que gastos."
+                },
+                "remaining_cents": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991,
+                  "description": "Limite − gasto. Negativo quando passou do limite."
+                },
+                "is_override": {
+                  "type": "boolean",
+                  "description": "`true` se o limite é próprio deste ciclo."
+                },
+                "percent": {
+                  "type": "number",
+                  "description": "Gasto ÷ limite, com 3 casas; passa de 1 acima do limite. Limite 0: 0 sem gasto e 1 com gasto. Gasto negativo: 0."
+                },
+                "status": {
+                  "type": "string",
+                  "enum": ["ok", "near", "over"],
+                  "description": "`ok`: abaixo de 80% do limite; `near`: de 80% até o limite, inclusive; `over`: acima dele."
+                }
+              },
+              "required": [
+                "category_id",
+                "name",
+                "code",
+                "color",
+                "parent_id",
+                "limit_cents",
+                "spent_cents",
+                "remaining_cents",
+                "is_override",
+                "percent",
+                "status"
+              ],
+              "additionalProperties": false
+            },
+            "description": "`over`, depois `near`, depois `ok`; em cada um, maior `percent` primeiro."
+          },
+          "totals": {
+            "type": "object",
+            "properties": {
+              "limit_cents": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991,
+                "description": "Limite que vale no ciclo."
+              },
+              "spent_cents": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991,
+                "description": "A minha parte das despesas do ciclo. Negativo se houver mais estornos que gastos."
+              },
+              "remaining_cents": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991,
+                "description": "Limite − gasto. Negativo quando passou do limite."
+              }
+            },
+            "required": ["limit_cents", "spent_cents", "remaining_cents"],
+            "additionalProperties": false,
+            "description": "Soma sem repetição: subcategoria cujo pai também tem limite não entra."
+          }
+        },
+        "required": ["items", "totals"],
+        "additionalProperties": false,
+        "description": "Gasto contra limite de cada categoria com orçamento no ciclo.",
+        "examples": [
+          {
+            "items": [
+              {
+                "category_id": "d3000000-0000-4000-8000-000000000006",
+                "name": "Transporte",
+                "code": "T",
+                "color": "#F6B26B",
+                "parent_id": null,
+                "limit_cents": 60000,
+                "is_override": false,
+                "spent_cents": 52000,
+                "remaining_cents": 8000,
+                "percent": 0.867,
+                "status": "near"
+              }
+            ],
+            "totals": {
+              "limit_cents": 60000,
+              "spent_cents": 52000,
+              "remaining_cents": 8000
+            }
+          }
+        ]
+      },
       "Category": {
         "type": "object",
         "properties": {
@@ -7843,6 +9175,12 @@
                 "maximum": 9007199254740991,
                 "description": "Parcelas de parcelamentos que caem no mês."
               },
+              "goal_contributions": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991,
+                "description": "Reservas com aporte planejado para o ciclo."
+              },
               "carryovers": {
                 "type": "integer",
                 "minimum": -9007199254740991,
@@ -7854,6 +9192,7 @@
               "statements",
               "recurring_transactions",
               "installment_transactions",
+              "goal_contributions",
               "carryovers"
             ],
             "additionalProperties": false,
@@ -7862,7 +9201,7 @@
         },
         "required": ["cycle", "generated"],
         "additionalProperties": false,
-        "description": "Ciclo criado, com as faturas, recorrentes e parcelas geradas.",
+        "description": "Ciclo criado, com as faturas, recorrentes, parcelas e aportes gerados.",
         "examples": [
           {
             "cycle": {
@@ -7880,6 +9219,7 @@
               "statements": 6,
               "recurring_transactions": 9,
               "installment_transactions": 23,
+              "goal_contributions": 1,
               "carryovers": 2
             }
           }
@@ -8044,18 +9384,18 @@
         "properties": {
           "item_kind": {
             "type": "string",
-            "enum": ["statement", "transaction"],
-            "description": "`statement` (fatura de cartão) ou `transaction` (conta, empréstimo ou receita fora do cartão)."
+            "enum": ["statement", "transaction", "goal_contribution"],
+            "description": "`statement` (fatura de cartão), `transaction` (conta, empréstimo ou receita fora do cartão) ou `goal_contribution` (aporte numa reserva)."
           },
           "item_id": {
             "type": "string",
             "format": "uuid",
             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
-            "description": "Id da fatura ou do lançamento, conforme `item_kind`."
+            "description": "Id da fatura, do lançamento ou da reserva, conforme `item_kind`."
           },
           "label": {
             "type": "string",
-            "description": "Nome do cartão ou descrição do lançamento."
+            "description": "Nome do cartão, descrição do lançamento ou nome da reserva."
           },
           "type": {
             "type": "string",
@@ -8209,7 +9549,7 @@
             "items": {
               "$ref": "#/components/schemas/PendingItem"
             },
-            "description": "Faturas e lançamentos não quitados do ciclo. Não impedem o fechamento; o frontend avisa. Receitas primeiro, depois por vencimento. O saldo das pessoas e a fatura paga em parte vêm em `carryovers`; a fatura sem pagamento registrado fica aqui."
+            "description": "Faturas, lançamentos e aportes não quitados do ciclo. Não impedem o fechamento; o frontend avisa. Receitas primeiro, depois por vencimento. O aporte não feito não passa para o ciclo seguinte. O saldo das pessoas e a fatura paga em parte vêm em `carryovers`; a fatura sem pagamento registrado fica aqui."
           },
           "carryovers": {
             "type": "array",
@@ -8362,7 +9702,7 @@
           },
           "label": {
             "type": "string",
-            "description": "Nome do cartão, descrição do lançamento ou nome da pessoa."
+            "description": "Nome do cartão, da pessoa ou da reserva, ou descrição do lançamento."
           },
           "type": {
             "type": "string",
@@ -8459,7 +9799,7 @@
           },
           "label": {
             "type": "string",
-            "description": "Nome do cartão, descrição do lançamento ou nome da pessoa."
+            "description": "Nome do cartão, da pessoa ou da reserva, ou descrição do lançamento."
           },
           "type": {
             "type": "string",
@@ -8543,7 +9883,7 @@
           },
           "label": {
             "type": "string",
-            "description": "Nome do cartão, descrição do lançamento ou nome da pessoa."
+            "description": "Nome do cartão, da pessoa ou da reserva, ou descrição do lançamento."
           },
           "type": {
             "type": "string",
@@ -8641,7 +9981,7 @@
           },
           "label": {
             "type": "string",
-            "description": "Nome do cartão, descrição do lançamento ou nome da pessoa."
+            "description": "Nome do cartão, da pessoa ou da reserva, ou descrição do lançamento."
           },
           "type": {
             "type": "string",
@@ -8724,6 +10064,132 @@
         "additionalProperties": false,
         "description": "Valor que eu devo a uma pessoa (saldo negativo no ciclo), sempre despesa pendente: `settled_cents − owed_cents`, mais a minha parte no que ela pagou. Quitar: `POST {ws}/settlements` com `settle_balance: true` (grava um acerto negativo)."
       },
+      "ChecklistGoalContributionItem": {
+        "type": "object",
+        "properties": {
+          "item_kind": {
+            "type": "string",
+            "const": "goal_contribution"
+          },
+          "item_id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "description": "Id da reserva (`goals.id`)."
+          },
+          "label": {
+            "type": "string",
+            "description": "Nome do cartão, da pessoa ou da reserva, ou descrição do lançamento."
+          },
+          "type": {
+            "type": "string",
+            "enum": ["expense", "income"],
+            "description": "`expense` (a pagar) ou `income` (a receber)."
+          },
+          "due_date": {
+            "description": "Vencimento, quando houver.",
+            "type": ["string", "null"]
+          },
+          "amount_cents": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Valor em centavos."
+          },
+          "pending_cents": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Quanto ainda falta pagar ou receber, em centavos. Quitado: 0."
+          },
+          "is_settled": {
+            "type": "boolean",
+            "description": "Já marcado como pago (a coluna `pg` da planilha)."
+          },
+          "planned_cents": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Aporte planejado para o ciclo."
+          },
+          "deposited_cents": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Quanto já foi aportado no ciclo."
+          }
+        },
+        "required": [
+          "item_kind",
+          "item_id",
+          "label",
+          "type",
+          "due_date",
+          "amount_cents",
+          "pending_cents",
+          "is_settled",
+          "planned_cents",
+          "deposited_cents"
+        ],
+        "additionalProperties": false,
+        "description": "Aporte numa reserva. `amount_cents` é o maior entre planejado e aportado, e `pending_cents`, o que falta do planejado. Marcar: `POST {ws}/goals/{id}/movements` com `fulfill_plan: true` e o `cycle_id`."
+      },
+      "ChecklistGoalWithdrawalItem": {
+        "type": "object",
+        "properties": {
+          "item_kind": {
+            "type": "string",
+            "const": "goal_withdrawal"
+          },
+          "item_id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "description": "Id da reserva (`goals.id`)."
+          },
+          "label": {
+            "type": "string",
+            "description": "Nome do cartão, da pessoa ou da reserva, ou descrição do lançamento."
+          },
+          "type": {
+            "type": "string",
+            "enum": ["expense", "income"],
+            "description": "`expense` (a pagar) ou `income` (a receber)."
+          },
+          "due_date": {
+            "description": "Vencimento, quando houver.",
+            "type": ["string", "null"]
+          },
+          "amount_cents": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Valor em centavos."
+          },
+          "pending_cents": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Quanto ainda falta pagar ou receber, em centavos. Quitado: 0."
+          },
+          "is_settled": {
+            "type": "boolean",
+            "description": "Já marcado como pago (a coluna `pg` da planilha)."
+          }
+        },
+        "required": [
+          "item_kind",
+          "item_id",
+          "label",
+          "type",
+          "due_date",
+          "amount_cents",
+          "pending_cents",
+          "is_settled"
+        ],
+        "additionalProperties": false,
+        "description": "Total retirado de uma reserva no ciclo. Vem sempre quitado e não muda o saldo projetado."
+      },
       "CycleChecklist": {
         "type": "object",
         "properties": {
@@ -8742,6 +10208,12 @@
                 },
                 {
                   "$ref": "#/components/schemas/ChecklistPayableItem"
+                },
+                {
+                  "$ref": "#/components/schemas/ChecklistGoalContributionItem"
+                },
+                {
+                  "$ref": "#/components/schemas/ChecklistGoalWithdrawalItem"
                 }
               ]
             },
@@ -8762,6 +10234,12 @@
                 },
                 {
                   "$ref": "#/components/schemas/ChecklistPayableItem"
+                },
+                {
+                  "$ref": "#/components/schemas/ChecklistGoalContributionItem"
+                },
+                {
+                  "$ref": "#/components/schemas/ChecklistGoalWithdrawalItem"
                 }
               ]
             },
@@ -9382,6 +10860,595 @@
             "forecast_in_cents": 0,
             "pending_cents": 140000,
             "deferred_cents": 90000
+          }
+        ]
+      },
+      "Goal": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "name": {
+            "type": "string"
+          },
+          "target_cents": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Alvo da reserva."
+          },
+          "initial_balance_cents": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Quanto já havia antes de usar o app."
+          },
+          "monthly_contribution_cents": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Aporte de cada ciclo; 0 = sem aporte fixo."
+          },
+          "target_date": {
+            "description": "Até quando chegar ao alvo, se houver prazo.",
+            "type": ["string", "null"]
+          },
+          "color": {
+            "type": ["string", "null"]
+          },
+          "notes": {
+            "type": ["string", "null"]
+          },
+          "balance_cents": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Saldo: inicial + aportes − retiradas."
+          },
+          "remaining_cents": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Quanto falta para o alvo; nunca menor que 0."
+          },
+          "months_left": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Meses até o alvo com o aporte atual. 0: já chegou. `null`: sem aporte mensal."
+          },
+          "expected_date": {
+            "description": "Mês (dia 1) em que chega ao alvo com o aporte atual, contado do ciclo aberto (ou do mês corrente). `null` se já chegou ou se não há aporte mensal.",
+            "type": ["string", "null"]
+          },
+          "suggested_contribution_cents": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Com `target_date`, quanto aportar por mês para chegar a tempo. 0: já chegou. `null`: sem prazo ou prazo vencido."
+          },
+          "archived_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "target_cents",
+          "initial_balance_cents",
+          "monthly_contribution_cents",
+          "target_date",
+          "color",
+          "notes",
+          "balance_cents",
+          "remaining_cents",
+          "months_left",
+          "expected_date",
+          "suggested_contribution_cents",
+          "archived_at"
+        ],
+        "additionalProperties": false,
+        "description": "Meta ou reserva de dinheiro.",
+        "examples": [
+          {
+            "id": "91000000-0000-4000-8000-000000000001",
+            "name": "Reserva de emergência",
+            "target_cents": 1000000,
+            "initial_balance_cents": 100000,
+            "monthly_contribution_cents": 50000,
+            "target_date": null,
+            "color": null,
+            "notes": null,
+            "balance_cents": 100000,
+            "remaining_cents": 900000,
+            "months_left": 18,
+            "expected_date": "2028-06-01",
+            "suggested_contribution_cents": null,
+            "archived_at": null
+          }
+        ]
+      },
+      "GoalList": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Goal"
+            },
+            "description": "Por nome, sem diferenciar maiúsculas."
+          }
+        },
+        "required": ["items"],
+        "additionalProperties": false,
+        "description": "Reservas do workspace.",
+        "examples": [
+          {
+            "items": [
+              {
+                "id": "91000000-0000-4000-8000-000000000001",
+                "name": "Reserva de emergência",
+                "target_cents": 1000000,
+                "initial_balance_cents": 100000,
+                "monthly_contribution_cents": 50000,
+                "target_date": null,
+                "color": null,
+                "notes": null,
+                "balance_cents": 100000,
+                "remaining_cents": 900000,
+                "months_left": 18,
+                "expected_date": "2028-06-01",
+                "suggested_contribution_cents": null,
+                "archived_at": null
+              }
+            ]
+          }
+        ]
+      },
+      "CreateGoal": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "description": "Gerado pelo cliente (opcional). Repetido dá `409 DUPLICATE_ID`.",
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80,
+            "description": "Nome, 1 a 80 caracteres, único entre as ativas (`409 DUPLICATE_NAME`)."
+          },
+          "target_cents": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991,
+            "description": "Alvo, maior que 0."
+          },
+          "initial_balance_cents": {
+            "default": 0,
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "description": "Quanto já há guardado. Padrão 0."
+          },
+          "monthly_contribution_cents": {
+            "default": 0,
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "description": "Aporte de cada ciclo. Padrão 0."
+          },
+          "target_date": {
+            "description": "Até quando chegar ao alvo.",
+            "type": ["string", "null"]
+          },
+          "color": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^#[0-9A-Fa-f]{6}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "apply_to_open_cycles": {
+            "default": true,
+            "description": "Padrão `true`: já põe o aporte no checklist dos ciclos não fechados.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "name",
+          "target_cents",
+          "initial_balance_cents",
+          "monthly_contribution_cents",
+          "apply_to_open_cycles"
+        ],
+        "additionalProperties": false,
+        "description": "Cria uma reserva.",
+        "examples": [
+          {
+            "name": "Reserva de emergência",
+            "target_cents": 1000000,
+            "initial_balance_cents": 100000,
+            "monthly_contribution_cents": 50000
+          }
+        ]
+      },
+      "UpdateGoal": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80,
+            "description": "Nome, 1 a 80 caracteres, único entre as ativas (`409 DUPLICATE_NAME`)."
+          },
+          "target_cents": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991,
+            "description": "Alvo, maior que 0."
+          },
+          "initial_balance_cents": {
+            "description": "Quanto já havia guardado. Mudar recalcula o saldo.",
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "monthly_contribution_cents": {
+            "description": "Aporte de cada ciclo.",
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "target_date": {
+            "description": "Até quando chegar ao alvo.",
+            "type": ["string", "null"]
+          },
+          "color": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^#[0-9A-Fa-f]{6}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "archived": {
+            "description": "`false` restaura a reserva. Arquivar é pelo `DELETE`.",
+            "type": "boolean",
+            "const": false
+          },
+          "apply_to_open_cycles": {
+            "default": true,
+            "description": "Padrão `true`: se o alvo, o saldo inicial ou o aporte mudou, ou se a reserva foi restaurada, recalcula o planejado dos ciclos não fechados.",
+            "type": "boolean"
+          }
+        },
+        "required": ["apply_to_open_cycles"],
+        "additionalProperties": false,
+        "description": "Edita ou restaura uma reserva. Só os campos enviados mudam.",
+        "examples": [
+          {
+            "monthly_contribution_cents": 70000
+          },
+          {
+            "target_date": "2027-12-01",
+            "apply_to_open_cycles": false
+          },
+          {
+            "archived": false
+          }
+        ]
+      },
+      "GoalMovement": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "goal_id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "cycle_id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "amount_cents": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Positivo: aporte. Negativo: retirada."
+          },
+          "occurred_on": {
+            "type": "string"
+          },
+          "notes": {
+            "type": ["string", "null"]
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+          }
+        },
+        "required": [
+          "id",
+          "goal_id",
+          "cycle_id",
+          "amount_cents",
+          "occurred_on",
+          "notes",
+          "created_at"
+        ],
+        "additionalProperties": false,
+        "description": "Dinheiro que entrou (+) ou saiu (−) da reserva.",
+        "examples": [
+          {
+            "id": "92000000-0000-4000-8000-000000000001",
+            "goal_id": "91000000-0000-4000-8000-000000000001",
+            "cycle_id": "e4000000-0000-4000-8000-000000000001",
+            "amount_cents": -70000,
+            "occurred_on": "2026-12-06",
+            "notes": "Conserto do carro",
+            "created_at": "2026-12-06T15:00:00Z"
+          }
+        ]
+      },
+      "CreateGoalMovement": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "description": "Gerado pelo cliente (opcional). Repetido dá `409 DUPLICATE_ID`.",
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "amount_cents": {
+            "description": "Positivo: aporte; negativo: retirada. Mande este ou `fulfill_plan`.",
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "fulfill_plan": {
+            "description": "`true`: aporta o que falta do planejado no ciclo (a caixa do checklist). Nada faltando dá `422 nothing_to_contribute`.",
+            "type": "boolean",
+            "const": true
+          },
+          "occurred_on": {
+            "description": "Padrão: hoje, no fuso do usuário.",
+            "type": "string"
+          },
+          "cycle_id": {
+            "description": "Ciclo em que o movimento conta. Padrão: o que contém `occurred_on`.",
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "description": "Registra um aporte ou uma retirada.",
+        "examples": [
+          {
+            "amount_cents": -70000,
+            "notes": "Conserto do carro"
+          },
+          {
+            "fulfill_plan": true,
+            "cycle_id": "e4000000-0000-4000-8000-000000000001"
+          }
+        ]
+      },
+      "CreateGoalMovementResult": {
+        "type": "object",
+        "properties": {
+          "movement": {
+            "$ref": "#/components/schemas/GoalMovement"
+          },
+          "goal": {
+            "$ref": "#/components/schemas/Goal"
+          }
+        },
+        "required": ["movement", "goal"],
+        "additionalProperties": false,
+        "description": "O movimento criado e a reserva atualizada.",
+        "examples": [
+          {
+            "movement": {
+              "id": "92000000-0000-4000-8000-000000000001",
+              "goal_id": "91000000-0000-4000-8000-000000000001",
+              "cycle_id": "e4000000-0000-4000-8000-000000000001",
+              "amount_cents": -70000,
+              "occurred_on": "2026-12-06",
+              "notes": "Conserto do carro",
+              "created_at": "2026-12-06T15:00:00Z"
+            },
+            "goal": {
+              "id": "91000000-0000-4000-8000-000000000001",
+              "name": "Reserva de emergência",
+              "target_cents": 1000000,
+              "initial_balance_cents": 100000,
+              "monthly_contribution_cents": 50000,
+              "target_date": null,
+              "color": null,
+              "notes": null,
+              "balance_cents": 30000,
+              "remaining_cents": 970000,
+              "months_left": 20,
+              "expected_date": "2028-08-01",
+              "suggested_contribution_cents": null,
+              "archived_at": null
+            }
+          }
+        ]
+      },
+      "GoalMovementList": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GoalMovement"
+            },
+            "description": "Do mais recente para o mais antigo (`occurred_on`)."
+          },
+          "next_cursor": {
+            "description": "Cursor da próxima página; `null` na última.",
+            "type": ["string", "null"]
+          }
+        },
+        "required": ["items", "next_cursor"],
+        "additionalProperties": false,
+        "description": "Uma página dos aportes e retiradas da reserva.",
+        "examples": [
+          {
+            "items": [
+              {
+                "id": "92000000-0000-4000-8000-000000000001",
+                "goal_id": "91000000-0000-4000-8000-000000000001",
+                "cycle_id": "e4000000-0000-4000-8000-000000000001",
+                "amount_cents": -70000,
+                "occurred_on": "2026-12-06",
+                "notes": "Conserto do carro",
+                "created_at": "2026-12-06T15:00:00Z"
+              }
+            ],
+            "next_cursor": null
+          }
+        ]
+      },
+      "PutGoalPlan": {
+        "type": "object",
+        "properties": {
+          "planned_cents": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "description": "Quanto aportar neste ciclo. 0: neste ciclo não vou guardar."
+          }
+        },
+        "required": ["planned_cents"],
+        "additionalProperties": false,
+        "description": "Aporte planejado da reserva num ciclo.",
+        "examples": [
+          {
+            "planned_cents": 0
+          }
+        ]
+      },
+      "GoalPlan": {
+        "type": "object",
+        "properties": {
+          "goal_id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "cycle_id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "planned_cents": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Aporte planejado para o ciclo."
+          },
+          "deposited_cents": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Quanto já foi aportado no ciclo."
+          },
+          "pending_cents": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "O que falta do planejado. Já aportado: 0."
+          }
+        },
+        "required": ["goal_id", "cycle_id", "planned_cents", "deposited_cents", "pending_cents"],
+        "additionalProperties": false,
+        "description": "O planejado de uma reserva num ciclo e quanto dele já foi aportado.",
+        "examples": [
+          {
+            "goal_id": "91000000-0000-4000-8000-000000000001",
+            "cycle_id": "e4000000-0000-4000-8000-000000000001",
+            "planned_cents": 30000,
+            "deposited_cents": 10000,
+            "pending_cents": 20000
           }
         ]
       },
@@ -15276,7 +17343,7 @@
       "delete": {
         "summary": "Arquivar categoria",
         "tags": ["categories"],
-        "description": "Arquiva a categoria: ela some das listas e dos seletores, mas os lançamentos antigos continuam apontando para ela, e os gráficos de ciclos antigos ainda a mostram. Arquivar uma categoria-pai arquiva as subcategorias junto; arquivar uma subcategoria não mexe no pai. Parcelamentos e recorrentes ativos não impedem: as próximas parcelas continuam com a categoria (troque no plano, se quiser). Devolve `204`; arquivar de novo também dá `204`. Desarquivar é pelo `PATCH` (`\"archived\": false`).",
+        "description": "Arquiva a categoria: ela some das listas e dos seletores, mas os lançamentos antigos continuam apontando para ela, e os gráficos de ciclos antigos ainda a mostram. Arquivar uma categoria-pai arquiva as subcategorias junto; arquivar uma subcategoria não mexe no pai. Parcelamentos e recorrentes ativos não impedem: as próximas parcelas continuam com a categoria (troque no plano, se quiser). O orçamento padrão dela e das subcategorias é apagado; os próprios de um ciclo ficam. Devolve `204`; arquivar de novo também dá `204`. Desarquivar é pelo `PATCH` (`\"archived\": false`).",
         "parameters": [
           {
             "schema": {
@@ -15324,6 +17391,403 @@
             }
           },
           "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/workspaces/{workspaceId}/budgets": {
+      "get": {
+        "summary": "Listar orçamentos",
+        "tags": ["budgets"],
+        "description": "Limites de gasto por categoria. Sem parâmetro, os limites padrão, que valem em todos os ciclos. Com `cycle_id`, só os limites próprios daquele ciclo, que vencem o padrão nele; lista vazia se não há nenhum.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "query",
+            "name": "cycle_id",
+            "required": false,
+            "description": "Os limites próprios deste ciclo. Sem o parâmetro, os limites padrão."
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "workspaceId",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BudgetList"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/workspaces/{workspaceId}/budgets/{categoryId}": {
+      "put": {
+        "summary": "Definir o orçamento de uma categoria",
+        "tags": ["budgets"],
+        "description": "Cria ou troca o limite de gasto da categoria: o padrão ou, com `cycle_id`, o de um ciclo só. O limite da categoria principal conta também as subcategorias; o da subcategoria conta só ela. O orçamento só avisa: não bloqueia lançamento nem entra no saldo projetado. Mudar o padrão não altera ciclos já fechados: ao fechar, o ciclo guarda os limites que valiam. Categoria só de receita dá `422 category_scope_mismatch`; arquivada, `422 archived_reference`; ciclo que não existe, `422 INVALID_REFERENCE`; ciclo fechado, `409 CYCLE_CLOSED`.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PutBudgetInput"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "workspaceId",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "categoryId",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Budget"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Remover o orçamento de uma categoria",
+        "tags": ["budgets"],
+        "description": "Remove o limite padrão ou, com `cycle_id`, o daquele ciclo, que volta a usar o padrão. `204` mesmo se não havia limite. Ciclo que não existe dá `422 INVALID_REFERENCE`; fechado, `409 CYCLE_CLOSED`.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "query",
+            "name": "cycle_id",
+            "required": false,
+            "description": "Os limites próprios deste ciclo. Sem o parâmetro, os limites padrão."
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "workspaceId",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "categoryId",
+            "required": true
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Limite removido."
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/workspaces/{workspaceId}/cycles/{id}/budgets": {
+      "get": {
+        "summary": "Orçamentos do ciclo",
+        "tags": ["budgets"],
+        "description": "Para cada categoria com limite, quanto foi gasto no ciclo e quanto resta. O gasto é a **minha parte**, a mesma de `category-totals?share=mine`; o limite da categoria principal soma as subcategorias. Pai e filha podem ter limite ao mesmo tempo, e aí só o pai entra em `totals`. Sem limites, `items` vem vazio e os totais, 0. O orçamento só avisa: não bloqueia lançamento nem entra no saldo projetado. Ciclo que não existe no workspace dá `404 NOT_FOUND`.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "workspaceId",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CycleBudgets"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
             "description": "Default Response",
             "content": {
               "application/json": {
@@ -16037,7 +18501,7 @@
       "post": {
         "summary": "Abrir ciclo",
         "tags": ["cycles"],
-        "description": "Abre um ciclo novo, o equivalente a \"duplicar a aba\". Só `reference_month` é obrigatório: o ciclo começa no dia seguinte ao fim do anterior (ou no próprio mês, se for o primeiro), termina um mês depois menos um dia e ganha o nome das abas. Na mesma transação, cria uma fatura por cartão ativo, os lançamentos dos recorrentes ativos no mês e as parcelas que caem nele, e traz os saldos das pessoas e os restos de fatura que ficaram em ciclos fechados anteriores; `generated` traz os contadores. `status: \"open\"` com outro ciclo aberto dá `409 OPEN_CYCLE_EXISTS`, a menos que `close_current: true`, que fecha o atual. Datas que cruzam outro ciclo dão `409 CYCLE_OVERLAP`; mês repetido, `409 REFERENCE_MONTH_TAKEN`. Devolve `201` com o cabeçalho `Location`.",
+        "description": "Abre um ciclo novo, o equivalente a \"duplicar a aba\". Só `reference_month` é obrigatório: o ciclo começa no dia seguinte ao fim do anterior (ou no próprio mês, se for o primeiro), termina um mês depois menos um dia e ganha o nome das abas. Na mesma transação, cria uma fatura por cartão ativo, os lançamentos dos recorrentes ativos no mês, as parcelas que caem nele e o aporte de cada reserva ativa, e traz os saldos das pessoas e os restos de fatura que ficaram em ciclos fechados anteriores; `generated` traz os contadores. `status: \"open\"` com outro ciclo aberto dá `409 OPEN_CYCLE_EXISTS`, a menos que `close_current: true`, que fecha o atual. Datas que cruzam outro ciclo dão `409 CYCLE_OVERLAP`; mês repetido, `409 REFERENCE_MONTH_TAKEN`. Devolve `201` com o cabeçalho `Location`.",
         "requestBody": {
           "required": true,
           "content": {
@@ -16591,7 +19055,7 @@
       "get": {
         "summary": "Checklist do ciclo",
         "tags": ["cycles"],
-        "description": "O checklist de despesas e receitas da planilha (a coluna `pg`): faturas de cartão, lançamentos fora do cartão, valores a receber de pessoas e o que eu devo a elas, cada um com `is_settled` e `pending_cents` (quanto ainda falta). Cada item diz, por `item_kind`, como marcá-lo como pago: `statement` → `POST {ws}/statements/{id}/settle`; `transaction` → `POST {ws}/transactions/{id}/settle`; `receivable` e `payable` → `POST {ws}/settlements` com o que falta. Com valor combinado, só o combinado conta em `pending_cents`, e o resto aparece previsto (`forecast_in_cents`) no próximo ciclo não fechado. Pendentes primeiro, depois por vencimento e nome. Filtros `type` e `pending_only`. O total pendente bate com o resumo (`GET {ws}/cycles/{id}/summary`). Ciclo que não existe no workspace dá `404 NOT_FOUND`.",
+        "description": "O checklist de despesas e receitas da planilha (a coluna `pg`): faturas de cartão, lançamentos fora do cartão, valores a receber de pessoas, o que eu devo a elas e os aportes e retiradas das reservas, cada um com `is_settled` e `pending_cents` (quanto ainda falta). Cada item diz, por `item_kind`, como marcá-lo como pago: `statement` → `POST {ws}/statements/{id}/settle`; `transaction` → `POST {ws}/transactions/{id}/settle`; `goal_contribution` → `POST {ws}/goals/{id}/movements` com `fulfill_plan: true`; `receivable` e `payable` → `POST {ws}/settlements` com o que falta. Com valor combinado, só o combinado conta em `pending_cents`, e o resto aparece previsto (`forecast_in_cents`) no próximo ciclo não fechado. Pendentes primeiro, depois por vencimento e nome. Filtros `type` e `pending_only`. O total pendente bate com o resumo (`GET {ws}/cycles/{id}/summary`). Ciclo que não existe no workspace dá `404 NOT_FOUND`.",
         "parameters": [
           {
             "schema": {
@@ -16997,7 +19461,7 @@
       "post": {
         "summary": "Fechar ciclo",
         "tags": ["cycles"],
-        "description": "Fecha o ciclo: ele vira somente leitura (`status: \"closed\"`, `closed_at`). Ciclo `open` ou `planned` pode ser fechado. Itens pendentes no checklist (faturas e contas não pagas) não impedem: a resposta traz `pending_items` para o frontend avisar. O saldo de cada pessoa e o resto de cada fatura paga em parte passam para o próximo ciclo não fechado e vêm em `carryovers`; sem próximo ciclo, `to_cycle` é `null` e eles passam quando ele for criado. Fatura sem pagamento registrado não passa. Com `dry_run=true` devolve o mesmo sem fechar, para conferir antes. Fechar um ciclo já fechado devolve `200` com o estado atual.",
+        "description": "Fecha o ciclo: ele vira somente leitura (`status: \"closed\"`, `closed_at`). Ciclo `open` ou `planned` pode ser fechado. Itens pendentes no checklist (faturas, contas não pagas e aportes não feitos) não impedem: a resposta traz `pending_items` para o frontend avisar. O saldo de cada pessoa e o resto de cada fatura paga em parte passam para o próximo ciclo não fechado e vêm em `carryovers`; sem próximo ciclo, `to_cycle` é `null` e eles passam quando ele for criado. Fatura sem pagamento registrado e aporte não feito não passam. Os orçamentos padrão ficam gravados no ciclo, para mudanças futuras não alterarem o histórico. Com `dry_run=true` devolve o mesmo sem fechar, para conferir antes. Fechar um ciclo já fechado devolve `200` com o estado atual.",
         "parameters": [
           {
             "schema": {
@@ -20350,6 +22814,924 @@
           }
         }
       }
+    },
+    "/v1/workspaces/{workspaceId}/goals": {
+      "get": {
+        "summary": "Listar reservas",
+        "tags": ["goals"],
+        "description": "As reservas do workspace, por nome, com saldo, quanto falta e a previsão. Arquivadas ficam de fora, a menos que `include_archived=true`.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "enum": ["true", "false"]
+            },
+            "in": "query",
+            "name": "include_archived",
+            "required": false,
+            "description": "`true` inclui as arquivadas."
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "workspaceId",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GoalList"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Criar reserva",
+        "tags": ["goals"],
+        "description": "Cria uma reserva com alvo, saldo inicial e aporte mensal. Por padrão (`apply_to_open_cycles`), o aporte já entra no checklist dos ciclos não fechados, sem passar do que falta para o alvo. Nome repetido entre as ativas dá `409 DUPLICATE_NAME`. Devolve `201` com o cabeçalho `Location`.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateGoalInput"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "workspaceId",
+            "required": true
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Goal"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/workspaces/{workspaceId}/goals/{id}": {
+      "get": {
+        "summary": "Ver reserva",
+        "tags": ["goals"],
+        "description": "Uma reserva, arquivada ou não, com saldo e previsão.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "workspaceId",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Goal"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "summary": "Editar reserva",
+        "tags": ["goals"],
+        "description": "Edita a reserva ou a restaura (`\"archived\": false`). Só os campos enviados mudam. Se o alvo, o saldo inicial ou o aporte mudou, ou se ela foi restaurada, o planejado dos ciclos não fechados é recalculado, a menos que `apply_to_open_cycles` seja `false`. O planejado nunca fica menor que o já aportado no ciclo, e ciclos fechados não mudam. Nome repetido entre as ativas, ao trocar ou ao restaurar, dá `409 DUPLICATE_NAME`. Saldo inicial que deixaria o saldo negativo dá `422 insufficient_goal_balance`, com o saldo atual em `balance_cents`.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateGoalInput"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "workspaceId",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Goal"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Arquivar reserva",
+        "tags": ["goals"],
+        "description": "Arquiva a reserva: ela some da lista e dos próximos ciclos, e o que ainda faltava aportar sai dos ciclos não fechados. Os movimentos ficam. Devolve `204`, também se já estava arquivada. Restaurar é pelo `PATCH` (`\"archived\": false`).",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "workspaceId",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Reserva arquivada."
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/workspaces/{workspaceId}/goals/{id}/movements": {
+      "get": {
+        "summary": "Listar aportes e retiradas",
+        "tags": ["goals"],
+        "description": "O histórico da reserva, do mais recente para o mais antigo (`occurred_on`, depois `created_at`). Paginado por `cursor` (o `next_cursor` da página anterior; `null` na última); cursor inválido dá `400`.",
+        "parameters": [
+          {
+            "schema": {
+              "default": 100,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 500
+            },
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "description": "Itens por página. Padrão 100, máximo 500."
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "description": "O `next_cursor` da página anterior."
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "workspaceId",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GoalMovementList"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Aportar ou retirar",
+        "tags": ["goals"],
+        "description": "Registra um aporte (`amount_cents` positivo) ou uma retirada (negativo). Com `fulfill_plan: true`, no lugar do valor, aporta o que falta do planejado no ciclo: é a caixa do checklist. Os dois juntos, ou nenhum, dão `400`. `occurred_on` padrão é hoje no fuso do usuário, e `cycle_id`, o ciclo que contém a data. Ciclo fechado dá `409 CYCLE_CLOSED`; inexistente, `422 INVALID_REFERENCE`. Erros de negócio em `422 BUSINESS_RULE`: `insufficient_goal_balance` (retirada maior que o saldo, que vem em `balance_cents`), `nothing_to_contribute`, `no_cycle_for_date` e `archived_reference` (reserva arquivada).",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateGoalMovementInput"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "workspaceId",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreateGoalMovementResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/workspaces/{workspaceId}/goal-movements/{id}": {
+      "delete": {
+        "summary": "Apagar aporte ou retirada",
+        "tags": ["goals"],
+        "description": "Apaga de vez um movimento lançado errado, também de reserva arquivada; o saldo volta ao que era. Apagar um aporte que deixaria o saldo negativo dá `422 insufficient_goal_balance`, com o saldo em `balance_cents`. Ciclo fechado dá `409 CYCLE_CLOSED`.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "workspaceId",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Movimento apagado."
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/workspaces/{workspaceId}/cycles/{id}/goals/{goalId}/plan": {
+      "put": {
+        "summary": "Mudar o aporte de um ciclo",
+        "tags": ["goals"],
+        "description": "Muda quanto se planeja aportar na reserva só neste ciclo; os outros ciclos e o aporte mensal ficam como estão. 0 vale (\"este mês não vou guardar\") e tira o item do checklist. Mudar depois o alvo, o saldo inicial ou o aporte mensal da reserva recalcula os ciclos não fechados e troca este valor. Ciclo ou reserva inexistente dá `404`; ciclo fechado, `409 CYCLE_CLOSED`; reserva arquivada, `422 archived_reference`.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PutGoalPlanInput"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "workspaceId",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "goalId",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GoalPlan"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "servers": [
@@ -20392,6 +23774,10 @@
       "description": "Categorias"
     },
     {
+      "name": "budgets",
+      "description": "Orçamentos por categoria"
+    },
+    {
       "name": "split-rules",
       "description": "Regras de divisão"
     },
@@ -20418,6 +23804,10 @@
     {
       "name": "settlements",
       "description": "Acertos e saldos"
+    },
+    {
+      "name": "goals",
+      "description": "Metas e reservas"
     }
   ]
 }

@@ -140,6 +140,13 @@ export const routes: RouteObject[] = [
                 ),
               },
               {
+                path: 'orcamentos',
+                lazy: page(
+                  () => import('@/features/budgets/pages/BudgetsPage'),
+                  (m) => m.BudgetsPage,
+                ),
+              },
+              {
                 path: 'divisao',
                 lazy: page(
                   () => import('@/features/split-rules/pages/SplitRulesPage'),

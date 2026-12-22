@@ -296,6 +296,8 @@ const categoryHandlers: RequestHandler[] = [
         !c.archived_at
       ) {
         c.archived_at = when;
+        // O limite padrão sai junto; os de cada ciclo ficam (BE-121).
+        db.budgets = db.budgets.filter((b) => b.category_id !== c.id || b.cycle_id !== null);
       }
     }
     return noContent();
