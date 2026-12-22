@@ -88,6 +88,7 @@
 .target {
   color: var(--mantine-color-dimmed);
   font-size: var(--mantine-font-size-sm);
+  font-weight: 400;
   white-space: nowrap;
 }
 
@@ -136,5 +137,38 @@
     font-size: 1.75rem;
     font-weight: 650;
     line-height: 1.2;
+  }
+}
+
+/* Página da reserva (FE-093). */
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  align-self: flex-start;
+}
+
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 24px;
+  margin: 0;
+  font-size: var(--mantine-font-size-sm);
+  font-variant-numeric: tabular-nums;
+
+  & div {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 6px;
+  }
+
+  & dt {
+    color: var(--mantine-color-dimmed);
+  }
+
+  & dd {
+    margin: 0;
+    font-weight: 500;
   }
 }

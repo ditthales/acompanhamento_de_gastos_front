@@ -26,6 +26,7 @@ import { Can } from '@/features/auth/guards';
 import { useCycle } from '@/features/cycles/api';
 import { CycleSelector } from '@/features/cycles/CycleSelector';
 import { NewCycleDialog } from '@/features/cycles/components/NewCycleDialog';
+import { GoalFormPanel } from '@/features/goals/components/GoalFormPanel';
 import { InstallmentPlanDialog } from '@/features/installments/components/InstallmentPlanDialog';
 import { SelectedCycleProvider } from '@/features/cycles/selected-cycle';
 import {
@@ -256,6 +257,11 @@ export function Layout() {
       {/* Combinar valor (FE-083), aberto do cartão da pessoa no painel por `?dialog=combinar`. */}
       <Can role="editor">
         <AgreementDialog />
+      </Can>
+
+      {/* Criar ou editar reserva (FE-093), por `?dialog=nova-reserva` ou `editar-reserva&goal=`. */}
+      <Can role="editor">
+        <GoalFormPanel />
       </Can>
     </SelectedCycleProvider>
   );
