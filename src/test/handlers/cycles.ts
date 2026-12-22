@@ -203,6 +203,7 @@ export const cycleHandlers: RequestHandler[] = [
             p.last_reference_month >= ref,
         ).length,
         carryovers: carried,
+        goal_contributions: 0,
       },
     };
     return created(response, `/v1/workspaces/${auth.ws}/cycles/${cycle.id}`);

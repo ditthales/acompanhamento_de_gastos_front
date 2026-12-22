@@ -15,6 +15,12 @@ export const keys = {
     ['ws', ws, 'cycles', id, 'category-totals', p] as const,
   peopleBalances: (ws: string, id: string) => ['ws', ws, 'cycles', id, 'people-balances'] as const,
   statements: (ws: string, id: string) => ['ws', ws, 'cycles', id, 'statements'] as const,
+  /** Gasto contra limite no ciclo (BE-122). Abaixo de `cycle`: o `invalidateCycle` já alcança. */
+  cycleBudgets: (ws: string, id: string) => ['ws', ws, 'cycles', id, 'budgets'] as const,
+  budgetsAll: (ws: string) => ['ws', ws, 'budgets'] as const,
+  /** Limites padrão (`cycleId` nulo) ou os próprios de um ciclo (BE-121). */
+  budgets: (ws: string, cycleId: string | null) =>
+    ['ws', ws, 'budgets', cycleId ?? 'default'] as const,
   transactions: (ws: string, f: object) => ['ws', ws, 'transactions', f] as const,
   accounts: (ws: string) => ['ws', ws, 'accounts'] as const,
   /** Todas as contas, arquivadas inclusive (tela de cadastro, FE-020). */

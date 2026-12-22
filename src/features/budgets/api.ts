@@ -1,0 +1,62 @@
+import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
+import { api } from '@/api/client';
+import { keys } from '@/api/keys';
+import { useSession } from '@/features/auth/session';
+import { wsPath } from '@/features/workspace/api';
+import type { PutBudgetBody } from './schemas';
+import type { Budget, BudgetList } from './types';
+
+/**
+ * Limites padrão (`cycleId` nulo) ou os próprios de um ciclo (BE-121). `undefined` não consulta: o
+ * ciclo ainda não carregou.
+ */
+export function useBudgets(cycleId: string | null | undefined) {
+  const { workspaceId: ws } = useSession();
+  return useQuery({
+    queryKey: keys.budgets(ws ?? '', cycleId ?? null),
+    queryFn: ({ signal }) =>
+      api.get<BudgetList>(`${wsPath(ws!)}/budgets`, {
+        query: cycleId ? { cycle_id: cycleId } : undefined,
+        signal,
+      }),
+    enabled: ws !== null && cycleId !== undefined,
+    select: (data) => data.items,
+  });
+}
+
+/** Os limites cadastrados e o gasto contra limite de todos os ciclos: o padrão vale em todos. */
+export const invalidateBudgets = (qc: QueryClient, ws: string) =>
+  Promise.all([
+    qc.invalidateQueries({ queryKey: keys.budgetsAll(ws) }),
+    qc.invalidateQueries({
+      queryKey: keys.cycles(ws),
+      predicate: ({ queryKey }) => queryKey[4] === 'budgets',
+    }),
+  ]);
+
+/**
+ * Grava o limite de uma categoria: `PUT` cria ou troca, `null` apaga (`DELETE`). As gravações da
+ * mesma categoria vão uma de cada vez, na ordem em que foram feitas, e só a última refaz as listas:
+ * assim a resposta de um valor antigo não aparece por cima do novo.
+ */
+export function useSaveBudget(categoryId: string, cycleId: string | null) {
+  const { workspaceId: ws } = useSession();
+  const qc = useQueryClient();
+  const mutationKey = ['ws', ws, 'budgets', categoryId, cycleId];
+  return useMutation({
+    mutationKey,
+    scope: { id: mutationKey.join('/') },
+    mutationFn: async (amountCents: number | null) => {
+      const path = `${wsPath(ws!)}/budgets/${encodeURIComponent(categoryId)}`;
+      if (amountCents === null) {
+        await api.delete(path, { query: cycleId ? { cycle_id: cycleId } : undefined });
+      } else {
+        await api.put<Budget>(path, {
+          amount_cents: amountCents,
+          cycle_id: cycleId,
+        } satisfies PutBudgetBody);
+      }
+    },
+    onSettled: () => (qc.isMutating({ mutationKey }) > 1 ? undefined : invalidateBudgets(qc, ws!)),
+  });
+}

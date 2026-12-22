@@ -56,6 +56,14 @@ export interface DbAgreement {
   amount_cents: number;
 }
 
+/** Limite de gasto de uma categoria, padrão (`cycle_id` nulo) ou de um ciclo (BE-120). */
+export interface DbBudget {
+  workspace_id: string;
+  category_id: string;
+  cycle_id: string | null;
+  amount_cents: number;
+}
+
 export interface Db {
   /**
    * "Cookie de refresh" simulado: `signedIn` diz se o navegador tem o cookie, e `userId` de quem.
@@ -81,6 +89,7 @@ export interface Db {
   statements: Scoped<Statement & { cycle_id: string }>[];
   carryovers: DbCarryover[];
   agreements: DbAgreement[];
+  budgets: DbBudget[];
 }
 
 function empty(): Db {
@@ -103,6 +112,7 @@ function empty(): Db {
     statements: [],
     carryovers: [],
     agreements: [],
+    budgets: [],
   };
 }
 

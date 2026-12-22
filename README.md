@@ -77,8 +77,8 @@ Os `types.ts` de cada feature só dão nomes aos schemas gerados
 (`components['schemas']['Account']`), nunca reescrevem campos. Hoje o contrato cobre auth, `/v1/me`,
 workspaces, pessoas, contas, categorias, regras de divisão, ciclos (com resumo, checklist, totais
 por categoria e faturas), lançamentos, parcelamentos (com projeção e saldo por credor),
-recorrentes, acertos e saldos (extrato da pessoa e saldos do ciclo) e o corpo de erro com o catálogo
-de códigos (`openapi.json` do fim do M7 do backend). Nenhuma resposta da API tem tipo escrito à mão
+recorrentes, acertos e saldos (extrato da pessoa e saldos do ciclo), orçamentos, reservas e o corpo
+de erro com o catálogo de códigos (`openapi.json` do fim do M8 do backend). Nenhuma resposta da API tem tipo escrito à mão
 (#43); as listas também usam o schema gerado (`AccountList`, `PersonList`…).
 
 ## Estrutura
@@ -108,7 +108,8 @@ Alias `@/` aponta para `src/`.
   Ícone decorativo leva `aria-hidden="true"`; o nome acessível fica no botão (`aria-label`).
 - **Componentes base** (`src/components/`, FE-006), um arquivo por componente:
   - `MoneyInput`: guarda o texto livre, lê com `evalMoneyExpression` e entrega centavos ou `null`
-    (`value`/`onChange`, pronto para o `Controller` do React Hook Form). Mostra `= R$ 280,63`
+    (`value`/`onChange`, pronto para o `Controller` do React Hook Form). `compactPreview` só mostra o
+    resultado quando o texto é uma conta, e mudar `revision` descarta o digitado (listas, FE-090). Mostra `= R$ 280,63`
     numa região `aria-live`. Negativo só com `allowNegative`. O texto digitado (a expressão) fica
     como está ao sair do campo; valor novo vindo de fora vira `1.234,56` (`formatMoneyInput`).
   - `MoneyText`: o único jeito de mostrar dinheiro (`formatMoney`); `tone="auto"` deixa negativo
@@ -129,7 +130,8 @@ Alias `@/` aponta para `src/`.
   - Nos testes, `renderWithProviders(ui)` (`src/test/render.tsx`) monta os providers com a sessão
     logada pelos mocks.
 - **Telas de cadastro** (`src/components/registry/`, FE-020, reaproveitadas de FE-021 a FE-024):
-  - `RegistersLayout`: abas de `/cadastros/*` (Contas e cartões, Categorias, Divisão, Recorrentes);
+  - `RegistersLayout`: abas de `/cadastros/*` (Contas e cartões, Categorias, Orçamentos, Divisão,
+    Recorrentes);
     `/cadastros` abre Contas.
   - `RegistryPage`: título, explicação, busca, "Mostrar arquivados" e o botão "Novo" (só
     `editor`; `viewer` vê um aviso de somente leitura).
@@ -167,6 +169,17 @@ Alias `@/` aponta para `src/`.
   todos os ciclos (`queryKey[4] === 'category-totals'`). Arquivar uma categoria-pai avisa
   quantas filhas vão junto. O tipo `Category.code` é `string | null`: `CategoryChip` e
   `CategoryPicker` tratam categoria sem código.
+- **Orçamentos** (`/cadastros/orcamentos`, FE-090, `features/budgets/`): a árvore das categorias de
+  despesa com um campo de limite em cada uma. Grava ao sair do campo ou com Enter (`PUT`), vazio apaga
+  (`DELETE`), Esc desfaz e um erro volta o valor antigo. As gravações da mesma categoria vão em fila
+  (`scope` do `useMutation`), então a última vale. "Todos os ciclos" edita o limite padrão; "Só
+  dez-26-jan-27" (`?escopo=ciclo`), o do ciclo selecionado no cabeçalho, com o padrão como sugestão no
+  campo vazio e "Voltar ao padrão". O gasto ao lado é a minha parte, de `category-totals`
+  (`useCategorySpending`), porque o `GET …/cycles/{id}/budgets` só lista quem já tem limite. Por
+  padrão só aparecem as categorias com limite; sem nenhum, a tela sugere as de maior gasto. Pai e
+  filha com limite, ou filhas somando mais que o pai, dão um aviso. Toda escrita invalida
+  `keys.budgetsAll` e o `keys.cycleBudgets` de todos os ciclos; fechar ciclo e arquivar categoria
+  também, porque mudam os limites no servidor (D-008 do backend).
 - **Pessoas** (`/pessoas`, FE-022): a lista lê `GET {ws}/people?include_archived=true`
   (`keys.peopleAll`, abaixo de `keys.people`), "Você" primeiro e sem "Arquivar". O saldo total
   de cada pessoa vem pronto em `balance_cents` (positivo "Te deve", negativo "Você deve", zero

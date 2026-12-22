@@ -456,3 +456,24 @@ export function seedCarriedDebt(db: Db): void {
     amount_cents: 90000,
   });
 }
+
+/**
+ * Orçamentos (M8): Transporte e Uber com limite, Mercado perto dele e Comer fora com um limite só do
+ * ciclo atual. Fica fora do `seed`, como a dívida acima; no navegador, entra junto.
+ */
+export function seedBudgets(db: Db): void {
+  const limit = (category: number, amount_cents: number, cycle_id: string | null = null) => ({
+    workspace_id: SEED_WS,
+    category_id: cat(category),
+    cycle_id,
+    amount_cents,
+  });
+  db.budgets = [
+    limit(1, 50000),
+    limit(2, 60000),
+    limit(3, 60000),
+    limit(11, 15000),
+    limit(7, 20000),
+    limit(7, 30000, SEED.cycles.open),
+  ];
+}

@@ -12,16 +12,19 @@ function useWs(): string {
 }
 
 /**
- * Toda escrita invalida as categorias (a tela e os seletores, pelo prefixo) e os gráficos por
- * categoria de todos os ciclos (`keys.categoryTotals`: `'category-totals'` é o índice 4), que
- * mostram nome, código e cor.
+ * Toda escrita invalida as categorias (a tela e os seletores, pelo prefixo), os orçamentos
+ * (arquivar apaga o limite padrão, FE-090) e, em todos os ciclos, os gráficos por categoria e os
+ * orçamentos (`queryKey[4]`), que mostram nome, código e cor.
  */
 export const invalidateCategories = (qc: QueryClient, ws: string) =>
   Promise.all([
     qc.invalidateQueries({ queryKey: keys.categories(ws) }),
+    qc.invalidateQueries({ queryKey: keys.budgetsAll(ws) }),
     qc.invalidateQueries({
       predicate: (q) =>
-        q.queryKey[0] === 'ws' && q.queryKey[1] === ws && q.queryKey[4] === 'category-totals',
+        q.queryKey[0] === 'ws' &&
+        q.queryKey[1] === ws &&
+        (q.queryKey[4] === 'category-totals' || q.queryKey[4] === 'budgets'),
     }),
   ]);
 
