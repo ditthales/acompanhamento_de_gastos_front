@@ -43,6 +43,37 @@ function settleGuard(ws: string, tx: Transaction): Response | null {
   return null;
 }
 
+/** "Quem pagou" (BE-111): `null` é "eu", e o id de "eu" vale o mesmo. */
+function payerId(id: string | null | undefined, ws: string): string | null {
+  const self = inWorkspace(db.people, ws).find((p) => p.is_self);
+  return !id || id === self?.id ? null : id;
+}
+
+/** As recusas do BE-111 num lançamento pago por outra pessoa. */
+function paidByGuard(
+  t: Pick<
+    Transaction,
+    'type' | 'account_id' | 'shares' | 'recurring_template_id' | 'split_rule_id'
+  > & { payer: string; settled?: boolean },
+  ws: string,
+): Response | null {
+  const person = inWorkspace(db.people, ws).find((p) => p.id === t.payer);
+  const field = 'paid_by_person_id';
+  if (!person) return errorResponse(422, 'INVALID_REFERENCE', [{ field, issue: 'not_found' }]);
+  if (person.archived_at) return businessRule('archived_reference', { field });
+  if (t.type === 'income') return businessRule('paid_by_requires_expense', { field });
+  if (t.account_id) return businessRule('paid_by_with_account', { field: 'account_id' });
+  if (t.recurring_template_id) return businessRule('paid_by_with_recurring', { field });
+  if (t.settled === false) return businessRule('paid_by_always_settled', { field: 'settled' });
+  const third = t.shares.findIndex((s) => s.person_id !== t.payer);
+  if (third >= 0) {
+    return businessRule('third_party_share', {
+      field: t.split_rule_id ? 'split_rule_id' : `shares/${third}/person_id`,
+    });
+  }
+  return null;
+}
+
 /** `occurred_on DESC, created_at DESC, id DESC`, como o backend. */
 function byNewest(a: Transaction, b: Transaction): number {
   return (
@@ -53,10 +84,14 @@ function byNewest(a: Transaction, b: Transaction): number {
 }
 
 function totalsOf(items: Transaction[]): TransactionTotals {
+  const sum = (field: 'amount_cents' | 'my_amount_cents', type: Transaction['type']) =>
+    items.filter((t) => t.type === type).reduce((total, t) => total + t[field], 0);
   return {
     count: items.length,
-    amount_cents: items.reduce((sum, t) => sum + t.amount_cents, 0),
-    my_amount_cents: items.reduce((sum, t) => sum + t.my_amount_cents, 0),
+    expense_cents: sum('amount_cents', 'expense'),
+    income_cents: sum('amount_cents', 'income'),
+    my_expense_cents: sum('my_amount_cents', 'expense'),
+    my_income_cents: sum('my_amount_cents', 'income'),
   };
 }
 
@@ -71,7 +106,9 @@ function matches(t: Transaction, q: URLSearchParams, ws: string): boolean {
     if (!categories.some((c) => ids.includes(c))) return false;
   }
   const person = q.get('person_id');
-  if (person && !t.shares.some((s) => s.person_id === person)) return false;
+  if (person && t.paid_by_person_id !== person && !t.shares.some((s) => s.person_id === person)) {
+    return false;
+  }
   const installments = q.get('installments');
   if (installments === 'only' && !t.installment_plan_id) return false;
   if (installments === 'exclude' && t.installment_plan_id) return false;
@@ -160,10 +197,26 @@ function create(body: CreateTransactionBody, ws: string, userId: string): Transa
   // Pagamento (BE-071): cartão nunca; sem vencimento e sem `settled`, nasce pago.
   const isCard = account?.kind === 'credit_card';
   if (isCard && body.settled) return businessRule('settle_statement_instead');
-  const settled = isCard ? false : (body.settled ?? !body.due_date);
+  const payer = payerId(body.paid_by_person_id, ws);
+  const settled = isCard ? false : payer !== null || (body.settled ?? !body.due_date);
 
   const shares = sharesOf(body, ws);
   if (shares instanceof Response) return shares;
+  if (payer) {
+    const refused = paidByGuard(
+      {
+        payer,
+        type: body.type,
+        account_id: body.account_id ?? null,
+        shares,
+        recurring_template_id: null,
+        split_rule_id: body.split_rule_id ?? null,
+        settled: body.settled,
+      },
+      ws,
+    );
+    if (refused) return refused;
+  }
   const timestamp = now();
 
   return makeTransaction({
@@ -179,6 +232,7 @@ function create(body: CreateTransactionBody, ws: string, userId: string): Transa
     settled_at: settled ? timestamp : null,
     is_settled: settled,
     counterparty_person_id: body.counterparty_person_id ?? null,
+    paid_by_person_id: payer,
     split_rule_id: body.split_rule_id ?? null,
     shares,
     my_amount_cents: body.amount_cents - shares.reduce((sum, s) => sum + s.amount_cents, 0),
@@ -255,6 +309,7 @@ export const transactionHandlers: RequestHandler[] = [
     if (!tx) return notFound();
     const settleError = settleGuard(auth.ws, tx);
     if (settleError) return settleError;
+    if (tx.paid_by_person_id) return businessRule('paid_by_always_settled');
     tx.settled_at = null;
     tx.is_settled = false;
     return HttpResponse.json(unscoped(tx));
@@ -306,6 +361,28 @@ export const transactionHandlers: RequestHandler[] = [
       return errorResponse(409, 'CYCLE_CLOSED');
     }
     const { shares: shareInput, settled, ...rest } = body;
+    if (rest.paid_by_person_id !== undefined) {
+      rest.paid_by_person_id = payerId(rest.paid_by_person_id, auth.ws);
+    }
+    const next = { ...tx, ...rest };
+    if (next.paid_by_person_id) {
+      const parts = sharesOf(
+        {
+          ...next,
+          split_rule_id: next.split_rule_id ?? undefined,
+          shares: shareInput ?? (next.split_rule_id ? undefined : next.shares),
+        },
+        auth.ws,
+      );
+      if (parts instanceof Response) return parts;
+      const refused = paidByGuard(
+        { ...next, payer: next.paid_by_person_id, shares: parts, settled },
+        auth.ws,
+      );
+      if (refused) return refused;
+      tx.settled_at ??= now();
+      tx.is_settled = true;
+    }
     Object.assign(tx, rest);
     if (settled !== undefined) {
       tx.settled_at = settled ? now() : null;

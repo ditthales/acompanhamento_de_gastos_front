@@ -1,6 +1,6 @@
-# Acompanhamento de gastos · App web
+# Tudo Acertado · App web
 
-App web do acompanhamento de gastos: React + TypeScript + Vite, TanStack Query, React Router, React Hook Form + Zod,
+App web do Tudo Acertado: React + TypeScript + Vite, TanStack Query, React Router, React Hook Form + Zod,
 Mantine e MSW. Consome a API de
 [`acompanhamento_de_gastos_back`](https://github.com/ditthales/acompanhamento_de_gastos_back).
 
@@ -25,7 +25,7 @@ npm run dev            # http://localhost:5173
 Com `VITE_USE_MOCKS=true` o [MSW](https://mswjs.io) intercepta as chamadas no navegador usando os
 mesmos handlers dos testes (`src/test/handlers/`), com o cenário de `src/test/seed.ts`: Ana já
 logada (senha `uma-senha-longa`), 3 ciclos (fechado, atual e planejado), cartões Inter e Nubank,
-conta corrente, Parceira e Mãe, regra 60/40 e alguns lançamentos. O MSW só entra no build quando os mocks
+conta corrente, Parceira, Mãe e Bruno (a quem ela deve), regra 60/40 e alguns lançamentos. O MSW só entra no build quando os mocks
 estão ligados.
 
 ### Contra a API real
@@ -39,8 +39,8 @@ API_PROXY_TARGET=http://localhost:3000
 
 O Vite repassa `/v1` e `/health` para `API_PROXY_TARGET`, então app e API ficam na mesma origem.
 Isso é necessário porque o cookie de refresh é `SameSite=Strict; Path=/v1/auth` (BE-013). Em
-produção, app e API precisam estar no mesmo site (por exemplo `app.exemplo.com` e
-`api.exemplo.com`).
+produção, app e API precisam estar no mesmo site (por exemplo `app.tudoacertado.com.br` e
+`api.tudoacertado.com.br`).
 
 ## Variáveis
 
@@ -78,7 +78,7 @@ Os `types.ts` de cada feature só dão nomes aos schemas gerados
 workspaces, pessoas, contas, categorias, regras de divisão, ciclos (com resumo, checklist, totais
 por categoria e faturas), lançamentos, parcelamentos (com projeção e saldo por credor),
 recorrentes, acertos e saldos (extrato da pessoa e saldos do ciclo) e o corpo de erro com o catálogo
-de códigos (`openapi.json` do fim do M6 do backend). Nenhuma resposta da API tem tipo escrito à mão
+de códigos (`openapi.json` do fim do M7 do backend). Nenhuma resposta da API tem tipo escrito à mão
 (#43); as listas também usam o schema gerado (`AccountList`, `PersonList`…).
 
 ## Estrutura
@@ -184,11 +184,15 @@ Alias `@/` aponta para `src/`.
   Abrir um ciclo busca `?cycle_id=` (chave própria) e lista as partes, que somam o devido, e os
   acertos, que somam o pago. A parte abre o lançamento (`?dialog=editar&id=…`); o acerto pode ser
   excluído com confirmação, menos em ciclo fechado. "Ver lançamentos" abre o ciclo com
-  `?person_id=`.
-- **Registrar acerto** (`?dialog=acerto&person=…&cycle=…`, FE-071, `features/settlements/`):
+  `?person_id=`. A linha do ciclo diz de onde o saldo veio e para onde passou (FE-084): "Veio de",
+  "Previsto de" (em itálico, ainda pode mudar e fica fora do saldo), "Você deve a" e "Passou para".
+  O detalhe também lista "Pago por" (o que ela pagou, com a minha parte) e "Transferências", cujo
+  link abre o outro ciclo ali mesmo (`?ciclo=<id>`). Cada bloco só aparece com itens.
+- **Registrar acerto** (`?dialog=acerto&person=…&cycle=…&direction=…&amount=…`, FE-071, `features/settlements/`):
   montado no `Layout` e aberto com `settlementDialogParams`. O seletor de ciclo junta os que têm
   saldo da pessoa (`usePersonBalances`) e os abertos ou planejados sem saldo (`useRecentCycles`);
-  os fechados aparecem desabilitados. A direção ("Recebi de" ou "Paguei a", que envia valor
+  os fechados aparecem desabilitados. `direction` (`paid` ou `received`) e `amount` (centavos) são
+  opcionais e já preenchem o formulário (FE-080). A direção ("Recebi de" ou "Paguei a", que envia valor
   negativo) segue o sinal do saldo até ser trocada. "Valor total devido" preenche o campo; "Recebi
   tudo" (ou "Paguei tudo") envia `settle_balance: true` sem valor, e o servidor usa o saldo do
   momento. Passar do saldo é permitido, com o aviso do crédito. `useCreateSettlement` invalida o
@@ -228,14 +232,20 @@ Alias `@/` aponta para `src/`.
   maior `reference_month`, início no dia seguinte ao fim do ciclo anterior (sem anterior, dia 1),
   fim = início + 1 mês − 1 dia, rótulo por `defaultLabel` até o usuário editar o nome. O `POST`
   leva os valores explícitos. "Tornar atual" com ciclo aberto avisa que ele será fechado e manda
-  `close_current: true`; `OPEN_CYCLE_EXISTS` oferece "Fechar o atual e abrir este".
+  `close_current: true`; `OPEN_CYCLE_EXISTS` oferece "Fechar o atual e abrir este". O aviso final
+  conta os recorrentes, as parcelas e os saldos trazidos de ciclos fechados (`generated.carryovers`).
 - **Status do ciclo** (FE-032): `CycleStatusDialog` (`features/cycles/components/`) faz as três
   confirmações, usadas pelo menu de cada linha de `/ciclos` e pela faixa de ciclo fechado. Atual →
   "Fechar ciclo"; planejado futuro → "Tornar atual" (`POST …/open { close_current: true }`, avisando
   que o atual será fechado); reaberto → "Fechar de novo"; fechado → "Reabrir". Fechar chama antes
-  `POST …/close?dry_run=true` e, com pendentes, lista cada um ("Nubank R$ 1.543,20 ainda não está
-  pago") antes de confirmar. As três invalidam `keys.cycles` (lista, seletor e os ciclos afetados)
-  e `keys.workspace`.
+  `POST …/close?dry_run=true` e mostra dois blocos (FE-082, `ClosePreview`): "Passa para
+  jan-fev-27", com os `carryovers` (saldo das pessoas e resto das faturas pagas em parte), e "Fica
+  pendente em dez-26-jan-27", com os `pending_items`. Bloco vazio não aparece; sem próximo ciclo,
+  avisa que os valores entram quando ele for criado. Com fatura na lista, explica que o resto da
+  paga em parte passa e a sem pagamento não (FE-085). "Tornar atual" confere o ciclo atual do mesmo
+  jeito. Reabrir avisa que os saldos voltam; em `carryover_in_closed_cycle`, o diálogo fica aberto
+  com o link "Reabra dez-26-jan-27 primeiro". As três invalidam `keys.cycles` (lista, seletor e os
+  ciclos afetados, inclusive o que recebe os saldos), `keys.workspace` e `keys.people`.
 - **Painel do ciclo** (`/ciclos/:cycleId`, `features/dashboard/`): título com o rótulo e o
   período, e as seções do painel. **Resumo do mês** (FE-040, `SummaryCards`): a conta "A receber −
   A pagar = Saldo projetado" numa faixa só, com o saldo maior e em verde (≥ 0) ou vermelho com
@@ -248,10 +258,18 @@ Alias `@/` aponta para `src/`.
   `statements/{id}/settle`; conta ou receita → `transactions/{id}/settle`), muda na hora em todas
   as listas do checklist do ciclo, volta se a API falhar e no fim chama `invalidateCycle`. O
   aviso tem "Desfazer" por 5 s, que volta ao estado anterior exato (inclusive o valor pago de uma
-  fatura). Fatura tem "Pagar outro valor" (botão e clique direito) com `settled_amount_cents`.
+  fatura): `useSettleToggle`, o mesmo da lista de lançamentos. A fatura tem três estados, `open`,
+  `partial` e `paid` (FE-085). Paga em parte, a caixa fica no intermediário, a linha mostra o que
+  falta e o que já foi pago, e marcar completa o pagamento. "Pagar outro valor" (botão e clique
+  direito) pede o total pago até agora, porque `settled_amount_cents` substitui o que havia; zerar
+  apaga o pagamento. Desmarcar uma fatura paga pede confirmação. O que veio da fatura anterior ou
+  passou para a próxima aparece na linha.
   Vencido usa a data de hoje no fuso do usuário (`todayIn`) e escreve "vencido". No `receivable`
   (valor a receber de uma pessoa) o nome abre o extrato e a caixa abre "Registrar acerto" (FE-071)
   com pessoa e ciclo; já acertado, ela fica marcada e desabilitada (o acerto se exclui no extrato).
+  O `payable` (FE-080, o que eu devo a alguém) entra nas despesas como "Pagar a Mãe", e a caixa abre
+  o acerto em "Paguei a", com o valor. Os totais somam `pending_cents`; quando ele difere do valor, a
+  linha diz "faltam R$ 60,00 de R$ 100,00". `item_kind` desconhecido vira uma linha só de leitura.
   "Só pendentes" fica na URL (`?pendentes=1`). Ciclo fechado ou `viewer`: caixas desabilitadas.
 - **Gastos por categoria** (FE-042, `features/dashboard/components/CategoryCharts.tsx`): lê
   `GET …/category-totals` (`useCategoryTotals`, `keys.categoryTotals`, abaixo do ciclo) e desenha
@@ -267,17 +285,34 @@ Alias `@/` aponta para `src/`.
 - **A receber por pessoa** (FE-043, `features/dashboard/components/PeopleReceivables.tsx`): lê
   `GET …/people-balances` (`useCyclePeopleBalances`) e mostra um cartão por pessoa com movimento no
   ciclo ou saldo anterior, na ordem do servidor. O saldo do ciclo e o "De ciclos anteriores" (só
-  quando ≠ 0) ficam separados; negativo vira "Você deve". "Registrar acerto" abre o diálogo do
+  quando ≠ 0) ficam separados; negativo vira "Você deve", com o botão "Pagar" (FE-080).
+  "Registrar acerto" abre o diálogo do
   FE-071 com pessoa e ciclo: desabilitado em ciclo fechado, trocado por uma dica em pessoa
   arquivada e ausente para `viewer`. Sem ninguém, a seção não aparece. Como o saldo anterior
   depende de outros ciclos, `invalidateCycle` refaz os saldos por pessoa de todos.
+  O cartão lista só as parcelas diferentes de zero (`balanceLines`, em `features/people/balance.ts`,
+  usada também pelo extrato), e elas somam o valor em destaque: saldo do ciclo mais o previsto, como
+  no checklist (FE-084). O previsto sai de "De ciclos anteriores", para não contar duas vezes. O nome
+  do outro ciclo vem do extrato da pessoa (`linkedCycles`), buscado só quando há valor de outro
+  ciclo; com mais de uma origem, o texto fica "Veio de ciclos anteriores".
+- **Combinar valor** (`?dialog=combinar&person=…&cycle=…`, FE-083, `AgreementDialog`): quanto a
+  pessoa vai pagar no ciclo (`PUT`/`DELETE …/cycles/{id}/people/{personId}/agreement`). Enquanto se
+  digita, `agreementEffect` (a mesma conta do BE-114) escreve quanto conta neste ciclo e quanto fica
+  previsto para o próximo não fechado. "Tudo" remove o combinado. O valor é o total do ciclo, com o
+  que já foi pago. No cartão, "Combinado R$ 1.400,00 de R$ 2.300,00" tem "Editar" e "Remover" (com
+  "Desfazer"), e "Registrar acerto" já vem com o que falta do combinado, também pelo checklist. Não
+  aparece com saldo zero ou negativo, em ciclo fechado nem para `viewer`.
 - **Lançamentos do ciclo** (FE-050, `/ciclos/:cycleId/lancamentos`, `features/transactions/`):
   visão "Por conta" (padrão; `groupTransactions` ordena por `sort_order` e põe "Sem conta" no fim)
   ou "Lista" (`?view=lista`, tudo por data com a conta em cada linha). O total de cada grupo e o
   rodapé vêm de `totals` e `totals.by_account` do `GET …/transactions`, nunca da soma da página.
-  Cartões mostram a fatura de `GET …/cycles/{id}/statements` (vencimento, "Paga"/"Em aberto" e
-  Pagar, com o `useSettleItem` do checklist). Filtros na URL com os nomes da API (`account_id` e
-  `category_id` repetidos, `type`, `person_id`, `installments`, `pending_only`, `q` com 300 ms de
+  Receita e despesa nunca se somam (FE-086, `FlowTotal`): com as duas, "Entrou … · Saiu …"; com uma
+  só, o valor (receita com `+`). "Total | Só meu" (`?share=mine`, como nos gráficos do painel) troca
+  os totais para a minha parte.
+  Cartões mostram a fatura de `GET …/cycles/{id}/statements` (vencimento, "Em aberto",
+  "Paga em parte" ou "Paga", e Pagar ou Completar). O resto da fatura anterior não é lançamento: tem
+  uma linha própria e soma no total do grupo, menos em "Só meu" ou com filtro que
+  esconde compras (FE-085). Filtros na URL com os nomes da API (`account_id` e `category_id` repetidos, `type`, `person_id`, `installments`, `pending_only`, `q` com 300 ms de
   espera); no celular, ficam atrás do botão "Filtros". Páginas pelo `next_cursor`
   (`useInfiniteQuery`, "Carregar mais", sem repetir `id`). A linha abre a edição por
   `?dialog=editar&id=…` (FE-053).
@@ -301,6 +336,12 @@ Alias `@/` aponta para `src/`.
   descrição, valor e divisão. Cartão esconde "Já pago"; receita esconde "Dividir" e "É estorno".
   O `id` do corpo é gerado uma vez por rascunho (reenvio não duplica). A última conta fica em
   `readPreference('last-account:<userId>')`, que o logout apaga.
+- **Quem pagou** (FE-081, em "Mais opções" do mesmo formulário): em despesa sem parcela nem
+  recorrência, "Quem pagou" troca "Eu" por uma pessoa (`paid_by_person_id`). Conta e "Já pago"
+  somem (o corpo vai sem os dois) e a `DebtSentence` diz "Você vai dever R$ X a Fulano", com a
+  minha parte da divisão (`useSplitParts`, o mesmo cálculo do editor). Só quem pagou e eu podem ter
+  parte: o `SplitEditor` recebe `payer`, e uma regra com terceiro bloqueia o salvar
+  (`thirdParties`). Na lista, a linha mostra "pago por Fulano" com o selo só leitura.
 - **Editar e excluir lançamento** (FE-053, mesmo `TransactionDialog`): a linha da lista abre
   `?dialog=editar&id=…`, que busca `GET /transactions/:id` e reaproveita o formulário de FE-051.
   O `PATCH` leva só os campos alterados (sem alteração, o diálogo fecha). Parcela de plano trava
@@ -348,8 +389,9 @@ requestId, retryAfter }`. `errorMessage(e)` traduz pelo `details[0].issue`, depo
   `code`, depois usa o `message` do servidor; `applyFieldErrors(e, setError)` liga os erros por
   campo ao formulário. As tabelas de mensagens ficam em `apiErrors` no `pt-BR.ts`.
 - **Cache** (`src/api/keys.ts`): toda chave do workspace começa por `['ws', ws]`.
-  `invalidateCycle(qc, ws, cycleId)` invalida tudo do ciclo e as listas de lançamentos. O
-  `QueryClient` não repete erros 4xx.
+  `invalidateCycle(qc, ws, cycleId)` invalida tudo do ciclo, as listas de lançamentos e, nos
+  outros ciclos, resumo, checklist, faturas e saldos por pessoa, porque a dívida e o resto da
+  fatura passam de um ciclo para o seguinte. O `QueryClient` não repete erros 4xx.
 - **Dinheiro** (`src/lib/money.ts`, FE-005): sempre centavos inteiros. Texto só com
   `formatMoney`/`percent` na exibição e `parseMoney`/`evalMoneyExpression` na entrada, que devolvem
   `{ ok, cents }` ou `{ ok: false, error }` (mensagem em `moneyErrorMessage`), nunca `NaN`. A

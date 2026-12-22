@@ -163,12 +163,12 @@ describe('Lista de lançamentos (FE-050)', () => {
     const all = db.transactions.filter(
       (t) => t.workspace_id === SEED_WS && t.cycle_id === SEED.cycles.open,
     );
-    const amount = all.reduce((s, t) => s + t.amount_cents, 0);
-    const mine = all.reduce((s, t) => s + t.my_amount_cents, 0);
+    const sum = (type: 'expense' | 'income') =>
+      all.filter((t) => t.type === type).reduce((total, t) => total + t.amount_cents, 0);
     expect(await screen.findByText(`${all.length} lançamentos`)).toBeInTheDocument();
-    expect(
-      screen.getByText(`Total ${money(amount)}, minha parte ${money(mine)}`),
-    ).toBeInTheDocument();
+    expect(screen.getByRole('contentinfo')).toHaveTextContent(
+      `Total: Entrou ${money(sum('income'))}·Saiu ${money(sum('expense'))}`,
+    );
   });
 
   it('linha mostra minha parte e quem tem parte, e abre a edição', async () => {
@@ -230,5 +230,149 @@ describe('Lista de lançamentos (FE-050)', () => {
     await user.click(screen.getAllByRole('button', { name: 'Limpar filtros' }).at(-1)!);
     expect(await screen.findByRole('region', { name: 'Inter' })).toBeInTheDocument();
     expect(window.location.search).toBe('');
+  });
+});
+
+describe('Fatura paga em parte na lista por conta (FE-085)', () => {
+  const inter = () => screen.findByRole('region', { name: 'Inter' });
+  const carry = (cents: number, to: string = SEED.cycles.open) =>
+    db.carryovers.push({
+      workspace_id: SEED_WS,
+      from_cycle_id: SEED.cycles.closed,
+      to_cycle_id: to,
+      person_id: null,
+      account_id: SEED.accounts.inter,
+      amount_cents: cents,
+    });
+
+  it('mostra quanto foi pago e quanto falta; "Completar" quita', async () => {
+    const statement = db.statements.find((s) => s.id === mockId('statement', 1))!;
+    statement.settled_at = '2026-12-20T12:00:00Z';
+    statement.settled_amount_cents = 4000;
+    const { user, container } = await renderList();
+    const group = await inter();
+    await waitFor(() => expect(group).toHaveTextContent('Paga em parte'));
+    expect(group).toHaveTextContent(`Pago ${money(4000)} · faltam ${money(22350)}`);
+    expect(await axe(container)).toHaveNoViolations();
+    await user.click(
+      within(group).getByRole('button', { name: 'Completar o pagamento da fatura Inter' }),
+    );
+    await waitFor(() => expect(within(group).getByText('Paga')).toBeVisible());
+    expect(statement.settled_amount_cents).toBe(26350);
+    await user.click(screen.getByRole('button', { name: 'Desfazer' }));
+    await waitFor(() => expect(statement.settled_amount_cents).toBe(4000));
+  });
+
+  it('o resto da fatura anterior tem linha própria e entra no total do grupo', async () => {
+    carry(6000);
+    const { unmount } = await renderList();
+    let group = await inter();
+    await waitFor(() =>
+      expect(group).toHaveTextContent(`Inclui ${money(6000)} da fatura anterior`),
+    );
+    const amount = cycleStatements(SEED_WS, SEED.cycles.open)[0]!.amount_cents;
+    expect(amount).toBe(32350);
+    expect(within(group).getByRole('banner')).toHaveTextContent(money(amount));
+    unmount();
+    store.stop();
+
+    // Com um filtro que esconde compras, o total é só do que está na lista.
+    await renderList('?q=uber');
+    group = await inter();
+    await waitFor(() => expect(group).toHaveTextContent('Em aberto'));
+    expect(group).not.toHaveTextContent(/fatura anterior/);
+  });
+
+  it('cartão só com o resto da fatura anterior aparece, mesmo sem compras no ciclo', async () => {
+    carry(6000, SEED.cycles.planned);
+    db.statements.push({
+      ...db.statements[0]!,
+      id: mockId('statement', 9),
+      cycle_id: SEED.cycles.planned,
+    });
+    await renderList('', SEED.cycles.planned);
+    const group = await inter();
+    expect(within(group).getByRole('banner')).toHaveTextContent(money(6000));
+    expect(group).toHaveTextContent('Nenhuma compra neste ciclo.');
+  });
+});
+
+describe('Totais separam receita e despesa (FE-086)', () => {
+  const checking = () => screen.findByRole('region', { name: 'Conta corrente' });
+  const totalOf = (group: HTMLElement) => within(group).getByRole('banner');
+  /** Deixa na conta corrente só os lançamentos dados, sem os do seed. */
+  const onlyChecking = (...rows: Parameters<typeof makeTransaction>[0][]) => {
+    db.transactions = db.transactions.filter((t) => t.account_id !== SEED.accounts.checking);
+    rows.forEach((row, i) =>
+      addTransaction({
+        id: mockId('transaction', 80 + i),
+        account_id: SEED.accounts.checking,
+        cycle_id: SEED.cycles.open,
+        shares: [],
+        ...row,
+      }),
+    );
+  };
+  const salary = { type: 'income', amount_cents: 900000, my_amount_cents: 900000 } as const;
+  const condo = { type: 'expense', amount_cents: 65000, my_amount_cents: 39000 } as const;
+
+  it('conta com salário e condomínio mostra os dois valores, sem somar', async () => {
+    onlyChecking(salary, condo);
+    const { container } = await renderList();
+    const group = await checking();
+    expect(totalOf(group)).toHaveTextContent(`Entrou ${money(900000)}·Saiu ${money(65000)}`);
+    expect(group).not.toHaveTextContent(money(965000));
+    expect(await axe(container)).toHaveNoViolations();
+  });
+
+  it('só despesa ou só receita: um valor, e a receita com sinal de mais', async () => {
+    onlyChecking(condo);
+    const { unmount } = await renderList();
+    expect(totalOf(await checking())).toHaveTextContent(
+      new RegExp(`1 lançamento${money(65000).replace('$', '\\$')}$`),
+    );
+    unmount();
+    store.stop();
+
+    onlyChecking(salary);
+    await renderList();
+    const total = totalOf(await checking());
+    expect(total).toHaveTextContent(`Entrou +${money(900000)}`);
+    expect(total).not.toHaveTextContent('Saiu');
+  });
+
+  it('"Só meu" troca grupos e rodapé para a minha parte e fica na URL', async () => {
+    onlyChecking(salary, condo);
+    const { user } = await renderList(`?account_id=${SEED.accounts.checking}`);
+    const group = await checking();
+    await user.click(screen.getByRole('radio', { name: 'Só meu' }));
+    expect(window.location.search).toContain('share=mine');
+    expect(totalOf(group)).toHaveTextContent(`Entrou ${money(900000)}·Saiu ${money(39000)}`);
+    expect(screen.getByRole('contentinfo')).toHaveTextContent(
+      `Só meu: Entrou ${money(900000)}·Saiu ${money(39000)}`,
+    );
+    await user.click(screen.getByRole('radio', { name: 'Total' }));
+    expect(window.location.search).not.toContain('share');
+  });
+
+  it('filtro por tipo deixa só um lado', async () => {
+    onlyChecking(salary, condo);
+    await renderList('?type=expense');
+    const total = totalOf(await checking());
+    expect(total).toHaveTextContent(money(65000));
+    expect(total).not.toHaveTextContent(/Entrou|Saiu/);
+    expect(screen.getByRole('contentinfo')).not.toHaveTextContent(/Entrou|Saiu/);
+  });
+
+  it('estorno maior que as despesas aparece com sinal de menos', async () => {
+    onlyChecking(salary, condo, {
+      type: 'expense',
+      amount_cents: -70000,
+      my_amount_cents: -70000,
+    });
+    await renderList();
+    expect(totalOf(await checking())).toHaveTextContent(
+      `Entrou ${money(900000)}·Saiu ${money(-5000)}`,
+    );
   });
 });

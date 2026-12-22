@@ -75,6 +75,14 @@
   text-align: right;
 }
 
+/* Pago em parte: o que falta em destaque, o total embaixo. */
+.total {
+  display: block;
+  font-size: var(--mantine-font-size-xs);
+  font-weight: 400;
+  color: var(--mantine-color-dimmed);
+}
+
 /* Pago: riscado e apagado, para os pendentes saltarem aos olhos. */
 .item[data-settled] {
   & .name,
@@ -86,7 +94,7 @@
 }
 
 /* Vencido e pendente: o vencimento em vermelho, com a palavra "vencido". */
-.item[data-overdue] .meta {
+.item[data-overdue] .meta[data-due] {
   color: var(--mantine-color-red-8);
   font-weight: 500;
 }

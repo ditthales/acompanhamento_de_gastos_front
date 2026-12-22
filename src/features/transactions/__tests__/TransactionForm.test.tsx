@@ -117,7 +117,10 @@ describe('Novo lançamento (FE-051)', () => {
     expect(
       await within(dialog).findByText('Compra após o fechamento do cartão, vai para jan-fev-27.'),
     ).toBeInTheDocument();
-    expect(within(dialog).getByRole('combobox', { name: 'Ciclo' })).toHaveValue('jan-fev-27');
+    // O campo é preenchido por um efeito, um render depois do motivo.
+    await waitFor(() =>
+      expect(within(dialog).getByRole('combobox', { name: 'Ciclo' })).toHaveValue('jan-fev-27'),
+    );
   });
 
   it('sem ciclo para a data, mostra "Criar ciclo" com o mês', async () => {

@@ -90,9 +90,22 @@ describe('Novo ciclo (FE-031)', () => {
     await waitFor(() => expect(window.location.pathname).toBe(`/ciclos/${createdCycle.id}`));
     expect(invalidate).toHaveBeenCalledWith({ queryKey: keys.cycles(SEED_WS) });
     expect(invalidate).toHaveBeenCalledWith({ queryKey: keys.workspace(SEED_WS), exact: true });
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: keys.people(SEED_WS) });
   });
 
   it('o toast mostra os números de generated', async () => {
+    const { user, dialog } = await openDialog();
+    await user.click(within(dialog).getByRole('button', { name: 'Criar ciclo' }));
+    // Parceira e Mãe ficaram com saldo no ciclo fechado, que não tinha para onde passar (BE-113).
+    expect(
+      await screen.findByText(
+        'Ciclo fev-mar-27 criado: 1 recorrentes e 1 parcelas. 2 saldos trazidos de ciclos anteriores.',
+      ),
+    ).toBeVisible();
+  });
+
+  it('sem saldos trazidos, o toast não fala deles', async () => {
+    db.cycles = db.cycles.filter((c) => c.status !== 'closed');
     const { user, dialog } = await openDialog();
     await user.click(within(dialog).getByRole('button', { name: 'Criar ciclo' }));
     expect(

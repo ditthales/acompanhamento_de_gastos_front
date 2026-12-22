@@ -151,6 +151,7 @@ export function makeTransaction(overrides: Partial<Transaction> = {}): Transacti
     settled_at: null,
     is_settled: false,
     counterparty_person_id: null,
+    paid_by_person_id: null,
     split_rule_id: null,
     shares: [],
     my_amount_cents: overrides.amount_cents ?? 24000,
@@ -241,6 +242,10 @@ export function makeStatement(overrides: Partial<Statement> = {}): Statement {
     transactions_count: 0,
     settled_at: null,
     settled_amount_cents: null,
+    pending_cents: overrides.amount_cents ?? 0,
+    status: 'open',
+    carried_in_cents: 0,
+    carried_out_cents: 0,
     ...overrides,
   };
 }

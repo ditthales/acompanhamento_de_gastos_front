@@ -105,6 +105,31 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* "Entrou" e "Saiu" quebram inteiros quando não cabem lado a lado. */
+.flow {
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  column-gap: 6px;
+
+  & > * {
+    white-space: nowrap;
+  }
+
+  /* No celular os dois valores costumam ficar um sobre o outro: o ponto sobraria no fim da linha. */
+  @media (max-width: 48em) {
+    column-gap: var(--mantine-spacing-sm);
+
+    & > [aria-hidden] {
+      display: none;
+    }
+  }
+}
+
+.groupTotal .flow {
+  font-size: var(--mantine-font-size-md);
+}
+
 .statement {
   grid-column: 1 / -1;
   display: flex;
@@ -112,6 +137,10 @@
   align-items: center;
   gap: var(--mantine-spacing-xs) var(--mantine-spacing-sm);
   font-variant-numeric: tabular-nums;
+}
+
+.statementNote {
+  flex-basis: 100%;
 }
 
 .rows {
@@ -263,9 +292,26 @@
   align-items: center;
   gap: 6px;
   min-width: 0;
+
+  /* "pago por Parceira" vai numa segunda linha, sem espremer a descrição. */
+  &[data-payer] {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0;
+  }
+}
+
+.payer {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--mantine-font-size-xs);
+  color: var(--mantine-color-dimmed);
 }
 
 .descriptionText {
+  max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

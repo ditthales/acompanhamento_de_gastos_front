@@ -48,6 +48,9 @@ const settlementErrors: ErrorMessageOverrides = {
 export interface SettlementFormProps {
   defaultPersonId: string | null;
   defaultCycleId: string | null;
+  /** Sentido e valor de quem abriu (FE-080); nulos, valem o sinal do saldo e o campo vazio. */
+  defaultDirection: SettlementDirection | null;
+  defaultAmountCents: number | null;
   onClose: () => void;
 }
 
@@ -68,13 +71,21 @@ function cycleLabel(cycle: SettlementCycle, withBalance: boolean): string {
  * ciclo escolhe a direção até o usuário trocar. "Recebi tudo" (ou "Paguei tudo") manda
  * `settle_balance`, e o servidor usa o saldo do momento.
  */
-export function SettlementForm({ defaultPersonId, defaultCycleId, onClose }: SettlementFormProps) {
+export function SettlementForm({
+  defaultPersonId,
+  defaultCycleId,
+  defaultDirection,
+  defaultAmountCents,
+  onClose,
+}: SettlementFormProps) {
   const { user } = useSession();
   const people = usePeopleList().data;
   const recent = useRecentCycles().data;
   const create = useCreateSettlement();
   const reopen = useReopenCycle();
-  const [chosenDirection, setChosenDirection] = useState<SettlementDirection | null>(null);
+  const [chosenDirection, setChosenDirection] = useState<SettlementDirection | null>(
+    defaultDirection,
+  );
   const [closedCycle, setClosedCycle] = useState<{ id: string; label: string } | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
   // Um id por diálogo: reenviar depois de uma falha de rede não duplica o acerto.
@@ -85,7 +96,7 @@ export function SettlementForm({ defaultPersonId, defaultCycleId, onClose }: Set
     defaultValues: {
       person_id: defaultPersonId ?? '',
       cycle_id: defaultCycleId ?? '',
-      amount_cents: null,
+      amount_cents: defaultAmountCents,
       settled_on: todayIn(user?.timezone),
       account_id: null,
       notes: '',
@@ -169,9 +180,15 @@ export function SettlementForm({ defaultPersonId, defaultCycleId, onClose }: Set
     if (valid) await send(form.getValues(), true);
   };
 
-  /** Outra pessoa ou outro ciclo: a direção volta a seguir o saldo. */
+  /**
+   * Outra pessoa ou outro ciclo: a direção volta a seguir o saldo, e o valor que veio preenchido
+   * (era do saldo anterior) sai. O que o usuário digitou fica.
+   */
   const followBalance = () => {
     setChosenDirection(null);
+    if (defaultAmountCents !== null && getValues('amount_cents') === defaultAmountCents) {
+      setValue('amount_cents', null);
+    }
     setFormError(null);
     setClosedCycle(null);
   };

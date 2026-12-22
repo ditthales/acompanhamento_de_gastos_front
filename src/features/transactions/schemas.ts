@@ -42,6 +42,7 @@ export const createTransactionSchema = z.strictObject({
   due_date: isoDate.nullable().optional(),
   settled: z.boolean().optional(),
   counterparty_person_id: id.nullable().optional(),
+  paid_by_person_id: id.nullable().optional(),
   split_rule_id: id.nullable().optional(),
   shares: z.array(transactionShareSchema).optional(),
   notes: z.string().max(1000, t('validation.notes')).nullable().optional(),
@@ -74,9 +75,15 @@ export const transactionFormSchema = z.object({
   /** `null`: o servidor decide (sem vencimento nasce pago; com vencimento, pendente). */
   settled: z.boolean().nullable(),
   counterparty_person_id: z.string().nullable(),
+  /** Quem pagou a despesa (FE-081); `null` = eu. A conta escolhida fica guardada, mas não vai. */
+  paid_by_person_id: z.string().nullable(),
   notes: z.string().max(1000, t('validation.notes')),
 });
 export type TransactionFormValues = z.input<typeof transactionFormSchema>;
+
+/** Quem pagou, quando não fui eu: só existe em despesa. */
+export const payerOf = (values: Pick<TransactionFormValues, 'type' | 'paid_by_person_id'>) =>
+  values.type === 'expense' ? values.paid_by_person_id : null;
 
 /** O corpo do `POST` a partir do formulário e da divisão já convertida (`toSplitBody`). */
 export function toCreateTransactionBody(
@@ -86,17 +93,18 @@ export function toCreateTransactionBody(
 ): CreateTransactionBody {
   const amount = Math.abs(values.amount_cents ?? 0);
   const income = values.type === 'income';
+  const payer = payerOf(values);
   return {
     id,
     type: values.type,
     occurred_on: values.occurred_on,
-    account_id: values.account_id,
+    ...(payer ? { paid_by_person_id: payer } : { account_id: values.account_id }),
     description: values.description.trim(),
     category_id: values.category_id,
     amount_cents: !income && values.refund ? -amount : (values.amount_cents ?? 0),
     cycle_id: values.cycle_id,
     ...(values.due_date ? { due_date: values.due_date } : {}),
-    ...(!isCard && values.settled !== null ? { settled: values.settled } : {}),
+    ...(!isCard && !payer && values.settled !== null ? { settled: values.settled } : {}),
     ...(income && values.counterparty_person_id
       ? { counterparty_person_id: values.counterparty_person_id }
       : {}),
@@ -119,6 +127,7 @@ export function formValuesFrom(tx: Transaction): TransactionFormValues {
     due_date: tx.due_date ?? '',
     settled: null,
     counterparty_person_id: tx.counterparty_person_id,
+    paid_by_person_id: tx.paid_by_person_id,
     notes: tx.notes ?? '',
   };
 }
@@ -134,7 +143,8 @@ function patchFields(values: TransactionFormValues) {
   return {
     type: values.type,
     occurred_on: values.occurred_on,
-    account_id: values.account_id,
+    account_id: payerOf(values) ? null : values.account_id,
+    paid_by_person_id: payerOf(values),
     description: values.description.trim(),
     category_id: values.category_id,
     amount_cents: values.type === 'expense' && values.refund ? -amount : amount,
@@ -166,7 +176,7 @@ export function toUpdateTransactionBody(
     if (now[key] !== before[key]) Object.assign(body, { [key]: now[key] });
   }
   if (installment) return body;
-  if (!isCard && values.settled !== null) body.settled = values.settled;
+  if (!isCard && !payerOf(values) && values.settled !== null) body.settled = values.settled;
   if (values.type === 'income') {
     if (
       initial.type === 'expense' &&

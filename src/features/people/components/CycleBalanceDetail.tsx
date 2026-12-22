@@ -1,6 +1,6 @@
 import { ActionIcon, Anchor, Button, Group, Skeleton, Stack, Text, Title } from '@mantine/core';
 import { IconTrash } from '@tabler/icons-react';
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { errorMessage } from '@/api/errors';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
@@ -17,7 +17,12 @@ import { useDeleteSettlement } from '../hooks/useDeleteSettlement';
 import { usePersonCycleDetail } from '../hooks/usePersonBalances';
 import classes from './CycleBalance.module.css';
 
-type Share = NonNullable<PersonBalances['detail']>['shares'][number];
+type Detail = NonNullable<PersonBalances['detail']>;
+type Share = Detail['shares'][number];
+type PaidByPerson = Detail['paid_by_person'][number];
+
+/** `?ciclo=<id>` no extrato: o ciclo que abre e recebe o foco. */
+export const CYCLE_PARAM = 'ciclo';
 
 export interface CycleBalanceDetailProps {
   person: PersonBalances['person'];
@@ -27,7 +32,8 @@ export interface CycleBalanceDetailProps {
 
 /**
  * O que forma o saldo de um ciclo (FE-070): as partes da pessoa nos lançamentos, que somam o
- * "devido", e os acertos, que somam o "pago". Em ciclo fechado não dá para excluir acerto.
+ * "devido", os acertos, que somam o "pago", o que ela pagou por mim e as transferências (FE-084). Cada
+ * bloco só aparece com itens. Em ciclo fechado não dá para excluir acerto.
  */
 export function CycleBalanceDetail({ person, cycle, canEdit }: CycleBalanceDetailProps) {
   const detail = usePersonCycleDetail(person.id, cycle.cycle_id);
@@ -35,6 +41,7 @@ export function CycleBalanceDetail({ person, cycle, canEdit }: CycleBalanceDetai
   const remove = useDeleteSettlement();
   const [params] = useSearchParams();
   const [deleting, setDeleting] = useState<Settlement | null>(null);
+  const carryoversId = useId();
   const closed = cycle.status === 'closed';
   const canDelete = canEdit && !closed;
 
@@ -66,7 +73,13 @@ export function CycleBalanceDetail({ person, cycle, canEdit }: CycleBalanceDetai
     return `?${next.toString()}`;
   };
 
-  const shareColumns: DataColumn<Share>[] = [
+  const cycleHref = (cycleId: string) => {
+    const next = new URLSearchParams(params);
+    next.set(CYCLE_PARAM, cycleId);
+    return `?${next.toString()}`;
+  };
+
+  const transactionColumns: DataColumn<Share | PaidByPerson>[] = [
     {
       key: 'date',
       header: t('people.statement.shares.date'),
@@ -87,12 +100,27 @@ export function CycleBalanceDetail({ person, cycle, canEdit }: CycleBalanceDetai
       align: 'right',
       render: (s) => <MoneyText cents={s.amount_cents} />,
     },
+  ];
+
+  const shareColumns: DataColumn<Share>[] = [
+    ...transactionColumns,
     {
       key: 'share',
       header: t('people.statement.shares.share', { name: person.name }),
       align: 'right',
       render: (s) => <MoneyText cents={s.share_cents} fw={600} />,
       sum: (s) => s.share_cents,
+    },
+  ];
+
+  const paidColumns: DataColumn<PaidByPerson>[] = [
+    ...transactionColumns,
+    {
+      key: 'mine',
+      header: t('people.statement.paidByPerson.mine'),
+      align: 'right',
+      render: (p) => <MoneyText cents={p.my_amount_cents} fw={600} />,
+      sum: (p) => p.my_amount_cents,
     },
   ];
 
@@ -165,46 +193,85 @@ export function CycleBalanceDetail({ person, cycle, canEdit }: CycleBalanceDetai
     }
   };
 
-  const { shares, settlements } = detail.data;
+  const { shares, settlements, paid_by_person: paidByPerson, carryovers } = detail.data;
+  const isEmpty = [shares, settlements, paidByPerson, carryovers].every((l) => l.length === 0);
   return (
     <Stack gap="lg">
-      <section>
-        <Title order={3} size="h5" mb="xs">
-          {t('people.statement.shares.title')}
-        </Title>
-        <DataTable
-          label={t('people.statement.shares.label', { cycle: cycle.label })}
-          columns={shareColumns}
-          rows={shares}
-          rowKey={(s) => s.transaction_id}
-          empty={
-            <Text size="sm" c="dimmed">
-              {t('people.statement.shares.empty')}
+      {isEmpty && (
+        <Text size="sm" c="dimmed">
+          {t('people.statement.detailEmpty')}
+        </Text>
+      )}
+      {carryovers.length > 0 && (
+        <section>
+          <Title order={3} size="h5" mb="xs" id={carryoversId}>
+            {t('people.statement.carryovers.title')}
+          </Title>
+          <ul className={classes.carryovers} aria-labelledby={carryoversId}>
+            {carryovers.map((c) => (
+              <li key={`${c.direction}-${c.cycle.id}`}>
+                <span>
+                  {t(`people.statement.carryovers.${c.direction}`)}{' '}
+                  <Anchor component={Link} to={cycleHref(c.cycle.id)} inherit>
+                    {c.cycle.label}
+                  </Anchor>
+                </span>{' '}
+                <MoneyText
+                  cents={c.direction === 'in' ? c.amount_cents : -c.amount_cents}
+                  fw={600}
+                />
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      {shares.length > 0 && (
+        <section>
+          <Title order={3} size="h5" mb="xs">
+            {t('people.statement.shares.title')}
+          </Title>
+          <DataTable
+            label={t('people.statement.shares.label', { cycle: cycle.label })}
+            columns={shareColumns}
+            rows={shares}
+            rowKey={(s) => s.transaction_id}
+          />
+        </section>
+      )}
+      {paidByPerson.length > 0 && (
+        <section>
+          <Title order={3} size="h5" mb="xs">
+            {t('people.statement.paidByPerson.title', { name: person.name })}
+          </Title>
+          <DataTable
+            label={t('people.statement.paidByPerson.label', {
+              name: person.name,
+              cycle: cycle.label,
+            })}
+            columns={paidColumns}
+            rows={paidByPerson}
+            rowKey={(p) => p.transaction_id}
+          />
+        </section>
+      )}
+      {settlements.length > 0 && (
+        <section>
+          <Title order={3} size="h5" mb="xs">
+            {t('people.statement.settlements.title')}
+          </Title>
+          <DataTable
+            label={t('people.statement.settlements.label', { cycle: cycle.label })}
+            columns={settlementColumns}
+            rows={settlements}
+            rowKey={(s) => s.id}
+          />
+          {closed && canEdit && (
+            <Text size="sm" c="dimmed" mt="xs">
+              {t('people.statement.settlements.closedHint')}
             </Text>
-          }
-        />
-      </section>
-      <section>
-        <Title order={3} size="h5" mb="xs">
-          {t('people.statement.settlements.title')}
-        </Title>
-        <DataTable
-          label={t('people.statement.settlements.label', { cycle: cycle.label })}
-          columns={settlementColumns}
-          rows={settlements}
-          rowKey={(s) => s.id}
-          empty={
-            <Text size="sm" c="dimmed">
-              {t('people.statement.settlements.empty')}
-            </Text>
-          }
-        />
-        {closed && canEdit && settlements.length > 0 && (
-          <Text size="sm" c="dimmed" mt="xs">
-            {t('people.statement.settlements.closedHint')}
-          </Text>
-        )}
-      </section>
+          )}
+        </section>
+      )}
       <Anchor
         component={Link}
         to={`/ciclos/${encodeURIComponent(cycle.cycle_id)}/lancamentos?person_id=${encodeURIComponent(person.id)}`}

@@ -1,17 +1,35 @@
-import type { Settlement } from '@/features/settlements/types';
+import type { PersonBalances, Settlement } from '@/features/settlements/types';
 import { db, inWorkspace } from './db';
 
 /**
  * A view `person_cycle_balances` do backend sobre o banco dos mocks: por pessoa e ciclo, o devido
- * (partes dos lançamentos), o acertado e o saldo. Só entra par com partes ou acertos. A lista de
- * pessoas (BE-023), o checklist (BE-059) e o extrato (BE-103) saem daqui, então batem entre si.
+ * (partes do que eu paguei), a minha parte no que ela pagou, o acertado, o que veio de outro ciclo ou
+ * passou para ele (BE-112) e o saldo. Só entra par com algum desses valores. A lista de pessoas
+ * (BE-023), o checklist (BE-059) e o extrato (BE-103) saem daqui, então batem entre si. Como em
+ * `person_cycle_expected`, cada linha leva o combinado e o previsto do ciclo anterior (BE-114).
  */
-export interface PersonCycleBalance {
+export type PersonCycleAmounts = Omit<
+  PersonBalances['cycles'][number],
+  'cycle_id' | 'label' | 'reference_month' | 'status'
+>;
+export interface PersonCycleBalance extends PersonCycleAmounts {
   person_id: string;
   cycle_id: string;
-  owed_cents: number;
-  settled_cents: number;
-  balance_cents: number;
+}
+
+/** Só os valores de uma linha; sem linha, tudo 0. */
+export function personCycleAmounts(row?: PersonCycleBalance): PersonCycleAmounts {
+  return {
+    owed_cents: row?.owed_cents ?? 0,
+    i_owe_cents: row?.i_owe_cents ?? 0,
+    settled_cents: row?.settled_cents ?? 0,
+    carried_in_cents: row?.carried_in_cents ?? 0,
+    carried_out_cents: row?.carried_out_cents ?? 0,
+    balance_cents: row?.balance_cents ?? 0,
+    agreed_cents: row?.agreed_cents ?? null,
+    forecast_in_cents: row?.forecast_in_cents ?? 0,
+    pending_cents: row?.pending_cents ?? 0,
+  };
 }
 
 export function personCycleBalances(
@@ -19,27 +37,80 @@ export function personCycleBalances(
   filter: { personId?: string; cycleId?: string } = {},
 ): PersonCycleBalance[] {
   const rows = new Map<string, PersonCycleBalance>();
-  const add = (person_id: string, cycle_id: string, owed: number, settled: number) => {
-    if (filter.personId && filter.personId !== person_id) return;
-    if (filter.cycleId && filter.cycleId !== cycle_id) return;
+  type Part =
+    'owed_cents' | 'settled_cents' | 'i_owe_cents' | 'carried_in_cents' | 'carried_out_cents';
+  const rowOf = (person_id: string, cycle_id: string) => {
     const key = `${person_id}/${cycle_id}`;
-    const row = rows.get(key) ?? {
-      person_id,
-      cycle_id,
-      owed_cents: 0,
-      settled_cents: 0,
-      balance_cents: 0,
-    };
-    row.owed_cents += owed;
-    row.settled_cents += settled;
-    row.balance_cents = row.owed_cents - row.settled_cents;
+    const row = rows.get(key) ?? { person_id, cycle_id, ...personCycleAmounts() };
     rows.set(key, row);
+    return row;
+  };
+  const add = (person_id: string, cycle_id: string, part: Part, cents: number) => {
+    const row = rowOf(person_id, cycle_id);
+    row[part] += cents;
+    row.balance_cents =
+      row.owed_cents -
+      row.i_owe_cents -
+      row.settled_cents +
+      row.carried_in_cents -
+      row.carried_out_cents;
   };
   for (const t of inWorkspace(db.transactions, ws)) {
-    for (const share of t.shares) add(share.person_id, t.cycle_id, share.amount_cents, 0);
+    if (t.paid_by_person_id) {
+      add(t.paid_by_person_id, t.cycle_id, 'i_owe_cents', t.my_amount_cents);
+      continue;
+    }
+    for (const share of t.shares)
+      add(share.person_id, t.cycle_id, 'owed_cents', share.amount_cents);
   }
-  for (const s of inWorkspace(db.settlements, ws)) add(s.person_id, s.cycle_id, 0, s.amount_cents);
-  return [...rows.values()];
+  for (const s of inWorkspace(db.settlements, ws)) {
+    add(s.person_id, s.cycle_id, 'settled_cents', s.amount_cents);
+  }
+  for (const k of db.carryovers) {
+    if (k.workspace_id !== ws || k.person_id === null) continue;
+    add(k.person_id, k.to_cycle_id, 'carried_in_cents', k.amount_cents);
+    add(k.person_id, k.from_cycle_id, 'carried_out_cents', k.amount_cents);
+  }
+
+  // O que passa do combinado é previsto no próximo ciclo não fechado, um ciclo por vez.
+  const openCycles = inWorkspace(db.cycles, ws)
+    .filter((c) => c.status !== 'closed')
+    .sort((a, b) => a.reference_month.localeCompare(b.reference_month));
+  const agreements = db.agreements.filter((a) => a.workspace_id === ws);
+  const deferred = agreements.map((a) => {
+    const index = openCycles.findIndex((c) => c.id === a.cycle_id);
+    const row = rows.get(`${a.person_id}/${a.cycle_id}`);
+    const cents = row && index >= 0 ? deferredCents(row, a.amount_cents) : 0;
+    return { person_id: a.person_id, to: openCycles[index + 1]?.id, cents };
+  });
+  for (const { person_id, to, cents } of deferred) {
+    if (to && cents > 0) rowOf(person_id, to).forecast_in_cents = cents;
+  }
+  for (const row of rows.values()) {
+    const agreed = agreements.find(
+      (a) => a.person_id === row.person_id && a.cycle_id === row.cycle_id,
+    );
+    const expected = row.balance_cents + row.forecast_in_cents;
+    row.agreed_cents = agreed?.amount_cents ?? null;
+    row.pending_cents =
+      agreed && expected > 0
+        ? Math.min(expected, Math.max(agreed.amount_cents - row.settled_cents, 0))
+        : expected;
+  }
+  return [...rows.values()].filter(
+    (r) =>
+      (!filter.personId || r.person_id === filter.personId) &&
+      (!filter.cycleId || r.cycle_id === filter.cycleId),
+  );
+}
+
+/** Quanto do saldo do ciclo passa do combinado (BE-114). */
+export function deferredCents(
+  row: Pick<PersonCycleBalance, 'balance_cents' | 'settled_cents'>,
+  agreed: number,
+): number {
+  if (row.balance_cents <= 0) return 0;
+  return Math.max(row.balance_cents - Math.max(agreed - row.settled_cents, 0), 0);
 }
 
 /** Saldo total da pessoa. `balance_cents` gravado na pessoa vale no lugar da conta (testes). */

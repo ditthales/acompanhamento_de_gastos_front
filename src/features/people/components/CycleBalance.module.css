@@ -72,6 +72,7 @@
   gap: var(--mantine-spacing-sm);
   width: 100%;
   padding: 12px var(--mantine-spacing-md);
+  scroll-margin-top: 80px;
 
   &:hover {
     background: var(--mantine-color-default-hover);
@@ -124,6 +125,47 @@
 
 .cycle:not([data-direction='settled']) .balance {
   color: var(--tone);
+}
+
+/* Linha própria sob o nome do ciclo, alinhada com ele. */
+.notes {
+  grid-column: 2 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px var(--mantine-spacing-md);
+  font-size: var(--mantine-font-size-sm);
+  color: var(--mantine-color-dimmed);
+  font-variant-numeric: tabular-nums;
+}
+
+.noteAmount {
+  white-space: nowrap;
+  color: var(--mantine-color-text);
+}
+
+/* Previsto ainda não é saldo: mesmo tratamento do cartão do painel. */
+.note[data-kind='forecast'] {
+  font-style: italic;
+  border-bottom: 1px dashed var(--mantine-color-default-border);
+}
+
+.carryovers {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  font-size: var(--mantine-font-size-sm);
+  font-variant-numeric: tabular-nums;
+
+  & li {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--mantine-spacing-sm);
+    padding-block: 6px;
+  }
+
+  & li + li {
+    border-top: 1px solid var(--mantine-color-default-border);
+  }
 }
 
 .detail {

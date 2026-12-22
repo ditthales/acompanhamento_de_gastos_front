@@ -32,6 +32,8 @@ export type UpdatedCycle = Schemas['UpdatedCycle'];
 /** Corpo de `POST …/open` (BE-055) e resposta de `close` (BE-056), com os pendentes. */
 export type OpenCycleBody = Schemas['OpenCycle'];
 export type ClosedCycle = Schemas['ClosedCycle'];
+/** O que passa para o ciclo seguinte: o saldo de uma pessoa ou o resto de uma fatura (FE-082). */
+export type CycleCarryover = Schemas['CycleCarryover'];
 export type PendingItem = Schemas['PendingItem'];
 
 /** `GET {ws}/cycles/{id}/summary` (BE-058). */

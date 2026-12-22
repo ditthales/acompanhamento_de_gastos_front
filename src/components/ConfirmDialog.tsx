@@ -13,6 +13,8 @@ export interface ConfirmDialogProps {
   onCancel: () => void;
   /** Ação destrutiva: botão vermelho. Padrão `true`. */
   danger?: boolean;
+  /** Confirmar não é possível agora; `message` diz por quê. */
+  confirmDisabled?: boolean;
   /** Confirmação em andamento: botão girando e o diálogo não fecha. */
   loading?: boolean;
 }
@@ -30,6 +32,7 @@ export function ConfirmDialog({
   onConfirm,
   onCancel,
   danger = true,
+  confirmDisabled = false,
   loading = false,
 }: ConfirmDialogProps) {
   return (
@@ -47,7 +50,12 @@ export function ConfirmDialog({
         <Button variant="default" onClick={onCancel} disabled={loading} data-autofocus>
           {cancelLabel}
         </Button>
-        <Button color={danger ? 'red' : undefined} onClick={onConfirm} loading={loading}>
+        <Button
+          color={danger ? 'red' : undefined}
+          onClick={onConfirm}
+          loading={loading}
+          disabled={confirmDisabled}
+        >
           {confirmLabel}
         </Button>
       </Group>

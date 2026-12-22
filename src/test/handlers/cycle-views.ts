@@ -8,7 +8,7 @@ import type {
 import type { CyclePeopleBalances } from '@/features/settlements/types';
 import type { Transaction } from '@/features/transactions/types';
 import { db, inWorkspace } from '../db';
-import { personCycleBalances, personName } from '../person-balances';
+import { personCycleAmounts, personCycleBalances, personName } from '../person-balances';
 
 /**
  * As views do backend (`cycle_checklist`, `cycle_summary` e `cycle_category_totals`, BE-058 a
@@ -20,28 +20,62 @@ const isCard = (ws: string, accountId: string | null) =>
   accountId !== null &&
   inWorkspace(db.accounts, ws).some((a) => a.id === accountId && a.kind === 'credit_card');
 
-/** Itens do checklist do ciclo: faturas, lançamentos fora do cartão e valores a receber. */
+/** O resto que veio da fatura anterior e o que passou para a seguinte (BE-117). */
+function statementCarried(accountId: string, cycleId: string) {
+  const sum = (field: 'to_cycle_id' | 'from_cycle_id') =>
+    db.carryovers
+      .filter((k) => k.account_id === accountId && k[field] === cycleId)
+      .reduce((total, k) => total + k.amount_cents, 0);
+  return { carried_in_cents: sum('to_cycle_id'), carried_out_cents: sum('from_cycle_id') };
+}
+
+/** Situação da fatura (BE-116): o que falta é valor − pago − o que passou, nunca menor que 0. */
+export function statementPayment(
+  s: Pick<Statement, 'settled_at' | 'settled_amount_cents'>,
+  amount: number,
+  carriedOut = 0,
+): Pick<Statement, 'settled_amount_cents' | 'pending_cents' | 'status'> {
+  if (s.settled_at === null) {
+    return { settled_amount_cents: null, pending_cents: amount, status: 'open' };
+  }
+  // Sem valor registrado (cenários antigos), paga por inteiro.
+  const paid = s.settled_amount_cents ?? amount;
+  const pending = Math.max(amount - carriedOut - paid, 0);
+  return {
+    settled_amount_cents: s.settled_amount_cents,
+    pending_cents: pending,
+    status: pending > 0 ? 'partial' : 'paid',
+  };
+}
+
+/** Itens do checklist: faturas, lançamentos fora do cartão e o saldo de cada pessoa. */
 export function checklistItems(ws: string, cycleId: string): ChecklistItem[] {
   const transactions = inWorkspace(db.transactions, ws).filter((t) => t.cycle_id === cycleId);
 
   const statements: ChecklistItem[] = inWorkspace(db.statements, ws)
     .filter((s) => s.cycle_id === cycleId)
-    .map((s) => ({
-      item_kind: 'statement',
-      item_id: s.id,
-      label: s.account_name,
-      type: 'expense',
-      due_date: s.due_date,
-      amount_cents: transactions
+    .map((s) => {
+      const carried = statementCarried(s.account_id, cycleId);
+      const amount = transactions
         .filter((t) => t.type === 'expense' && t.account_id === s.account_id)
-        .reduce((sum, t) => sum + t.amount_cents, 0),
-      is_settled: s.settled_at !== null,
-      account_id: s.account_id,
-      settled_amount_cents: s.settled_amount_cents,
-    }));
+        .reduce((sum, t) => sum + t.amount_cents, carried.carried_in_cents);
+      const payment = statementPayment(s, amount, carried.carried_out_cents);
+      return {
+        item_kind: 'statement',
+        item_id: s.id,
+        label: s.account_name,
+        type: 'expense',
+        due_date: s.due_date,
+        amount_cents: amount,
+        ...payment,
+        is_settled: payment.status === 'paid',
+        account_id: s.account_id,
+        ...carried,
+      };
+    });
 
   const loose: ChecklistItem[] = transactions
-    .filter((t) => !isCard(ws, t.account_id))
+    .filter((t) => !isCard(ws, t.account_id) && !t.paid_by_person_id)
     .map((t) => ({
       item_kind: 'transaction',
       item_id: t.id,
@@ -49,24 +83,31 @@ export function checklistItems(ws: string, cycleId: string): ChecklistItem[] {
       type: t.type,
       due_date: t.due_date,
       amount_cents: t.amount_cents,
+      pending_cents: t.settled_at !== null ? 0 : t.amount_cents,
       is_settled: t.settled_at !== null,
       account_id: t.account_id,
       category_id: t.category_id,
     }));
 
-  const receivables: ChecklistItem[] = personCycleBalances(ws, { cycleId }).map((b) => ({
-    item_kind: 'receivable',
+  // Saldo negativo: eu devo a ela, e o item vira despesa (BE-110). O previsto do ciclo anterior
+  // entra no valor, e o combinado limita o que falta (BE-114).
+  const people: ChecklistItem[] = personCycleBalances(ws, { cycleId }).map((b) => ({
+    item_kind: b.balance_cents + b.forecast_in_cents < 0 ? 'payable' : 'receivable',
     item_id: b.person_id,
     label: personName(ws, b.person_id),
-    type: 'income',
+    type: b.balance_cents + b.forecast_in_cents < 0 ? 'expense' : 'income',
     due_date: null,
-    amount_cents: b.balance_cents,
-    is_settled: b.balance_cents <= 0,
+    amount_cents: Math.abs(b.balance_cents + b.forecast_in_cents),
+    pending_cents: Math.abs(b.pending_cents),
+    is_settled: b.pending_cents === 0,
     owed_cents: b.owed_cents,
     settled_cents: b.settled_cents,
+    agreed_cents: b.agreed_cents,
+    carried_in_cents: b.carried_in_cents,
+    forecast_in_cents: b.forecast_in_cents,
   }));
 
-  return [...statements, ...loose, ...receivables];
+  return [...statements, ...loose, ...people];
 }
 
 /**
@@ -89,9 +130,7 @@ export function cyclePeopleBalances(ws: string, cycleId: string): CyclePeopleBal
       return {
         person_id: p.id,
         name: p.name,
-        owed_cents: current?.owed_cents ?? 0,
-        settled_cents: current?.settled_cents ?? 0,
-        balance_cents: current?.balance_cents ?? 0,
+        ...personCycleAmounts(current),
         previous_balance_cents: previous,
       };
     });
@@ -103,17 +142,17 @@ export function cyclePeopleBalances(ws: string, cycleId: string): CyclePeopleBal
 /** `GET {ws}/cycles/{id}/summary` (BE-058) sobre os itens do checklist. */
 export function cycleSummary(ws: string, cycleId: string): CycleSummary {
   const items = checklistItems(ws, cycleId);
-  const sum = (filter: (i: ChecklistItem) => boolean) =>
-    items.filter(filter).reduce((total, i) => total + i.amount_cents, 0);
-  const pendingIncome = sum((i) => i.type === 'income' && !i.is_settled);
-  const pendingExpense = sum((i) => i.type === 'expense' && !i.is_settled);
+  const sum = (type: ChecklistItem['type'], field: 'amount_cents' | 'pending_cents') =>
+    items.filter((i) => i.type === type).reduce((total, i) => total + i[field], 0);
+  const pendingIncome = sum('income', 'pending_cents');
+  const pendingExpense = sum('expense', 'pending_cents');
   return {
     cycle_id: cycleId,
     pending_income_cents: pendingIncome,
     pending_expense_cents: pendingExpense,
     projected_balance_cents: pendingIncome - pendingExpense,
-    total_income_cents: sum((i) => i.type === 'income'),
-    total_expense_cents: sum((i) => i.type === 'expense'),
+    total_income_cents: sum('income', 'amount_cents'),
+    total_expense_cents: sum('expense', 'amount_cents'),
     pending_count: items.filter((i) => !i.is_settled).length,
     items_count: items.length,
   };
@@ -194,6 +233,8 @@ export function cycleStatements(ws: string, cycleId: string): Statement[] {
     )
     .map((s) => {
       const own = expenses.filter((t) => t.account_id === s.account_id);
+      const carried = statementCarried(s.account_id, cycleId);
+      const amount = own.reduce((sum, t) => sum + t.amount_cents, carried.carried_in_cents);
       return {
         id: s.id,
         account_id: s.account_id,
@@ -201,15 +242,16 @@ export function cycleStatements(ws: string, cycleId: string): Statement[] {
         closing_date: s.closing_date,
         due_date: s.due_date,
         settled_at: s.settled_at,
-        settled_amount_cents: s.settled_amount_cents,
-        amount_cents: own.reduce((sum, t) => sum + t.amount_cents, 0),
+        amount_cents: amount,
+        ...statementPayment(s, amount, carried.carried_out_cents),
         transactions_count: own.length,
+        ...carried,
       };
     });
 }
 
 /**
- * `is_settled` como o BE-070 calcula: num cartão, a fatura do ciclo está paga; nas outras contas,
+ * `is_settled` como o BE-070 calcula: num cartão, a fatura do ciclo está paga por inteiro (BE-116); nas outras contas,
  * `settled_at` preenchido.
  */
 export function effectiveSettled(ws: string, t: Transaction): boolean {
@@ -217,8 +259,6 @@ export function effectiveSettled(ws: string, t: Transaction): boolean {
     (a) => a.id === t.account_id && a.kind === 'credit_card',
   );
   if (!isCard) return t.settled_at !== null || t.is_settled;
-  const statement = inWorkspace(db.statements, ws).find(
-    (s) => s.cycle_id === t.cycle_id && s.account_id === t.account_id,
-  );
-  return statement ? statement.settled_at !== null : t.is_settled;
+  const statement = cycleStatements(ws, t.cycle_id).find((s) => s.account_id === t.account_id);
+  return statement ? statement.status === 'paid' : t.is_settled;
 }

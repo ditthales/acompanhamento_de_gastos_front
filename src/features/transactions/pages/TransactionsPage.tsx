@@ -3,18 +3,18 @@ import { useState } from 'react';
 import { useParams, useSearchParams } from 'react-router';
 import { errorMessage } from '@/api/errors';
 import { EmptyState } from '@/components/EmptyState';
-import { toast } from '@/components/Toast';
 import { useAccountList } from '@/features/accounts/hooks/useAccounts';
 import { useCan } from '@/features/auth/guards';
 import { useSession } from '@/features/auth/session';
 import { useCategoryList } from '@/features/categories/hooks/useCategories';
 import { useCycle } from '@/features/cycles/api';
 import type { Statement } from '@/features/cycles/types';
-import { useSettleItem } from '@/features/dashboard/hooks/useChecklist';
+import { usePeopleList } from '@/features/people/hooks/usePeople';
+import { useSettleToggle } from '@/features/dashboard/hooks/useSettleToggle';
 import { t } from '@/i18n/pt-BR';
 import { formatDate, todayIn } from '@/lib/dates';
-import { formatMoney } from '@/lib/money';
 import { AccountGroup, statementItem, transactionItem } from '../components/AccountGroup';
+import { FlowTotal, flowOf } from '../components/FlowTotal';
 import { SettleBadge } from '../components/SettleBadge';
 import { EDIT_TRANSACTION_DIALOG } from '../components/TransactionDialog';
 import { TransactionFilters } from '../components/TransactionFilters';
@@ -26,10 +26,11 @@ import {
   clearFilters,
   hasFilters,
   readFilters,
+  readShare,
   readView,
+  showsWholeAccounts,
   writeFilter,
   type TransactionFilters as Filters,
-  type TransactionView,
 } from '../lib/filters';
 import { groupTransactions } from '../lib/group-transactions';
 import type { Transaction } from '../types';
@@ -46,12 +47,14 @@ export function TransactionsPage() {
   const [params, setParams] = useSearchParams();
   const filters = readFilters(params);
   const view = readView(params);
+  const share = readShare(params);
 
   const accounts = useAccountList().data ?? [];
   const categories = useCategoryList().data ?? [];
+  const people = usePeopleList().data ?? [];
   const transactions = useCycleTransactions(cycleId, filters);
   const statements = useCycleStatements(cycleId).data ?? [];
-  const settle = useSettleItem(cycleId);
+  const toggle = useSettleToggle(cycleId);
   const canPay = useCan('editor') && cycle?.status !== 'closed';
   const [payingId, setPayingId] = useState<string | null>(null);
   const { user } = useSession();
@@ -59,12 +62,12 @@ export function TransactionsPage() {
 
   const setFilter = <K extends keyof Filters>(key: K, value: Filters[K]) =>
     setParams((current) => writeFilter(current, key, value), { replace: true });
-  const setView = (value: TransactionView) =>
+  const setParam = (name: string, value: string | null) =>
     setParams(
       (current) => {
         const next = new URLSearchParams(current);
-        if (value === 'lista') next.set('view', 'lista');
-        else next.delete('view');
+        if (value === null) next.delete(name);
+        else next.set(name, value);
         return next;
       },
       { replace: true },
@@ -77,51 +80,8 @@ export function TransactionsPage() {
   };
 
   const pay = (statement: Statement) => {
-    const item = statementItem(statement);
     setPayingId(statement.id);
-    settle.mutate(
-      { item, settled: true },
-      {
-        onSuccess: () =>
-          toast.success(t('dashboard.checklist.paid', { label: item.label }), {
-            onUndo: () =>
-              settle.mutate(
-                { item, settled: false },
-                { onError: (error) => toast.error(errorMessage(error)) },
-              ),
-          }),
-        onError: (error) => toast.error(errorMessage(error)),
-        onSettled: () => setPayingId(null),
-      },
-    );
-  };
-
-  /** Marca ou desmarca um lançamento fora de cartão, com "Desfazer" que volta ao estado anterior. */
-  const toggleSettled = (tx: Transaction, settled: boolean) => {
-    const item = transactionItem(tx);
-    settle.mutate(
-      { item, settled },
-      {
-        onSuccess: () => {
-          const message = settled
-            ? t(
-                tx.type === 'income' ? 'dashboard.checklist.received' : 'dashboard.checklist.paid',
-                {
-                  label: item.label,
-                },
-              )
-            : t('dashboard.checklist.unpaid', { label: item.label });
-          toast.success(message, {
-            onUndo: () =>
-              settle.mutate(
-                { item, settled: !settled },
-                { onError: (error) => toast.error(errorMessage(error)) },
-              ),
-          });
-        },
-        onError: (error) => toast.error(errorMessage(error)),
-      },
-    );
+    toggle(statementItem(statement), true, { onSettled: () => setPayingId(null) });
   };
 
   if (!cycle) return null;
@@ -143,7 +103,13 @@ export function TransactionsPage() {
   const settleOf = (tx: Transaction) => {
     if (isCard(tx.account_id)) return null;
     return (
-      <SettleBadge transaction={tx} today={today} canSettle={canPay} onToggle={toggleSettled} />
+      <SettleBadge
+        transaction={tx}
+        today={today}
+        // O que outra pessoa pagou está sempre pago (BE-111).
+        canSettle={canPay && tx.paid_by_person_id === null}
+        onToggle={(transaction, settled) => toggle(transactionItem(transaction), settled)}
+      />
     );
   };
   const row = (tx: Transaction, withAccount: boolean) => (
@@ -152,10 +118,27 @@ export function TransactionsPage() {
       transaction={tx}
       category={categoryOf(tx.category_id)}
       accountName={withAccount ? accountName(tx.account_id) : undefined}
+      payerName={
+        tx.paid_by_person_id === null
+          ? undefined
+          : (people.find((p) => p.id === tx.paid_by_person_id)?.name ?? '')
+      }
       editHref={editHref(tx.id)}
       settle={settleOf(tx)}
     />
   );
+
+  // O resto da fatura anterior não tem "minha parte": só entra no valor cheio.
+  const whole = share === 'total' && showsWholeAccounts(filters);
+  // Fatura só com o resto da anterior: o cartão aparece mesmo sem compra no ciclo.
+  const carriedCards = statements
+    .filter(
+      (s) =>
+        whole &&
+        s.carried_in_cents > 0 &&
+        (filters.account_id.length === 0 || filters.account_id.includes(s.account_id)),
+    )
+    .map((s) => s.account_id);
 
   let content;
   if (transactions.isError) {
@@ -177,7 +160,7 @@ export function TransactionsPage() {
         <Skeleton height={120} />
       </Stack>
     );
-  } else if (items.length === 0) {
+  } else if (items.length === 0 && (view === 'lista' || carriedCards.length === 0)) {
     content = hasFilters(filters) ? (
       <EmptyState
         title={t('transactions.list.emptyFiltered')}
@@ -195,7 +178,7 @@ export function TransactionsPage() {
   } else if (view === 'conta') {
     content = (
       <Stack gap="lg">
-        {groupTransactions(items, accounts, totals?.by_account ?? []).map((group) => {
+        {groupTransactions(items, accounts, totals?.by_account ?? [], carriedCards).map((group) => {
           const statement =
             group.account?.kind === 'credit_card'
               ? (statements.find((s) => s.account_id === group.accountId) ?? null)
@@ -205,6 +188,8 @@ export function TransactionsPage() {
               key={group.accountId ?? 'none'}
               group={group}
               statement={statement}
+              share={share}
+              complete={whole}
               canPay={canPay}
               paying={statement !== null && payingId === statement.id}
               onPay={pay}
@@ -240,15 +225,26 @@ export function TransactionsPage() {
             })}
           </Text>
         </Stack>
-        <SegmentedControl
-          aria-label={t('transactions.list.view')}
-          value={view}
-          onChange={(value) => setView(value === 'lista' ? 'lista' : 'conta')}
-          data={[
-            { value: 'conta', label: t('transactions.list.byAccount') },
-            { value: 'lista', label: t('transactions.list.flat') },
-          ]}
-        />
+        <Group gap="sm">
+          <SegmentedControl
+            aria-label={t('transactions.list.share')}
+            value={share}
+            onChange={(value) => setParam('share', value === 'mine' ? 'mine' : null)}
+            data={[
+              { value: 'total', label: t('transactions.list.shareTotal') },
+              { value: 'mine', label: t('transactions.list.shareMine') },
+            ]}
+          />
+          <SegmentedControl
+            aria-label={t('transactions.list.view')}
+            value={view}
+            onChange={(value) => setParam('view', value === 'lista' ? 'lista' : null)}
+            data={[
+              { value: 'conta', label: t('transactions.list.byAccount') },
+              { value: 'lista', label: t('transactions.list.flat') },
+            ]}
+          />
+        </Group>
       </Group>
 
       <TransactionFilters
@@ -268,10 +264,9 @@ export function TransactionsPage() {
               : t('transactions.list.count', { count: totals.count })}
           </span>
           <span>
-            {t('transactions.list.totals', {
-              amount: formatMoney(totals.amount_cents),
-              mine: formatMoney(totals.my_amount_cents),
-            })}
+            {t(share === 'mine' ? 'transactions.list.shareMine' : 'transactions.list.shareTotal')}
+            {': '}
+            <FlowTotal {...flowOf(totals, share)} />
           </span>
         </footer>
       )}

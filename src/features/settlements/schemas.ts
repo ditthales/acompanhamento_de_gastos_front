@@ -9,7 +9,7 @@ import { t } from '@/i18n/pt-BR';
 const isoDate = z.iso.date(t('validation.date'));
 const id = z.uuid(t('validation.invalid'));
 /** |valor| ≤ 10¹¹ centavos, como nos lançamentos. */
-const MAX_CENTS = 100_000_000_000;
+export const MAX_CENTS = 100_000_000_000;
 
 /** Corpo de `POST {ws}/settlements`: `amount_cents` ou `settle_balance`, nunca os dois. */
 export const createSettlementSchema = z
@@ -33,6 +33,16 @@ export const createSettlementSchema = z
     message: t('validation.amount'),
   });
 export type CreateSettlementBody = z.input<typeof createSettlementSchema>;
+
+/** Corpo de `PUT {ws}/cycles/{id}/people/{personId}/agreement` (BE-114). 0: não paga nada no ciclo. */
+export const putAgreementSchema = z.strictObject({
+  amount_cents: z
+    .number()
+    .int(t('validation.integerCents'))
+    .min(0, t('validation.invalid'))
+    .max(MAX_CENTS, t('validation.amountTooBig')),
+});
+export type PutAgreementBody = z.input<typeof putAgreementSchema>;
 
 /** `received`: a pessoa me pagou (valor positivo). `paid`: eu paguei a ela (negativo). */
 export type SettlementDirection = 'received' | 'paid';

@@ -2,7 +2,7 @@ import { Button, Group, Skeleton, Stack, Switch, Text, Title } from '@mantine/co
 import { useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { errorMessage } from '@/api/errors';
-import { toast } from '@/components/Toast';
+import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { useCan } from '@/features/auth/guards';
 import { useSession } from '@/features/auth/session';
 import type { ChecklistItem as Item } from '@/features/cycles/types';
@@ -10,7 +10,8 @@ import { settlementDialogParams } from '@/features/settlements/components/Settle
 import { t } from '@/i18n/pt-BR';
 import { todayIn } from '@/lib/dates';
 import { formatMoney } from '@/lib/money';
-import { useChecklist, useSettleItem, type SettleableItem } from '../hooks/useChecklist';
+import { useChecklist, type SettleableItem, type StatementItem } from '../hooks/useChecklist';
+import { useSettleToggle } from '../hooks/useSettleToggle';
 import classes from './Checklist.module.css';
 import { ChecklistItem } from './ChecklistItem';
 import { SettleAmountDialog } from './SettleAmountDialog';
@@ -18,24 +19,25 @@ import { SettleAmountDialog } from './SettleAmountDialog';
 /** `?pendentes=1` liga o filtro "Só pendentes" (fica na URL, para voltar com ele). */
 const PENDING_PARAM = 'pendentes';
 
-const pendingTotal = (items: Item[]) =>
-  items.filter((i) => !i.is_settled).reduce((sum, i) => sum + i.amount_cents, 0);
+const pendingTotal = (items: Item[]) => items.reduce((sum, i) => sum + i.pending_cents, 0);
 
 /**
  * Checklist de despesas e receitas (FE-041), a coluna `pg` da planilha. A caixa chama o endpoint
- * do `item_kind` (`useSettleItem`), muda na hora e volta se a API falhar; o aviso de sucesso tem
- * "Desfazer" por 5 s. No valor a receber de uma pessoa, a caixa abre "Registrar acerto" (FE-071).
+ * do `item_kind` (`useSettleToggle`), muda na hora e volta se a API falhar; o aviso de sucesso tem
+ * "Desfazer" por 5 s. Fatura paga em parte: a caixa completa o pagamento (FE-085). No saldo com uma pessoa, a caixa abre "Registrar acerto" (FE-071); no que eu
+ * devo a ela, já no sentido "Paguei a" e com o valor (FE-080).
  * Ciclo fechado ou `viewer`: caixas desabilitadas.
  */
 export function Checklist({ cycleId, readOnly }: { cycleId: string; readOnly: boolean }) {
   const [params, setParams] = useSearchParams();
   const pendingOnly = params.get(PENDING_PARAM) === '1';
   const checklist = useChecklist(cycleId, { pendingOnly });
-  const settle = useSettleItem(cycleId);
+  const toggle = useSettleToggle(cycleId);
   const canSettle = useCan('editor') && !readOnly;
   const { user } = useSession();
   const today = todayIn(user?.timezone);
-  const [payingOther, setPayingOther] = useState<SettleableItem | null>(null);
+  const [payingOther, setPayingOther] = useState<StatementItem | null>(null);
+  const [unpaying, setUnpaying] = useState<StatementItem | null>(null);
 
   const setPendingOnly = (value: boolean) =>
     setParams(
@@ -48,34 +50,10 @@ export function Checklist({ cycleId, readOnly }: { cycleId: string; readOnly: bo
       { replace: true },
     );
 
-  /** Marca ou desmarca, com "Desfazer" que volta ao estado anterior exato. */
-  const toggle = (item: SettleableItem, settled: boolean, amountCents?: number | null) => {
-    const previousAmount = item.item_kind === 'statement' ? item.settled_amount_cents : null;
-    settle.mutate(
-      { item, settled, amountCents },
-      {
-        onSuccess: () => {
-          const message = settled
-            ? t(
-                item.type === 'income'
-                  ? 'dashboard.checklist.received'
-                  : 'dashboard.checklist.paid',
-                {
-                  label: item.label,
-                },
-              )
-            : t('dashboard.checklist.unpaid', { label: item.label });
-          toast.success(message, {
-            onUndo: () =>
-              settle.mutate(
-                { item, settled: !settled, amountCents: settled ? undefined : previousAmount },
-                { onError: (error) => toast.error(errorMessage(error)) },
-              ),
-          });
-        },
-        onError: (error) => toast.error(errorMessage(error)),
-      },
-    );
+  // Desmarcar uma fatura apaga o valor registrado, então pergunta antes (FE-085).
+  const onToggle = (item: SettleableItem, settled: boolean) => {
+    if (!settled && item.item_kind === 'statement') setUnpaying(item);
+    else toggle(item, settled);
   };
 
   let content;
@@ -141,11 +119,21 @@ export function Checklist({ cycleId, readOnly }: { cycleId: string; readOnly: bo
                     cycleId={cycleId}
                     today={today}
                     canSettle={canSettle}
-                    onToggle={(i, settled) => toggle(i, settled)}
+                    onToggle={onToggle}
                     onPayOther={setPayingOther}
-                    onSettleReceivable={(i) =>
+                    onSettlePerson={(i) =>
                       setParams((current) =>
-                        settlementDialogParams(current, { personId: i.item_id, cycleId }),
+                        settlementDialogParams(current, {
+                          personId: i.item_id,
+                          cycleId,
+                          ...(i.item_kind === 'payable' && {
+                            direction: 'paid',
+                            amountCents: i.pending_cents,
+                          }),
+                          // Com combinado, o acerto esperado é o que falta dele (FE-083).
+                          ...(i.item_kind === 'receivable' &&
+                            i.agreed_cents !== null && { amountCents: i.pending_cents }),
+                        }),
                       )
                     }
                   />
@@ -174,7 +162,23 @@ export function Checklist({ cycleId, readOnly }: { cycleId: string; readOnly: bo
       <SettleAmountDialog
         item={payingOther}
         onClose={() => setPayingOther(null)}
-        onConfirm={(item, cents) => toggle(item, true, cents)}
+        // Total zerado: nada foi pago, e o registro sai.
+        onConfirm={(item, cents) =>
+          cents === 0 ? toggle(item, false) : toggle(item, true, { amountCents: cents })
+        }
+      />
+      <ConfirmDialog
+        opened={unpaying !== null}
+        title={t('dashboard.checklist.unpay.title', { label: unpaying?.label ?? '' })}
+        message={t('dashboard.checklist.unpay.body', {
+          value: formatMoney(unpaying?.settled_amount_cents ?? unpaying?.amount_cents ?? 0),
+        })}
+        confirmLabel={t('dashboard.checklist.unpay.confirm')}
+        onConfirm={() => {
+          if (unpaying) toggle(unpaying, false);
+          setUnpaying(null);
+        }}
+        onCancel={() => setUnpaying(null)}
       />
     </section>
   );

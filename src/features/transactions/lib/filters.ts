@@ -38,6 +38,10 @@ export function readView(params: URLSearchParams): TransactionView {
   return params.get('view') === 'lista' ? 'lista' : 'conta';
 }
 
+/** `?share=mine`: os totais mostram só a minha parte, como nos gráficos do painel. */
+export const readShare = (params: URLSearchParams): 'total' | 'mine' =>
+  params.get('share') === 'mine' ? 'mine' : 'total';
+
 /** Grava um filtro na URL; valor vazio (ou `false`) sai dela. Os outros parâmetros ficam. */
 export function writeFilter<K extends keyof TransactionFilters>(
   params: URLSearchParams,
@@ -81,6 +85,9 @@ export const activeCount = (f: TransactionFilters) =>
   ].filter(Boolean).length;
 
 export const hasFilters = (f: TransactionFilters) => activeCount(f) > 0 || f.q !== '';
+
+/** Sem filtro que esconda parte das compras de uma conta: o total do grupo é o da conta inteira. */
+export const showsWholeAccounts = (f: TransactionFilters) => !hasFilters({ ...f, account_id: [] });
 
 /** Os parâmetros da API: só os filtros ativos (o cliente HTTP repete as listas). */
 export function toQuery(f: TransactionFilters) {

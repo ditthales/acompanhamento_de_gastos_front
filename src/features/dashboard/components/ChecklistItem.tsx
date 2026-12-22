@@ -5,7 +5,13 @@ import type { ChecklistItem as Item } from '@/features/cycles/types';
 import { t } from '@/i18n/pt-BR';
 import { formatDate } from '@/lib/dates';
 import { formatMoney } from '@/lib/money';
-import type { SettleableItem } from '../hooks/useChecklist';
+import {
+  isPersonItem,
+  isSettleable,
+  type PersonItem,
+  type SettleableItem,
+  type StatementItem,
+} from '../hooks/useChecklist';
 import classes from './Checklist.module.css';
 
 export interface ChecklistItemProps {
@@ -16,12 +22,15 @@ export interface ChecklistItemProps {
   /** Pode marcar (editor e ciclo não fechado). */
   canSettle: boolean;
   onToggle: (item: SettleableItem, settled: boolean) => void;
-  onPayOther: (item: SettleableItem) => void;
-  /** O valor a receber de uma pessoa não se marca direto: a caixa abre "Registrar acerto" (FE-071). */
-  onSettleReceivable: (item: Extract<Item, { item_kind: 'receivable' }>) => void;
+  onPayOther: (item: StatementItem) => void;
+  /** O saldo com uma pessoa não se marca direto: a caixa abre "Registrar acerto" (FE-071, FE-080). */
+  onSettlePerson: (item: PersonItem) => void;
 }
 
-/** Uma linha do checklist: caixa, nome, vencimento (com "vencido") e valor. */
+/**
+ * Uma linha do checklist: caixa, nome, vencimento (com "vencido") e valor. Pago em parte, o valor em
+ * destaque é o que falta. Um `item_kind` que o app ainda não conhece vira uma linha só de leitura.
+ */
 export function ChecklistItem({
   item,
   cycleId,
@@ -29,10 +38,17 @@ export function ChecklistItem({
   canSettle,
   onToggle,
   onPayOther,
-  onSettleReceivable,
+  onSettlePerson,
 }: ChecklistItemProps) {
   const overdue = !item.is_settled && item.due_date !== null && item.due_date < today;
   const income = item.type === 'income';
+  const partial = !item.is_settled && item.pending_cents !== item.amount_cents;
+  const label =
+    item.item_kind === 'payable'
+      ? t('dashboard.checklist.payTo', { name: item.label })
+      : item.label;
+
+  const partlyPaid = item.item_kind === 'statement' && item.status === 'partial';
 
   let meta: string | null = null;
   if (item.item_kind === 'receivable') {
@@ -49,6 +65,8 @@ export function ChecklistItem({
     meta = t('dashboard.checklist.paidOther', { value: formatMoney(item.settled_amount_cents) });
   }
 
+  const details = item.item_kind === 'statement' ? statementDetails(item) : [];
+
   const name =
     item.item_kind === 'statement' ? (
       <Anchor
@@ -59,17 +77,17 @@ export function ChecklistItem({
       >
         {item.label}
       </Anchor>
-    ) : item.item_kind === 'receivable' ? (
+    ) : isPersonItem(item) ? (
       <Anchor
         component={Link}
         to={`/pessoas/${encodeURIComponent(item.item_id)}`}
         className={classes.name}
         c="inherit"
       >
-        {item.label}
+        {label}
       </Anchor>
     ) : (
-      <span className={classes.name}>{item.label}</span>
+      <span className={classes.name}>{label}</span>
     );
 
   return (
@@ -86,18 +104,25 @@ export function ChecklistItem({
           : undefined
       }
     >
-      {item.item_kind === 'receivable' ? (
+      {isPersonItem(item) ? (
         // Já acertado não desmarca aqui: o acerto é excluído no extrato (link no nome).
         <Checkbox
           checked={item.is_settled}
           disabled={!canSettle || item.is_settled}
           aria-haspopup="dialog"
-          aria-label={t('dashboard.checklist.markReceived', { label: item.label })}
-          onChange={() => onSettleReceivable(item)}
+          aria-label={
+            item.item_kind === 'payable'
+              ? t('dashboard.checklist.markPaidTo', { name: item.label })
+              : t('dashboard.checklist.markReceived', { label: item.label })
+          }
+          onChange={() => onSettlePerson(item)}
         />
-      ) : (
+      ) : isSettleable(item) ? (
         <Checkbox
           checked={item.is_settled}
+          // Pago em parte: estado intermediário, e o clique completa o pagamento (FE-085).
+          indeterminate={partlyPaid}
+          aria-checked={partlyPaid ? 'mixed' : undefined}
           disabled={!canSettle}
           aria-label={t(
             income ? 'dashboard.checklist.markReceived' : 'dashboard.checklist.markPaid',
@@ -105,12 +130,32 @@ export function ChecklistItem({
           )}
           onChange={(event) => onToggle(item, event.currentTarget.checked)}
         />
+      ) : (
+        <UnknownItemCheckbox item={item} />
       )}
       <span className={classes.body}>
         {name}
-        {meta && <span className={classes.meta}>{meta}</span>}
+        {meta && (
+          <span className={classes.meta} data-due>
+            {meta}
+          </span>
+        )}
+        {details.map((detail) => (
+          <span key={detail} className={classes.meta}>
+            {detail}
+          </span>
+        ))}
       </span>
-      <span className={classes.amount}>{formatMoney(item.amount_cents)}</span>
+      {partial ? (
+        <span className={classes.amount}>
+          {t('dashboard.checklist.missing', { value: formatMoney(item.pending_cents) })}{' '}
+          <span className={classes.total}>
+            {t('dashboard.checklist.missingOf', { total: formatMoney(item.amount_cents) })}
+          </span>
+        </span>
+      ) : (
+        <span className={classes.amount}>{formatMoney(item.amount_cents)}</span>
+      )}
       {item.item_kind === 'statement' && canSettle && !item.is_settled ? (
         <Tooltip label={t('dashboard.checklist.payOther')} withArrow>
           <ActionIcon
@@ -127,5 +172,37 @@ export function ChecklistItem({
         <span className={classes.spacer} aria-hidden="true" />
       )}
     </li>
+  );
+}
+
+/** O que já foi pago de uma fatura em aberto e o que passou de uma fatura para outra (FE-085). */
+function statementDetails(item: StatementItem): string[] {
+  const details = [];
+  if (item.status === 'partial') {
+    details.push(t('statements.paidSoFar', { value: formatMoney(item.settled_amount_cents ?? 0) }));
+  }
+  if (item.carried_in_cents > 0) {
+    details.push(t('statements.carriedIn', { value: formatMoney(item.carried_in_cents) }));
+  }
+  if (item.carried_out_cents > 0) {
+    details.push(t('statements.carriedOut', { value: formatMoney(item.carried_out_cents) }));
+  }
+  return details;
+}
+
+/** Item que o app não sabe marcar (contrato mais novo que esta versão): mostra a situação e só. */
+function UnknownItemCheckbox({ item }: { item: Pick<Item, 'label' | 'is_settled' | 'type'> }) {
+  return (
+    <Checkbox
+      checked={item.is_settled}
+      disabled
+      readOnly
+      aria-label={t(
+        item.type === 'income'
+          ? 'dashboard.checklist.markReceived'
+          : 'dashboard.checklist.markPaid',
+        { label: item.label },
+      )}
+    />
   );
 }

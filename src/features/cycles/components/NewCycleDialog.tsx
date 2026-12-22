@@ -165,13 +165,17 @@ function NewCycleForm({
     setOpenExists(false);
     try {
       const result = await create.mutateAsync(toCreateCycleBody(values, closeCurrent));
-      toast.success(
-        t('cycles.create.created', {
-          label: result.cycle.label,
-          recurring: result.generated.recurring_transactions,
-          installments: result.generated.installment_transactions,
-        }),
-      );
+      const { recurring_transactions, installment_transactions, carryovers } = result.generated;
+      const created = t('cycles.create.created', {
+        label: result.cycle.label,
+        recurring: recurring_transactions,
+        installments: installment_transactions,
+      });
+      const carriedIn =
+        carryovers === 1
+          ? t('cycles.create.carriedIn.one')
+          : t('cycles.create.carriedIn.other', { count: carryovers });
+      toast.success(carryovers > 0 ? `${created} ${carriedIn}` : created);
       onClose();
       void navigate(`/ciclos/${encodeURIComponent(result.cycle.id)}`);
     } catch (error) {

@@ -19,7 +19,7 @@
   gap: var(--mantine-spacing-xs);
 
   @media (max-width: 30em) {
-    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-columns: auto minmax(0, 1fr) auto;
 
     & > :first-child {
       grid-column: 1 / -1;

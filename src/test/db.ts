@@ -38,6 +38,24 @@ export interface DbMember {
   role: Role;
 }
 
+/** O que passou de um ciclo para outro (BE-113, BE-117): saldo de pessoa ou resto de fatura. */
+export interface DbCarryover {
+  workspace_id: string;
+  from_cycle_id: string;
+  to_cycle_id: string;
+  person_id: string | null;
+  account_id: string | null;
+  amount_cents: number;
+}
+
+/** Valor combinado com a pessoa no ciclo (BE-114). */
+export interface DbAgreement {
+  workspace_id: string;
+  cycle_id: string;
+  person_id: string;
+  amount_cents: number;
+}
+
 export interface Db {
   /**
    * "Cookie de refresh" simulado: `signedIn` diz se o navegador tem o cookie, e `userId` de quem.
@@ -61,6 +79,8 @@ export interface Db {
   recurring: Scoped<RecurringTemplate>[];
   settlements: Scoped<Settlement>[];
   statements: Scoped<Statement & { cycle_id: string }>[];
+  carryovers: DbCarryover[];
+  agreements: DbAgreement[];
 }
 
 function empty(): Db {
@@ -81,6 +101,8 @@ function empty(): Db {
     recurring: [],
     settlements: [],
     statements: [],
+    carryovers: [],
+    agreements: [],
   };
 }
 

@@ -26,15 +26,31 @@ export function useChecklist(cycleId: string, { pendingOnly = false } = {}) {
   });
 }
 
-/** Itens que a caixa marca: fatura ou lançamento. `receivable` abre "Registrar acerto" (FE-071). */
+export type StatementItem = Extract<ChecklistItem, { item_kind: 'statement' }>;
+
+/** Itens que a caixa marca: fatura ou lançamento. */
 export type SettleableItem = Extract<ChecklistItem, { item_kind: 'statement' | 'transaction' }>;
+
+/** Saldo com uma pessoa, a receber ou a pagar: a caixa abre "Registrar acerto" (FE-071, FE-080). */
+export type PersonItem = Extract<ChecklistItem, { item_kind: 'receivable' | 'payable' }>;
+
+export const isSettleable = (item: ChecklistItem): item is SettleableItem =>
+  item.item_kind === 'statement' || item.item_kind === 'transaction';
+
+export const isPersonItem = (item: ChecklistItem): item is PersonItem =>
+  item.item_kind === 'receivable' || item.item_kind === 'payable';
 
 export interface SettleVariables {
   item: SettleableItem;
   /** `true` marca como pago/recebido; `false` desfaz. */
   settled: boolean;
-  /** Fatura paga com outro valor (`settled_amount_cents`). */
+  /** Total pago da fatura (`settled_amount_cents`). Sem ele, o valor inteiro. */
   amountCents?: number | null;
+  /**
+   * Troca o pagamento mesmo que a fatura já esteja paga: a API não muda uma fatura quitada, então
+   * apaga o registro antes. Usado pelo "Desfazer".
+   */
+  replace?: boolean;
 }
 
 const settlePath = (ws: string, item: SettleableItem) =>
@@ -53,9 +69,10 @@ export function useSettleItem(cycleId: string) {
   const checklistKey = keys.checklist(ws ?? '', cycleId);
 
   return useMutation({
-    mutationFn: ({ item, settled, amountCents }: SettleVariables) => {
+    mutationFn: async ({ item, settled, amountCents, replace }: SettleVariables) => {
       const path = settlePath(ws!, item);
       if (!settled) return api.delete<Statement | Transaction>(path);
+      if (replace && item.item_kind === 'statement') await api.delete<Statement>(path);
       const body =
         item.item_kind === 'statement' && amountCents != null
           ? { settled_amount_cents: amountCents }
@@ -67,11 +84,17 @@ export function useSettleItem(cycleId: string) {
       const previous = qc.getQueriesData<CycleChecklist>({ queryKey: checklistKey });
       const patch = (i: ChecklistItem): ChecklistItem => {
         if (i.item_kind !== item.item_kind || i.item_id !== item.item_id) return i;
-        if (i.item_kind !== 'statement') return { ...i, is_settled: settled };
+        if (i.item_kind !== 'statement') {
+          return { ...i, is_settled: settled, pending_cents: settled ? 0 : i.amount_cents };
+        }
+        const paid = settled ? (amountCents ?? i.amount_cents) : null;
+        const pending = paid === null ? i.amount_cents : Math.max(i.amount_cents - paid, 0);
         return {
           ...i,
-          is_settled: settled,
-          settled_amount_cents: settled ? (amountCents ?? null) : null,
+          is_settled: settled && pending === 0,
+          pending_cents: pending,
+          status: !settled ? 'open' : pending > 0 ? 'partial' : 'paid',
+          settled_amount_cents: paid,
         };
       };
       qc.setQueriesData<CycleChecklist>({ queryKey: checklistKey }, (data) =>

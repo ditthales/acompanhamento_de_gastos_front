@@ -9,8 +9,9 @@ import { settlementDialogParams } from '@/features/settlements/components/Settle
 import { useWorkspace } from '@/features/workspace/api';
 import { t } from '@/i18n/pt-BR';
 import { cycleBadge } from '@/lib/dates';
-import { absMoney, balanceDirection } from '../balance';
+import { absMoney, balanceDirection, linkedCycles } from '../balance';
 import classes from '../components/CycleBalance.module.css';
+import { CYCLE_PARAM } from '../components/CycleBalanceDetail';
 import { CycleBalanceRow } from '../components/CycleBalanceRow';
 import { usePeopleList } from '../hooks/usePeople';
 import { usePersonBalances } from '../hooks/usePersonBalances';
@@ -50,7 +51,8 @@ function Total({ name, cents }: { name: string; cents: number }) {
 
 /**
  * `/pessoas/:personId` (FE-070): o extrato de uma pessoa. O saldo total no topo e, ciclo a ciclo,
- * quanto ela devia, quanto pagou e o que sobrou; abrir um ciclo mostra as partes e os acertos.
+ * quanto ela devia, quanto pagou e o que sobrou; abrir um ciclo mostra as partes, os acertos, o que
+ * ela pagou e as transferências, com link para o outro ciclo (`?ciclo=`, FE-084).
  */
 export function PersonStatementPage() {
   const { personId } = useParams();
@@ -68,6 +70,16 @@ export function PersonStatementPage() {
         const next = new URLSearchParams(current);
         if (on) next.set(ZERO_PARAM, '1');
         else next.delete(ZERO_PARAM);
+        return next;
+      },
+      { replace: true },
+    );
+
+  const clearFocus = () =>
+    setParams(
+      (current) => {
+        const next = new URLSearchParams(current);
+        next.delete(CYCLE_PARAM);
         return next;
       },
       { replace: true },
@@ -185,6 +197,9 @@ export function PersonStatementPage() {
                 cycle={cycle}
                 badge={cycleBadge(cycle, openCycle)}
                 canEdit={canEdit}
+                linked={linkedCycles(cycles, cycle.cycle_id)}
+                focused={cycle.cycle_id === params.get(CYCLE_PARAM)}
+                onUnfocus={clearFocus}
               />
             ))}
           </ul>

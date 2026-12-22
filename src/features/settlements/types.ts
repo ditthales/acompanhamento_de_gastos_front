@@ -15,6 +15,9 @@ export type SettlementList = Schemas['SettlementList'];
 /** Resposta de `POST {ws}/settlements` (BE-101), com o saldo da pessoa no ciclo depois do acerto. */
 export type CreatedSettlement = Schemas['CreateSettlementResult'];
 
+/** O combinado com a pessoa no ciclo e o efeito dele (BE-114). */
+export type Agreement = Schemas['Agreement'];
+
 /** `GET {ws}/people/{id}/balances` (BE-103): o extrato da pessoa, com `detail` de um ciclo. */
 export type PersonBalances = Schemas['PersonBalances'];
 
