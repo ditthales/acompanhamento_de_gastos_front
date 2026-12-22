@@ -67,12 +67,17 @@ const button = (dialog: HTMLElement, name: string) => within(dialog).getByRole('
 const account = (dialog: HTMLElement) => within(dialog).queryByRole('combobox', { name: 'Conta' });
 
 async function pick(user: User, dialog: HTMLElement, label: string, option: string) {
-  await user.click(within(dialog).getByRole('combobox', { name: label }));
+  await user.click(await within(dialog).findByRole('combobox', { name: label }));
   await user.click(await screen.findByRole('option', { name: option }));
 }
-async function choosePayer(user: User, dialog: HTMLElement, name: string) {
+/** Abre "Mais opções" e espera a animação: até lá, os campos existem mas não são acessíveis. */
+async function openMore(user: User, dialog: HTMLElement) {
   const more = button(dialog, 'Mais opções');
   if (more.getAttribute('aria-expanded') !== 'true') await user.click(more);
+  await waitFor(() => expect(within(dialog).getByLabelText('Vencimento')).toBeVisible());
+}
+async function choosePayer(user: User, dialog: HTMLElement, name: string) {
+  await openMore(user, dialog);
   await pick(user, dialog, 'Quem pagou', name);
 }
 
@@ -80,7 +85,7 @@ describe('Quem pagou a despesa (FE-081)', () => {
   it('outra pessoa esconde a conta e o "Já pago"; voltar para "eu" devolve a conta', async () => {
     const { user, dialog } = await openForm();
     await pick(user, dialog, 'Conta', 'Conta corrente');
-    await user.click(button(dialog, 'Mais opções'));
+    await openMore(user, dialog);
     expect(within(dialog).getByRole('combobox', { name: 'Quem pagou' })).toHaveValue('Ana (eu)');
     expect(within(dialog).getByRole('checkbox', { name: 'Já pago' })).toBeVisible();
 
@@ -88,10 +93,15 @@ describe('Quem pagou a despesa (FE-081)', () => {
     expect(account(dialog)).not.toBeInTheDocument();
     expect(within(dialog).queryByRole('checkbox', { name: 'Já pago' })).not.toBeInTheDocument();
     expect(within(dialog).queryByText('Será marcado como pago.')).not.toBeInTheDocument();
-    expect(await axe(within(dialog).getByRole('form'))).toHaveNoViolations();
 
     await choosePayer(user, dialog, 'Ana (eu)');
     expect(account(dialog)).toHaveValue('Conta corrente');
+  });
+
+  it('com outra pessoa pagando, o formulário segue acessível', async () => {
+    const { user, dialog } = await openForm();
+    await choosePayer(user, dialog, 'Parceira');
+    expect(await axe(within(dialog).getByRole('form'))).toHaveNoViolations();
   });
 
   it('a frase acompanha valor, divisão e estorno', async () => {
@@ -108,10 +118,10 @@ describe('Quem pagou a despesa (FE-081)', () => {
     );
 
     await user.click(button(dialog, 'Dividir'));
-    await user.click(within(dialog).getByRole('radio', { name: 'Manual' }));
+    await user.click(await within(dialog).findByRole('radio', { name: 'Manual' }));
     await user.click(button(dialog, 'Adicionar pessoa'));
     // Só quem pagou pode ter parte, e já vem escolhida.
-    expect(within(dialog).getByRole('combobox', { name: 'Pessoa' })).toHaveValue('Parceira');
+    expect(await within(dialog).findByRole('combobox', { name: 'Pessoa' })).toHaveValue('Parceira');
     expect(within(dialog).queryByRole('button', { name: 'Adicionar pessoa' })).toBeNull();
     await user.type(text(dialog, 'Valor de Parceira'), '200');
     await waitFor(() =>
@@ -129,7 +139,7 @@ describe('Quem pagou a despesa (FE-081)', () => {
     await choosePayer(user, dialog, 'Parceira');
     await user.type(text(dialog, 'Valor'), '100');
     await user.click(button(dialog, 'Dividir'));
-    await user.click(within(dialog).getByRole('radio', { name: 'Usar regra' }));
+    await user.click(await within(dialog).findByRole('radio', { name: 'Usar regra' }));
     await pick(user, dialog, 'Regra', db.splitRules[0]!.name);
     await waitFor(() =>
       expect(within(dialog).getByText(/Você vai dever/)).toHaveTextContent(money(6000)),
@@ -178,7 +188,7 @@ describe('Quem pagou a despesa (FE-081)', () => {
     await user.type(text(dialog, 'Descrição'), 'Jantar fora');
     await user.type(text(dialog, 'Valor'), '400');
     await user.click(button(dialog, 'Dividir'));
-    await user.click(within(dialog).getByRole('radio', { name: 'Usar regra' }));
+    await user.click(await within(dialog).findByRole('radio', { name: 'Usar regra' }));
     await pick(user, dialog, 'Regra', 'Com a mãe');
     await user.click(button(dialog, 'Esconder divisão'));
     // Escolher quem pagou reabre a divisão com o motivo.
@@ -225,8 +235,7 @@ describe('Quem pagou a despesa (FE-081)', () => {
     const { user } = openApp(`/ciclos/${open}?dialog=editar&id=${mockId('transaction', 3)}`);
     const dialog = await screen.findByRole('dialog', { name: 'Editar lançamento' });
     await within(dialog).findByRole('textbox', { name: 'Descrição' });
-    const more = button(dialog, 'Mais opções');
-    if (more.getAttribute('aria-expanded') !== 'true') await user.click(more);
+    await openMore(user, dialog);
     expect(within(dialog).queryByRole('combobox', { name: 'Quem pagou' })).toBeNull();
   });
 
