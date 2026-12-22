@@ -194,6 +194,13 @@ Alias `@/` aponta para `src/`.
   é uma conta local (`suggestContribution`, a do BE-124); depois de salvar vale a da API. "Mudar também
   o ciclo atual e os já criados" (`apply_to_open_cycles`, ligada por padrão) aparece ao editar alvo,
   aporte ou saldo inicial, os três que mexem no planejado.
+- **Aportar e retirar** (FE-094, `MovementDialog` no `Layout`): um diálogo pela URL
+  (`?dialog=reserva&goal=…&tipo=aporte|retirada`, com `cycle` quando vem do checklist). Aportar já
+  traz o que falta do planejado. O efeito ("O alvo passa de jun/28 para ago/28") é uma conta local
+  (`movementEffect`, a do BE-124); o aviso depois de salvar usa a previsão da resposta. No checklist,
+  as reservas têm linha própria (`GoalChecklistItem`): a caixa manda `fulfill_plan`, muda na hora e
+  "Desfazer" exclui o aporte criado; "Não guardar neste ciclo" zera o planejado só daquele ciclo. Já
+  feito, a caixa fica desabilitada e o nome leva ao histórico.
 - **Pessoas** (`/pessoas`, FE-022): a lista lê `GET {ws}/people?include_archived=true`
   (`keys.peopleAll`, abaixo de `keys.people`), "Você" primeiro e sem "Arquivar". O saldo total
   de cada pessoa vem pronto em `balance_cents` (positivo "Te deve", negativo "Você deve", zero

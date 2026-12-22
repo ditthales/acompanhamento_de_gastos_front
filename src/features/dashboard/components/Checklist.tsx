@@ -6,6 +6,8 @@ import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { useCan } from '@/features/auth/guards';
 import { useSession } from '@/features/auth/session';
 import type { ChecklistItem as Item } from '@/features/cycles/types';
+import { GoalChecklistItem } from '@/features/goals/components/GoalChecklistItem';
+import { isGoalItem } from '@/features/goals/hooks/useGoalMovement';
 import { settlementDialogParams } from '@/features/settlements/components/SettlementDialog';
 import { t } from '@/i18n/pt-BR';
 import { todayIn } from '@/lib/dates';
@@ -26,6 +28,7 @@ const pendingTotal = (items: Item[]) => items.reduce((sum, i) => sum + i.pending
  * do `item_kind` (`useSettleToggle`), muda na hora e volta se a API falhar; o aviso de sucesso tem
  * "Desfazer" por 5 s. Fatura paga em parte: a caixa completa o pagamento (FE-085). No saldo com uma pessoa, a caixa abre "Registrar acerto" (FE-071); no que eu
  * devo a ela, já no sentido "Paguei a" e com o valor (FE-080).
+ * As reservas têm a própria linha (`GoalChecklistItem`, FE-094).
  * Ciclo fechado ou `viewer`: caixas desabilitadas.
  */
 export function Checklist({ cycleId, readOnly }: { cycleId: string; readOnly: boolean }) {
@@ -112,32 +115,41 @@ export function Checklist({ cycleId, readOnly }: { cycleId: string; readOnly: bo
               </Text>
             ) : (
               <ul className={classes.list} aria-labelledby={`checklist-${column.key}`}>
-                {column.items.map((item) => (
-                  <ChecklistItem
-                    key={`${item.item_kind}-${item.item_id}`}
-                    item={item}
-                    cycleId={cycleId}
-                    today={today}
-                    canSettle={canSettle}
-                    onToggle={onToggle}
-                    onPayOther={setPayingOther}
-                    onSettlePerson={(i) =>
-                      setParams((current) =>
-                        settlementDialogParams(current, {
-                          personId: i.item_id,
-                          cycleId,
-                          ...(i.item_kind === 'payable' && {
-                            direction: 'paid',
-                            amountCents: i.pending_cents,
+                {column.items.map((item) =>
+                  isGoalItem(item) ? (
+                    <GoalChecklistItem
+                      key={`${item.item_kind}-${item.item_id}`}
+                      item={item}
+                      cycleId={cycleId}
+                      canSettle={canSettle}
+                    />
+                  ) : (
+                    <ChecklistItem
+                      key={`${item.item_kind}-${item.item_id}`}
+                      item={item}
+                      cycleId={cycleId}
+                      today={today}
+                      canSettle={canSettle}
+                      onToggle={onToggle}
+                      onPayOther={setPayingOther}
+                      onSettlePerson={(i) =>
+                        setParams((current) =>
+                          settlementDialogParams(current, {
+                            personId: i.item_id,
+                            cycleId,
+                            ...(i.item_kind === 'payable' && {
+                              direction: 'paid',
+                              amountCents: i.pending_cents,
+                            }),
+                            // Com combinado, o acerto esperado é o que falta dele (FE-083).
+                            ...(i.item_kind === 'receivable' &&
+                              i.agreed_cents !== null && { amountCents: i.pending_cents }),
                           }),
-                          // Com combinado, o acerto esperado é o que falta dele (FE-083).
-                          ...(i.item_kind === 'receivable' &&
-                            i.agreed_cents !== null && { amountCents: i.pending_cents }),
-                        }),
-                      )
-                    }
-                  />
-                ))}
+                        )
+                      }
+                    />
+                  ),
+                )}
               </ul>
             )}
           </div>

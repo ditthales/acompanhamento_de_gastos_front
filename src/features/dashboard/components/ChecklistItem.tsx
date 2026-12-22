@@ -73,7 +73,7 @@ export function ChecklistItem({
         component={Link}
         to={`/ciclos/${encodeURIComponent(cycleId)}/lancamentos?account_id=${encodeURIComponent(item.account_id)}`}
         className={classes.name}
-        c="inherit"
+        c={item.is_settled ? 'dimmed' : 'inherit'}
       >
         {item.label}
       </Anchor>
@@ -82,7 +82,7 @@ export function ChecklistItem({
         component={Link}
         to={`/pessoas/${encodeURIComponent(item.item_id)}`}
         className={classes.name}
-        c="inherit"
+        c={item.is_settled ? 'dimmed' : 'inherit'}
       >
         {label}
       </Anchor>

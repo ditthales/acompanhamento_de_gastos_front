@@ -1105,6 +1105,37 @@ export const ptBR = {
       suggested: 'guarde {amount} por mês',
       past: 'já passou',
     },
+    /** Aportar e retirar (FE-094). */
+    movement: {
+      deposit: 'Aportar',
+      withdraw: 'Retirar',
+      depositTitle: 'Aportar em {name}',
+      withdrawalTitle: 'Retirar de {name}',
+      amount: 'Valor',
+      available: 'Há {balance} na reserva.',
+      overBalance: 'Só há {balance} na reserva.',
+      date: 'Data',
+      cycle: 'Conta no ciclo {label}.',
+      moves: 'O alvo passa de {from} para {to}.',
+      sameDate: 'O alvo continua em {to}.',
+      newDate: 'O alvo passa a ser em {to}.',
+      reaches: 'Com isso, você chega ao alvo.',
+      stillReached: 'O alvo continua atingido.',
+      deposited: '{amount} guardados em {name}.',
+      withdrawn: '{amount} retirados de {name}.',
+    },
+    checklist: {
+      contribution: 'Guardar em {name}',
+      withdrawal: 'Retirada de {name}',
+      mark: 'Marcar o aporte em {name} como feito',
+      withdrawn: 'Retirada de {name}, já recebida',
+      partial: 'Guardou {deposited} de {planned}',
+      options: 'Opções do aporte em {name}',
+      other: 'Guardar outro valor',
+      skip: 'Não guardar neste ciclo',
+      deposited: '{amount} guardados em {name}.',
+      skipped: '{name} fica sem aporte neste ciclo.',
+    },
     movements: {
       title: 'Histórico',
       deposit: 'Aporte',
@@ -1123,6 +1154,10 @@ export const ptBR = {
     errors: {
       insufficient_goal_balance:
         'A reserva ficaria com saldo negativo. Exclua antes uma retirada feita depois.',
+      withdrawalTooHigh: 'O valor passa do que há na reserva.',
+      nothing_to_contribute: 'O aporte deste ciclo já foi feito.',
+      archived_reference: 'Esta reserva está arquivada. Restaure-a primeiro.',
+      no_cycle_for_date: 'Nenhum ciclo tem essa data. Crie o ciclo ou escolha outra.',
       initialTooLow: 'Com esse valor, a reserva ficaria com saldo negativo.',
     },
   },
@@ -1182,6 +1217,8 @@ export const ptBR = {
         pendingTitle: 'Fica pendente em {label}:',
         pendingExpense: '{label} {amount} ainda não está pago',
         pendingIncome: '{label} {amount} ainda não foi recebido',
+        pendingContribution: 'Os {amount} de {label} ainda não foram guardados',
+        pendingContributionNote: 'O que não foi guardado não passa para o ciclo seguinte.',
         pendingStatementNote:
           'Fatura sem pagamento não passa para a próxima. Registre o que já foi pago para o resto passar.',
         pendingOutro: 'Fechar assim mesmo? O ciclo fica somente leitura e dá para reabrir depois.',
@@ -1266,6 +1303,10 @@ export const ptBR = {
       carriedIn: {
         one: '1 saldo trazido de ciclos anteriores.',
         other: '{count} saldos trazidos de ciclos anteriores.',
+      },
+      contributions: {
+        one: '1 aporte previsto.',
+        other: '{count} aportes previstos.',
       },
       openExists: 'Já existe um ciclo atual. Feche-o para tornar este o atual.',
       closeAndOpen: 'Fechar o atual e abrir este',
@@ -1672,6 +1713,7 @@ export const ptBR = {
   validation: {
     goalName: 'Informe um nome de até 80 caracteres.',
     goalTarget: 'Informe um alvo maior que zero.',
+    movementAmount: 'Informe um valor maior que zero.',
     goalDate: 'Informe uma data válida.',
     goalNotes: 'Use até 500 caracteres.',
     required: 'Campo obrigatório.',
