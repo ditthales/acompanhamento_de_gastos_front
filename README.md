@@ -281,6 +281,13 @@ Alias `@/` aponta para `src/`.
   FE-071 com pessoa e ciclo: desabilitado em ciclo fechado, trocado por uma dica em pessoa
   arquivada e ausente para `viewer`. Sem ninguém, a seção não aparece. Como o saldo anterior
   depende de outros ciclos, `invalidateCycle` refaz os saldos por pessoa de todos.
+- **Combinar valor** (`?dialog=combinar&person=…&cycle=…`, FE-083, `AgreementDialog`): quanto a
+  pessoa vai pagar no ciclo (`PUT`/`DELETE …/cycles/{id}/people/{personId}/agreement`). Enquanto se
+  digita, `agreementEffect` (a mesma conta do BE-114) escreve quanto conta neste ciclo e quanto fica
+  previsto para o próximo não fechado. "Tudo" remove o combinado. O valor é o total do ciclo, com o
+  que já foi pago. No cartão, "Combinado R$ 1.400,00 de R$ 2.300,00" tem "Editar" e "Remover" (com
+  "Desfazer"), e "Registrar acerto" já vem com o que falta do combinado, também pelo checklist. Não
+  aparece com saldo zero ou negativo, em ciclo fechado nem para `viewer`.
 - **Lançamentos do ciclo** (FE-050, `/ciclos/:cycleId/lancamentos`, `features/transactions/`):
   visão "Por conta" (padrão; `groupTransactions` ordena por `sort_order` e põe "Sem conta" no fim)
   ou "Lista" (`?view=lista`, tudo por data com a conta em cada linha). O total de cada grupo e o

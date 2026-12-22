@@ -1,11 +1,14 @@
 import { Button, Skeleton, Stack, Text, Title } from '@mantine/core';
 import { useSearchParams } from 'react-router';
 import { errorMessage } from '@/api/errors';
+import { toast } from '@/components/Toast';
 import { useCan } from '@/features/auth/guards';
 import { usePeopleList } from '@/features/people/hooks/usePeople';
+import { agreementDialogParams } from '@/features/settlements/components/AgreementDialog';
 import { settlementDialogParams } from '@/features/settlements/components/SettlementDialog';
+import { useAgreement } from '@/features/settlements/hooks/useAgreement';
 import { t } from '@/i18n/pt-BR';
-import { useCyclePeopleBalances } from '../hooks/useCyclePeopleBalances';
+import { useCyclePeopleBalances, type CyclePersonBalance } from '../hooks/useCyclePeopleBalances';
 import classes from './PeopleReceivables.module.css';
 import { PersonReceivableCard } from './PersonReceivableCard';
 
@@ -19,6 +22,23 @@ export function PeopleReceivables({ cycleId, readOnly }: { cycleId: string; read
   const balances = useCyclePeopleBalances(cycleId);
   const people = usePeopleList().data;
   const canEdit = useCan('editor');
+  const agreement = useAgreement();
+
+  /** Remove na hora, com "Desfazer" que combina o mesmo valor de novo. */
+  const removeAgreement = ({ person_id: personId, name, agreed_cents }: CyclePersonBalance) => {
+    const onError = (error: unknown) => toast.error(errorMessage(error));
+    agreement.mutate(
+      { cycleId, personId, amountCents: null },
+      {
+        onSuccess: () =>
+          toast.success(t('settlements.agreement.removed', { name }), {
+            onUndo: () =>
+              agreement.mutate({ cycleId, personId, amountCents: agreed_cents }, { onError }),
+          }),
+        onError,
+      },
+    );
+  };
 
   if (balances.data?.length === 0) return null;
 
@@ -48,10 +68,22 @@ export function PeopleReceivables({ cycleId, readOnly }: { cycleId: string; read
                           direction: 'paid',
                           amountCents: -person.balance_cents,
                         }),
+                        // Com combinado, o acerto esperado é o que falta dele (FE-083).
+                        ...(person.balance_cents > 0 &&
+                          person.agreed_cents !== null && { amountCents: person.pending_cents }),
                       }),
                     )
                 : undefined
             }
+            onAgree={
+              canEdit
+                ? () =>
+                    setParams((current) =>
+                      agreementDialogParams(current, { personId: person.person_id, cycleId }),
+                    )
+                : undefined
+            }
+            onRemoveAgreement={canEdit ? () => removeAgreement(person) : undefined}
           />
         ))}
       </ul>

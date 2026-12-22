@@ -1,7 +1,8 @@
 import type { ClosedCycle, Cycle } from '@/features/cycles/types';
 import { db, inWorkspace } from './db';
-import { checklistItems } from './handlers/cycle-views';
+import { cycleStatements } from './handlers/cycle-views';
 import { createStatements } from './handlers/registers';
+import { personCycleBalances, personName } from './person-balances';
 
 /**
  * A passagem do saldo das pessoas e do resto das faturas entre ciclos (BE-113, BE-117), sobre o
@@ -24,21 +25,27 @@ export function pendingCarryovers(
   cycleId: string,
   to_cycle: Carryover['to_cycle'],
 ): Carryover[] {
-  return checklistItems(ws, cycleId)
-    .flatMap((i): Carryover[] => {
-      const common = { label: i.label, to_cycle };
-      if (i.item_kind === 'statement' && i.status === 'partial') {
-        return [
-          { kind: 'statement', account_id: i.account_id, amount_cents: i.pending_cents, ...common },
-        ];
-      }
-      if ((i.item_kind === 'receivable' || i.item_kind === 'payable') && i.amount_cents !== 0) {
-        const amount_cents = i.item_kind === 'payable' ? -i.amount_cents : i.amount_cents;
-        return [{ kind: 'person', person_id: i.item_id, amount_cents, ...common }];
-      }
-      return [];
-    })
-    .sort((a, b) => a.kind.localeCompare(b.kind) || a.label.localeCompare(b.label, 'pt-BR'));
+  // O saldo real: o combinado e o previsto não mudam o que passa (BE-114).
+  const people = personCycleBalances(ws, { cycleId })
+    .filter((b) => b.balance_cents !== 0)
+    .map((b): Carryover => ({
+      kind: 'person',
+      person_id: b.person_id,
+      label: personName(ws, b.person_id),
+      amount_cents: b.balance_cents,
+      to_cycle,
+    }));
+  const statements = cycleStatements(ws, cycleId)
+    .filter((s) => s.status === 'partial')
+    .map((s): Carryover => ({
+      kind: 'statement',
+      account_id: s.account_id,
+      label: s.account_name,
+      amount_cents: s.pending_cents,
+      to_cycle,
+    }));
+  const byLabel = (a: Carryover, b: Carryover) => a.label.localeCompare(b.label, 'pt-BR');
+  return [...people.sort(byLabel), ...statements.sort(byLabel)];
 }
 
 /** Grava a passagem. O cartão sem fatura no destino ganha uma. */

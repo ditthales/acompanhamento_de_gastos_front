@@ -51,6 +51,33 @@
   margin-top: 2px;
 }
 
+/* O combinado muda o que conta no ciclo: uma faixa própria, logo abaixo do saldo. */
+.agreement {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2px var(--mantine-spacing-sm);
+  margin-top: var(--mantine-spacing-sm);
+  padding: 6px var(--mantine-spacing-xs);
+  border-radius: var(--mantine-radius-sm);
+  background: var(--mantine-color-default-hover);
+  font-size: var(--mantine-font-size-sm);
+
+  & strong {
+    font-weight: 600;
+  }
+}
+
+.missing {
+  display: block;
+}
+
+.agreementActions {
+  display: flex;
+  margin-inline-start: -8px;
+}
+
 .previous {
   display: flex;
   flex-wrap: wrap;
