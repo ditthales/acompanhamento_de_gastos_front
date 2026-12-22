@@ -59,7 +59,7 @@ export const settlementHandlers: RequestHandler[] = [
       body.detail = {
         cycle_id: cycleId,
         shares: inWorkspace(db.transactions, auth.ws)
-          .filter((t) => t.cycle_id === cycleId)
+          .filter((t) => t.cycle_id === cycleId && !t.paid_by_person_id)
           .flatMap((t) =>
             t.shares
               .filter((s) => s.person_id === person.id)
@@ -76,7 +76,16 @@ export const settlementHandlers: RequestHandler[] = [
           .filter((s) => s.cycle_id === cycleId && s.person_id === person.id)
           .map((s) => withName(auth.ws, s))
           .sort(newestSettlement),
-        paid_by_person: [],
+        paid_by_person: inWorkspace(db.transactions, auth.ws)
+          .filter((t) => t.cycle_id === cycleId && t.paid_by_person_id === person.id)
+          .map((t) => ({
+            transaction_id: t.id,
+            description: t.description,
+            occurred_on: t.occurred_on,
+            amount_cents: t.amount_cents,
+            my_amount_cents: t.my_amount_cents,
+          }))
+          .sort((a, b) => a.occurred_on.localeCompare(b.occurred_on)),
         carryovers: [],
       };
     }

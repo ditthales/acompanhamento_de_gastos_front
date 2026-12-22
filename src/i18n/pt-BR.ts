@@ -510,6 +510,8 @@ export const ptBR = {
         incomplete: 'Preencha a pessoa e o valor de cada parte.',
         duplicate: 'Cada pessoa entra uma vez só.',
         exceeds: 'As partes dos outros passam do valor do lançamento.',
+        thirdParty:
+          'Só você e {payer} podem dividir o que {payer} pagou. Esta divisão inclui {names}.',
       },
     },
     methods: {
@@ -1199,6 +1201,7 @@ export const ptBR = {
       mine: 'meu {value}',
       installment: 'Parcela',
       recurring: 'Recorrente',
+      paidBy: 'pago por {name}',
       shares: 'Partes de {names}',
       edit: 'Editar {description}',
       loadMore: 'Carregar mais',
@@ -1259,6 +1262,13 @@ export const ptBR = {
       settledIncome: 'Já recebido',
       autoSettled: 'Será marcado como pago.',
       counterparty: 'Pessoa pagadora',
+      paidBy: 'Quem pagou',
+      debt: {
+        owe: 'Você vai dever {amount} a {name}.',
+        refund: 'Sua dívida com {name} diminui {amount}.',
+        nothing: 'Você não vai dever nada a {name}.',
+        noAmount: 'Paga por {name}. Informe o valor para ver quanto você vai dever.',
+      },
       notes: 'Notas',
       save: 'Salvar',
       saveAnother: 'Salvar e lançar outro',
@@ -1461,6 +1471,11 @@ export const ptBR = {
     },
     /** Motivos de `422 BUSINESS_RULE` (`details[0].issue`). Cada tela pode acrescentar os seus. */
     issues: {
+      paid_by_requires_expense: 'Só uma despesa pode ser paga por outra pessoa.',
+      paid_by_with_account: 'O que outra pessoa pagou não sai de uma conta sua.',
+      paid_by_with_recurring: 'Um item recorrente não pode ser pago por outra pessoa.',
+      paid_by_always_settled: 'O que outra pessoa pagou já nasce pago.',
+      third_party_share: 'Só você e quem pagou podem entrar na divisão.',
       nothing_to_settle: 'Não há nada a acertar com essa pessoa.',
       use_reopen: 'Para voltar este ciclo a ficar aberto, use Reabrir.',
       not_closed: 'Este ciclo não está fechado.',

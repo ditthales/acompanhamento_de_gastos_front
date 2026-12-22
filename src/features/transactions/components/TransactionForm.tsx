@@ -30,7 +30,10 @@ import { useAccounts } from '@/features/accounts/api';
 import { useSession } from '@/features/auth/session';
 import { useCategories } from '@/features/categories/api';
 import { useRecentCycles, useReopenCycle } from '@/features/cycles/api';
+import { usePeople } from '@/features/people/api';
+import { usePeopleList } from '@/features/people/hooks/usePeople';
 import { SplitEditor } from '@/features/split-rules/components/SplitEditor';
+import { useSplitParts } from '@/features/split-rules/hooks/useSplitParts';
 import { useSplitRuleList } from '@/features/split-rules/hooks/useSplitRules';
 import {
   applySuggestion,
@@ -38,6 +41,7 @@ import {
   rememberRule,
   splitError,
   splitStateFrom,
+  thirdParties,
   toSplitBody,
   type SplitState,
 } from '@/features/split-rules/lib/split-editor';
@@ -55,6 +59,7 @@ import {
 } from '../hooks/useTransaction';
 import {
   formValuesFrom,
+  payerOf,
   toCreateTransactionBody,
   toUpdateTransactionBody,
   transactionFormSchema,
@@ -62,6 +67,7 @@ import {
 } from '../schemas';
 import type { TransactionDetail } from '../types';
 import { CycleSuggestionField } from './CycleSuggestionField';
+import { DebtSentence } from './DebtSentence';
 import classes from './TransactionForm.module.css';
 
 export interface TransactionFormProps {
@@ -99,7 +105,8 @@ const lastAccountKey = (userId: string | undefined) => `last-account:${userId ??
  * Lançamento rápido (FE-051), na ordem do Tab: tipo, data, conta, descrição, categoria (`CF` +
  * Enter), valor (Enter salva), ciclo, divisão e "Mais opções". O ciclo vem da sugestão do
  * servidor até o usuário escolher outro. "Salvar e lançar outro" (Ctrl/Cmd + Enter) mantém data,
- * conta, categoria e ciclo e limpa o resto.
+ * conta, categoria e ciclo e limpa o resto. Com outra pessoa em "Quem pagou" (FE-081), a conta e o
+ * "Já pago" somem e a frase diz quanto fico devendo.
  */
 export function TransactionForm({
   defaultCycleId,
@@ -140,29 +147,33 @@ export function TransactionForm({
       due_date: '',
       settled: null,
       counterparty_person_id: null,
+      paid_by_person_id: null,
       notes: '',
     },
   });
   const { control, register, setValue, setError, setFocus, reset, formState } = form;
   const errors = formState.errors;
-  const [type, date, accountId, amount, refund, dueDate, settled, cycleId] = useWatch({
-    control,
-    name: [
-      'type',
-      'occurred_on',
-      'account_id',
-      'amount_cents',
-      'refund',
-      'due_date',
-      'settled',
-      'cycle_id',
-    ],
-  });
+  const [type, date, chosenAccountId, amount, refund, dueDate, settled, cycleId, paidBy] = useWatch(
+    {
+      control,
+      name: [
+        'type',
+        'occurred_on',
+        'account_id',
+        'amount_cents',
+        'refund',
+        'due_date',
+        'settled',
+        'cycle_id',
+        'paid_by_person_id',
+      ],
+    },
+  );
 
   const [split, setSplit] = useState<SplitState>(initialSplit);
   const [splitOpen, setSplitOpen] = useState(initialSplit.mode !== 'mine');
   const [moreOpen, setMoreOpen] = useState(
-    Boolean(tx?.due_date || tx?.notes || tx?.counterparty_person_id),
+    Boolean(tx?.due_date || tx?.notes || tx?.counterparty_person_id || tx?.paid_by_person_id),
   );
   // Na edição o ciclo é o do lançamento: a sugestão não o troca sozinha.
   const [cycleManual, setCycleManual] = useState(editing);
@@ -172,10 +183,25 @@ export function TransactionForm({
   // Um id por rascunho: reenviar depois de uma falha de rede não duplica o lançamento.
   const draftId = useRef(crypto.randomUUID());
 
+  // Quem pagou (FE-081). Outra pessoa: o dinheiro não saiu de uma conta minha, e a escolhida fica
+  // guardada no formulário para quando voltar a "eu".
+  const self = usePeople().data?.find((p) => p.is_self);
+  const people = usePeopleList().data ?? [];
+  const payerId = payerOf({ type, paid_by_person_id: paidBy });
+  const payer = payerId
+    ? { id: payerId, name: people.find((p) => p.id === payerId)?.name ?? '' }
+    : undefined;
+  const canChoosePayer = type === 'expense' && !locked && !tx?.recurring_template_id;
+  const accountId = payer ? null : chosenAccountId;
+  const ruleOf = (state: SplitState) => rules.find((r) => r.id === state.ruleId) ?? null;
+
   const account = accounts.find((a) => a.id === accountId) ?? null;
   const isCard = account?.kind === 'credit_card';
   const isIncome = type === 'income';
   const signed = Math.abs(amount ?? 0) * (!isIncome && refund ? -1 : 1);
+
+  const { parts } = useSplitParts(split, signed);
+  const myCents = parts.find((p) => p.is_self)?.amount_cents ?? 0;
 
   // A sugestão manda no ciclo até o usuário escolher um à mão.
   const suggestion = useCycleSuggestion(date, accountId);
@@ -186,8 +212,16 @@ export function TransactionForm({
     });
   }, [suggestion.data, cycleManual, setValue, formState.isSubmitted]);
 
+  const changePayer = (id: string | null) => {
+    setValue('paid_by_person_id', id);
+    form.clearErrors('paid_by_person_id');
+    // A divisão que já estava pronta pode ter alguém de fora: mostra o motivo.
+    if (thirdParties(split, ruleOf(split), id).length > 0) setSplitOpen(true);
+  };
+
   const changeType = (next: 'expense' | 'income') => {
     setValue('type', next);
+    if (next === 'income') changePayer(null);
     const category = categories.find((c) => c.id === form.getValues('category_id'));
     if (category && category.scope !== 'both' && category.scope !== next) {
       setValue('category_id', null);
@@ -210,6 +244,20 @@ export function TransactionForm({
       setSplitOpen(true);
       setFormError(errorMessage(error));
       return;
+    }
+    if (isApiError(error) && error.details.some((d) => d.issue === 'third_party_share')) {
+      setSplitOpen(true);
+      setFormError(errorMessage(error));
+      return;
+    }
+    if (isApiError(error) && error.details.some((d) => d.issue.startsWith('paid_by_'))) {
+      // O servidor pode apontar a conta ou o "já pago", que estão escondidos: o aviso vai no campo.
+      setMoreOpen(true);
+      setError('paid_by_person_id', { type: 'server', message: errorMessage(error) });
+      return;
+    }
+    if (isApiError(error) && error.details.some((d) => d.field === 'paid_by_person_id')) {
+      setMoreOpen(true);
     }
     if (applyFieldErrors(error, setError) > 0) return;
     setFormError(errorMessage(error));
@@ -245,7 +293,11 @@ export function TransactionForm({
       setFormError(null);
       setClosedCycle(null);
       const amountCents = Math.abs(values.amount_cents ?? 0) * (values.refund ? -1 : 1);
-      if (values.type === 'expense' && splitError(split, amountCents) !== null) {
+      if (
+        values.type === 'expense' &&
+        (splitError(split, amountCents) !== null ||
+          thirdParties(split, ruleOf(split), payerOf(values)).length > 0)
+      ) {
         setSplitOpen(true);
         return;
       }
@@ -288,7 +340,8 @@ export function TransactionForm({
 
       draftId.current = crypto.randomUUID();
       toast.success(t('transactions.form.saved', { description: body.description }));
-      writePreference(lastAccountKey(user?.id), values.account_id);
+      // Paga por outra pessoa não usa conta: a última usada continua a mesma.
+      if (!payerOf(values)) writePreference(lastAccountKey(user?.id), values.account_id);
       if (values.type === 'expense') rememberRule(values.category_id, split);
       if (!another) {
         onClose();
@@ -302,6 +355,7 @@ export function TransactionForm({
         due_date: '',
         settled: null,
         counterparty_person_id: null,
+        paid_by_person_id: null,
         notes: '',
       });
       setSplit(MINE);
@@ -357,21 +411,23 @@ export function TransactionForm({
             error={errors.occurred_on?.message}
             {...register('occurred_on')}
           />
-          <Controller
-            control={control}
-            name="account_id"
-            render={({ field }) => (
-              <AccountPicker
-                label={t('transactions.form.account')}
-                disabled={locked}
-                value={field.value}
-                onChange={(id) => field.onChange(id)}
-                onBlur={field.onBlur}
-                clearable
-                error={errors.account_id?.message}
-              />
-            )}
-          />
+          {!payer && (
+            <Controller
+              control={control}
+              name="account_id"
+              render={({ field }) => (
+                <AccountPicker
+                  label={t('transactions.form.account')}
+                  disabled={locked}
+                  value={field.value}
+                  onChange={(id) => field.onChange(id)}
+                  onBlur={field.onBlur}
+                  clearable
+                  error={errors.account_id?.message}
+                />
+              )}
+            />
+          )}
         </SimpleGrid>
 
         <TextInput
@@ -430,7 +486,12 @@ export function TransactionForm({
           </Stack>
         </SimpleGrid>
 
-        {!editing && !isCard && !dueDate && settled === null && (
+        {payer &&
+          splitError(split, signed) === null &&
+          thirdParties(split, ruleOf(split), payer.id).length === 0 && (
+            <DebtSentence name={payer.name} myCents={amount === null ? null : myCents} />
+          )}
+        {!editing && !payer && !isCard && !dueDate && settled === null && (
           <Text size="sm" c="dimmed">
             {t('transactions.form.autoSettled')}
           </Text>
@@ -465,6 +526,7 @@ export function TransactionForm({
                   amountCents={amount === null ? null : signed}
                   value={split}
                   onChange={setSplit}
+                  payer={payer}
                 />
               )}
             </Collapse>
@@ -488,6 +550,17 @@ export function TransactionForm({
           <Collapse expanded={moreOpen}>
             <Stack gap="sm" pt="xs">
               <SimpleGrid cols={{ base: 1, xs: 2 }} spacing="sm">
+                {canChoosePayer && (
+                  <PersonPicker
+                    label={t('transactions.form.paidBy')}
+                    // Arquivada não está nas opções: o nome aparece no lugar.
+                    placeholder={payer?.name}
+                    allowDeselect={false}
+                    value={paidBy ?? self?.id ?? null}
+                    onChange={(id, person) => changePayer(person?.is_self ? null : id)}
+                    error={errors.paid_by_person_id?.message}
+                  />
+                )}
                 <TextInput
                   type="date"
                   label={t('transactions.form.dueDate')}
@@ -512,7 +585,7 @@ export function TransactionForm({
                   />
                 )}
               </SimpleGrid>
-              {!isCard && !locked && (
+              {!isCard && !locked && !payer && (
                 <Checkbox
                   label={t(
                     isIncome ? 'transactions.form.settledIncome' : 'transactions.form.settled',

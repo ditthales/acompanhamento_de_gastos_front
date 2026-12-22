@@ -1,17 +1,17 @@
 import { Button, Menu, SegmentedControl, Select, Stack, Text } from '@mantine/core';
-import { useDebouncedValue } from '@mantine/hooks';
 import { IconChevronDown } from '@tabler/icons-react';
 import { useId, useRef } from 'react';
 import { errorMessage } from '@/api/errors';
 import { toast } from '@/components/Toast';
 import { usePeople } from '@/features/people/api';
 import { t } from '@/i18n/pt-BR';
-import { useCreateSplitRule, useSplitPreview, useSplitRuleList } from '../hooks/useSplitRules';
+import { useSplitParts } from '../hooks/useSplitParts';
+import { useCreateSplitRule, useSplitRuleList } from '../hooks/useSplitRules';
 import {
   isAllOf,
-  localParts,
   newRow,
   splitError,
+  thirdParties,
   type SplitMode,
   type SplitState,
 } from '../lib/split-editor';
@@ -26,6 +26,8 @@ export interface SplitEditorProps {
   onChange: (value: SplitState) => void;
   /** `false` na compra parcelada: só regra, e "Tudo de…" cria ou escolhe a regra "100% pessoa". */
   allowManual?: boolean;
+  /** Quem pagou, se não fui eu: só essa pessoa e "eu" podem ter parte (FE-081). */
+  payer?: { id: string; name: string };
 }
 
 /**
@@ -39,24 +41,19 @@ export function SplitEditor({
   value,
   onChange,
   allowManual = true,
+  payer,
 }: SplitEditorProps) {
   const labelId = useId();
   const amount = amountCents ?? 0;
   const rules = useSplitRuleList().data ?? [];
   const people = usePeople().data ?? [];
-  const self = people.find((p) => p.is_self);
-  const others = people.filter((p) => !p.is_self && p.archived_at === null);
+  const others = people.filter(
+    (p) => !p.is_self && p.archived_at === null && (!payer || p.id === payer.id),
+  );
   const rule = rules.find((r) => r.id === value.ruleId) ?? null;
 
-  const [debounced] = useDebouncedValue(amount, 300);
-  const preview = useSplitPreview(
-    value.mode === 'rule' ? value.ruleId : null,
-    debounced,
-    value.mode === 'rule' && debounced === amount && amount !== 0,
-  );
-  const server =
-    value.mode === 'rule' && preview.data?.amount_cents === amount ? preview.data : null;
-  const parts = server ? server.shares : localParts(value, amount, rule, t('people.you'));
+  const { parts, fromServer } = useSplitParts(value, amount);
+  const intruders = thirdParties(value, rule, payer?.id ?? null);
 
   const set = (patch: Partial<SplitState>) => onChange({ ...value, ...patch, touched: true });
   const error = splitError(value, amountCents);
@@ -155,17 +152,19 @@ export function SplitEditor({
         />
       )}
       {value.mode === 'manual' && (
-        <ManualSharesField rows={value.rows} onChange={(rows) => set({ rows })} />
+        <ManualSharesField rows={value.rows} payer={payer} onChange={(rows) => set({ rows })} />
       )}
       {allOfMenu}
 
-      <SplitPreviewLine
-        parts={parts.map((p) =>
-          p.is_self ? { ...p, person_name: self?.name ?? p.person_name } : p,
-        )}
-        amountCents={amount}
-        fromServer={server !== null}
-      />
+      <SplitPreviewLine parts={parts} amountCents={amount} fromServer={fromServer} />
+      {payer && intruders.length > 0 && (
+        <Text size="sm" c="red.8" role="alert">
+          {t('splitRules.editor.errors.thirdParty', {
+            payer: payer.name,
+            names: intruders.join(', '),
+          })}
+        </Text>
+      )}
       {error && error !== 'noRule' && (
         <Text size="sm" c="red.8" role="alert">
           {t(`splitRules.editor.errors.${error}`)}

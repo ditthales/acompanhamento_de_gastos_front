@@ -306,6 +306,12 @@ Alias `@/` aponta para `src/`.
   descrição, valor e divisão. Cartão esconde "Já pago"; receita esconde "Dividir" e "É estorno".
   O `id` do corpo é gerado uma vez por rascunho (reenvio não duplica). A última conta fica em
   `readPreference('last-account:<userId>')`, que o logout apaga.
+- **Quem pagou** (FE-081, em "Mais opções" do mesmo formulário): em despesa sem parcela nem
+  recorrência, "Quem pagou" troca "Eu" por uma pessoa (`paid_by_person_id`). Conta e "Já pago"
+  somem (o corpo vai sem os dois) e a `DebtSentence` diz "Você vai dever R$ X a Fulano", com a
+  minha parte da divisão (`useSplitParts`, o mesmo cálculo do editor). Só quem pagou e eu podem ter
+  parte: o `SplitEditor` recebe `payer`, e uma regra com terceiro bloqueia o salvar
+  (`thirdParties`). Na lista, a linha mostra "pago por Fulano" com o selo só leitura.
 - **Editar e excluir lançamento** (FE-053, mesmo `TransactionDialog`): a linha da lista abre
   `?dialog=editar&id=…`, que busca `GET /transactions/:id` e reaproveita o formulário de FE-051.
   O `PATCH` leva só os campos alterados (sem alteração, o diálogo fecha). Parcela de plano trava

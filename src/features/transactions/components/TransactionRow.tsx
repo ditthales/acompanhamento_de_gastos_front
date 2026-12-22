@@ -22,6 +22,8 @@ export interface TransactionRowProps {
   category: Category | null;
   /** Nome da conta, só na visão "Lista" (na "Por conta" o grupo já diz). */
   accountName?: string;
+  /** Nome de quem pagou, quando não fui eu (FE-081). */
+  payerName?: string;
   /** Abre a edição (FE-053). */
   editHref: string;
   /**
@@ -40,6 +42,7 @@ export function TransactionRow({
   transaction: tx,
   category,
   accountName,
+  payerName,
   editHref,
   settle,
 }: TransactionRowProps) {
@@ -57,7 +60,7 @@ export function TransactionRow({
         data-list={accountName !== undefined || undefined}
       >
         <span className={classes.date}>{formatDate(tx.occurred_on).slice(0, 5)}</span>
-        <span className={classes.description}>
+        <span className={classes.description} data-payer={payerName !== undefined || undefined}>
           <span className={classes.descriptionText}>{tx.description}</span>
           {installment && (
             <span className={classes.installment}>
@@ -72,6 +75,11 @@ export function TransactionRow({
                 <VisuallyHidden>{t('transactions.list.recurring')}</VisuallyHidden>
               </span>
             </Tooltip>
+          )}
+          {payerName !== undefined && (
+            <span className={classes.payer}>
+              {t('transactions.list.paidBy', { name: payerName })}
+            </span>
           )}
         </span>
         <span className={classes.meta}>

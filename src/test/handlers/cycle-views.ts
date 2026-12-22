@@ -65,7 +65,7 @@ export function checklistItems(ws: string, cycleId: string): ChecklistItem[] {
     });
 
   const loose: ChecklistItem[] = transactions
-    .filter((t) => !isCard(ws, t.account_id))
+    .filter((t) => !isCard(ws, t.account_id) && !t.paid_by_person_id)
     .map((t) => ({
       item_kind: 'transaction',
       item_id: t.id,
