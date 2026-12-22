@@ -1,8 +1,8 @@
 import { http, HttpResponse, type RequestHandler } from 'msw';
 import { createGoalSchema, updateGoalSchema } from '@/features/goals/schemas';
-import type { Goal, GoalList } from '@/features/goals/types';
+import type { Goal, GoalList, GoalMovementList } from '@/features/goals/types';
 import { addMonths, monthsBetween } from '@/lib/dates';
-import { db, type DbGoal } from '../db';
+import { db, unscoped, type DbGoal } from '../db';
 import { currentReferenceMonth } from './installments';
 import {
   access,
@@ -131,6 +131,42 @@ export const goalHandlers: RequestHandler[] = [
     const row = goalsOf(auth.ws).find((g) => g.id === params.id);
     if (!row) return notFound();
     row.archived_at ??= now();
+    return noContent();
+  }),
+
+  http.get(wsUrl('/goals/:id/movements'), ({ request, params }) => {
+    const auth = access(request, params.ws);
+    if ('error' in auth) return auth.error;
+    if (!goalsOf(auth.ws).some((g) => g.id === params.id)) return notFound();
+    const q = new URL(request.url).searchParams;
+    const limit = Number(q.get('limit') ?? 100);
+    const offset = Number(atob(q.get('cursor') ?? btoa('0')));
+    const all = db.goalMovements
+      .filter((m) => m.goal_id === params.id)
+      .sort(
+        (a, b) =>
+          b.occurred_on.localeCompare(a.occurred_on) || b.created_at.localeCompare(a.created_at),
+      );
+    const body: GoalMovementList = {
+      items: all.slice(offset, offset + limit).map(unscoped),
+      next_cursor: offset + limit < all.length ? btoa(String(offset + limit)) : null,
+    };
+    return HttpResponse.json(body);
+  }),
+
+  http.delete(wsUrl('/goal-movements/:id'), ({ request, params }) => {
+    const auth = access(request, params.ws, 'editor');
+    if ('error' in auth) return auth.error;
+    const row = db.goalMovements.find((m) => m.workspace_id === auth.ws && m.id === params.id);
+    if (!row) return notFound();
+    if (db.cycles.find((c) => c.id === row.cycle_id)?.status === 'closed') {
+      return errorResponse(409, 'CYCLE_CLOSED');
+    }
+    const { balance_cents } = goalView(db.goals.find((g) => g.id === row.goal_id)!);
+    if (row.amount_cents > 0 && balance_cents < row.amount_cents) {
+      return businessRule('insufficient_goal_balance', { balance_cents });
+    }
+    db.goalMovements = db.goalMovements.filter((m) => m !== row);
     return noContent();
   }),
 ];

@@ -24,6 +24,7 @@ export const keys = {
   /** Reservas, arquivadas inclusive (BE-124). O prefixo alcança cada reserva. */
   goals: (ws: string) => ['ws', ws, 'goals'] as const,
   goal: (ws: string, id: string) => ['ws', ws, 'goals', id] as const,
+  goalMovements: (ws: string, id: string) => ['ws', ws, 'goals', id, 'movements'] as const,
   transactions: (ws: string, f: object) => ['ws', ws, 'transactions', f] as const,
   accounts: (ws: string) => ['ws', ws, 'accounts'] as const,
   /** Todas as contas, arquivadas inclusive (tela de cadastro, FE-020). */

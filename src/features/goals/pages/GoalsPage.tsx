@@ -4,22 +4,20 @@ import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { errorMessage } from '@/api/errors';
 import { EmptyState } from '@/components/EmptyState';
-import { toast } from '@/components/Toast';
 import { useCan } from '@/features/auth/guards';
 import { t } from '@/i18n/pt-BR';
 import { formatMoney } from '@/lib/money';
-import { useArchiveGoal, useGoals, useUpdateGoal } from '../api';
+import { useGoals } from '../api';
 import { GoalCard } from '../components/GoalCard';
 import classes from '../components/Goals.module.css';
+import { useGoalArchive } from '../hooks/useGoalArchive';
 import { sortGoals } from '../lib/forecast';
 import { goalFormParams } from '../lib/links';
-import type { Goal } from '../types';
 
 /** `/reservas` (FE-092): quanto há em cada reserva e quando o alvo chega. */
 export function GoalsPage() {
   const query = useGoals();
-  const update = useUpdateGoal();
-  const archive = useArchiveGoal();
+  const { onArchive, onRestore } = useGoalArchive();
   const canEdit = useCan('editor');
   const [, setParams] = useSearchParams();
   const [showArchived, setShowArchived] = useState(false);
@@ -28,26 +26,6 @@ export function GoalsPage() {
   const active = goals.filter((g) => g.archived_at === null);
   const shown = showArchived ? goals : active;
   const openNew = () => setParams((current) => goalFormParams(current));
-
-  const onArchive = async (goal: Goal) => {
-    try {
-      await archive.mutateAsync(goal.id);
-      toast.success(t('registry.archivedToast', { name: goal.name }));
-    } catch (error) {
-      toast.error(errorMessage(error));
-      throw error;
-    }
-  };
-
-  const onRestore = async (goal: Goal) => {
-    try {
-      await update.mutateAsync({ id: goal.id, body: { archived: false } });
-      toast.success(t('registry.restored', { name: goal.name }));
-    } catch (error) {
-      toast.error(errorMessage(error));
-      throw error;
-    }
-  };
 
   let content;
   if (query.isError) {

@@ -516,16 +516,20 @@ export function seedGoals(db: Db): void {
       archived_at: '2026-11-20T12:00:00Z',
     }),
   ];
+  const movement = (n: number, amount_cents: number, occurred_on: string, cycle_id: string) => ({
+    workspace_id: SEED_WS,
+    id: mockId('goalMovement', n),
+    goal_id: mockId('goal', 1),
+    cycle_id,
+    amount_cents,
+    occurred_on,
+    notes: amount_cents < 0 ? 'Conserto do carro' : null,
+    created_at: `${occurred_on}T12:00:00Z`,
+  });
+  // Somam R$ 500,00: com o saldo inicial, a reserva tem R$ 1.000,00.
   db.goalMovements = [
-    {
-      workspace_id: SEED_WS,
-      id: mockId('goalMovement', 1),
-      goal_id: mockId('goal', 1),
-      cycle_id: SEED.cycles.closed,
-      amount_cents: 50000,
-      occurred_on: '2026-11-10',
-      notes: null,
-      created_at: '2026-11-10T12:00:00Z',
-    },
+    movement(1, 50000, '2026-11-10', SEED.cycles.closed),
+    movement(2, 70000, '2026-12-08', SEED.cycles.open),
+    movement(3, -70000, '2026-12-12', SEED.cycles.open),
   ];
 }

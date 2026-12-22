@@ -187,6 +187,13 @@ Alias `@/` aponta para `src/`.
   soma as ativas. Arquivar aparece na lista só para quem chegou ao alvo. Criar e "Definir aporte" abrem
   o formulário pela URL (`?dialog=nova-reserva` e `?dialog=editar-reserva&goal=…`). No celular, o item
   do menu fica em "Mais". Toda escrita invalida `keys.goals` e os ciclos, por causa do planejado.
+- **Uma reserva** (`/reservas/:goalId`, FE-093): saldo, barra, previsão, aporte, data desejada e o
+  histórico (`GET …/goals/{id}/movements`, 20 por página). Excluir um movimento pede confirmação e só
+  aparece em ciclo não fechado; ciclo fora dos 24 recentes conta como fechado. O formulário
+  (`GoalFormPanel`, no `Layout`) é o mesmo para criar e editar. A sugestão de aporte ao digitar a data
+  é uma conta local (`suggestContribution`, a do BE-124); depois de salvar vale a da API. "Mudar também
+  o ciclo atual e os já criados" (`apply_to_open_cycles`, ligada por padrão) aparece ao editar alvo,
+  aporte ou saldo inicial, os três que mexem no planejado.
 - **Pessoas** (`/pessoas`, FE-022): a lista lê `GET {ws}/people?include_archived=true`
   (`keys.peopleAll`, abaixo de `keys.people`), "Você" primeiro e sem "Arquivar". O saldo total
   de cada pessoa vem pronto em `balance_cents` (positivo "Te deve", negativo "Você deve", zero

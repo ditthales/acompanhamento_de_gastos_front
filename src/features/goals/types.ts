@@ -9,3 +9,4 @@ export type GoalList = Schemas['GoalList'];
 
 /** Aporte (+) ou retirada (−) de uma reserva (BE-125). */
 export type GoalMovement = Schemas['GoalMovement'];
+export type GoalMovementList = Schemas['GoalMovementList'];
