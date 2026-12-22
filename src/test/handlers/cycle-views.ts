@@ -251,7 +251,7 @@ export function cycleStatements(ws: string, cycleId: string): Statement[] {
 }
 
 /**
- * `is_settled` como o BE-070 calcula: num cartão, a fatura do ciclo está paga; nas outras contas,
+ * `is_settled` como o BE-070 calcula: num cartão, a fatura do ciclo está paga por inteiro (BE-116); nas outras contas,
  * `settled_at` preenchido.
  */
 export function effectiveSettled(ws: string, t: Transaction): boolean {
@@ -259,8 +259,6 @@ export function effectiveSettled(ws: string, t: Transaction): boolean {
     (a) => a.id === t.account_id && a.kind === 'credit_card',
   );
   if (!isCard) return t.settled_at !== null || t.is_settled;
-  const statement = inWorkspace(db.statements, ws).find(
-    (s) => s.cycle_id === t.cycle_id && s.account_id === t.account_id,
-  );
-  return statement ? statement.settled_at !== null : t.is_settled;
+  const statement = cycleStatements(ws, t.cycle_id).find((s) => s.account_id === t.account_id);
+  return statement ? statement.status === 'paid' : t.is_settled;
 }

@@ -2,13 +2,14 @@ import { Badge, Button, Text } from '@mantine/core';
 import { MoneyText } from '@/components/MoneyText';
 import type { ChecklistItem, Statement } from '@/features/cycles/types';
 import { t } from '@/i18n/pt-BR';
+import type { StatementItem } from '@/features/dashboard/hooks/useChecklist';
 import { colorOrNeutral } from '@/lib/color';
 import { formatDate } from '@/lib/dates';
+import { formatMoney } from '@/lib/money';
 import type { AccountGroup as Group } from '../lib/group-transactions';
 import type { Transaction } from '../types';
 import classes from './Transactions.module.css';
 
-export type StatementItem = Extract<ChecklistItem, { item_kind: 'statement' }>;
 export type TransactionItem = Extract<ChecklistItem, { item_kind: 'transaction' }>;
 
 /** Um lançamento fora de cartão no formato do checklist, para o selo do FE-054. */
@@ -42,6 +43,8 @@ export const statementItem = (s: Statement): StatementItem => ({
   carried_out_cents: s.carried_out_cents,
 });
 
+const STATUS_COLORS = { open: 'gray', partial: 'yellow', paid: 'teal' } as const;
+
 const countText = (count: number) =>
   count === 1 ? t('transactions.list.countOne') : t('transactions.list.count', { count });
 
@@ -49,6 +52,8 @@ export interface AccountGroupProps {
   group: Group;
   /** A fatura do cartão no ciclo (BE-061), quando a conta é cartão. */
   statement: Statement | null;
+  /** O grupo tem todas as compras do cartão: o resto da fatura anterior entra no total. */
+  complete: boolean;
   /** Mostra o botão Pagar (editor e ciclo não fechado). */
   canPay: boolean;
   paying: boolean;
@@ -58,11 +63,13 @@ export interface AccountGroupProps {
 
 /**
  * Um bloco da planilha (INTER, NU…): nome com a cor da conta, quantidade e total do filtro inteiro
- * (`totals.by_account`); nos cartões, a fatura com vencimento, situação e Pagar.
+ * (`totals.by_account`); nos cartões, a fatura com vencimento, situação e Pagar. O resto que veio da
+ * fatura anterior não é lançamento: soma no total e tem uma linha própria (FE-085).
  */
 export function AccountGroup({
   group,
   statement,
+  complete,
   canPay,
   paying,
   onPay,
@@ -74,7 +81,7 @@ export function AccountGroup({
       ? t('transactions.list.noAccount')
       : t('transactions.list.archivedAccount'));
   const id = `account-${group.accountId ?? 'none'}`;
-  const isPaid = statement?.settled_at != null;
+  const carriedIn = complete ? (statement?.carried_in_cents ?? 0) : 0;
 
   return (
     <section
@@ -93,7 +100,10 @@ export function AccountGroup({
             <span className={classes.groupCount}>{countText(group.totals.count)}</span>
           )}
         </div>
-        <MoneyText cents={group.totals?.amount_cents ?? 0} className={classes.groupTotal} />
+        <MoneyText
+          cents={(group.totals?.amount_cents ?? 0) + carriedIn}
+          className={classes.groupTotal}
+        />
         {statement && (
           <div className={classes.statement}>
             <Text span size="sm" c="dimmed">
@@ -102,23 +112,48 @@ export function AccountGroup({
                 : t('transactions.statement.noDue')}
             </Text>
             <Badge
-              variant={isPaid ? 'light' : 'outline'}
-              color={isPaid ? 'teal' : 'gray'}
+              variant={statement.status === 'open' ? 'outline' : 'light'}
+              color={STATUS_COLORS[statement.status]}
               radius="sm"
               size="sm"
             >
-              {isPaid ? t('transactions.statement.paid') : t('transactions.statement.open')}
+              {t(`transactions.statement.${statement.status}`)}
             </Badge>
-            {canPay && !isPaid && (
+            {statement.status === 'partial' && (
+              <Text span size="sm">
+                {t('transactions.statement.progress', {
+                  paid: formatMoney(statement.settled_amount_cents ?? 0),
+                  missing: formatMoney(statement.pending_cents),
+                })}
+              </Text>
+            )}
+            {canPay && statement.status !== 'paid' && (
               <Button
                 size="compact-sm"
                 variant="light"
                 loading={paying}
                 onClick={() => onPay(statement)}
-                aria-label={t('transactions.statement.payLabel', { label: statement.account_name })}
+                aria-label={t(
+                  statement.status === 'partial'
+                    ? 'transactions.statement.completeLabel'
+                    : 'transactions.statement.payLabel',
+                  { label: statement.account_name },
+                )}
               >
-                {t('transactions.statement.pay')}
+                {t(
+                  statement.status === 'partial'
+                    ? 'transactions.statement.complete'
+                    : 'transactions.statement.pay',
+                )}
               </Button>
+            )}
+            {(carriedIn > 0 || statement.carried_out_cents > 0) && (
+              <Text size="sm" c="dimmed" className={classes.statementNote}>
+                {carriedIn > 0 && t('statements.carriedIn', { value: formatMoney(carriedIn) })}
+                {carriedIn > 0 && statement.carried_out_cents > 0 && '. '}
+                {statement.carried_out_cents > 0 &&
+                  t('statements.carriedOut', { value: formatMoney(statement.carried_out_cents) })}
+              </Text>
             )}
           </div>
         )}
@@ -129,7 +164,7 @@ export function AccountGroup({
         </ul>
       ) : (
         <Text size="sm" c="dimmed" className={classes.notLoaded}>
-          {t('transactions.list.notLoaded')}
+          {t(group.totals ? 'transactions.list.notLoaded' : 'transactions.list.noPurchases')}
         </Text>
       )}
     </section>

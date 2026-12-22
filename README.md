@@ -241,7 +241,8 @@ Alias `@/` aponta para `src/`.
   `POST …/close?dry_run=true` e mostra dois blocos (FE-082, `ClosePreview`): "Passa para
   jan-fev-27", com os `carryovers` (saldo das pessoas e resto das faturas pagas em parte), e "Fica
   pendente em dez-26-jan-27", com os `pending_items`. Bloco vazio não aparece; sem próximo ciclo,
-  avisa que os valores entram quando ele for criado. "Tornar atual" confere o ciclo atual do mesmo
+  avisa que os valores entram quando ele for criado. Com fatura na lista, explica que o resto da
+  paga em parte passa e a sem pagamento não (FE-085). "Tornar atual" confere o ciclo atual do mesmo
   jeito. Reabrir avisa que os saldos voltam; em `carryover_in_closed_cycle`, o diálogo fica aberto
   com o link "Reabra dez-26-jan-27 primeiro". As três invalidam `keys.cycles` (lista, seletor e os
   ciclos afetados, inclusive o que recebe os saldos), `keys.workspace` e `keys.people`.
@@ -257,7 +258,12 @@ Alias `@/` aponta para `src/`.
   `statements/{id}/settle`; conta ou receita → `transactions/{id}/settle`), muda na hora em todas
   as listas do checklist do ciclo, volta se a API falhar e no fim chama `invalidateCycle`. O
   aviso tem "Desfazer" por 5 s, que volta ao estado anterior exato (inclusive o valor pago de uma
-  fatura). Fatura tem "Pagar outro valor" (botão e clique direito) com `settled_amount_cents`.
+  fatura): `useSettleToggle`, o mesmo da lista de lançamentos. A fatura tem três estados, `open`,
+  `partial` e `paid` (FE-085). Paga em parte, a caixa fica no intermediário, a linha mostra o que
+  falta e o que já foi pago, e marcar completa o pagamento. "Pagar outro valor" (botão e clique
+  direito) pede o total pago até agora, porque `settled_amount_cents` substitui o que havia; zerar
+  apaga o pagamento. Desmarcar uma fatura paga pede confirmação. O que veio da fatura anterior ou
+  passou para a próxima aparece na linha.
   Vencido usa a data de hoje no fuso do usuário (`todayIn`) e escreve "vencido". No `receivable`
   (valor a receber de uma pessoa) o nome abre o extrato e a caixa abre "Registrar acerto" (FE-071)
   com pessoa e ciclo; já acertado, ela fica marcada e desabilitada (o acerto se exclui no extrato).
@@ -300,8 +306,9 @@ Alias `@/` aponta para `src/`.
   visão "Por conta" (padrão; `groupTransactions` ordena por `sort_order` e põe "Sem conta" no fim)
   ou "Lista" (`?view=lista`, tudo por data com a conta em cada linha). O total de cada grupo e o
   rodapé vêm de `totals` e `totals.by_account` do `GET …/transactions`, nunca da soma da página.
-  Cartões mostram a fatura de `GET …/cycles/{id}/statements` (vencimento, "Paga"/"Em aberto" e
-  Pagar, com o `useSettleItem` do checklist). Filtros na URL com os nomes da API (`account_id` e
+  Cartões mostram a fatura de `GET …/cycles/{id}/statements` (vencimento, "Em aberto",
+  "Paga em parte" ou "Paga", e Pagar ou Completar). O resto da fatura anterior não é lançamento: tem
+  uma linha própria e soma no total do grupo, menos com filtro que esconde compras (FE-085). Filtros na URL com os nomes da API (`account_id` e
   `category_id` repetidos, `type`, `person_id`, `installments`, `pending_only`, `q` com 300 ms de
   espera); no celular, ficam atrás do botão "Filtros". Páginas pelo `next_cursor`
   (`useInfiniteQuery`, "Carregar mais", sem repetir `id`). A linha abre a edição por

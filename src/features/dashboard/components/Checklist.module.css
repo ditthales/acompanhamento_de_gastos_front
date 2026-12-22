@@ -94,7 +94,7 @@
 }
 
 /* Vencido e pendente: o vencimento em vermelho, com a palavra "vencido". */
-.item[data-overdue] .meta {
+.item[data-overdue] .meta[data-due] {
   color: var(--mantine-color-red-8);
   font-weight: 500;
 }

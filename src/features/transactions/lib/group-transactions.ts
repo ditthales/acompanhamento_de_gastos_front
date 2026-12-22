@@ -22,10 +22,13 @@ export function groupTransactions(
   items: readonly Transaction[],
   accounts: readonly Account[],
   byAccount: readonly AccountTotals[],
+  /** Cartões que aparecem mesmo sem compra: a fatura tem o resto da anterior (FE-085). */
+  extraAccounts: readonly string[] = [],
 ): AccountGroup[] {
   const ids = new Set<string | null>([
     ...byAccount.map((b) => b.account_id),
     ...items.map((t) => t.account_id),
+    ...extraAccounts,
   ]);
   const known = [...ids].filter((id): id is string => id !== null);
   const groups: AccountGroup[] = known

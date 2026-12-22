@@ -26,6 +26,8 @@ export function useChecklist(cycleId: string, { pendingOnly = false } = {}) {
   });
 }
 
+export type StatementItem = Extract<ChecklistItem, { item_kind: 'statement' }>;
+
 /** Itens que a caixa marca: fatura ou lançamento. */
 export type SettleableItem = Extract<ChecklistItem, { item_kind: 'statement' | 'transaction' }>;
 
@@ -42,8 +44,13 @@ export interface SettleVariables {
   item: SettleableItem;
   /** `true` marca como pago/recebido; `false` desfaz. */
   settled: boolean;
-  /** Fatura paga com outro valor (`settled_amount_cents`). */
+  /** Total pago da fatura (`settled_amount_cents`). Sem ele, o valor inteiro. */
   amountCents?: number | null;
+  /**
+   * Troca o pagamento mesmo que a fatura já esteja paga: a API não muda uma fatura quitada, então
+   * apaga o registro antes. Usado pelo "Desfazer".
+   */
+  replace?: boolean;
 }
 
 const settlePath = (ws: string, item: SettleableItem) =>
@@ -62,9 +69,10 @@ export function useSettleItem(cycleId: string) {
   const checklistKey = keys.checklist(ws ?? '', cycleId);
 
   return useMutation({
-    mutationFn: ({ item, settled, amountCents }: SettleVariables) => {
+    mutationFn: async ({ item, settled, amountCents, replace }: SettleVariables) => {
       const path = settlePath(ws!, item);
       if (!settled) return api.delete<Statement | Transaction>(path);
+      if (replace && item.item_kind === 'statement') await api.delete<Statement>(path);
       const body =
         item.item_kind === 'statement' && amountCents != null
           ? { settled_amount_cents: amountCents }

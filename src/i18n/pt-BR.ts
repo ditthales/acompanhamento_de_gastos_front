@@ -1034,6 +1034,7 @@ export const ptBR = {
       person: '{label} {amount}',
       iOwe: 'Você deve {amount} a {label}',
       statement: 'Fatura {label} {amount}',
+      statementNote: 'O resto passa para a próxima fatura.',
     },
     /** Tornar atual e fechar (FE-032). */
     status: {
@@ -1055,6 +1056,8 @@ export const ptBR = {
         pendingTitle: 'Fica pendente em {label}:',
         pendingExpense: '{label} {amount} ainda não está pago',
         pendingIncome: '{label} {amount} ainda não foi recebido',
+        pendingStatementNote:
+          'Fatura sem pagamento não passa para a próxima. Registre o que já foi pago para o resto passar.',
         pendingOutro: 'Fechar assim mesmo? O ciclo fica somente leitura e dá para reabrir depois.',
         confirm: 'Fechar ciclo',
         confirmAnyway: 'Fechar assim mesmo',
@@ -1193,13 +1196,25 @@ export const ptBR = {
       payOtherLabel: 'Pagar outro valor da fatura {label}',
       paid: '{label} pago',
       received: '{label} recebido',
+      paidPartial: '{label}: {paid} pagos, faltam {missing}',
       unpaid: '{label} voltou a pendente',
+      unpay: {
+        title: 'Desmarcar a fatura {label}?',
+        body: 'O pagamento registrado de {value} será apagado, e a fatura volta a ficar em aberto.',
+        confirm: 'Desmarcar',
+      },
       loadError: 'Não foi possível carregar o checklist.',
       settleDialog: {
         title: 'Pagar a fatura {label}',
         body: 'A fatura soma {value}. Informe quanto foi pago de fato.',
-        amount: 'Valor pago',
-        confirm: 'Marcar como paga',
+        bodyPartial:
+          'A fatura soma {value}, e {paid} já estão registrados. Informe o total, contando o que já foi pago.',
+        amount: 'Total pago até agora',
+        missing: 'Faltam {value} para completar a fatura.',
+        full: 'A fatura fica paga.',
+        exceeds: 'Passa do valor da fatura. Ela fica paga, e a diferença não vira crédito.',
+        nothing: 'O pagamento registrado é apagado, e a fatura volta a ficar em aberto.',
+        confirm: 'Registrar pagamento',
       },
     },
     categories: {
@@ -1254,6 +1269,12 @@ export const ptBR = {
       loadError: 'Não foi possível carregar os saldos por pessoa.',
     },
   },
+  /** Pagamento e transferência de faturas, no checklist e na lista por conta (FE-085). */
+  statements: {
+    paidSoFar: 'Pago {value}',
+    carriedIn: 'Inclui {value} da fatura anterior',
+    carriedOut: '{value} passaram para a próxima fatura',
+  },
   transactions: {
     list: {
       title: 'Lançamentos',
@@ -1275,6 +1296,7 @@ export const ptBR = {
       shares: 'Partes de {names}',
       edit: 'Editar {description}',
       loadMore: 'Carregar mais',
+      noPurchases: 'Nenhuma compra neste ciclo.',
       notLoaded: 'Os lançamentos desta conta estão nas próximas páginas.',
       empty: 'Nenhum lançamento neste ciclo',
       emptyHint: 'Use "Lançamento" no topo da tela para lançar o primeiro.',
@@ -1292,9 +1314,13 @@ export const ptBR = {
       due: 'Fatura vence {date}',
       noDue: 'Fatura sem vencimento',
       paid: 'Paga',
+      partial: 'Paga em parte',
       open: 'Em aberto',
+      progress: 'Pago {paid} · faltam {missing}',
       pay: 'Pagar',
       payLabel: 'Pagar a fatura {label}',
+      complete: 'Completar',
+      completeLabel: 'Completar o pagamento da fatura {label}',
     },
     settle: {
       pending: 'Pendente',

@@ -82,6 +82,9 @@ export const activeCount = (f: TransactionFilters) =>
 
 export const hasFilters = (f: TransactionFilters) => activeCount(f) > 0 || f.q !== '';
 
+/** Sem filtro que esconda parte das compras de uma conta: o total do grupo é o da conta inteira. */
+export const showsWholeAccounts = (f: TransactionFilters) => !hasFilters({ ...f, account_id: [] });
+
 /** Os parâmetros da API: só os filtros ativos (o cliente HTTP repete as listas). */
 export function toQuery(f: TransactionFilters) {
   return {
