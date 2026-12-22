@@ -86,6 +86,18 @@ export const settlementHandlers: RequestHandler[] = [
         .sort((a, b) => b.reference_month.localeCompare(a.reference_month)),
     };
     if (cycleId) {
+      const month = (id: string) => cycles.find((c) => c.id === id)?.reference_month ?? '';
+      const carried = db.carryovers
+        .filter((k) => k.workspace_id === auth.ws && k.person_id === person.id)
+        .sort((a, b) => month(a.from_cycle_id).localeCompare(month(b.from_cycle_id)));
+      const transfer = (k: (typeof carried)[number], direction: 'in' | 'out') => {
+        const other = direction === 'in' ? k.from_cycle_id : k.to_cycle_id;
+        return {
+          direction,
+          cycle: { id: other, label: cycles.find((c) => c.id === other)?.label ?? '' },
+          amount_cents: k.amount_cents,
+        };
+      };
       body.detail = {
         cycle_id: cycleId,
         shares: inWorkspace(db.transactions, auth.ws)
@@ -116,7 +128,10 @@ export const settlementHandlers: RequestHandler[] = [
             my_amount_cents: t.my_amount_cents,
           }))
           .sort((a, b) => a.occurred_on.localeCompare(b.occurred_on)),
-        carryovers: [],
+        carryovers: [
+          ...carried.filter((k) => k.to_cycle_id === cycleId).map((k) => transfer(k, 'in')),
+          ...carried.filter((k) => k.from_cycle_id === cycleId).map((k) => transfer(k, 'out')),
+        ],
       };
     }
     return HttpResponse.json(body);

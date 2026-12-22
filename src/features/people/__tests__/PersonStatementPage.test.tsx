@@ -12,10 +12,11 @@ import { createSessionStore, type SessionStore } from '@/features/auth/session-s
 import { formatMoney } from '@/lib/money';
 import { db, workspacesOf } from '@/test/db';
 import { errorOnce } from '@/test/errors';
-import { makeSettlement, mockId } from '@/test/factories';
+import { makeSettlement, makeTransaction, mockId } from '@/test/factories';
 import { apiUrl } from '@/test/handlers';
 import { personCycleBalances } from '@/test/person-balances';
-import { mockMe, SEED, SEED_WS } from '@/test/seed';
+import { closeAndCarry } from '@/test/carryovers';
+import { CARRIED_PERSON, mockMe, SEED, SEED_WS, seedCarriedDebt } from '@/test/seed';
 import { server } from '@/test/server';
 import { createChannelHub } from '@/test/session';
 
@@ -161,7 +162,10 @@ describe('Extrato da pessoa (FE-070)', () => {
     expect(await screen.findByText('Acerto excluído.')).toBeVisible();
     expect(calls).toContain(`DELETE /settlements/${mockId('settlement', 2)}`);
     await waitFor(() => expect(text(screen.getByText(/te deve/))).toContain(money(68210)));
-    expect(await screen.findByText('Nenhum acerto neste ciclo.')).toBeVisible();
+    // Sem acertos, o bloco some (FE-084).
+    await waitFor(() =>
+      expect(screen.queryByRole('heading', { name: 'Acertos' })).not.toBeInTheDocument(),
+    );
     expect(invalidate).toHaveBeenCalledWith({ queryKey: keys.people(SEED_WS) });
     expect(invalidate).toHaveBeenCalledWith({ queryKey: keys.cycle(SEED_WS, SEED.cycles.open) });
   });
@@ -246,5 +250,95 @@ describe('Extrato da pessoa (FE-070)', () => {
     await user.click(link);
     expect(await screen.findByRole('heading', { level: 1, name: 'Parceira' })).toBeVisible();
     expect(window.location.pathname).toBe(`/pessoas/${partner}`);
+  });
+});
+
+describe('Extrato: caminho do dinheiro entre ciclos (FE-084)', () => {
+  it('ciclo zerado por transferência aparece com "Passou para", sem ligar os zerados', async () => {
+    seedCarriedDebt(db);
+    const { container } = await openStatement(CARRIED_PERSON, 'Laís');
+    expect(text(screen.getByText(/te deve/))).toBe(`Laís te deve ${money(140000)}`);
+    const from = text(await cycleButton('^nov-dez-26'));
+    expect(from).toContain(`Saldo ${money(0)}`);
+    expect(from).toContain(`Passou para dez-26-jan-27 ${money(-90000)}`);
+    expect(from).not.toContain('Em dia');
+    const to = text(await cycleButton('^dez-26-jan-27'));
+    expect(to).toContain(`Te deve ${money(140000)}`);
+    expect(to).toContain(`Veio de nov-dez-26 ${money(90000)}`);
+    expect(await axe(container)).toHaveNoViolations();
+  });
+
+  it('o link da transferência abre o outro ciclo e leva o foco, nos dois sentidos', async () => {
+    seedCarriedDebt(db);
+    const { user, container } = await openStatement(CARRIED_PERSON, 'Laís');
+    await user.click(await cycleButton('^dez-26-jan-27'));
+    const transfers = await screen.findByRole('list', { name: 'Transferências' });
+    expect(text(transfers)).toBe(`Veio de nov-dez-26 ${money(90000)}`);
+    await user.click(within(transfers).getByRole('link', { name: 'nov-dez-26' }));
+
+    const from = await cycleButton('^nov-dez-26');
+    expect(from).toHaveAttribute('aria-expanded', 'true');
+    expect(from).toHaveFocus();
+    expect(window.location.search).toBe(`?ciclo=${SEED.cycles.closed}`);
+    await user.click(await screen.findByRole('link', { name: 'dez-26-jan-27' }));
+    expect(await cycleButton('^dez-26-jan-27')).toHaveFocus();
+    expect(await axe(container)).toHaveNoViolations();
+
+    // Fechar o ciclo da URL tira o parâmetro, e o mesmo link volta a abri-lo.
+    await user.click(await cycleButton('^dez-26-jan-27'));
+    expect(window.location.search).toBe('');
+    await user.click(screen.getByRole('link', { name: 'dez-26-jan-27' }));
+    expect(await cycleButton('^dez-26-jan-27')).toHaveAttribute('aria-expanded', 'true');
+  });
+
+  it('o detalhe lista o que ela pagou, com a minha parte', async () => {
+    db.transactions.push({
+      ...makeTransaction({
+        id: mockId('transaction', 80),
+        cycle_id: SEED.cycles.open,
+        description: 'Farmácia',
+        amount_cents: 4000,
+        my_amount_cents: 1500,
+        account_id: null,
+        paid_by_person_id: partner,
+      }),
+      workspace_id: SEED_WS,
+    });
+    const { user } = await openStatement();
+    const button = await cycleButton('^dez-26-jan-27');
+    expect(text(button)).toContain(`Você deve a Parceira ${money(-1500)}`);
+    await user.click(button);
+    const paid = await screen.findByRole('table', { name: 'Pago por Parceira em dez-26-jan-27' });
+    expect(within(paid).getByRole('link', { name: 'Farmácia' })).toBeVisible();
+    expect(text(within(paid).getAllByRole('row').at(-1)!)).toContain(money(1500));
+    expect(screen.queryByRole('heading', { name: 'Transferências' })).not.toBeInTheDocument();
+  });
+
+  it('o previsto fica fora do saldo; ao fechar, vira "Veio de" e o total não muda', async () => {
+    seedCarriedDebt(db);
+    db.agreements.push({
+      workspace_id: SEED_WS,
+      cycle_id: SEED.cycles.open,
+      person_id: CARRIED_PERSON,
+      amount_cents: 100000,
+    });
+    const { user, unmount } = await openStatement(CARRIED_PERSON, 'Laís');
+    const next = await cycleButton('^jan-fev-27');
+    expect(text(next)).toContain(`Previsto de dez-26-jan-27 ${money(40000)}, ainda pode mudar`);
+    expect(text(next)).toContain(`Em dia ${money(0)}`);
+    const total = text(screen.getByText(/te deve/));
+    expect(total).toContain(money(140000));
+    await user.click(next);
+    expect(await screen.findByText(/^Nenhum lançamento, acerto ou transferência/)).toBeVisible();
+    unmount();
+    store.stop();
+
+    const open = db.cycles.find((c) => c.id === SEED.cycles.open)!;
+    closeAndCarry(SEED_WS, open, '2027-01-10T12:00:00Z');
+    await openStatement(CARRIED_PERSON, 'Laís');
+    expect(text(screen.getByText(/te deve/))).toBe(total);
+    const received = text(await cycleButton('^jan-fev-27'));
+    expect(received).toContain(`Veio de dez-26-jan-27 ${money(140000)}`);
+    expect(received).not.toContain('Previsto');
   });
 });

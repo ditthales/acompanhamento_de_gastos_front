@@ -257,6 +257,20 @@ export const ptBR = {
       i_owe: 'Você deve',
       settled: 'Em dia',
     },
+    /** O que forma o saldo de um ciclo, no painel e no extrato (FE-084). */
+    balanceLines: {
+      owed: 'Compras deste ciclo',
+      carriedIn: 'Veio de {cycle}',
+      carriedInUnknown: 'Veio de ciclos anteriores',
+      forecast: 'Previsto de {cycle}',
+      forecastUnknown: 'Previsto do ciclo anterior',
+      iOwe: 'Você deve a {name}',
+      settled: 'Já pagou',
+      paidByMe: 'Você já pagou',
+      carriedOut: 'Passou para {cycle}',
+      carriedOutUnknown: 'Passou para outro ciclo',
+      canChange: 'ainda pode mudar',
+    },
     fields: {
       name: 'Nome',
       notes: 'Notas',
@@ -302,6 +316,9 @@ export const ptBR = {
       showZero: 'Mostrar ciclos zerados',
       owed: 'Devido',
       settled: 'Pago',
+      transferred: 'Saldo',
+      notesLabel: 'De onde veio e para onde foi',
+      detailEmpty: 'Nenhum lançamento, acerto ou transferência neste ciclo.',
       seeTransactions: 'Ver lançamentos',
       emptyOpen: {
         title: 'Nenhum ciclo em aberto',
@@ -318,7 +335,16 @@ export const ptBR = {
         description: 'Lançamento',
         amount: 'Valor total',
         share: 'Parte de {name}',
-        empty: 'Nenhum lançamento dividido neste ciclo.',
+      },
+      paidByPerson: {
+        title: 'Pago por {name}',
+        label: 'Pago por {name} em {cycle}',
+        mine: 'Sua parte',
+      },
+      carryovers: {
+        title: 'Transferências',
+        in: 'Veio de',
+        out: 'Passou para',
       },
       settlements: {
         title: 'Acertos',
@@ -333,7 +359,6 @@ export const ptBR = {
         amount: 'Valor',
         actions: 'Excluir',
         delete: 'Excluir acerto de {amount} em {date}',
-        empty: 'Nenhum acerto neste ciclo.',
         closedHint: 'O ciclo está fechado. Reabra o ciclo para excluir um acerto.',
         confirmTitle: 'Excluir acerto?',
         confirmBody:
@@ -1207,8 +1232,9 @@ export const ptBR = {
         owes_me: 'Deve neste ciclo',
         i_owe: 'Você deve',
         settled: 'Em dia neste ciclo',
+        transferred: 'Saldo deste ciclo',
       },
-      detail: '{owed} em partes − {settled} já pagos',
+      linesOf: 'O que forma o saldo de {name}',
       previous: 'De ciclos anteriores',
       previousIOwe: 'Você deve de ciclos anteriores',
       settleWith: 'Registrar acerto com {name}',

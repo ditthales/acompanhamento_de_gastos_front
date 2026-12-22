@@ -184,7 +184,10 @@ Alias `@/` aponta para `src/`.
   Abrir um ciclo busca `?cycle_id=` (chave própria) e lista as partes, que somam o devido, e os
   acertos, que somam o pago. A parte abre o lançamento (`?dialog=editar&id=…`); o acerto pode ser
   excluído com confirmação, menos em ciclo fechado. "Ver lançamentos" abre o ciclo com
-  `?person_id=`.
+  `?person_id=`. A linha do ciclo diz de onde o saldo veio e para onde passou (FE-084): "Veio de",
+  "Previsto de" (em itálico, ainda pode mudar e fica fora do saldo), "Você deve a" e "Passou para".
+  O detalhe também lista "Pago por" (o que ela pagou, com a minha parte) e "Transferências", cujo
+  link abre o outro ciclo ali mesmo (`?ciclo=<id>`). Cada bloco só aparece com itens.
 - **Registrar acerto** (`?dialog=acerto&person=…&cycle=…&direction=…&amount=…`, FE-071, `features/settlements/`):
   montado no `Layout` e aberto com `settlementDialogParams`. O seletor de ciclo junta os que têm
   saldo da pessoa (`usePersonBalances`) e os abertos ou planejados sem saldo (`useRecentCycles`);
@@ -281,6 +284,11 @@ Alias `@/` aponta para `src/`.
   FE-071 com pessoa e ciclo: desabilitado em ciclo fechado, trocado por uma dica em pessoa
   arquivada e ausente para `viewer`. Sem ninguém, a seção não aparece. Como o saldo anterior
   depende de outros ciclos, `invalidateCycle` refaz os saldos por pessoa de todos.
+  O cartão lista só as parcelas diferentes de zero (`balanceLines`, em `features/people/balance.ts`,
+  usada também pelo extrato), e elas somam o valor em destaque: saldo do ciclo mais o previsto, como
+  no checklist (FE-084). O previsto sai de "De ciclos anteriores", para não contar duas vezes. O nome
+  do outro ciclo vem do extrato da pessoa (`linkedCycles`), buscado só quando há valor de outro
+  ciclo; com mais de uma origem, o texto fica "Veio de ciclos anteriores".
 - **Combinar valor** (`?dialog=combinar&person=…&cycle=…`, FE-083, `AgreementDialog`): quanto a
   pessoa vai pagar no ciclo (`PUT`/`DELETE …/cycles/{id}/people/{personId}/agreement`). Enquanto se
   digita, `agreementEffect` (a mesma conta do BE-114) escreve quanto conta neste ciclo e quanto fica

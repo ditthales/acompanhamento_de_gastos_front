@@ -9,9 +9,10 @@ import { App } from '@/app/App';
 import { createSessionStore, type SessionStore } from '@/features/auth/session-store';
 import { formatMoney } from '@/lib/money';
 import { db, workspacesOf } from '@/test/db';
-import { makeSettlement } from '@/test/factories';
+import { makeSettlement, makeTransaction, mockId } from '@/test/factories';
 import { apiUrl, wsUrl } from '@/test/handlers';
-import { mockMe, SEED, SEED_WS } from '@/test/seed';
+import { closeAndCarry } from '@/test/carryovers';
+import { mockMe, SEED, SEED_WS, seedCarriedDebt } from '@/test/seed';
 import { server } from '@/test/server';
 import { createChannelHub } from '@/test/session';
 
@@ -45,6 +46,12 @@ async function card(name: string) {
   return heading.closest('li')!;
 }
 
+/** As linhas da conta do cartão, com os espaços normalizados. */
+const lines = (li: HTMLElement) =>
+  within(within(li).getByRole('list', { name: /O que forma o saldo/ }))
+    .getAllByRole('listitem')
+    .map((item) => (item.textContent ?? '').replace(/\s+/g, ' ').trim());
+
 /** Acerto extra, para mudar o saldo de alguém. */
 function settle(person: string, cycle: string, amount: number) {
   db.settlements.push({
@@ -58,7 +65,7 @@ describe('Painel: A receber por pessoa (FE-043)', () => {
     const { container } = renderDashboard();
     const li = await card('Parceira');
     expect(li).toHaveTextContent(`Deve neste ciclo ${money(9600)}`);
-    expect(li).toHaveTextContent(`${money(9600)} em partes − ${money(0)} já pagos`);
+    expect(lines(li)).toEqual([`Compras deste ciclo ${money(9600)}`]);
     expect(li).toHaveTextContent(`De ciclos anteriores ${money(58610)}`);
     expect(within(li).getByRole('link', { name: 'Ver extrato de Parceira' })).toHaveAttribute(
       'href',
@@ -183,5 +190,90 @@ describe('Painel: A receber por pessoa (FE-043)', () => {
     );
     await user.click(within(region).getByRole('button', { name: /tentar de novo/i }));
     expect(await card('Parceira')).toBeVisible();
+  });
+});
+
+describe('Painel: de onde veio cada valor (FE-084)', () => {
+  it('dívida que veio do ciclo fechado aparece separada das compras, e as linhas somam o destaque', async () => {
+    seedCarriedDebt(db);
+    const { container } = renderDashboard();
+    const li = await card('Laís');
+    expect(li).toHaveTextContent(`Deve neste ciclo ${money(140000)}`);
+    await waitFor(() =>
+      expect(lines(li)).toEqual([
+        `Compras deste ciclo ${money(50000)}`,
+        `Veio de nov-dez-26 ${money(90000)}`,
+      ]),
+    );
+    expect(li).not.toHaveTextContent(/ciclos anteriores/);
+    expect(await axe(container)).toHaveNoViolations();
+  });
+
+  it('o ciclo fechado diz para onde o saldo passou, sem chamar de "em dia"', async () => {
+    seedCarriedDebt(db);
+    renderDashboard(closed);
+    const li = await card('Laís');
+    expect(li).toHaveTextContent(`Saldo deste ciclo ${money(0)}`);
+    await waitFor(() =>
+      expect(lines(li)).toEqual([
+        `Compras deste ciclo ${money(230000)}`,
+        `Já pagou ${money(-140000)}`,
+        `Passou para dez-26-jan-27 ${money(-90000)}`,
+      ]),
+    );
+  });
+
+  it('o que ela pagou por mim e o que já acertou entram com sinal de menos', async () => {
+    settle(partner, open, 2000);
+    db.transactions.push({
+      ...makeTransaction({
+        id: mockId('transaction', 80),
+        cycle_id: open,
+        paid_by_person_id: partner,
+        account_id: null,
+        my_amount_cents: 1500,
+      }),
+      workspace_id: SEED_WS,
+    });
+    renderDashboard();
+    const li = await card('Parceira');
+    expect(li).toHaveTextContent(`Deve neste ciclo ${money(6100)}`);
+    expect(lines(li)).toEqual([
+      `Compras deste ciclo ${money(9600)}`,
+      `Você deve a Parceira ${money(-1500)}`,
+      `Já pagou ${money(-2000)}`,
+    ]);
+  });
+
+  it('previsto e transferido nunca aparecem juntos para o mesmo valor', async () => {
+    seedCarriedDebt(db);
+    const lais = mockId('person', 6);
+    db.agreements.push({
+      workspace_id: SEED_WS,
+      cycle_id: open,
+      person_id: lais,
+      amount_cents: 100000,
+    });
+    const { unmount } = renderDashboard(SEED.cycles.planned);
+    let li = await card('Laís');
+    await waitFor(() =>
+      expect(lines(li)).toEqual([`Previsto de dez-26-jan-27 ainda pode mudar ${money(40000)}`]),
+    );
+    expect(li).toHaveTextContent(`Deve neste ciclo ${money(40000)}`);
+    // O previsto sai do saldo anterior: 1.400,00 ao todo, sem contar 400,00 duas vezes.
+    expect(li).toHaveTextContent(`De ciclos anteriores ${money(100000)}`);
+    unmount();
+    store.stop();
+
+    settle(lais, open, 100000);
+    closeAndCarry(
+      SEED_WS,
+      db.cycles.find((c) => c.id === open)!,
+      '2027-01-10T12:00:00Z',
+    );
+    renderDashboard(SEED.cycles.planned);
+    li = await card('Laís');
+    await waitFor(() => expect(lines(li)).toEqual([`Veio de dez-26-jan-27 ${money(40000)}`]));
+    expect(li).not.toHaveTextContent(/Previsto|ciclos anteriores/);
   });
 });

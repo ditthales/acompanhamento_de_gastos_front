@@ -7,6 +7,7 @@ import { usePeopleList } from '@/features/people/hooks/usePeople';
 import { agreementDialogParams } from '@/features/settlements/components/AgreementDialog';
 import { settlementDialogParams } from '@/features/settlements/components/SettlementDialog';
 import { useAgreement } from '@/features/settlements/hooks/useAgreement';
+import { expectedCents } from '@/features/settlements/lib/agreement';
 import { t } from '@/i18n/pt-BR';
 import { useCyclePeopleBalances, type CyclePersonBalance } from '../hooks/useCyclePeopleBalances';
 import classes from './PeopleReceivables.module.css';
@@ -54,6 +55,7 @@ export function PeopleReceivables({ cycleId, readOnly }: { cycleId: string; read
         {balances.data.map((person) => (
           <PersonReceivableCard
             key={person.person_id}
+            cycleId={cycleId}
             person={person}
             archived={isArchived(person.person_id)}
             readOnly={readOnly}
@@ -64,12 +66,12 @@ export function PeopleReceivables({ cycleId, readOnly }: { cycleId: string; read
                       settlementDialogParams(current, {
                         personId: person.person_id,
                         cycleId,
-                        ...(person.balance_cents < 0 && {
+                        ...(expectedCents(person) < 0 && {
                           direction: 'paid',
-                          amountCents: -person.balance_cents,
+                          amountCents: -expectedCents(person),
                         }),
                         // Com combinado, o acerto esperado é o que falta dele (FE-083).
-                        ...(person.balance_cents > 0 &&
+                        ...(expectedCents(person) > 0 &&
                           person.agreed_cents !== null && { amountCents: person.pending_cents }),
                       }),
                     )

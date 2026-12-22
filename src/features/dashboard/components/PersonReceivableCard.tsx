@@ -1,6 +1,13 @@
 import { Button, Text, Title } from '@mantine/core';
 import { Link } from 'react-router';
-import { absMoney, balanceDirection } from '@/features/people/balance';
+import {
+  absMoney,
+  balanceDirection,
+  balanceLineLabel,
+  balanceLines,
+  linkedCycles,
+} from '@/features/people/balance';
+import { usePersonBalances } from '@/features/people/hooks/usePersonBalances';
 import { agreementTotal, expectedCents } from '@/features/settlements/lib/agreement';
 import { t } from '@/i18n/pt-BR';
 import { formatMoney } from '@/lib/money';
@@ -8,6 +15,7 @@ import type { CyclePersonBalance } from '../hooks/useCyclePeopleBalances';
 import classes from './PeopleReceivables.module.css';
 
 export interface PersonReceivableCardProps {
+  cycleId: string;
   person: CyclePersonBalance;
   /** Arquivada com saldo continua no painel, mas a API não aceita acerto com ela. */
   archived: boolean;
@@ -21,11 +29,13 @@ export interface PersonReceivableCardProps {
 }
 
 /**
- * O que uma pessoa deve neste ciclo e, separado, o que ficou de ciclos anteriores (FE-043). Se sou eu
+ * O que uma pessoa deve neste ciclo, as linhas que somam esse valor (FE-084) e, separado, o que ficou
+ * de ciclos anteriores ainda abertos (FE-043). O valor inclui o previsto, como o checklist. Se sou eu
  * quem deve, o botão é "Pagar" (FE-080). Com valor combinado (FE-083), a linha dele mostra quanto
  * conta neste ciclo.
  */
 export function PersonReceivableCard({
+  cycleId,
   person,
   archived,
   readOnly,
@@ -33,11 +43,23 @@ export function PersonReceivableCard({
   onAgree,
   onRemoveAgreement,
 }: PersonReceivableCardProps) {
-  const { name, balance_cents, previous_balance_cents: previous } = person;
-  const direction = balanceDirection(balance_cents);
+  const { name, balance_cents } = person;
+  const expected = expectedCents(person);
+  const direction = balanceDirection(expected);
+  const lines = balanceLines(person);
+  // O previsto ainda faz parte do saldo anterior: sai dele para o mesmo valor não aparecer duas vezes.
+  const previous = person.previous_balance_cents - person.forecast_in_cents;
+  // Só quem tem valor de outro ciclo precisa do extrato, que diz qual ciclo é.
+  const hasLinks =
+    person.carried_in_cents !== 0 ||
+    person.carried_out_cents !== 0 ||
+    person.forecast_in_cents !== 0;
+  const statement = usePersonBalances(hasLinks ? person.person_id : undefined).data;
+  const linked = linkedCycles(statement?.cycles ?? [], cycleId);
+  const transferred = expected === 0 && person.carried_out_cents !== 0;
   const iOwe = direction === 'i_owe';
   // Saldo zero ou negativo não tem o que combinar, e um combinado guardado não tem efeito.
-  const agreed = expectedCents(person) > 0 ? person.agreed_cents : null;
+  const agreed = expected > 0 ? person.agreed_cents : null;
   const canAgree = onAgree && !archived && !readOnly && balance_cents > 0;
 
   return (
@@ -46,15 +68,26 @@ export function PersonReceivableCard({
         {name}
       </Title>
       <p className={classes.current}>
-        <span className={classes.label}>{t(`dashboard.people.current.${direction}`)} </span>
-        <span className={classes.amount}>{absMoney(balance_cents)}</span>
+        <span className={classes.label}>
+          {t(`dashboard.people.current.${transferred ? 'transferred' : direction}`)}{' '}
+        </span>
+        <span className={classes.amount}>{absMoney(expected)}</span>
       </p>
-      <Text size="sm" c="dimmed" className={classes.detail}>
-        {t('dashboard.people.detail', {
-          owed: formatMoney(person.owed_cents),
-          settled: formatMoney(person.settled_cents),
-        })}
-      </Text>
+      {lines.length > 0 && (
+        <ul className={classes.lines} aria-label={t('dashboard.people.linesOf', { name })}>
+          {lines.map(({ kind, cents }) => (
+            <li key={kind} className={classes.line} data-kind={kind}>
+              <span>
+                {balanceLineLabel(kind, name, linked)}
+                {kind === 'forecast' && (
+                  <span className={classes.canChange}> {t('people.balanceLines.canChange')}</span>
+                )}
+              </span>{' '}
+              <span className={classes.lineAmount}>{formatMoney(cents)}</span>
+            </li>
+          ))}
+        </ul>
+      )}
       {agreed !== null && (
         <div className={classes.agreement}>
           <span>
