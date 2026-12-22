@@ -84,12 +84,10 @@ function byNewest(a: Transaction, b: Transaction): number {
 }
 
 function totalsOf(items: Transaction[]): TransactionTotals {
-  const sum = (field: 'amount_cents' | 'my_amount_cents', type?: Transaction['type']) =>
-    items.filter((t) => !type || t.type === type).reduce((total, t) => total + t[field], 0);
+  const sum = (field: 'amount_cents' | 'my_amount_cents', type: Transaction['type']) =>
+    items.filter((t) => t.type === type).reduce((total, t) => total + t[field], 0);
   return {
     count: items.length,
-    amount_cents: sum('amount_cents'),
-    my_amount_cents: sum('my_amount_cents'),
     expense_cents: sum('amount_cents', 'expense'),
     income_cents: sum('amount_cents', 'income'),
     my_expense_cents: sum('my_amount_cents', 'expense'),

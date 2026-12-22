@@ -38,6 +38,10 @@ export function readView(params: URLSearchParams): TransactionView {
   return params.get('view') === 'lista' ? 'lista' : 'conta';
 }
 
+/** `?share=mine`: os totais mostram só a minha parte, como nos gráficos do painel. */
+export const readShare = (params: URLSearchParams): 'total' | 'mine' =>
+  params.get('share') === 'mine' ? 'mine' : 'total';
+
 /** Grava um filtro na URL; valor vazio (ou `false`) sai dela. Os outros parâmetros ficam. */
 export function writeFilter<K extends keyof TransactionFilters>(
   params: URLSearchParams,
