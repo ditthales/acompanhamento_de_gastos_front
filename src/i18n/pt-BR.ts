@@ -976,6 +976,19 @@ export const ptBR = {
       body: 'O ciclo volta a aceitar edições. Feche de novo quando terminar.',
       confirm: 'Reabrir ciclo',
       done: '{label} foi reaberto.',
+      undoesCarryover: 'Os saldos que passaram dele para o ciclo seguinte voltam para ele.',
+      blocked: 'O que passou deste ciclo está em um ciclo que já foi fechado.',
+      reopenFirst: 'Reabra {label} primeiro',
+      reopenFirstUnknown: 'Reabra o ciclo seguinte primeiro',
+    },
+    /** O que passa para o ciclo seguinte ao fechar (FE-082). */
+    carryover: {
+      title: 'Passa para {label}:',
+      titleNoTarget: 'Passa para o próximo ciclo:',
+      noTarget: 'Ainda não há próximo ciclo. Estes valores entram quando ele for criado.',
+      person: '{label} {amount}',
+      iOwe: 'Você deve {amount} a {label}',
+      statement: 'Fatura {label} {amount}',
     },
     /** Tornar atual e fechar (FE-032). */
     status: {
@@ -992,12 +1005,11 @@ export const ptBR = {
         action: 'Fechar ciclo',
         actionAgain: 'Fechar de novo',
         title: 'Fechar {label}?',
-        checking: 'Conferindo o que ainda está pendente…',
+        checking: 'Conferindo o que passa e o que fica pendente…',
         body: 'O ciclo fica somente leitura. Dá para reabrir depois, se precisar corrigir algo.',
-        pendingIntro: 'Ainda há itens pendentes neste ciclo:',
+        pendingTitle: 'Fica pendente em {label}:',
         pendingExpense: '{label} {amount} ainda não está pago',
         pendingIncome: '{label} {amount} ainda não foi recebido',
-        pendingPayable: 'Pagar a {label} {amount}',
         pendingOutro: 'Fechar assim mesmo? O ciclo fica somente leitura e dá para reabrir depois.',
         confirm: 'Fechar ciclo',
         confirmAnyway: 'Fechar assim mesmo',
@@ -1077,6 +1089,10 @@ export const ptBR = {
       },
       submit: 'Criar ciclo',
       created: 'Ciclo {label} criado: {recurring} recorrentes e {installments} parcelas.',
+      carriedIn: {
+        one: '1 saldo trazido de ciclos anteriores.',
+        other: '{count} saldos trazidos de ciclos anteriores.',
+      },
       openExists: 'Já existe um ciclo atual. Feche-o para tornar este o atual.',
       closeAndOpen: 'Fechar o atual e abrir este',
       errors: {
@@ -1479,6 +1495,8 @@ export const ptBR = {
       nothing_to_settle: 'Não há nada a acertar com essa pessoa.',
       use_reopen: 'Para voltar este ciclo a ficar aberto, use Reabrir.',
       not_closed: 'Este ciclo não está fechado.',
+      carryover_in_closed_cycle:
+        'O que passou deste ciclo está em um ciclo que já foi fechado. Reabra o ciclo seguinte primeiro.',
       account_has_transactions:
         'Esta conta já tem lançamentos, então não pode virar cartão nem deixar de ser cartão. Crie uma conta nova e arquive esta.',
       account_has_active_installments: 'Esta conta tem parcelamentos em andamento.',

@@ -11,6 +11,13 @@ import type {
   UpdatedCycle,
 } from '@/features/cycles/types';
 import { db, inWorkspace, unscoped } from '../db';
+import {
+  carryIntoNew,
+  carryTarget,
+  closeAndCarry,
+  pendingCarryovers,
+  undoCarryOut,
+} from '../carryovers';
 import { makeCycle, nextId } from '../factories';
 import { addMonths } from '@/lib/dates';
 import {
@@ -142,16 +149,12 @@ export const cycleHandlers: RequestHandler[] = [
     if ('error' in parsed) return parsed.error;
     const body = parsed.data;
     const mine = db.cycles.filter((c) => c.workspace_id === auth.ws);
+    const current = body.status === 'open' ? mine.find((c) => c.status === 'open') : undefined;
     if (body.status === 'open') {
-      const current = mine.find((c) => c.status === 'open');
       if (current && !body.close_current) {
         return errorResponse(409, 'OPEN_CYCLE_EXISTS', [
           { issue: 'open_cycle', cycle_id: current.id },
         ]);
-      }
-      if (current) {
-        current.status = 'closed';
-        current.closed_at = now();
       }
     }
     if (mine.some((c) => c.reference_month === body.reference_month)) {
@@ -180,6 +183,8 @@ export const cycleHandlers: RequestHandler[] = [
         createStatements(auth.ws, account);
       }
     }
+    if (current) closeAndCarry(auth.ws, current, now());
+    const carried = carryIntoNew(auth.ws, cycle);
     const ref = body.reference_month;
     const response: CreatedCycle = {
       cycle,
@@ -197,7 +202,7 @@ export const cycleHandlers: RequestHandler[] = [
             p.first_reference_month <= ref &&
             p.last_reference_month >= ref,
         ).length,
-        carryovers: 0,
+        carryovers: carried,
       },
     };
     return created(response, `/v1/workspaces/${auth.ws}/cycles/${cycle.id}`);
@@ -365,10 +370,7 @@ export const cycleHandlers: RequestHandler[] = [
         { issue: 'open_cycle', cycle_id: current.id },
       ]);
     }
-    if (current) {
-      current.status = 'closed';
-      current.closed_at = now();
-    }
+    if (current) closeAndCarry(auth.ws, current, now());
     cycle.status = 'open';
     return HttpResponse.json(unscoped(cycle));
   }),
@@ -376,7 +378,7 @@ export const cycleHandlers: RequestHandler[] = [
   /**
    * Fechar (BE-056), com `?dry_run=true` para conferir antes. Os pendentes são os itens não
    * quitados do checklist: receitas primeiro, depois por vencimento. O saldo das pessoas e o resto
-   * da fatura paga em parte vêm em `carryovers` (os mocks só listam; a transferência é da FE-082).
+   * da fatura paga em parte passam para o próximo ciclo não fechado e vêm em `carryovers` (BE-113, BE-117).
    */
   http.post(wsUrl('/cycles/:id/close'), ({ request, params }) => {
     const auth = access(request, params.ws, 'editor');
@@ -404,34 +406,9 @@ export const cycleHandlers: RequestHandler[] = [
         amount_cents: pending_cents,
         pending_cents,
       }));
-    const next = newestFirst(auth.ws)
-      .filter((c) => c.status !== 'closed' && c.reference_month > cycle.reference_month)
-      .at(-1);
-    const to_cycle = next ? { id: next.id, label: next.label } : null;
-    const carryovers = items
-      .flatMap((i): ClosedCycle['carryovers'] => {
-        const common = { label: i.label, to_cycle };
-        if (i.item_kind === 'statement' && i.status === 'partial') {
-          return [
-            {
-              kind: 'statement',
-              account_id: i.account_id,
-              amount_cents: i.pending_cents,
-              ...common,
-            },
-          ];
-        }
-        if ((i.item_kind === 'receivable' || i.item_kind === 'payable') && i.amount_cents !== 0) {
-          const amount_cents = i.item_kind === 'payable' ? -i.amount_cents : i.amount_cents;
-          return [{ kind: 'person', person_id: i.item_id, amount_cents, ...common }];
-        }
-        return [];
-      })
-      .sort((a, b) => a.kind.localeCompare(b.kind) || a.label.localeCompare(b.label, 'pt-BR'));
-    if (!dryRun && cycle.status !== 'closed') {
-      cycle.status = 'closed';
-      cycle.closed_at = now();
-    }
+    // Antes de gravar: a resposta lista o que passa, que na origem fica em 0 depois.
+    const carryovers = pendingCarryovers(auth.ws, cycle.id, carryTarget(auth.ws, cycle));
+    if (!dryRun && cycle.status !== 'closed') closeAndCarry(auth.ws, cycle, now());
     const body: ClosedCycle = {
       cycle: dryRun ? { ...unscoped(cycle), status: 'closed', closed_at: now() } : unscoped(cycle),
       pending_items: pending,
@@ -446,6 +423,8 @@ export const cycleHandlers: RequestHandler[] = [
     const cycle = db.cycles.find((c) => c.workspace_id === auth.ws && c.id === params.id);
     if (!cycle) return notFound();
     if (cycle.status !== 'closed') return businessRule('not_closed');
+    const blocked = undoCarryOut(auth.ws, cycle.id);
+    if (blocked) return businessRule('carryover_in_closed_cycle', { cycle_id: blocked });
     cycle.status = 'planned';
     cycle.closed_at = null;
     return HttpResponse.json(unscoped(cycle));

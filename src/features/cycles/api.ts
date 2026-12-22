@@ -105,7 +105,8 @@ export function useUpdateCycle() {
 
 /**
  * Novo ciclo (BE-052). Invalida os ciclos (lista, seletor e, com `close_current`, o que foi
- * fechado, que fica abaixo de `keys.cycles`) e o workspace (`open_cycle_id`, `cycles_count`).
+ * fechado, que fica abaixo de `keys.cycles`), o workspace (`open_cycle_id`, `cycles_count`) e as
+ * pessoas: o ciclo novo recebe o saldo dos fechados anteriores (BE-113).
  */
 export function useCreateCycle() {
   const { workspaceId: ws } = useSession();
@@ -116,14 +117,16 @@ export function useCreateCycle() {
       Promise.all([
         qc.invalidateQueries({ queryKey: keys.cycles(ws!) }),
         qc.invalidateQueries({ queryKey: keys.workspace(ws!), exact: true }),
+        qc.invalidateQueries({ queryKey: keys.people(ws!) }),
       ]),
   });
 }
 
 /**
  * Depois de mudar o status de um ciclo: a lista, o seletor e os detalhes (`keys.cycles` é prefixo
- * de `keys.cycle`, então pega também o ciclo fechado junto ao tornar outro atual) e o workspace
- * (`open_cycle_id`). As pessoas entram pelo extrato (FE-070), que mostra o status de cada ciclo.
+ * de `keys.cycle`, então pega também o ciclo fechado junto ao tornar outro atual e o que recebe os
+ * saldos, FE-082) e o workspace (`open_cycle_id`). As pessoas entram pelo extrato (FE-070), que
+ * mostra o status e o saldo de cada ciclo.
  */
 function invalidateCycleStatus(qc: QueryClient, ws: string) {
   return Promise.all([
@@ -145,7 +148,7 @@ export function useOpenCycle() {
 }
 
 /**
- * Fechar (BE-056). `dryRun` só confere: devolve os pendentes sem fechar e não invalida nada.
+ * Fechar (BE-056). `dryRun` só confere: devolve o que passa e os pendentes sem fechar e não invalida nada.
  */
 export function useCloseCycle() {
   const { workspaceId: ws } = useSession();

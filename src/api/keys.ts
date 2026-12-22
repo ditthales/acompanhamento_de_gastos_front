@@ -42,10 +42,15 @@ export const keys = {
   settlements: (ws: string, f: object) => ['ws', ws, 'settlements', f] as const,
 };
 
+/** O que uma escrita num ciclo pode mudar nos outros, pelo que passa de um para o seguinte. */
+const CARRIED_VIEWS: unknown[] = ['summary', 'checklist', 'statements', 'people-balances'];
+
 /**
  * Invalidação "do ciclo": quase toda escrita financeira muda resumo, checklist, gráficos e
- * saldos. Invalida tudo abaixo de `keys.cycle`, todas as listas de lançamentos e os saldos por
- * pessoa dos outros ciclos, que trazem o que ficou dos ciclos anteriores (BE-104).
+ * saldos. Invalida tudo abaixo de `keys.cycle`, todas as listas de lançamentos e, nos **outros**
+ * ciclos, resumo, checklist, faturas e saldos por pessoa: a dívida e o resto da fatura passam para
+ * o ciclo seguinte (M7), então mudar um altera o outro. Só o que está na tela é buscado de novo; o
+ * resto fica marcado como velho.
  */
 export async function invalidateCycle(qc: QueryClient, ws: string, cycleId: string): Promise<void> {
   await Promise.all([
@@ -53,7 +58,7 @@ export async function invalidateCycle(qc: QueryClient, ws: string, cycleId: stri
     qc.invalidateQueries({ queryKey: ['ws', ws, 'transactions'] }),
     qc.invalidateQueries({
       queryKey: keys.cycles(ws),
-      predicate: ({ queryKey }) => queryKey[4] === 'people-balances',
+      predicate: ({ queryKey }) => CARRIED_VIEWS.includes(queryKey[4]),
     }),
   ]);
 }

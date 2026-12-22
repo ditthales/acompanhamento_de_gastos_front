@@ -20,17 +20,27 @@ const isCard = (ws: string, accountId: string | null) =>
   accountId !== null &&
   inWorkspace(db.accounts, ws).some((a) => a.id === accountId && a.kind === 'credit_card');
 
-/** Situação da fatura (BE-116): o que falta é valor − pago, nunca menor que 0. */
+/** O resto que veio da fatura anterior e o que passou para a seguinte (BE-117). */
+function statementCarried(accountId: string, cycleId: string) {
+  const sum = (field: 'to_cycle_id' | 'from_cycle_id') =>
+    db.carryovers
+      .filter((k) => k.account_id === accountId && k[field] === cycleId)
+      .reduce((total, k) => total + k.amount_cents, 0);
+  return { carried_in_cents: sum('to_cycle_id'), carried_out_cents: sum('from_cycle_id') };
+}
+
+/** Situação da fatura (BE-116): o que falta é valor − pago − o que passou, nunca menor que 0. */
 export function statementPayment(
   s: Pick<Statement, 'settled_at' | 'settled_amount_cents'>,
   amount: number,
+  carriedOut = 0,
 ): Pick<Statement, 'settled_amount_cents' | 'pending_cents' | 'status'> {
   if (s.settled_at === null) {
     return { settled_amount_cents: null, pending_cents: amount, status: 'open' };
   }
   // Sem valor registrado (cenários antigos), paga por inteiro.
   const paid = s.settled_amount_cents ?? amount;
-  const pending = Math.max(amount - paid, 0);
+  const pending = Math.max(amount - carriedOut - paid, 0);
   return {
     settled_amount_cents: s.settled_amount_cents,
     pending_cents: pending,
@@ -45,10 +55,11 @@ export function checklistItems(ws: string, cycleId: string): ChecklistItem[] {
   const statements: ChecklistItem[] = inWorkspace(db.statements, ws)
     .filter((s) => s.cycle_id === cycleId)
     .map((s) => {
+      const carried = statementCarried(s.account_id, cycleId);
       const amount = transactions
         .filter((t) => t.type === 'expense' && t.account_id === s.account_id)
-        .reduce((sum, t) => sum + t.amount_cents, 0);
-      const payment = statementPayment(s, amount);
+        .reduce((sum, t) => sum + t.amount_cents, carried.carried_in_cents);
+      const payment = statementPayment(s, amount, carried.carried_out_cents);
       return {
         item_kind: 'statement',
         item_id: s.id,
@@ -59,8 +70,7 @@ export function checklistItems(ws: string, cycleId: string): ChecklistItem[] {
         ...payment,
         is_settled: payment.status === 'paid',
         account_id: s.account_id,
-        carried_in_cents: 0,
-        carried_out_cents: 0,
+        ...carried,
       };
     });
 
@@ -222,7 +232,8 @@ export function cycleStatements(ws: string, cycleId: string): Statement[] {
     )
     .map((s) => {
       const own = expenses.filter((t) => t.account_id === s.account_id);
-      const amount = own.reduce((sum, t) => sum + t.amount_cents, 0);
+      const carried = statementCarried(s.account_id, cycleId);
+      const amount = own.reduce((sum, t) => sum + t.amount_cents, carried.carried_in_cents);
       return {
         id: s.id,
         account_id: s.account_id,
@@ -231,10 +242,9 @@ export function cycleStatements(ws: string, cycleId: string): Statement[] {
         due_date: s.due_date,
         settled_at: s.settled_at,
         amount_cents: amount,
-        ...statementPayment(s, amount),
+        ...statementPayment(s, amount, carried.carried_out_cents),
         transactions_count: own.length,
-        carried_in_cents: 0,
-        carried_out_cents: 0,
+        ...carried,
       };
     });
 }

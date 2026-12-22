@@ -81,6 +81,11 @@ const pending = (label: string, amount: number, type: 'expense' | 'income'): Pen
   pending_cents: amount,
 });
 
+const linesOf = (list: HTMLElement) =>
+  within(list)
+    .getAllByRole('listitem')
+    .map((li) => li.textContent.replace(/\s/g, ' '));
+
 async function choose(user: ReturnType<typeof userEvent.setup>, label: string, action: string) {
   await user.click(within(row(label)).getByRole('button', { name: `Mais ações de ${label}` }));
   await user.click(await screen.findByRole('menuitem', { name: action }));
@@ -95,7 +100,7 @@ describe('Abrir, fechar e reabrir ciclo (FE-032)', () => {
     await choose(user, 'dez-26-jan-27', 'Fechar ciclo');
     const dialog = await screen.findByRole('dialog', { name: 'Fechar dez-26-jan-27?' });
     const list = await within(dialog).findByRole('list', {
-      name: 'Ainda há itens pendentes neste ciclo:',
+      name: 'Fica pendente em dez-26-jan-27:',
     });
     // `formatMoney` usa espaço não separável entre `R$` e o número.
     expect(
@@ -120,20 +125,79 @@ describe('Abrir, fechar e reabrir ciclo (FE-032)', () => {
     await waitFor(() => expect(within(row('dez-26-jan-27')).getByText('Fechado')).toBeVisible());
   });
 
-  it('o que eu devo a alguém aparece entre as despesas, e o que me devem entre as receitas (FE-080)', async () => {
+  it('mostra o que passa e o que fica, passa igual ao mostrado e o ciclo seguinte já vem novo', async () => {
+    // Nubank paga em parte: faltam R$ 60,00, que passam para a fatura seguinte.
+    const nubank = db.statements.find((s) => s.id === mockId('statement', 2))!;
+    nubank.settled_at = '2026-12-20T12:00:00Z';
+    nubank.settled_amount_cents = 45230 - 6000;
+    const { user, queryClient } = await renderCycles();
+    const summaryKey = keys.summary(SEED_WS, SEED.cycles.planned);
+    await waitFor(() => expect(queryClient.getQueryData(summaryKey)).toBeDefined());
+    expect(queryClient.getQueryData(summaryKey)).toMatchObject({ projected_balance_cents: 0 });
+
+    await choose(user, 'dez-26-jan-27', 'Fechar ciclo');
+    const dialog = await screen.findByRole('dialog', { name: 'Fechar dez-26-jan-27?' });
+    const carried = await within(dialog).findByRole('list', { name: 'Passa para jan-fev-27:' });
+    expect(linesOf(carried)).toEqual([
+      'Você deve R$ 30,00 a Bruno',
+      'Mãe R$ 23,50',
+      'Parceira R$ 96,00',
+      'Fatura Nubank R$ 60,00',
+    ]);
+    const stays = within(dialog).getByRole('list', { name: 'Fica pendente em dez-26-jan-27:' });
+    expect(linesOf(stays)).toContain('Inter R$ 263,50 ainda não está pago');
+    expect(linesOf(stays).join()).not.toMatch(/Nubank|Parceira/);
+    expect(await axe(dialog)).toHaveNoViolations();
+
+    await user.click(within(dialog).getByRole('button', { name: 'Fechar assim mesmo' }));
+    expect(await screen.findByText('dez-26-jan-27 foi fechado.')).toBeVisible();
+    // A mesma lista chegou ao ciclo seguinte, e a linha dele na tela já mostra o saldo novo.
+    expect(db.carryovers.map((k) => [k.to_cycle_id, k.amount_cents])).toEqual(
+      [-3000, 2350, 9600, 6000].map((cents) => [SEED.cycles.planned, cents]),
+    );
+    await waitFor(() =>
+      expect(queryClient.getQueryData(summaryKey)).toMatchObject({
+        pending_income_cents: 2350 + 9600,
+        pending_expense_cents: 3000 + 6000,
+      }),
+    );
+  });
+
+  it('sem ciclo seguinte, diz que os valores entram quando ele for criado', async () => {
+    db.cycles = db.cycles.filter((c) => c.id !== SEED.cycles.planned);
     const { user } = await renderCycles();
     await choose(user, 'dez-26-jan-27', 'Fechar ciclo');
     const dialog = await screen.findByRole('dialog', { name: 'Fechar dez-26-jan-27?' });
-    const list = await within(dialog).findByRole('list');
-    const lines = within(list)
-      .getAllByRole('listitem')
-      .map((li) => li.textContent.replace(/\s/g, ' '));
-    expect(lines.slice(0, 2)).toEqual([
-      'Mãe R$ 23,50 ainda não foi recebido',
-      'Parceira R$ 96,00 ainda não foi recebido',
-    ]);
-    expect(lines).toContain('Pagar a Bruno R$ 30,00');
-    expect(lines.indexOf('Pagar a Bruno R$ 30,00')).toBeGreaterThan(1);
+    const carried = await within(dialog).findByRole('list', {
+      name: 'Passa para o próximo ciclo:',
+    });
+    expect(linesOf(carried)).toHaveLength(3);
+    expect(
+      within(dialog).getByText(
+        'Ainda não há próximo ciclo. Estes valores entram quando ele for criado.',
+      ),
+    ).toBeVisible();
+  });
+
+  it('só com saldos passando, não fala em pendência', async () => {
+    dryRunReturns(
+      [],
+      [
+        {
+          kind: 'person',
+          person_id: SEED.people.partner,
+          label: 'Parceira',
+          amount_cents: 9600,
+          to_cycle: { id: SEED.cycles.planned, label: 'jan-fev-27' },
+        },
+      ],
+    );
+    const { user } = await renderCycles();
+    await choose(user, 'dez-26-jan-27', 'Fechar ciclo');
+    const dialog = await screen.findByRole('dialog', { name: 'Fechar dez-26-jan-27?' });
+    expect(await within(dialog).findAllByRole('list')).toHaveLength(1);
+    expect(within(dialog).queryByText(/Fica pendente/)).not.toBeInTheDocument();
+    expect(within(dialog).getByRole('button', { name: 'Fechar ciclo' })).toBeVisible();
   });
 
   it('sem pendentes, a confirmação é simples', async () => {
@@ -167,9 +231,15 @@ describe('Abrir, fechar e reabrir ciclo (FE-032)', () => {
     expect(
       await within(dialog).findByText('O ciclo atual dez-26-jan-27 será fechado.'),
     ).toBeVisible();
+    // Os mesmos blocos de fechar, conferidos antes sem fechar nada.
+    expect(within(dialog).getByRole('list', { name: 'Passa para jan-fev-27:' })).toBeVisible();
+    expect(
+      within(dialog).getByRole('list', { name: 'Fica pendente em dez-26-jan-27:' }),
+    ).toBeVisible();
+    expect(calls).toEqual([{ action: 'close', search: '?dry_run=true', body: undefined }]);
     await user.click(within(dialog).getByRole('button', { name: 'Tornar atual' }));
     expect(await screen.findByText('jan-fev-27 agora é o ciclo atual.')).toBeVisible();
-    await waitFor(() => expect(calls[0]?.body).toEqual({ close_current: true }));
+    await waitFor(() => expect(calls[1]?.body).toEqual({ close_current: true }));
     expect(db.cycles.find((c) => c.id === SEED.cycles.planned)!.status).toBe('open');
     expect(db.cycles.find((c) => c.id === SEED.cycles.open)!.status).toBe('closed');
     await waitFor(() => expect(within(row('jan-fev-27')).getByText('Atual')).toBeVisible());
@@ -180,9 +250,37 @@ describe('Abrir, fechar e reabrir ciclo (FE-032)', () => {
     await choose(user, 'nov-dez-26', 'Reabrir');
     const dialog = await screen.findByRole('dialog', { name: 'Reabrir nov-dez-26?' });
     expect(within(dialog).getByText(/volta a aceitar edições/)).toBeVisible();
+    expect(
+      within(dialog).getByText(
+        'Os saldos que passaram dele para o ciclo seguinte voltam para ele.',
+      ),
+    ).toBeVisible();
     await user.click(within(dialog).getByRole('button', { name: 'Reabrir ciclo' }));
     expect(await screen.findByText('nov-dez-26 foi reaberto.')).toBeVisible();
     await waitFor(() => expect(within(row('nov-dez-26')).getByText('Reaberto')).toBeVisible());
+  });
+
+  it('Reabrir com o saldo num ciclo já fechado mostra qual reabrir primeiro, com link', async () => {
+    db.carryovers.push({
+      workspace_id: SEED_WS,
+      from_cycle_id: SEED.cycles.closed,
+      to_cycle_id: SEED.cycles.open,
+      person_id: SEED.people.partner,
+      account_id: null,
+      amount_cents: 58610,
+    });
+    db.cycles.find((c) => c.id === SEED.cycles.open)!.status = 'closed';
+    const { user } = await renderCycles();
+    await choose(user, 'nov-dez-26', 'Reabrir');
+    const dialog = await screen.findByRole('dialog', { name: 'Reabrir nov-dez-26?' });
+    await user.click(within(dialog).getByRole('button', { name: 'Reabrir ciclo' }));
+    const link = await within(dialog).findByRole('link', { name: 'Reabra dez-26-jan-27 primeiro' });
+    expect(within(dialog).getByRole('button', { name: 'Reabrir ciclo' })).toBeDisabled();
+    expect(await axe(dialog)).toHaveNoViolations();
+    await user.click(link);
+    await waitFor(() => expect(window.location.pathname).toBe(`/ciclos/${SEED.cycles.open}`));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(db.cycles.find((c) => c.id === SEED.cycles.closed)!.status).toBe('closed');
   });
 
   it('erro da API vira aviso e o ciclo continua como estava', async () => {
