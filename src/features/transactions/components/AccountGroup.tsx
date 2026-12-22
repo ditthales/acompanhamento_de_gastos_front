@@ -1,5 +1,4 @@
 import { Badge, Button, Text } from '@mantine/core';
-import { MoneyText } from '@/components/MoneyText';
 import type { ChecklistItem, Statement } from '@/features/cycles/types';
 import { t } from '@/i18n/pt-BR';
 import type { StatementItem } from '@/features/dashboard/hooks/useChecklist';
@@ -8,6 +7,7 @@ import { formatDate } from '@/lib/dates';
 import { formatMoney } from '@/lib/money';
 import type { AccountGroup as Group } from '../lib/group-transactions';
 import type { Transaction } from '../types';
+import { FlowTotal, flowOf, type TotalShare } from './FlowTotal';
 import classes from './Transactions.module.css';
 
 export type TransactionItem = Extract<ChecklistItem, { item_kind: 'transaction' }>;
@@ -52,6 +52,8 @@ export interface AccountGroupProps {
   group: Group;
   /** A fatura do cartão no ciclo (BE-061), quando a conta é cartão. */
   statement: Statement | null;
+  /** Valor cheio ou só a minha parte. */
+  share: TotalShare;
   /** O grupo tem todas as compras do cartão: o resto da fatura anterior entra no total. */
   complete: boolean;
   /** Mostra o botão Pagar (editor e ciclo não fechado). */
@@ -69,6 +71,7 @@ export interface AccountGroupProps {
 export function AccountGroup({
   group,
   statement,
+  share,
   complete,
   canPay,
   paying,
@@ -81,6 +84,7 @@ export function AccountGroup({
       ? t('transactions.list.noAccount')
       : t('transactions.list.archivedAccount'));
   const id = `account-${group.accountId ?? 'none'}`;
+  const flow = flowOf(group.totals, share);
   const carriedIn = complete ? (statement?.carried_in_cents ?? 0) : 0;
 
   return (
@@ -100,10 +104,9 @@ export function AccountGroup({
             <span className={classes.groupCount}>{countText(group.totals.count)}</span>
           )}
         </div>
-        <MoneyText
-          cents={(group.totals?.amount_cents ?? 0) + carriedIn}
-          className={classes.groupTotal}
-        />
+        <span className={classes.groupTotal}>
+          <FlowTotal income={flow.income} expense={flow.expense + carriedIn} />
+        </span>
         {statement && (
           <div className={classes.statement}>
             <Text span size="sm" c="dimmed">

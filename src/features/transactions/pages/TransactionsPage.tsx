@@ -13,8 +13,8 @@ import { usePeopleList } from '@/features/people/hooks/usePeople';
 import { useSettleToggle } from '@/features/dashboard/hooks/useSettleToggle';
 import { t } from '@/i18n/pt-BR';
 import { formatDate, todayIn } from '@/lib/dates';
-import { formatMoney } from '@/lib/money';
 import { AccountGroup, statementItem, transactionItem } from '../components/AccountGroup';
+import { FlowTotal, flowOf } from '../components/FlowTotal';
 import { SettleBadge } from '../components/SettleBadge';
 import { EDIT_TRANSACTION_DIALOG } from '../components/TransactionDialog';
 import { TransactionFilters } from '../components/TransactionFilters';
@@ -26,11 +26,11 @@ import {
   clearFilters,
   hasFilters,
   readFilters,
+  readShare,
   readView,
   showsWholeAccounts,
   writeFilter,
   type TransactionFilters as Filters,
-  type TransactionView,
 } from '../lib/filters';
 import { groupTransactions } from '../lib/group-transactions';
 import type { Transaction } from '../types';
@@ -47,6 +47,7 @@ export function TransactionsPage() {
   const [params, setParams] = useSearchParams();
   const filters = readFilters(params);
   const view = readView(params);
+  const share = readShare(params);
 
   const accounts = useAccountList().data ?? [];
   const categories = useCategoryList().data ?? [];
@@ -61,12 +62,12 @@ export function TransactionsPage() {
 
   const setFilter = <K extends keyof Filters>(key: K, value: Filters[K]) =>
     setParams((current) => writeFilter(current, key, value), { replace: true });
-  const setView = (value: TransactionView) =>
+  const setParam = (name: string, value: string | null) =>
     setParams(
       (current) => {
         const next = new URLSearchParams(current);
-        if (value === 'lista') next.set('view', 'lista');
-        else next.delete('view');
+        if (value === null) next.delete(name);
+        else next.set(name, value);
         return next;
       },
       { replace: true },
@@ -127,7 +128,8 @@ export function TransactionsPage() {
     />
   );
 
-  const whole = showsWholeAccounts(filters);
+  // O resto da fatura anterior não tem "minha parte": só entra no valor cheio.
+  const whole = share === 'total' && showsWholeAccounts(filters);
   // Fatura só com o resto da anterior: o cartão aparece mesmo sem compra no ciclo.
   const carriedCards = statements
     .filter(
@@ -186,6 +188,7 @@ export function TransactionsPage() {
               key={group.accountId ?? 'none'}
               group={group}
               statement={statement}
+              share={share}
               complete={whole}
               canPay={canPay}
               paying={statement !== null && payingId === statement.id}
@@ -222,15 +225,26 @@ export function TransactionsPage() {
             })}
           </Text>
         </Stack>
-        <SegmentedControl
-          aria-label={t('transactions.list.view')}
-          value={view}
-          onChange={(value) => setView(value === 'lista' ? 'lista' : 'conta')}
-          data={[
-            { value: 'conta', label: t('transactions.list.byAccount') },
-            { value: 'lista', label: t('transactions.list.flat') },
-          ]}
-        />
+        <Group gap="sm">
+          <SegmentedControl
+            aria-label={t('transactions.list.share')}
+            value={share}
+            onChange={(value) => setParam('share', value === 'mine' ? 'mine' : null)}
+            data={[
+              { value: 'total', label: t('transactions.list.shareTotal') },
+              { value: 'mine', label: t('transactions.list.shareMine') },
+            ]}
+          />
+          <SegmentedControl
+            aria-label={t('transactions.list.view')}
+            value={view}
+            onChange={(value) => setParam('view', value === 'lista' ? 'lista' : null)}
+            data={[
+              { value: 'conta', label: t('transactions.list.byAccount') },
+              { value: 'lista', label: t('transactions.list.flat') },
+            ]}
+          />
+        </Group>
       </Group>
 
       <TransactionFilters
@@ -250,10 +264,9 @@ export function TransactionsPage() {
               : t('transactions.list.count', { count: totals.count })}
           </span>
           <span>
-            {t('transactions.list.totals', {
-              amount: formatMoney(totals.amount_cents),
-              mine: formatMoney(totals.my_amount_cents),
-            })}
+            {t(share === 'mine' ? 'transactions.list.shareMine' : 'transactions.list.shareTotal')}
+            {': '}
+            <FlowTotal {...flowOf(totals, share)} />
           </span>
         </footer>
       )}

@@ -306,10 +306,13 @@ Alias `@/` aponta para `src/`.
   visão "Por conta" (padrão; `groupTransactions` ordena por `sort_order` e põe "Sem conta" no fim)
   ou "Lista" (`?view=lista`, tudo por data com a conta em cada linha). O total de cada grupo e o
   rodapé vêm de `totals` e `totals.by_account` do `GET …/transactions`, nunca da soma da página.
+  Receita e despesa nunca se somam (FE-086, `FlowTotal`): com as duas, "Entrou … · Saiu …"; com uma
+  só, o valor (receita com `+`). "Total | Só meu" (`?share=mine`, como nos gráficos do painel) troca
+  os totais para a minha parte.
   Cartões mostram a fatura de `GET …/cycles/{id}/statements` (vencimento, "Em aberto",
   "Paga em parte" ou "Paga", e Pagar ou Completar). O resto da fatura anterior não é lançamento: tem
-  uma linha própria e soma no total do grupo, menos com filtro que esconde compras (FE-085). Filtros na URL com os nomes da API (`account_id` e
-  `category_id` repetidos, `type`, `person_id`, `installments`, `pending_only`, `q` com 300 ms de
+  uma linha própria e soma no total do grupo, menos em "Só meu" ou com filtro que
+  esconde compras (FE-085). Filtros na URL com os nomes da API (`account_id` e `category_id` repetidos, `type`, `person_id`, `installments`, `pending_only`, `q` com 300 ms de
   espera); no celular, ficam atrás do botão "Filtros". Páginas pelo `next_cursor`
   (`useInfiniteQuery`, "Carregar mais", sem repetir `id`). A linha abre a edição por
   `?dialog=editar&id=…` (FE-053).

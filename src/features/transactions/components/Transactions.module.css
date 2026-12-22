@@ -105,6 +105,31 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* "Entrou" e "Saiu" quebram inteiros quando não cabem lado a lado. */
+.flow {
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  column-gap: 6px;
+
+  & > * {
+    white-space: nowrap;
+  }
+
+  /* No celular os dois valores costumam ficar um sobre o outro: o ponto sobraria no fim da linha. */
+  @media (max-width: 48em) {
+    column-gap: var(--mantine-spacing-sm);
+
+    & > [aria-hidden] {
+      display: none;
+    }
+  }
+}
+
+.groupTotal .flow {
+  font-size: var(--mantine-font-size-md);
+}
+
 .statement {
   grid-column: 1 / -1;
   display: flex;
