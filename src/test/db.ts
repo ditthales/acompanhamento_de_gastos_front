@@ -80,6 +80,14 @@ export type DbGoal = Scoped<
 /** Aporte (+) ou retirada (−) de uma reserva (BE-125). */
 export type DbGoalMovement = Scoped<GoalMovement>;
 
+/** Aporte planejado da reserva num ciclo (`goal_cycle_plans`, BE-123). */
+export interface DbGoalPlan {
+  workspace_id: string;
+  goal_id: string;
+  cycle_id: string;
+  planned_cents: number;
+}
+
 export interface Db {
   /**
    * "Cookie de refresh" simulado: `signedIn` diz se o navegador tem o cookie, e `userId` de quem.
@@ -108,6 +116,7 @@ export interface Db {
   budgets: DbBudget[];
   goals: DbGoal[];
   goalMovements: DbGoalMovement[];
+  goalPlans: DbGoalPlan[];
 }
 
 function empty(): Db {
@@ -133,6 +142,7 @@ function empty(): Db {
     budgets: [],
     goals: [],
     goalMovements: [],
+    goalPlans: [],
   };
 }
 

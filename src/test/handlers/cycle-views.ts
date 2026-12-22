@@ -8,6 +8,7 @@ import type {
 import type { CyclePeopleBalances } from '@/features/settlements/types';
 import type { Transaction } from '@/features/transactions/types';
 import { db, inWorkspace } from '../db';
+import { goalChecklistItems } from '../goal-plans';
 import { personCycleAmounts, personCycleBalances, personName } from '../person-balances';
 
 /**
@@ -48,7 +49,7 @@ export function statementPayment(
   };
 }
 
-/** Itens do checklist: faturas, lançamentos fora do cartão e o saldo de cada pessoa. */
+/** Itens do checklist: faturas, lançamentos fora do cartão o saldo de cada pessoa e as reservas. */
 export function checklistItems(ws: string, cycleId: string): ChecklistItem[] {
   const transactions = inWorkspace(db.transactions, ws).filter((t) => t.cycle_id === cycleId);
 
@@ -107,7 +108,7 @@ export function checklistItems(ws: string, cycleId: string): ChecklistItem[] {
     forecast_in_cents: b.forecast_in_cents,
   }));
 
-  return [...statements, ...loose, ...people];
+  return [...statements, ...loose, ...people, ...goalChecklistItems(ws, cycleId)];
 }
 
 /**

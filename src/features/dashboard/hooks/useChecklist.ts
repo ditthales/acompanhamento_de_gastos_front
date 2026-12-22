@@ -13,7 +13,7 @@ import type { Transaction, TransactionList } from '@/features/transactions/types
 import { wsPath } from '@/features/workspace/api';
 
 /** Checklist do ciclo (BE-059). `pendingOnly` filtra no servidor; a chave fica abaixo de `keys.checklist`. */
-export function useChecklist(cycleId: string, { pendingOnly = false } = {}) {
+export function useChecklist(cycleId: string, { pendingOnly = false, enabled = true } = {}) {
   const { workspaceId: ws } = useSession();
   return useQuery({
     queryKey: [...keys.checklist(ws ?? '', cycleId), { pendingOnly }] as const,
@@ -22,7 +22,7 @@ export function useChecklist(cycleId: string, { pendingOnly = false } = {}) {
         query: pendingOnly ? { pending_only: true } : undefined,
         signal,
       }),
-    enabled: ws !== null,
+    enabled: ws !== null && enabled,
   });
 }
 

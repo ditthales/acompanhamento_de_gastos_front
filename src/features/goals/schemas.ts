@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { t } from '@/i18n/pt-BR';
+import { formatMoney } from '@/lib/money';
 import type { Goal } from './types';
 
 const HEX = /^#[0-9a-fA-F]{6}$/;
@@ -104,3 +105,44 @@ export function goalChanges(goal: Goal, v: GoalFormData): UpdateGoalBody {
     ...(changesPlan(goal, v) ? { apply_to_open_cycles: v.apply_to_open_cycles } : {}),
   };
 }
+
+/** Corpo de `POST {ws}/goals/{id}/movements` (BE-125): um valor com sinal, ou `fulfill_plan`. */
+export const createGoalMovementSchema = z
+  .strictObject({
+    id: z.uuid().optional(),
+    amount_cents: z
+      .number()
+      .int()
+      .refine((v) => v !== 0)
+      .optional(),
+    fulfill_plan: z.literal(true).optional(),
+    occurred_on: z.iso.date().optional(),
+    cycle_id: z.uuid().optional(),
+    notes: z.string().max(500).nullable().optional(),
+  })
+  .refine((m) => (m.amount_cents === undefined) !== (m.fulfill_plan === undefined), {
+    path: ['amount_cents'],
+  });
+export type CreateGoalMovementBody = z.infer<typeof createGoalMovementSchema>;
+
+/** Corpo de `PUT {ws}/cycles/{id}/goals/{goalId}/plan` (BE-126). */
+export const putGoalPlanSchema = z.strictObject({ planned_cents: z.number().int().nonnegative() });
+
+export type MovementKind = 'deposit' | 'withdrawal';
+
+/** Formulário de aportar e retirar (FE-094). O valor é sem sinal; retirada não passa do saldo. */
+export const movementFormSchema = (kind: MovementKind, balanceCents: number) =>
+  z.object({
+    amount_cents: z
+      .number()
+      .int()
+      .nullable()
+      .refine((v) => v !== null && v > 0, t('validation.movementAmount'))
+      .refine(
+        (v) => kind === 'deposit' || v === null || v <= balanceCents,
+        t('goals.movement.overBalance', { balance: formatMoney(balanceCents) }),
+      ),
+    occurred_on: z.iso.date(t('validation.goalDate')),
+    notes: z.string().trim().max(500, t('validation.goalNotes')),
+  });
+export type MovementFormValues = z.infer<ReturnType<typeof movementFormSchema>>;

@@ -1,5 +1,12 @@
 import { Anchor, Badge, Button, Group, Skeleton, Stack, Text, Title } from '@mantine/core';
-import { IconArrowLeft, IconCircleCheck, IconPencil, IconSearch } from '@tabler/icons-react';
+import {
+  IconArrowDownLeft,
+  IconArrowLeft,
+  IconArrowUpRight,
+  IconCircleCheck,
+  IconPencil,
+  IconSearch,
+} from '@tabler/icons-react';
 import { Link, useParams, useSearchParams } from 'react-router';
 import { errorMessage, isApiError } from '@/api/errors';
 import { EmptyState } from '@/components/EmptyState';
@@ -14,7 +21,8 @@ import classes from '../components/Goals.module.css';
 import { MovementList } from '../components/MovementList';
 import { useGoalArchive } from '../hooks/useGoalArchive';
 import { goalForecast, goalState } from '../lib/forecast';
-import { goalFormParams } from '../lib/links';
+import { goalFormParams, movementDialogParams } from '../lib/links';
+import type { MovementKind } from '../schemas';
 import type { Goal } from '../types';
 
 function BackLink() {
@@ -104,6 +112,8 @@ export function GoalPage() {
 
   const archived = goal.archived_at !== null;
   const state = goalState(goal);
+  const openMovement = (kind: MovementKind) =>
+    setParams((current) => movementDialogParams(current, { goalId: goal.id, kind }));
   return (
     <Stack gap="xl" maw={760}>
       <Stack gap="sm">
@@ -161,6 +171,24 @@ export function GoalPage() {
           {archived ? t('goals.archivedNote') : goalForecast(goal)}
         </span>
         <Facts goal={goal} />
+        {canEdit && !archived && (
+          <Group gap="xs">
+            <Button
+              leftSection={<IconArrowDownLeft size={18} aria-hidden="true" />}
+              onClick={() => openMovement('deposit')}
+            >
+              {t('goals.movement.deposit')}
+            </Button>
+            <Button
+              variant="default"
+              leftSection={<IconArrowUpRight size={18} aria-hidden="true" />}
+              disabled={goal.balance_cents <= 0}
+              onClick={() => openMovement('withdrawal')}
+            >
+              {t('goals.movement.withdraw')}
+            </Button>
+          </Group>
+        )}
         {goal.notes && (
           <Text size="sm" style={{ whiteSpace: 'pre-line' }}>
             {goal.notes}

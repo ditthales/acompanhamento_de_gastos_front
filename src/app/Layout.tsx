@@ -27,6 +27,7 @@ import { useCycle } from '@/features/cycles/api';
 import { CycleSelector } from '@/features/cycles/CycleSelector';
 import { NewCycleDialog } from '@/features/cycles/components/NewCycleDialog';
 import { GoalFormPanel } from '@/features/goals/components/GoalFormPanel';
+import { MovementDialog } from '@/features/goals/components/MovementDialog';
 import { InstallmentPlanDialog } from '@/features/installments/components/InstallmentPlanDialog';
 import { SelectedCycleProvider } from '@/features/cycles/selected-cycle';
 import {
@@ -262,6 +263,11 @@ export function Layout() {
       {/* Criar ou editar reserva (FE-093), por `?dialog=nova-reserva` ou `editar-reserva&goal=`. */}
       <Can role="editor">
         <GoalFormPanel />
+      </Can>
+
+      {/* Aportar e retirar (FE-094), da página da reserva e do checklist, por `?dialog=reserva`. */}
+      <Can role="editor">
+        <MovementDialog />
       </Can>
     </SelectedCycleProvider>
   );

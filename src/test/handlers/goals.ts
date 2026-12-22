@@ -1,8 +1,26 @@
 import { http, HttpResponse, type RequestHandler } from 'msw';
-import { createGoalSchema, updateGoalSchema } from '@/features/goals/schemas';
-import type { Goal, GoalList, GoalMovementList } from '@/features/goals/types';
-import { addMonths, monthsBetween } from '@/lib/dates';
+import {
+  createGoalMovementSchema,
+  createGoalSchema,
+  putGoalPlanSchema,
+  updateGoalSchema,
+} from '@/features/goals/schemas';
+import type {
+  CreatedGoalMovement,
+  Goal,
+  GoalList,
+  GoalMovementList,
+  GoalPlan,
+} from '@/features/goals/types';
+import { addMonths, monthsBetween, todayIn } from '@/lib/dates';
 import { db, unscoped, type DbGoal } from '../db';
+import {
+  applyGoalToOpenCycles,
+  dropOpenPlans,
+  goalBalance,
+  goalCycleTotals,
+  putPlan,
+} from '../goal-plans';
 import { currentReferenceMonth } from './installments';
 import {
   access,
@@ -17,10 +35,9 @@ import {
 } from './shared';
 
 /** Linha do banco → `Goal` da API, com saldo e previsão como o backend calcula (BE-124). */
-export function goalView({ workspace_id, ...row }: DbGoal): Goal {
-  const balance_cents = db.goalMovements
-    .filter((m) => m.goal_id === row.id)
-    .reduce((sum, m) => sum + m.amount_cents, row.initial_balance_cents);
+export function goalView(goal: DbGoal): Goal {
+  const { workspace_id, ...row } = goal;
+  const balance_cents = goalBalance(goal);
   const remaining_cents = Math.max(row.target_cents - balance_cents, 0);
   const month = currentReferenceMonth(workspace_id);
   let months_left: number | null = 0;
@@ -90,6 +107,7 @@ export const goalHandlers: RequestHandler[] = [
       archived_at: null,
     };
     db.goals.push(row);
+    if (body.apply_to_open_cycles ?? true) applyGoalToOpenCycles(row);
     return created(goalView(row), `/v1/workspaces/${auth.ws}/goals/${row.id}`);
   }),
 
@@ -107,8 +125,7 @@ export const goalHandlers: RequestHandler[] = [
     if ('error' in parsed) return parsed.error;
     const row = goalsOf(auth.ws).find((g) => g.id === params.id);
     if (!row) return notFound();
-    const { archived, apply_to_open_cycles, ...changes } = parsed.data;
-    void apply_to_open_cycles; // O planejado dos ciclos entra nos mocks no FE-094.
+    const { archived, apply_to_open_cycles: apply = true, ...changes } = parsed.data;
     const next: DbGoal = {
       ...row,
       ...changes,
@@ -121,7 +138,13 @@ export const goalHandlers: RequestHandler[] = [
         balance_cents: goalView(row).balance_cents,
       });
     }
+    const replan =
+      next.target_cents !== row.target_cents ||
+      next.initial_balance_cents !== row.initial_balance_cents ||
+      next.monthly_contribution_cents !== row.monthly_contribution_cents ||
+      (row.archived_at !== null && next.archived_at === null);
     Object.assign(row, next);
+    if (apply && replan && !row.archived_at) applyGoalToOpenCycles(row);
     return HttpResponse.json(goalView(row));
   }),
 
@@ -131,6 +154,7 @@ export const goalHandlers: RequestHandler[] = [
     const row = goalsOf(auth.ws).find((g) => g.id === params.id);
     if (!row) return notFound();
     row.archived_at ??= now();
+    dropOpenPlans(row);
     return noContent();
   }),
 
@@ -150,6 +174,73 @@ export const goalHandlers: RequestHandler[] = [
     const body: GoalMovementList = {
       items: all.slice(offset, offset + limit).map(unscoped),
       next_cursor: offset + limit < all.length ? btoa(String(offset + limit)) : null,
+    };
+    return HttpResponse.json(body);
+  }),
+
+  http.post(wsUrl('/goals/:id/movements'), async ({ request, params }) => {
+    const auth = access(request, params.ws, 'editor');
+    if ('error' in auth) return auth.error;
+    const parsed = await parseBody(request, createGoalMovementSchema);
+    if ('error' in parsed) return parsed.error;
+    const goal = goalsOf(auth.ws).find((g) => g.id === params.id);
+    if (!goal) return notFound();
+    if (goal.archived_at) return businessRule('archived_reference', { field: 'goal_id' });
+    const { data: body } = parsed;
+    if (db.goalMovements.some((m) => m.id === body.id)) return errorResponse(409, 'DUPLICATE_ID');
+    const occurred_on = body.occurred_on ?? todayIn(auth.user.timezone);
+    const cycle = db.cycles.find(
+      (c) =>
+        c.workspace_id === auth.ws &&
+        (body.cycle_id
+          ? c.id === body.cycle_id
+          : c.start_date <= occurred_on && occurred_on <= c.end_date),
+    );
+    if (!cycle) return businessRule('no_cycle_for_date', { field: 'occurred_on' });
+    if (cycle.status === 'closed') return errorResponse(409, 'CYCLE_CLOSED');
+    const totals = goalCycleTotals(goal.id, cycle.id);
+    const amount_cents =
+      body.amount_cents ?? Math.max(totals.planned_cents - totals.deposited_cents, 0);
+    if (amount_cents === 0) return businessRule('nothing_to_contribute', { field: 'fulfill_plan' });
+    if (amount_cents < 0 && goalBalance(goal) + amount_cents < 0) {
+      return businessRule('insufficient_goal_balance', {
+        field: 'amount_cents',
+        balance_cents: goalBalance(goal),
+      });
+    }
+    const movement = {
+      id: body.id ?? crypto.randomUUID(),
+      goal_id: goal.id,
+      cycle_id: cycle.id,
+      amount_cents,
+      occurred_on,
+      notes: body.notes ?? null,
+      created_at: now(),
+    };
+    db.goalMovements.push({ ...movement, workspace_id: auth.ws });
+    const response: CreatedGoalMovement = { movement, goal: goalView(goal) };
+    return created(response, `/v1/workspaces/${auth.ws}/goal-movements/${movement.id}`);
+  }),
+
+  /** O planejado só daquele ciclo (BE-126). */
+  http.put(wsUrl('/cycles/:id/goals/:goalId/plan'), async ({ request, params }) => {
+    const auth = access(request, params.ws, 'editor');
+    if ('error' in auth) return auth.error;
+    const parsed = await parseBody(request, putGoalPlanSchema);
+    if ('error' in parsed) return parsed.error;
+    const goal = goalsOf(auth.ws).find((g) => g.id === params.goalId);
+    const cycle = db.cycles.find((c) => c.workspace_id === auth.ws && c.id === params.id);
+    if (!goal || !cycle) return notFound();
+    if (cycle.status === 'closed') return errorResponse(409, 'CYCLE_CLOSED');
+    if (goal.archived_at) return businessRule('archived_reference', { field: 'goal_id' });
+    putPlan(auth.ws, goal.id, cycle.id, parsed.data.planned_cents);
+    const { planned_cents, deposited_cents } = goalCycleTotals(goal.id, cycle.id);
+    const body: GoalPlan = {
+      goal_id: goal.id,
+      cycle_id: cycle.id,
+      planned_cents,
+      deposited_cents,
+      pending_cents: Math.max(planned_cents - deposited_cents, 0),
     };
     return HttpResponse.json(body);
   }),

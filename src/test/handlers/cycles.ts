@@ -19,6 +19,7 @@ import {
   undoCarryOut,
 } from '../carryovers';
 import { makeCycle, nextId } from '../factories';
+import { planNewCycle } from '../goal-plans';
 import { addMonths } from '@/lib/dates';
 import {
   categoryTotals,
@@ -185,6 +186,7 @@ export const cycleHandlers: RequestHandler[] = [
     }
     if (current) closeAndCarry(auth.ws, current, now());
     const carried = carryIntoNew(auth.ws, cycle);
+    const goals = planNewCycle(auth.ws, cycle.id);
     const ref = body.reference_month;
     const response: CreatedCycle = {
       cycle,
@@ -203,7 +205,7 @@ export const cycleHandlers: RequestHandler[] = [
             p.last_reference_month >= ref,
         ).length,
         carryovers: carried,
-        goal_contributions: 0,
+        goal_contributions: goals,
       },
     };
     return created(response, `/v1/workspaces/${auth.ws}/cycles/${cycle.id}`);
@@ -390,7 +392,9 @@ export const cycleHandlers: RequestHandler[] = [
     const items = checklistItems(auth.ws, cycle.id);
     const isPending = (i: ChecklistItem): i is Extract<ChecklistItem, PendingKind> =>
       !i.is_settled &&
-      (i.item_kind === 'transaction' || (i.item_kind === 'statement' && i.status === 'open'));
+      (i.item_kind === 'transaction' ||
+        i.item_kind === 'goal_contribution' ||
+        (i.item_kind === 'statement' && i.status === 'open'));
     const pending: PendingItem[] = items
       .filter(isPending)
       .sort(

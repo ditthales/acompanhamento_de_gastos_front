@@ -501,7 +501,7 @@ export function seedGoals(db: Db): void {
       initial_balance_cents: 50000,
       monthly_contribution_cents: 50000,
     }),
-    goal(2, { name: 'Viagem', target_cents: 600000, initial_balance_cents: 120000 }),
+    goal(2, { name: 'Viagem', target_cents: 600000, initial_balance_cents: 100000 }),
     goal(3, {
       name: 'Notebook',
       target_cents: 400000,
@@ -516,20 +516,34 @@ export function seedGoals(db: Db): void {
       archived_at: '2026-11-20T12:00:00Z',
     }),
   ];
-  const movement = (n: number, amount_cents: number, occurred_on: string, cycle_id: string) => ({
+  const movement = (
+    n: number,
+    amount_cents: number,
+    occurred_on: string,
+    cycle_id: string,
+    goal = 1,
+  ) => ({
     workspace_id: SEED_WS,
     id: mockId('goalMovement', n),
-    goal_id: mockId('goal', 1),
+    goal_id: mockId('goal', goal),
     cycle_id,
     amount_cents,
     occurred_on,
     notes: amount_cents < 0 ? 'Conserto do carro' : null,
     created_at: `${occurred_on}T12:00:00Z`,
   });
-  // Somam R$ 500,00: com o saldo inicial, a reserva tem R$ 1.000,00.
+  // Emergência: somam R$ 500,00 e, com o saldo inicial, dão R$ 1.000,00. Viagem: aporte em parte.
   db.goalMovements = [
     movement(1, 50000, '2026-11-10', SEED.cycles.closed),
     movement(2, 70000, '2026-12-08', SEED.cycles.open),
     movement(3, -70000, '2026-12-12', SEED.cycles.open),
+    movement(4, 20000, '2026-12-09', SEED.cycles.open, 2),
   ];
+  const plan = (goal: number, planned_cents: number) => ({
+    workspace_id: SEED_WS,
+    goal_id: mockId('goal', goal),
+    cycle_id: SEED.cycles.open,
+    planned_cents,
+  });
+  db.goalPlans = [plan(1, 50000), plan(2, 50000)];
 }

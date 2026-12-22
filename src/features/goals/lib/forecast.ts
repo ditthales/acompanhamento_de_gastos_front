@@ -1,5 +1,5 @@
 import { t } from '@/i18n/pt-BR';
-import { formatMonth } from '@/lib/dates';
+import { addMonths, formatMonth, monthsBetween } from '@/lib/dates';
 import { formatMoney } from '@/lib/money';
 import type { Goal } from '../types';
 
@@ -42,4 +42,35 @@ export function sortGoals(goals: readonly Goal[]): Goal[] {
       (a.months_left ?? 0) - (b.months_left ?? 0) ||
       a.name.localeCompare(b.name, 'pt-BR'),
   );
+}
+
+/**
+ * O efeito de um aporte (+) ou retirada (−) na previsão, antes de confirmar (FE-094): a conta do
+ * BE-124 (o que falta ÷ aporte mensal, para cima) a partir do mês base da própria previsão. `null`
+ * sem aporte mensal, quando não há previsão a mudar. Depois de gravar, vale a da API.
+ */
+export function movementEffect(
+  goal: Pick<
+    Goal,
+    | 'target_cents'
+    | 'balance_cents'
+    | 'monthly_contribution_cents'
+    | 'remaining_cents'
+    | 'months_left'
+    | 'expected_date'
+  >,
+  amountCents: number,
+  currentMonth: string,
+): string | null {
+  const remaining = Math.max(goal.target_cents - goal.balance_cents - amountCents, 0);
+  if (remaining === 0) {
+    return t(goal.remaining_cents === 0 ? 'goals.movement.stillReached' : 'goals.movement.reaches');
+  }
+  if (goal.monthly_contribution_cents === 0) return null;
+  const { expected_date: from, months_left: left } = goal;
+  const base = from && left ? addMonths(from, -left) : currentMonth;
+  const to = addMonths(base, Math.ceil(remaining / goal.monthly_contribution_cents));
+  if (!from) return t('goals.movement.newDate', { to: formatMonth(to) });
+  if (monthsBetween(from, to) === 0) return t('goals.movement.sameDate', { to: formatMonth(to) });
+  return t('goals.movement.moves', { from: formatMonth(from), to: formatMonth(to) });
 }

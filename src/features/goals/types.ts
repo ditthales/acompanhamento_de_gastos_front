@@ -10,3 +10,9 @@ export type GoalList = Schemas['GoalList'];
 /** Aporte (+) ou retirada (−) de uma reserva (BE-125). */
 export type GoalMovement = Schemas['GoalMovement'];
 export type GoalMovementList = Schemas['GoalMovementList'];
+
+/** Resposta de `POST {ws}/goals/{id}/movements` (BE-125). */
+export type CreatedGoalMovement = Schemas['CreateGoalMovementResult'];
+
+/** Resposta de `PUT {ws}/cycles/{id}/goals/{goalId}/plan` (BE-126). */
+export type GoalPlan = Schemas['GoalPlan'];
