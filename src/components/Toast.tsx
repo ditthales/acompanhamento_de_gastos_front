@@ -42,6 +42,8 @@ export const toast = {
         <Group justify="space-between" gap="sm" wrap="nowrap">
           <Text size="sm">{message}</Text>
           <Button
+            // Mensagem comprida quebra a linha, sem cortar o botão.
+            flex="none"
             size="compact-sm"
             variant="subtle"
             onClick={() => {

@@ -10,6 +10,7 @@ import {
   isSettleable,
   type PersonItem,
   type SettleableItem,
+  type StatementItem,
 } from '../hooks/useChecklist';
 import classes from './Checklist.module.css';
 
@@ -21,7 +22,7 @@ export interface ChecklistItemProps {
   /** Pode marcar (editor e ciclo não fechado). */
   canSettle: boolean;
   onToggle: (item: SettleableItem, settled: boolean) => void;
-  onPayOther: (item: SettleableItem) => void;
+  onPayOther: (item: StatementItem) => void;
   /** O saldo com uma pessoa não se marca direto: a caixa abre "Registrar acerto" (FE-071, FE-080). */
   onSettlePerson: (item: PersonItem) => void;
 }
@@ -47,6 +48,8 @@ export function ChecklistItem({
       ? t('dashboard.checklist.payTo', { name: item.label })
       : item.label;
 
+  const partlyPaid = item.item_kind === 'statement' && item.status === 'partial';
+
   let meta: string | null = null;
   if (item.item_kind === 'receivable') {
     meta = t('dashboard.checklist.receivableDetail', {
@@ -61,6 +64,8 @@ export function ChecklistItem({
   if (item.item_kind === 'statement' && item.is_settled && item.settled_amount_cents !== null) {
     meta = t('dashboard.checklist.paidOther', { value: formatMoney(item.settled_amount_cents) });
   }
+
+  const details = item.item_kind === 'statement' ? statementDetails(item) : [];
 
   const name =
     item.item_kind === 'statement' ? (
@@ -115,6 +120,9 @@ export function ChecklistItem({
       ) : isSettleable(item) ? (
         <Checkbox
           checked={item.is_settled}
+          // Pago em parte: estado intermediário, e o clique completa o pagamento (FE-085).
+          indeterminate={partlyPaid}
+          aria-checked={partlyPaid ? 'mixed' : undefined}
           disabled={!canSettle}
           aria-label={t(
             income ? 'dashboard.checklist.markReceived' : 'dashboard.checklist.markPaid',
@@ -127,7 +135,16 @@ export function ChecklistItem({
       )}
       <span className={classes.body}>
         {name}
-        {meta && <span className={classes.meta}>{meta}</span>}
+        {meta && (
+          <span className={classes.meta} data-due>
+            {meta}
+          </span>
+        )}
+        {details.map((detail) => (
+          <span key={detail} className={classes.meta}>
+            {detail}
+          </span>
+        ))}
       </span>
       {partial ? (
         <span className={classes.amount}>
@@ -156,6 +173,21 @@ export function ChecklistItem({
       )}
     </li>
   );
+}
+
+/** O que já foi pago de uma fatura em aberto e o que passou de uma fatura para outra (FE-085). */
+function statementDetails(item: StatementItem): string[] {
+  const details = [];
+  if (item.status === 'partial') {
+    details.push(t('statements.paidSoFar', { value: formatMoney(item.settled_amount_cents ?? 0) }));
+  }
+  if (item.carried_in_cents > 0) {
+    details.push(t('statements.carriedIn', { value: formatMoney(item.carried_in_cents) }));
+  }
+  if (item.carried_out_cents > 0) {
+    details.push(t('statements.carriedOut', { value: formatMoney(item.carried_out_cents) }));
+  }
+  return details;
 }
 
 /** Item que o app não sabe marcar (contrato mais novo que esta versão): mostra a situação e só. */

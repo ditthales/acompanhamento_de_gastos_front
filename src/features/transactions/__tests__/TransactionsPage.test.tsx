@@ -232,3 +232,67 @@ describe('Lista de lançamentos (FE-050)', () => {
     expect(window.location.search).toBe('');
   });
 });
+
+describe('Fatura paga em parte na lista por conta (FE-085)', () => {
+  const inter = () => screen.findByRole('region', { name: 'Inter' });
+  const carry = (cents: number, to: string = SEED.cycles.open) =>
+    db.carryovers.push({
+      workspace_id: SEED_WS,
+      from_cycle_id: SEED.cycles.closed,
+      to_cycle_id: to,
+      person_id: null,
+      account_id: SEED.accounts.inter,
+      amount_cents: cents,
+    });
+
+  it('mostra quanto foi pago e quanto falta; "Completar" quita', async () => {
+    const statement = db.statements.find((s) => s.id === mockId('statement', 1))!;
+    statement.settled_at = '2026-12-20T12:00:00Z';
+    statement.settled_amount_cents = 4000;
+    const { user, container } = await renderList();
+    const group = await inter();
+    await waitFor(() => expect(group).toHaveTextContent('Paga em parte'));
+    expect(group).toHaveTextContent(`Pago ${money(4000)} · faltam ${money(22350)}`);
+    expect(await axe(container)).toHaveNoViolations();
+    await user.click(
+      within(group).getByRole('button', { name: 'Completar o pagamento da fatura Inter' }),
+    );
+    await waitFor(() => expect(within(group).getByText('Paga')).toBeVisible());
+    expect(statement.settled_amount_cents).toBe(26350);
+    await user.click(screen.getByRole('button', { name: 'Desfazer' }));
+    await waitFor(() => expect(statement.settled_amount_cents).toBe(4000));
+  });
+
+  it('o resto da fatura anterior tem linha própria e entra no total do grupo', async () => {
+    carry(6000);
+    const { unmount } = await renderList();
+    let group = await inter();
+    await waitFor(() =>
+      expect(group).toHaveTextContent(`Inclui ${money(6000)} da fatura anterior`),
+    );
+    const amount = cycleStatements(SEED_WS, SEED.cycles.open)[0]!.amount_cents;
+    expect(amount).toBe(32350);
+    expect(within(group).getByRole('banner')).toHaveTextContent(money(amount));
+    unmount();
+    store.stop();
+
+    // Com um filtro que esconde compras, o total é só do que está na lista.
+    await renderList('?q=uber');
+    group = await inter();
+    await waitFor(() => expect(group).toHaveTextContent('Em aberto'));
+    expect(group).not.toHaveTextContent(/fatura anterior/);
+  });
+
+  it('cartão só com o resto da fatura anterior aparece, mesmo sem compras no ciclo', async () => {
+    carry(6000, SEED.cycles.planned);
+    db.statements.push({
+      ...db.statements[0]!,
+      id: mockId('statement', 9),
+      cycle_id: SEED.cycles.planned,
+    });
+    await renderList('', SEED.cycles.planned);
+    const group = await inter();
+    expect(within(group).getByRole('banner')).toHaveTextContent(money(6000));
+    expect(group).toHaveTextContent('Nenhuma compra neste ciclo.');
+  });
+});

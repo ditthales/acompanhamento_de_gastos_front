@@ -19,7 +19,15 @@ function pendingLine(item: PendingItem) {
     : t('cycles.status.close.pendingExpense', vars);
 }
 
-function Block({ title, note, children }: { title: string; note?: string; children: ReactNode }) {
+function Block({
+  title,
+  notes = [],
+  children,
+}: {
+  title: string;
+  notes?: string[];
+  children: ReactNode;
+}) {
   const id = useId();
   return (
     <Stack gap={4}>
@@ -29,11 +37,11 @@ function Block({ title, note, children }: { title: string; note?: string; childr
       <List size="sm" spacing={4} aria-labelledby={id}>
         {children}
       </List>
-      {note && (
-        <Text size="sm" c="dimmed">
+      {notes.map((note) => (
+        <Text key={note} size="sm" c="dimmed">
           {note}
         </Text>
-      )}
+      ))}
     </Stack>
   );
 }
@@ -52,7 +60,10 @@ export function CarryoverList({ items }: { items: CycleCarryover[] }) {
       title={
         to ? t('cycles.carryover.title', { label: to.label }) : t('cycles.carryover.titleNoTarget')
       }
-      note={to ? undefined : t('cycles.carryover.noTarget')}
+      notes={[
+        ...(items.some((i) => i.kind === 'statement') ? [t('cycles.carryover.statementNote')] : []),
+        ...(to ? [] : [t('cycles.carryover.noTarget')]),
+      ]}
     >
       {items.map((item) => (
         <List.Item key={item.kind === 'person' ? item.person_id : item.account_id}>
@@ -75,7 +86,14 @@ export function ClosePreview({
     <>
       <CarryoverList items={preview.carryovers} />
       {preview.pending_items.length > 0 && (
-        <Block title={t('cycles.status.close.pendingTitle', { label })}>
+        <Block
+          title={t('cycles.status.close.pendingTitle', { label })}
+          notes={
+            preview.pending_items.some((i) => i.item_kind === 'statement')
+              ? [t('cycles.status.close.pendingStatementNote')]
+              : []
+          }
+        >
           {preview.pending_items.map((item) => (
             <List.Item key={`${item.item_kind}-${item.item_id}`}>{pendingLine(item)}</List.Item>
           ))}

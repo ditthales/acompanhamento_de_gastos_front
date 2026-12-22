@@ -3,7 +3,6 @@ import { useState } from 'react';
 import { useParams, useSearchParams } from 'react-router';
 import { errorMessage } from '@/api/errors';
 import { EmptyState } from '@/components/EmptyState';
-import { toast } from '@/components/Toast';
 import { useAccountList } from '@/features/accounts/hooks/useAccounts';
 import { useCan } from '@/features/auth/guards';
 import { useSession } from '@/features/auth/session';
@@ -11,7 +10,7 @@ import { useCategoryList } from '@/features/categories/hooks/useCategories';
 import { useCycle } from '@/features/cycles/api';
 import type { Statement } from '@/features/cycles/types';
 import { usePeopleList } from '@/features/people/hooks/usePeople';
-import { useSettleItem } from '@/features/dashboard/hooks/useChecklist';
+import { useSettleToggle } from '@/features/dashboard/hooks/useSettleToggle';
 import { t } from '@/i18n/pt-BR';
 import { formatDate, todayIn } from '@/lib/dates';
 import { formatMoney } from '@/lib/money';
@@ -28,6 +27,7 @@ import {
   hasFilters,
   readFilters,
   readView,
+  showsWholeAccounts,
   writeFilter,
   type TransactionFilters as Filters,
   type TransactionView,
@@ -53,7 +53,7 @@ export function TransactionsPage() {
   const people = usePeopleList().data ?? [];
   const transactions = useCycleTransactions(cycleId, filters);
   const statements = useCycleStatements(cycleId).data ?? [];
-  const settle = useSettleItem(cycleId);
+  const toggle = useSettleToggle(cycleId);
   const canPay = useCan('editor') && cycle?.status !== 'closed';
   const [payingId, setPayingId] = useState<string | null>(null);
   const { user } = useSession();
@@ -79,51 +79,8 @@ export function TransactionsPage() {
   };
 
   const pay = (statement: Statement) => {
-    const item = statementItem(statement);
     setPayingId(statement.id);
-    settle.mutate(
-      { item, settled: true },
-      {
-        onSuccess: () =>
-          toast.success(t('dashboard.checklist.paid', { label: item.label }), {
-            onUndo: () =>
-              settle.mutate(
-                { item, settled: false },
-                { onError: (error) => toast.error(errorMessage(error)) },
-              ),
-          }),
-        onError: (error) => toast.error(errorMessage(error)),
-        onSettled: () => setPayingId(null),
-      },
-    );
-  };
-
-  /** Marca ou desmarca um lançamento fora de cartão, com "Desfazer" que volta ao estado anterior. */
-  const toggleSettled = (tx: Transaction, settled: boolean) => {
-    const item = transactionItem(tx);
-    settle.mutate(
-      { item, settled },
-      {
-        onSuccess: () => {
-          const message = settled
-            ? t(
-                tx.type === 'income' ? 'dashboard.checklist.received' : 'dashboard.checklist.paid',
-                {
-                  label: item.label,
-                },
-              )
-            : t('dashboard.checklist.unpaid', { label: item.label });
-          toast.success(message, {
-            onUndo: () =>
-              settle.mutate(
-                { item, settled: !settled },
-                { onError: (error) => toast.error(errorMessage(error)) },
-              ),
-          });
-        },
-        onError: (error) => toast.error(errorMessage(error)),
-      },
-    );
+    toggle(statementItem(statement), true, { onSettled: () => setPayingId(null) });
   };
 
   if (!cycle) return null;
@@ -150,7 +107,7 @@ export function TransactionsPage() {
         today={today}
         // O que outra pessoa pagou está sempre pago (BE-111).
         canSettle={canPay && tx.paid_by_person_id === null}
-        onToggle={toggleSettled}
+        onToggle={(transaction, settled) => toggle(transactionItem(transaction), settled)}
       />
     );
   };
@@ -169,6 +126,17 @@ export function TransactionsPage() {
       settle={settleOf(tx)}
     />
   );
+
+  const whole = showsWholeAccounts(filters);
+  // Fatura só com o resto da anterior: o cartão aparece mesmo sem compra no ciclo.
+  const carriedCards = statements
+    .filter(
+      (s) =>
+        whole &&
+        s.carried_in_cents > 0 &&
+        (filters.account_id.length === 0 || filters.account_id.includes(s.account_id)),
+    )
+    .map((s) => s.account_id);
 
   let content;
   if (transactions.isError) {
@@ -190,7 +158,7 @@ export function TransactionsPage() {
         <Skeleton height={120} />
       </Stack>
     );
-  } else if (items.length === 0) {
+  } else if (items.length === 0 && (view === 'lista' || carriedCards.length === 0)) {
     content = hasFilters(filters) ? (
       <EmptyState
         title={t('transactions.list.emptyFiltered')}
@@ -208,7 +176,7 @@ export function TransactionsPage() {
   } else if (view === 'conta') {
     content = (
       <Stack gap="lg">
-        {groupTransactions(items, accounts, totals?.by_account ?? []).map((group) => {
+        {groupTransactions(items, accounts, totals?.by_account ?? [], carriedCards).map((group) => {
           const statement =
             group.account?.kind === 'credit_card'
               ? (statements.find((s) => s.account_id === group.accountId) ?? null)
@@ -218,6 +186,7 @@ export function TransactionsPage() {
               key={group.accountId ?? 'none'}
               group={group}
               statement={statement}
+              complete={whole}
               canPay={canPay}
               paying={statement !== null && payingId === statement.id}
               onPay={pay}

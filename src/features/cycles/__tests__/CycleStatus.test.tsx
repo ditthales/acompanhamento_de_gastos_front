@@ -147,6 +147,8 @@ describe('Abrir, fechar e reabrir ciclo (FE-032)', () => {
     const stays = within(dialog).getByRole('list', { name: 'Fica pendente em dez-26-jan-27:' });
     expect(linesOf(stays)).toContain('Inter R$ 263,50 ainda não está pago');
     expect(linesOf(stays).join()).not.toMatch(/Nubank|Parceira/);
+    expect(within(dialog).getByText('O resto passa para a próxima fatura.')).toBeVisible();
+    expect(within(dialog).getByText(/^Fatura sem pagamento não passa/)).toBeVisible();
     expect(await axe(dialog)).toHaveNoViolations();
 
     await user.click(within(dialog).getByRole('button', { name: 'Fechar assim mesmo' }));
@@ -197,6 +199,7 @@ describe('Abrir, fechar e reabrir ciclo (FE-032)', () => {
     const dialog = await screen.findByRole('dialog', { name: 'Fechar dez-26-jan-27?' });
     expect(await within(dialog).findAllByRole('list')).toHaveLength(1);
     expect(within(dialog).queryByText(/Fica pendente/)).not.toBeInTheDocument();
+    expect(within(dialog).queryByText(/fatura/i)).not.toBeInTheDocument();
     expect(within(dialog).getByRole('button', { name: 'Fechar ciclo' })).toBeVisible();
   });
 

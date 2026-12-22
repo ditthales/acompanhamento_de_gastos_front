@@ -114,6 +114,10 @@
   font-variant-numeric: tabular-nums;
 }
 
+.statementNote {
+  flex-basis: 100%;
+}
+
 .rows {
   list-style: none;
   margin: 0;
