@@ -180,6 +180,13 @@ Alias `@/` aponta para `src/`.
   filha com limite, ou filhas somando mais que o pai, dão um aviso. Toda escrita invalida
   `keys.budgetsAll` e o `keys.cycleBudgets` de todos os ciclos; fechar ciclo e arquivar categoria
   também, porque mudam os limites no servidor (D-008 do backend).
+- **Reservas** (`/reservas`, FE-092, `features/goals/`): lê `GET {ws}/goals?include_archived=true`
+  (`useGoals`, `keys.goals`) e mostra saldo, alvo, barra e a frase de `goalForecast` ("Faltam
+  R$ 9.000,00 · 18 meses · jun/28"), só com os campos da API. A ordem é da tela (`sortGoals`): alvo
+  mais próximo primeiro, depois as sem aporte mensal, as atingidas e as arquivadas. "Total guardado"
+  soma as ativas. Arquivar aparece na lista só para quem chegou ao alvo. Criar e "Definir aporte" abrem
+  o formulário pela URL (`?dialog=nova-reserva` e `?dialog=editar-reserva&goal=…`). No celular, o item
+  do menu fica em "Mais". Toda escrita invalida `keys.goals` e os ciclos, por causa do planejado.
 - **Pessoas** (`/pessoas`, FE-022): a lista lê `GET {ws}/people?include_archived=true`
   (`keys.peopleAll`, abaixo de `keys.people`), "Você" primeiro e sem "Arquivar". O saldo total
   de cada pessoa vem pronto em `balance_cents` (positivo "Te deve", negativo "Você deve", zero

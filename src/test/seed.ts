@@ -1,5 +1,5 @@
 import type { AuthResponse, MeResponse } from '@/features/auth/types';
-import type { Db } from './db';
+import type { Db, DbGoal } from './db';
 import {
   EXAMPLE_USER_ID,
   makeAccount,
@@ -475,5 +475,57 @@ export function seedBudgets(db: Db): void {
     limit(11, 15000),
     limit(7, 20000),
     limit(7, 30000, SEED.cycles.open),
+  ];
+}
+
+/**
+ * Reservas (M8): uma a caminho com um aporte, uma sem aporte mensal, uma com o alvo atingido e uma
+ * arquivada. Fica fora do `seed`; no navegador, entra junto com ele.
+ */
+export function seedGoals(db: Db): void {
+  const goal = (n: number, fields: Partial<DbGoal> & Pick<DbGoal, 'name' | 'target_cents'>) => ({
+    workspace_id: SEED_WS,
+    id: mockId('goal', n),
+    initial_balance_cents: 0,
+    monthly_contribution_cents: 0,
+    target_date: null,
+    color: null,
+    notes: null,
+    archived_at: null,
+    ...fields,
+  });
+  db.goals = [
+    goal(1, {
+      name: 'Reserva de emergência',
+      target_cents: 1000000,
+      initial_balance_cents: 50000,
+      monthly_contribution_cents: 50000,
+    }),
+    goal(2, { name: 'Viagem', target_cents: 600000, initial_balance_cents: 120000 }),
+    goal(3, {
+      name: 'Notebook',
+      target_cents: 400000,
+      initial_balance_cents: 400000,
+      monthly_contribution_cents: 20000,
+      color: '#820AD1',
+    }),
+    goal(4, {
+      name: 'Bicicleta',
+      target_cents: 200000,
+      initial_balance_cents: 30000,
+      archived_at: '2026-11-20T12:00:00Z',
+    }),
+  ];
+  db.goalMovements = [
+    {
+      workspace_id: SEED_WS,
+      id: mockId('goalMovement', 1),
+      goal_id: mockId('goal', 1),
+      cycle_id: SEED.cycles.closed,
+      amount_cents: 50000,
+      occurred_on: '2026-11-10',
+      notes: null,
+      created_at: '2026-11-10T12:00:00Z',
+    },
   ];
 }

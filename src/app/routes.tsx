@@ -121,6 +121,13 @@ export const routes: RouteObject[] = [
             ),
           },
           {
+            path: 'reservas',
+            lazy: page(
+              () => import('@/features/goals/pages/GoalsPage'),
+              (m) => m.GoalsPage,
+            ),
+          },
+          {
             path: 'cadastros',
             element: <RegistersLayout />,
             children: [

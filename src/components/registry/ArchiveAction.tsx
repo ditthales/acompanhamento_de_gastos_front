@@ -1,4 +1,4 @@
-import { ActionIcon, Tooltip } from '@mantine/core';
+import { ActionIcon, Button, Tooltip } from '@mantine/core';
 import { IconArchive, IconRestore } from '@tabler/icons-react';
 import { useState, type ReactNode } from 'react';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
@@ -14,6 +14,8 @@ export interface ArchiveActionProps {
   onRestore: () => Promise<unknown>;
   /** Texto da confirmação, quando o padrão não basta (ex.: categoria-pai leva as filhas). */
   message?: ReactNode;
+  /** Botão com texto, para quando arquivar é a ação sugerida (reserva com alvo atingido). */
+  labelled?: boolean;
 }
 
 /**
@@ -26,6 +28,7 @@ export function ArchiveAction({
   onArchive,
   onRestore,
   message,
+  labelled = false,
 }: ArchiveActionProps) {
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -42,35 +45,36 @@ export function ArchiveAction({
     }
   };
 
-  if (archived) {
-    const label = t('registry.restoreItem', { name });
-    return (
-      <Tooltip label={t('registry.restore')}>
-        <ActionIcon
-          variant="subtle"
-          color="gray"
-          aria-label={label}
-          loading={busy}
-          onClick={() => void run(onRestore)}
-        >
-          <IconRestore size={18} aria-hidden="true" />
-        </ActionIcon>
-      </Tooltip>
-    );
-  }
+  const text = t(archived ? 'registry.restore' : 'registry.archive');
+  const label = t(archived ? 'registry.restoreItem' : 'registry.archiveItem', { name });
+  const TriggerIcon = archived ? IconRestore : IconArchive;
+  const trigger = {
+    'aria-label': label,
+    loading: archived && busy,
+    onClick: () => (archived ? void run(onRestore) : setConfirming(true)),
+  };
+  const button = labelled ? (
+    <Button
+      {...trigger}
+      variant="default"
+      size="xs"
+      leftSection={<TriggerIcon size={16} aria-hidden="true" />}
+    >
+      {text}
+    </Button>
+  ) : (
+    <Tooltip label={text}>
+      <ActionIcon {...trigger} variant="subtle" color="gray">
+        <TriggerIcon size={18} aria-hidden="true" />
+      </ActionIcon>
+    </Tooltip>
+  );
+
+  if (archived) return button;
 
   return (
     <>
-      <Tooltip label={t('registry.archive')}>
-        <ActionIcon
-          variant="subtle"
-          color="gray"
-          aria-label={t('registry.archiveItem', { name })}
-          onClick={() => setConfirming(true)}
-        >
-          <IconArchive size={18} aria-hidden="true" />
-        </ActionIcon>
-      </Tooltip>
+      {button}
       <ConfirmDialog
         opened={confirming}
         title={t('registry.archiveTitle', { name })}

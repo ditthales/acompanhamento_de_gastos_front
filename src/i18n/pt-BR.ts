@@ -14,6 +14,7 @@ export const ptBR = {
     transactions: 'Lançamentos',
     installments: 'Prestações',
     people: 'Pessoas',
+    goals: 'Reservas',
     cycles: 'Ciclos',
     registers: 'Cadastros',
     settings: 'Configurações',
@@ -1040,6 +1041,34 @@ export const ptBR = {
       category_scope_mismatch: 'Esta categoria não serve para este tipo.',
     },
   },
+  /** `/reservas` (FE-092). */
+  goals: {
+    title: 'Reservas',
+    description: 'Dinheiro separado para um objetivo, com a previsão de quando ele chega.',
+    create: 'Criar reserva',
+    total: 'Total guardado',
+    showArchived: 'Mostrar arquivadas',
+    allArchived: 'Todas as reservas estão arquivadas.',
+    archivedBadge: 'Arquivada',
+    archivedNote: 'Fora dos próximos ciclos. O histórico continua.',
+    archiveBody:
+      'Ela sai da lista e o aporte sai dos ciclos ainda abertos. O histórico continua, e dá para restaurar depois.',
+    loadError: 'Não foi possível carregar as reservas.',
+    empty: {
+      title: 'Nenhuma reserva ainda',
+      body: 'Separe dinheiro para uma emergência, uma viagem ou uma compra grande. Você diz o alvo e o aporte de cada mês, e o app mostra quando chega lá.',
+    },
+    ofTarget: 'de {target}',
+    progress: '{balance} de {target}',
+    meter: 'Progresso de {name}',
+    remaining: 'Faltam {amount}',
+    oneMonth: '1 mês',
+    months: '{count} meses',
+    reached: 'Alvo atingido',
+    unplanned: 'Sem aporte mensal definido',
+    setContribution: 'Definir aporte',
+    setContributionFor: 'Definir aporte de {name}',
+  },
   cycles: {
     badge: {
       current: 'Atual',
@@ -1584,6 +1613,9 @@ export const ptBR = {
    * o corpo nos mocks da API (FE-007).
    */
   validation: {
+    goalName: 'Informe um nome de até 80 caracteres.',
+    goalTarget: 'Informe um alvo maior que zero.',
+    goalNotes: 'Use até 500 caracteres.',
     required: 'Campo obrigatório.',
     invalid: 'Valor inválido.',
     email: 'Informe um e-mail válido.',

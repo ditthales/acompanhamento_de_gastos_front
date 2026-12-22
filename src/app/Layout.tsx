@@ -5,6 +5,7 @@ import {
   IconDots,
   IconFolders,
   IconLayoutDashboard,
+  IconPigMoney,
   IconPlus,
   IconReceipt,
   IconSettings,
@@ -106,6 +107,12 @@ export function Layout() {
       to: '/pessoas',
       active: isUnder(pathname, '/pessoas'),
     },
+    goals: {
+      label: 'nav.goals',
+      icon: IconPigMoney,
+      to: '/reservas',
+      active: isUnder(pathname, '/reservas'),
+    },
     cycles: {
       label: 'nav.cycles',
       icon: IconCalendarEvent,
@@ -127,7 +134,7 @@ export function Layout() {
   } satisfies Record<string, NavItem>;
   const all: NavItem[] = Object.values(nav);
   const bottom = [nav.dashboard, nav.transactions, nav.installments, nav.people];
-  const more = [nav.cycles, nav.registers, nav.settings];
+  const more = [nav.goals, nav.cycles, nav.registers, nav.settings];
 
   return (
     <SelectedCycleProvider value={{ cycleId: selectedId, cycle, readOnly }}>
