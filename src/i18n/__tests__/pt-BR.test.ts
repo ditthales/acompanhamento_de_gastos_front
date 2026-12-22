@@ -3,7 +3,7 @@ import { t } from '../pt-BR';
 
 describe('t', () => {
   it('lê o texto pela chave com ponto', () => {
-    expect(t('app.name')).toBe('Acompanhamento de gastos');
+    expect(t('app.name')).toBe('Tudo Acertado');
     expect(t('errors.generic')).toBe('Algo deu errado. Tente de novo.');
   });
 });

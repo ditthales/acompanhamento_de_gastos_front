@@ -1,6 +1,6 @@
-# Acompanhamento de gastos · App web
+# Tudo Acertado · App web
 
-App web do acompanhamento de gastos: React + TypeScript + Vite, TanStack Query, React Router, React Hook Form + Zod,
+App web do Tudo Acertado: React + TypeScript + Vite, TanStack Query, React Router, React Hook Form + Zod,
 Mantine e MSW. Consome a API de
 [`acompanhamento_de_gastos_back`](https://github.com/ditthales/acompanhamento_de_gastos_back).
 
@@ -39,8 +39,8 @@ API_PROXY_TARGET=http://localhost:3000
 
 O Vite repassa `/v1` e `/health` para `API_PROXY_TARGET`, então app e API ficam na mesma origem.
 Isso é necessário porque o cookie de refresh é `SameSite=Strict; Path=/v1/auth` (BE-013). Em
-produção, app e API precisam estar no mesmo site (por exemplo `app.exemplo.com` e
-`api.exemplo.com`).
+produção, app e API precisam estar no mesmo site (por exemplo `app.tudoacertado.com.br` e
+`api.tudoacertado.com.br`).
 
 ## Variáveis
 
