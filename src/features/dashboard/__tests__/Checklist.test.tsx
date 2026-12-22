@@ -8,11 +8,13 @@ import { App } from '@/app/App';
 import { createQueryClient } from '@/api/query-client';
 import { createSessionStore, type SessionStore } from '@/features/auth/session-store';
 import { formatMoney } from '@/lib/money';
-import { db } from '@/test/db';
+import type { ChecklistItem } from '@/features/cycles/types';
+import type { PersonItem } from '../hooks/useChecklist';
+import { db, workspacesOf } from '@/test/db';
 import { mockId } from '@/test/factories';
-import { wsUrl } from '@/test/handlers';
+import { apiUrl, wsUrl } from '@/test/handlers';
 import { cycleSummary } from '@/test/handlers/cycle-views';
-import { SEED, SEED_WS } from '@/test/seed';
+import { mockMe, SEED, SEED_WS } from '@/test/seed';
 import { server } from '@/test/server';
 import { createChannelHub } from '@/test/session';
 
@@ -69,8 +71,10 @@ describe('Painel: Checklist (FE-041)', () => {
     const summary = cycleSummary(SEED_WS, SEED.cycles.open);
     const expenses = within(column(section, 'Despesas')).getAllByRole('listitem');
     expect(
-      expenses.map((li) => within(li).getByText(/^(Inter|Nubank|Condomínio)$/).textContent),
-    ).toEqual(['Condomínio', 'Inter', 'Nubank']);
+      expenses.map(
+        (li) => within(li).getByText(/^(Inter|Nubank|Condomínio|Pagar a Bruno)$/).textContent,
+      ),
+    ).toEqual(['Condomínio', 'Inter', 'Nubank', 'Pagar a Bruno']);
     const incomes = within(column(section, 'Receitas')).getAllByRole('listitem');
     // Salário já recebido vai para o fim.
     expect(within(incomes.at(-1)!).getByText('Salário')).toBeVisible();
@@ -175,9 +179,15 @@ describe('Painel: Checklist (FE-041)', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Marcar como paga' }));
     await waitFor(() => expect(calls).toHaveLength(1));
     await waitFor(() => expect(calls[0]!.body).toEqual({ settled_amount_cents: 20000 }));
+    // Pago em parte: continua pendente, com o que falta em destaque e o total embaixo (FE-080).
+    await waitFor(() =>
+      expect(itemOf(section, 'Inter')).toHaveTextContent(
+        `faltam ${money(6350)} de ${money(26350)}`,
+      ),
+    );
     expect(
-      await within(itemOf(section, 'Inter')).findByText(`Pago: ${money(20000)}`),
-    ).toBeVisible();
+      within(section).getByRole('checkbox', { name: 'Marcar Inter como pago' }),
+    ).not.toBeChecked();
   });
 
   it('"Só pendentes" fica na URL e pede pending_only=true', async () => {
@@ -202,3 +212,129 @@ describe('Painel: Checklist (FE-041)', () => {
     expect(within(section).queryByRole('button', { name: /Pagar outro valor/ })).toBeNull();
   });
 });
+
+describe('Checklist separa "pagar a" de "receber de" (FE-080)', () => {
+  const BRUNO = 'Marcar o que você deve a Bruno como pago';
+  const payBox = (section: HTMLElement) => within(section).findByRole('checkbox', { name: BRUNO });
+
+  it('o que eu devo entra nas despesas como "Pagar a", com link para o extrato', async () => {
+    const { section } = await renderDashboard();
+    const li = within(column(section, 'Despesas'))
+      .getAllByRole('listitem')
+      .find((item) => within(item).queryByRole('link', { name: 'Pagar a Bruno' }) !== null)!;
+    expect(li).toHaveTextContent(`Pagar a Bruno${money(3000)}`);
+    expect(within(li).getByRole('link')).toHaveAttribute('href', `/pessoas/${SEED.people.friend}`);
+    expect(within(column(section, 'Receitas')).queryByText(/Bruno/)).toBeNull();
+  });
+
+  it('a caixa abre o acerto como "Paguei a", com o valor; salvar zera o item e o resumo', async () => {
+    const before = cycleSummary(SEED_WS, SEED.cycles.open).pending_expense_cents;
+    const { user, section } = await renderDashboard();
+    await user.click(await payBox(section));
+    const dialog = await screen.findByRole('dialog', { name: 'Registrar acerto' });
+    expect(window.location.search).toBe(
+      `?dialog=acerto&person=${SEED.people.friend}&cycle=${SEED.cycles.open}&direction=paid&amount=3000`,
+    );
+    expect(await within(dialog).findByRole('radio', { name: 'Paguei a Bruno' })).toBeChecked();
+    expect(
+      within(dialog).getByRole<HTMLInputElement>('textbox', { name: /^Valor/ }).value,
+    ).toContain('30,00');
+    const submit = within(dialog).getByRole('button', { name: 'Registrar acerto' });
+    await waitFor(() => expect(submit).toBeEnabled());
+    await user.click(submit);
+    await waitFor(() => expect(db.settlements.at(-1)!.amount_cents).toBe(-3000));
+    await waitFor(() =>
+      expect(within(section).queryByRole('checkbox', { name: BRUNO })).not.toBeInTheDocument(),
+    );
+    expect(window.location.search).toBe('');
+    const summary = screen.getByRole('region', { name: 'Resumo do mês' });
+    expect(await within(summary).findByText(money(before - 3000))).toBeVisible();
+  });
+
+  it('trocar a pessoa no acerto tira o valor que era do saldo anterior', async () => {
+    const { user, section } = await renderDashboard();
+    await user.click(await payBox(section));
+    const dialog = await screen.findByRole('dialog', { name: 'Registrar acerto' });
+    const picker = within(dialog).getByRole('combobox', { name: /Pessoa/ });
+    await user.click(picker);
+    await user.click(await screen.findByRole('option', { name: 'Parceira' }));
+    expect(within(dialog).getByRole('textbox', { name: /^Valor/ })).toHaveValue('');
+    expect(await within(dialog).findByRole('radio', { name: 'Recebi de Parceira' })).toBeChecked();
+  });
+
+  it('sentido e valor inválidos na URL são ignorados', async () => {
+    window.history.replaceState(null, '', '/');
+    await renderDashboard(
+      SEED.cycles.open,
+      `?dialog=acerto&person=${SEED.people.partner}&cycle=${SEED.cycles.open}&direction=x&amount=-5`,
+    );
+    const dialog = await screen.findByRole('dialog', { name: 'Registrar acerto' });
+    expect(await within(dialog).findByRole('radio', { name: 'Recebi de Parceira' })).toBeChecked();
+    expect(within(dialog).getByRole('textbox', { name: /^Valor/ })).toHaveValue('');
+  });
+
+  it('pending_cents menor que amount_cents mostra os dois, e o cabeçalho soma o que falta', async () => {
+    serveChecklist({ expenses: [payable({ amount_cents: 10000, pending_cents: 6000 })] });
+    const { section } = await renderDashboard();
+    expect(within(column(section, 'Despesas')).getByRole('listitem')).toHaveTextContent(
+      `faltam ${money(6000)} de ${money(10000)}`,
+    );
+    expect(within(section).getByText(`Falta pagar ${money(6000)}`)).toBeVisible();
+  });
+
+  it('item_kind desconhecido vira uma linha simples, sem caixa para marcar', async () => {
+    const unknown = { ...payable({}), item_kind: 'goal_contribution', label: 'Viagem' };
+    serveChecklist({ expenses: [unknown as unknown as ChecklistItem] });
+    const { section } = await renderDashboard();
+    const li = within(column(section, 'Despesas')).getByRole('listitem');
+    expect(within(li).getByText('Viagem')).toBeVisible();
+    expect(within(li).getByRole('checkbox')).toBeDisabled();
+  });
+
+  it('ciclo fechado: a caixa de "Pagar a" fica desabilitada', async () => {
+    db.cycles.find((c) => c.id === SEED.cycles.open)!.status = 'closed';
+    const { section } = await renderDashboard();
+    expect(await payBox(section)).toBeDisabled();
+  });
+
+  it('viewer: a caixa de "Pagar a" fica desabilitada', async () => {
+    db.members.find((m) => m.workspace_id === SEED_WS && m.user_id === SEED.user)!.role = 'viewer';
+    server.use(
+      http.get(apiUrl('/v1/me'), () =>
+        HttpResponse.json({
+          ...mockMe,
+          workspaces: workspacesOf(SEED.user),
+          default_workspace_id: SEED_WS,
+        }),
+      ),
+    );
+    const { section } = await renderDashboard();
+    expect(await payBox(section)).toBeDisabled();
+  });
+});
+
+/** Um item `payable` do Bruno, como o BE-110 devolve. */
+function payable(overrides: Partial<PersonItem>): ChecklistItem {
+  return {
+    item_kind: 'payable',
+    item_id: SEED.people.friend,
+    label: 'Bruno',
+    type: 'expense',
+    due_date: null,
+    amount_cents: 3000,
+    pending_cents: 3000,
+    is_settled: false,
+    owed_cents: 0,
+    settled_cents: 3000,
+    agreed_cents: null,
+    carried_in_cents: 0,
+    forecast_in_cents: 0,
+    ...overrides,
+  };
+}
+
+function serveChecklist({ expenses }: { expenses: ChecklistItem[] }) {
+  server.use(
+    http.get(wsUrl('/cycles/:id/checklist'), () => HttpResponse.json({ expenses, incomes: [] })),
+  );
+}

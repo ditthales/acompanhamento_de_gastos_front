@@ -2,7 +2,13 @@ import { http, HttpResponse, type RequestHandler } from 'msw';
 import { createSettlementSchema } from '@/features/settlements/schemas';
 import type { PersonBalances, Settlement } from '@/features/settlements/types';
 import { db, inWorkspace } from '../db';
-import { newestSettlement, personCycleBalances, personName, personTotal } from '../person-balances';
+import {
+  newestSettlement,
+  personCycleAmounts,
+  personCycleBalances,
+  personName,
+  personTotal,
+} from '../person-balances';
 import {
   access,
   businessRule,
@@ -44,9 +50,7 @@ export const settlementHandlers: RequestHandler[] = [
             label: cycle.label,
             reference_month: cycle.reference_month,
             status: cycle.status,
-            owed_cents: b.owed_cents,
-            settled_cents: b.settled_cents,
-            balance_cents: b.balance_cents,
+            ...personCycleAmounts(b),
           };
         })
         .sort((a, b) => b.reference_month.localeCompare(a.reference_month)),
@@ -72,6 +76,8 @@ export const settlementHandlers: RequestHandler[] = [
           .filter((s) => s.cycle_id === cycleId && s.person_id === person.id)
           .map((s) => withName(auth.ws, s))
           .sort(newestSettlement),
+        paid_by_person: [],
+        carryovers: [],
       };
     }
     return HttpResponse.json(body);

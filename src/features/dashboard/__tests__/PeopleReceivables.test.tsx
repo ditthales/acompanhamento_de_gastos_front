@@ -79,7 +79,7 @@ describe('Painel: A receber por pessoa (FE-043)', () => {
     settle(mother, closed, 43650);
     renderDashboard();
     const li = await card('Mãe');
-    expect(li).toHaveTextContent(`Você deve neste ciclo ${money(5000)}`);
+    expect(li).toHaveTextContent(`Você deve ${money(5000)}`);
     expect(li).toHaveTextContent(`Você deve de ciclos anteriores ${money(1000)}`);
   });
 
@@ -95,6 +95,19 @@ describe('Painel: A receber por pessoa (FE-043)', () => {
     await waitFor(async () =>
       expect(await card('Parceira')).toHaveTextContent(`Em dia neste ciclo ${money(0)}`),
     );
+  });
+
+  it('quem eu devo tem "Pagar", que abre o acerto no sentido e com o valor certos (FE-080)', async () => {
+    const { user } = renderDashboard();
+    const li = await card('Bruno');
+    expect(li).toHaveTextContent(`Você deve ${money(3000)}`);
+    expect(within(li).queryByRole('button', { name: /Registrar acerto/ })).toBeNull();
+    await user.click(within(li).getByRole('button', { name: 'Pagar a Bruno' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Registrar acerto' });
+    expect(await within(dialog).findByRole('radio', { name: 'Paguei a Bruno' })).toBeChecked();
+    expect(
+      within(dialog).getByRole<HTMLInputElement>('textbox', { name: /^Valor/ }).value,
+    ).toContain('30,00');
   });
 
   it('só aparece quem tem movimento ou saldo anterior; sem ninguém, a seção some', async () => {

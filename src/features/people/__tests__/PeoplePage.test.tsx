@@ -68,7 +68,8 @@ describe('Pessoas (FE-022)', () => {
     expect(within(first!).getByText('Você')).toBeVisible();
     expect(within(first!).getByRole('button', { name: 'Editar Ana' })).toBeVisible();
     expect(within(first!).queryByRole('button', { name: /^Arquivar/ })).not.toBeInTheDocument();
-    expect(others.map((li) => within(li).getByText(/^(Mãe|Parceira)$/).textContent)).toEqual([
+    expect(others.map((li) => within(li).getByText(/^(Bruno|Mãe|Parceira)$/).textContent)).toEqual([
+      'Bruno',
       'Mãe',
       'Parceira',
     ]);

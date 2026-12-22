@@ -26,8 +26,17 @@ export function useChecklist(cycleId: string, { pendingOnly = false } = {}) {
   });
 }
 
-/** Itens que a caixa marca: fatura ou lançamento. `receivable` abre "Registrar acerto" (FE-071). */
+/** Itens que a caixa marca: fatura ou lançamento. */
 export type SettleableItem = Extract<ChecklistItem, { item_kind: 'statement' | 'transaction' }>;
+
+/** Saldo com uma pessoa, a receber ou a pagar: a caixa abre "Registrar acerto" (FE-071, FE-080). */
+export type PersonItem = Extract<ChecklistItem, { item_kind: 'receivable' | 'payable' }>;
+
+export const isSettleable = (item: ChecklistItem): item is SettleableItem =>
+  item.item_kind === 'statement' || item.item_kind === 'transaction';
+
+export const isPersonItem = (item: ChecklistItem): item is PersonItem =>
+  item.item_kind === 'receivable' || item.item_kind === 'payable';
 
 export interface SettleVariables {
   item: SettleableItem;
@@ -67,11 +76,17 @@ export function useSettleItem(cycleId: string) {
       const previous = qc.getQueriesData<CycleChecklist>({ queryKey: checklistKey });
       const patch = (i: ChecklistItem): ChecklistItem => {
         if (i.item_kind !== item.item_kind || i.item_id !== item.item_id) return i;
-        if (i.item_kind !== 'statement') return { ...i, is_settled: settled };
+        if (i.item_kind !== 'statement') {
+          return { ...i, is_settled: settled, pending_cents: settled ? 0 : i.amount_cents };
+        }
+        const paid = settled ? (amountCents ?? i.amount_cents) : null;
+        const pending = paid === null ? i.amount_cents : Math.max(i.amount_cents - paid, 0);
         return {
           ...i,
-          is_settled: settled,
-          settled_amount_cents: settled ? (amountCents ?? null) : null,
+          is_settled: settled && pending === 0,
+          pending_cents: pending,
+          status: !settled ? 'open' : pending > 0 ? 'partial' : 'paid',
+          settled_amount_cents: paid,
         };
       };
       qc.setQueriesData<CycleChecklist>({ queryKey: checklistKey }, (data) =>

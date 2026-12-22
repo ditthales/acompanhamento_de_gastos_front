@@ -25,7 +25,7 @@ npm run dev            # http://localhost:5173
 Com `VITE_USE_MOCKS=true` o [MSW](https://mswjs.io) intercepta as chamadas no navegador usando os
 mesmos handlers dos testes (`src/test/handlers/`), com o cenário de `src/test/seed.ts`: Ana já
 logada (senha `uma-senha-longa`), 3 ciclos (fechado, atual e planejado), cartões Inter e Nubank,
-conta corrente, Parceira e Mãe, regra 60/40 e alguns lançamentos. O MSW só entra no build quando os mocks
+conta corrente, Parceira, Mãe e Bruno (a quem ela deve), regra 60/40 e alguns lançamentos. O MSW só entra no build quando os mocks
 estão ligados.
 
 ### Contra a API real
@@ -78,7 +78,7 @@ Os `types.ts` de cada feature só dão nomes aos schemas gerados
 workspaces, pessoas, contas, categorias, regras de divisão, ciclos (com resumo, checklist, totais
 por categoria e faturas), lançamentos, parcelamentos (com projeção e saldo por credor),
 recorrentes, acertos e saldos (extrato da pessoa e saldos do ciclo) e o corpo de erro com o catálogo
-de códigos (`openapi.json` do fim do M6 do backend). Nenhuma resposta da API tem tipo escrito à mão
+de códigos (`openapi.json` do fim do M7 do backend). Nenhuma resposta da API tem tipo escrito à mão
 (#43); as listas também usam o schema gerado (`AccountList`, `PersonList`…).
 
 ## Estrutura
@@ -185,10 +185,11 @@ Alias `@/` aponta para `src/`.
   acertos, que somam o pago. A parte abre o lançamento (`?dialog=editar&id=…`); o acerto pode ser
   excluído com confirmação, menos em ciclo fechado. "Ver lançamentos" abre o ciclo com
   `?person_id=`.
-- **Registrar acerto** (`?dialog=acerto&person=…&cycle=…`, FE-071, `features/settlements/`):
+- **Registrar acerto** (`?dialog=acerto&person=…&cycle=…&direction=…&amount=…`, FE-071, `features/settlements/`):
   montado no `Layout` e aberto com `settlementDialogParams`. O seletor de ciclo junta os que têm
   saldo da pessoa (`usePersonBalances`) e os abertos ou planejados sem saldo (`useRecentCycles`);
-  os fechados aparecem desabilitados. A direção ("Recebi de" ou "Paguei a", que envia valor
+  os fechados aparecem desabilitados. `direction` (`paid` ou `received`) e `amount` (centavos) são
+  opcionais e já preenchem o formulário (FE-080). A direção ("Recebi de" ou "Paguei a", que envia valor
   negativo) segue o sinal do saldo até ser trocada. "Valor total devido" preenche o campo; "Recebi
   tudo" (ou "Paguei tudo") envia `settle_balance: true` sem valor, e o servidor usa o saldo do
   momento. Passar do saldo é permitido, com o aviso do crédito. `useCreateSettlement` invalida o
@@ -252,6 +253,9 @@ Alias `@/` aponta para `src/`.
   Vencido usa a data de hoje no fuso do usuário (`todayIn`) e escreve "vencido". No `receivable`
   (valor a receber de uma pessoa) o nome abre o extrato e a caixa abre "Registrar acerto" (FE-071)
   com pessoa e ciclo; já acertado, ela fica marcada e desabilitada (o acerto se exclui no extrato).
+  O `payable` (FE-080, o que eu devo a alguém) entra nas despesas como "Pagar a Mãe", e a caixa abre
+  o acerto em "Paguei a", com o valor. Os totais somam `pending_cents`; quando ele difere do valor, a
+  linha diz "faltam R$ 60,00 de R$ 100,00". `item_kind` desconhecido vira uma linha só de leitura.
   "Só pendentes" fica na URL (`?pendentes=1`). Ciclo fechado ou `viewer`: caixas desabilitadas.
 - **Gastos por categoria** (FE-042, `features/dashboard/components/CategoryCharts.tsx`): lê
   `GET …/category-totals` (`useCategoryTotals`, `keys.categoryTotals`, abaixo do ciclo) e desenha
@@ -267,7 +271,8 @@ Alias `@/` aponta para `src/`.
 - **A receber por pessoa** (FE-043, `features/dashboard/components/PeopleReceivables.tsx`): lê
   `GET …/people-balances` (`useCyclePeopleBalances`) e mostra um cartão por pessoa com movimento no
   ciclo ou saldo anterior, na ordem do servidor. O saldo do ciclo e o "De ciclos anteriores" (só
-  quando ≠ 0) ficam separados; negativo vira "Você deve". "Registrar acerto" abre o diálogo do
+  quando ≠ 0) ficam separados; negativo vira "Você deve", com o botão "Pagar" (FE-080).
+  "Registrar acerto" abre o diálogo do
   FE-071 com pessoa e ciclo: desabilitado em ciclo fechado, trocado por uma dica em pessoa
   arquivada e ausente para `viewer`. Sem ninguém, a seção não aparece. Como o saldo anterior
   depende de outros ciclos, `invalidateCycle` refaz os saldos por pessoa de todos.

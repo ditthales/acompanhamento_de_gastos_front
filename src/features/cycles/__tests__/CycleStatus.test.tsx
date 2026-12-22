@@ -8,7 +8,7 @@ import { App } from '@/app/App';
 import { createQueryClient } from '@/api/query-client';
 import { keys } from '@/api/keys';
 import { createSessionStore, type SessionStore } from '@/features/auth/session-store';
-import type { PendingItem } from '@/features/cycles/types';
+import type { ClosedCycle, PendingItem } from '@/features/cycles/types';
 import { db } from '@/test/db';
 import { mockId } from '@/test/factories';
 import { wsUrl } from '@/test/handlers';
@@ -57,7 +57,7 @@ function spyStatus() {
 }
 
 /** `dry_run` devolve estes pendentes; o fechamento de verdade segue para o mock padrão. */
-function dryRunReturns(items: PendingItem[]) {
+function dryRunReturns(items: PendingItem[], carryovers: ClosedCycle['carryovers'] = []) {
   server.use(
     http.post(wsUrl('/cycles/:id/close'), ({ request, params }) => {
       if (new URL(request.url).searchParams.get('dry_run') !== 'true') return undefined;
@@ -65,6 +65,7 @@ function dryRunReturns(items: PendingItem[]) {
       return HttpResponse.json({
         cycle: { ...cycle, workspace_id: undefined, status: 'closed' },
         pending_items: items,
+        carryovers,
       });
     }),
   );
@@ -77,6 +78,7 @@ const pending = (label: string, amount: number, type: 'expense' | 'income'): Pen
   type,
   due_date: '2027-01-10',
   amount_cents: amount,
+  pending_cents: amount,
 });
 
 async function choose(user: ReturnType<typeof userEvent.setup>, label: string, action: string) {
@@ -116,6 +118,22 @@ describe('Abrir, fechar e reabrir ciclo (FE-032)', () => {
     expect(invalidate).toHaveBeenCalledWith({ queryKey: keys.cycles(SEED_WS) });
     expect(invalidate).toHaveBeenCalledWith({ queryKey: keys.workspace(SEED_WS), exact: true });
     await waitFor(() => expect(within(row('dez-26-jan-27')).getByText('Fechado')).toBeVisible());
+  });
+
+  it('o que eu devo a alguém aparece entre as despesas, e o que me devem entre as receitas (FE-080)', async () => {
+    const { user } = await renderCycles();
+    await choose(user, 'dez-26-jan-27', 'Fechar ciclo');
+    const dialog = await screen.findByRole('dialog', { name: 'Fechar dez-26-jan-27?' });
+    const list = await within(dialog).findByRole('list');
+    const lines = within(list)
+      .getAllByRole('listitem')
+      .map((li) => li.textContent.replace(/\s/g, ' '));
+    expect(lines.slice(0, 2)).toEqual([
+      'Mãe R$ 23,50 ainda não foi recebido',
+      'Parceira R$ 96,00 ainda não foi recebido',
+    ]);
+    expect(lines).toContain('Pagar a Bruno R$ 30,00');
+    expect(lines.indexOf('Pagar a Bruno R$ 30,00')).toBeGreaterThan(1);
   });
 
   it('sem pendentes, a confirmação é simples', async () => {

@@ -905,14 +905,14 @@ export interface paths {
     };
     /**
      * Extrato da pessoa
-     * @description Ciclo a ciclo, quanto a pessoa devia (soma das partes dela nos lançamentos), quanto acertou e o saldo, do ciclo mais recente para o mais antigo. Ciclos com saldo 0 só com `include_zero=true`. `total_balance_cents` soma os saldos de todos os ciclos (o que ela deve no total, inclusive de meses passados). Com `cycle_id`, `detail` traz as partes e os acertos daquele ciclo. Vale para pessoa arquivada. Pessoa ou ciclo que não existem: `404`.
+     * @description Ciclo a ciclo, quanto a pessoa devia (soma das partes dela nos lançamentos), quanto acertou, o que eu devo a ela, o que veio de antes ou passou para frente e o saldo, do ciclo mais recente para o mais antigo. Ciclos com saldo 0 só com `include_zero=true`, a menos que tenham transferência ou previsão. `total_balance_cents` soma os saldos de todos os ciclos (o que ela deve no total, inclusive de meses passados). Com `cycle_id`, `detail` traz as partes, o que ela pagou, os acertos e as transferências daquele ciclo. Vale para pessoa arquivada. Pessoa ou ciclo que não existem: `404`.
      */
     get: {
       parameters: {
         query?: {
-          /** @description `true` inclui os ciclos com saldo 0. */
+          /** @description `true` inclui os ciclos com saldo 0. Ciclo com transferência ou previsão vem sempre. */
           include_zero?: 'true' | 'false';
-          /** @description Devolve também o detalhe deste ciclo (`detail`): partes e acertos. */
+          /** @description Devolve também o detalhe deste ciclo (`detail`): partes, o que ela pagou, acertos e transferências. */
           cycle_id?: string;
         };
         header?: never;
@@ -2262,7 +2262,7 @@ export interface paths {
     head?: never;
     /**
      * Editar regra de divisão
-     * @description Edita nome, método e participantes, ou desarquiva (`"archived": false`). Caso típico: atualizar as rendas (`income_cents`) quando um salário muda. `participants` é a lista **completa** e substitui a anterior, com as mesmas validações do `POST` (`422 INVALID_REFERENCE` e `422 BUSINESS_RULE`). Trocar `method` exige mandar `participants` (`400`). Lançamentos já gravados **não mudam**: as partes são valores. Com `reapply_to_open_cycles: true`, as partes dos lançamentos desta regra em ciclos `open` e `planned` são recalculadas (os de ciclos `closed`, nunca) e a resposta traz `reapplied_transactions`. Inexistente ou de outro workspace dá `404 NOT_FOUND`. Arquivar é pelo `DELETE` (`archived: true` dá `400`).
+     * @description Edita nome, método e participantes, ou desarquiva (`"archived": false`). Caso típico: atualizar as rendas (`income_cents`) quando um salário muda. `participants` é a lista **completa** e substitui a anterior, com as mesmas validações do `POST` (`422 INVALID_REFERENCE` e `422 BUSINESS_RULE`). Trocar `method` exige mandar `participants` (`400`). Lançamentos já gravados **não mudam**: as partes são valores. Com `reapply_to_open_cycles: true`, as partes dos lançamentos desta regra em ciclos `open` e `planned` são recalculadas (os de ciclos `closed`, nunca) e a resposta traz `reapplied_transactions`; se um deles foi pago por outra pessoa e a regra tem um terceiro, nada muda e dá `422 third_party_share`, com `transaction_ids`. Inexistente ou de outro workspace dá `404 NOT_FOUND`. Arquivar é pelo `DELETE` (`archived: true` dá `400`).
      */
     patch: {
       parameters: {
@@ -2509,7 +2509,7 @@ export interface paths {
     put?: never;
     /**
      * Abrir ciclo
-     * @description Abre um ciclo novo, o equivalente a "duplicar a aba". Só `reference_month` é obrigatório: o ciclo começa no dia seguinte ao fim do anterior (ou no próprio mês, se for o primeiro), termina um mês depois menos um dia e ganha o nome das abas. Na mesma transação, cria uma fatura por cartão ativo, os lançamentos dos recorrentes ativos no mês e as parcelas que caem nele; `generated` traz os contadores. `status: "open"` com outro ciclo aberto dá `409 OPEN_CYCLE_EXISTS`, a menos que `close_current: true`, que fecha o atual. Datas que cruzam outro ciclo dão `409 CYCLE_OVERLAP`; mês repetido, `409 REFERENCE_MONTH_TAKEN`. Devolve `201` com o cabeçalho `Location`.
+     * @description Abre um ciclo novo, o equivalente a "duplicar a aba". Só `reference_month` é obrigatório: o ciclo começa no dia seguinte ao fim do anterior (ou no próprio mês, se for o primeiro), termina um mês depois menos um dia e ganha o nome das abas. Na mesma transação, cria uma fatura por cartão ativo, os lançamentos dos recorrentes ativos no mês e as parcelas que caem nele, e traz os saldos das pessoas e os restos de fatura que ficaram em ciclos fechados anteriores; `generated` traz os contadores. `status: "open"` com outro ciclo aberto dá `409 OPEN_CYCLE_EXISTS`, a menos que `close_current: true`, que fecha o atual. Datas que cruzam outro ciclo dão `409 CYCLE_OVERLAP`; mês repetido, `409 REFERENCE_MONTH_TAKEN`. Devolve `201` com o cabeçalho `Location`.
      */
     post: {
       parameters: {
@@ -2859,7 +2859,7 @@ export interface paths {
     };
     /**
      * Resumo do ciclo
-     * @description O Resumo do mês da planilha: quanto falta receber (`pending_income_cents`), quanto falta pagar (`pending_expense_cents`) e o saldo projetado, mais os totais e contagens do checklist (faturas, contas e valores a receber de pessoas). Marcar um item como pago reduz o `pending_*` pelo valor dele. Ciclo vazio devolve tudo 0. Ciclo que não existe no workspace dá `404 NOT_FOUND`.
+     * @description O Resumo do mês da planilha: quanto falta receber (`pending_income_cents`), quanto falta pagar (`pending_expense_cents`) e o saldo projetado, mais os totais e contagens do checklist (faturas, contas, valores a receber de pessoas e o que eu devo a elas). Marcar um item como pago reduz o `pending_*` pelo valor dele. Ciclo vazio devolve tudo 0. Ciclo que não existe no workspace dá `404 NOT_FOUND`.
      */
     get: {
       parameters: {
@@ -2937,7 +2937,7 @@ export interface paths {
     };
     /**
      * Saldos por pessoa no ciclo
-     * @description Para o painel do ciclo: quanto cada pessoa me deve neste ciclo (devido, acertado e saldo) e o que ficou de ciclos anteriores (`previous_balance_cents`, soma dos saldos nos ciclos com mês de referência anterior). Pessoas sem partes nem acertos no ciclo e sem saldo anterior não aparecem; arquivadas com saldo aparecem; "eu" nunca. Ciclo que não existe no workspace dá `404 NOT_FOUND`.
+     * @description Para o painel do ciclo: quanto cada pessoa me deve neste ciclo e de onde vem o valor (compras, o que eu devo a ela, acertos, transferências, combinado e previsão), e o que ficou de ciclos anteriores (`previous_balance_cents`, soma dos saldos nos ciclos com mês de referência anterior). Pessoas sem movimento nem previsão no ciclo e sem saldo anterior não aparecem; arquivadas com saldo aparecem; "eu" nunca. Ciclo que não existe no workspace dá `404 NOT_FOUND`.
      */
     get: {
       parameters: {
@@ -3015,7 +3015,7 @@ export interface paths {
     };
     /**
      * Checklist do ciclo
-     * @description O checklist de despesas e receitas da planilha (a coluna `pg`): faturas de cartão, lançamentos fora do cartão e valores a receber de pessoas, cada um com `is_settled`. Cada item diz, por `item_kind`, como marcá-lo como pago: `statement` → `POST {ws}/statements/{id}/settle`; `transaction` → `POST {ws}/transactions/{id}/settle`; `receivable` → `POST {ws}/settlements` com o saldo. Pendentes primeiro, depois por vencimento e nome. Filtros `type` e `pending_only`. O total pendente bate com o resumo (`GET {ws}/cycles/{id}/summary`). Ciclo que não existe no workspace dá `404 NOT_FOUND`.
+     * @description O checklist de despesas e receitas da planilha (a coluna `pg`): faturas de cartão, lançamentos fora do cartão, valores a receber de pessoas e o que eu devo a elas, cada um com `is_settled` e `pending_cents` (quanto ainda falta). Cada item diz, por `item_kind`, como marcá-lo como pago: `statement` → `POST {ws}/statements/{id}/settle`; `transaction` → `POST {ws}/transactions/{id}/settle`; `receivable` e `payable` → `POST {ws}/settlements` com o que falta. Com valor combinado, só o combinado conta em `pending_cents`, e o resto aparece previsto (`forecast_in_cents`) no próximo ciclo não fechado. Pendentes primeiro, depois por vencimento e nome. Filtros `type` e `pending_only`. O total pendente bate com o resumo (`GET {ws}/cycles/{id}/summary`). Ciclo que não existe no workspace dá `404 NOT_FOUND`.
      */
     get: {
       parameters: {
@@ -3181,7 +3181,7 @@ export interface paths {
     };
     /**
      * Faturas do ciclo
-     * @description As faturas dos cartões no ciclo, com valor e situação. `amount_cents` soma as despesas não excluídas do cartão no ciclo (estornos reduzem; receitas, como cashback, não entram) e `transactions_count` conta esses lançamentos. Fatura sem lançamentos vem com 0. Pela ordem das contas. Ciclo que não existe no workspace dá `404 NOT_FOUND`.
+     * @description As faturas dos cartões no ciclo, com valor e situação. `amount_cents` soma as despesas não excluídas do cartão no ciclo (estornos reduzem; receitas, como cashback, não entram) e o resto da fatura anterior (`carried_in_cents`); `transactions_count` conta só os lançamentos. Fatura sem lançamentos vem com 0. Pela ordem das contas. Ciclo que não existe no workspace dá `404 NOT_FOUND`.
      */
     get: {
       parameters: {
@@ -3261,7 +3261,7 @@ export interface paths {
     put?: never;
     /**
      * Tornar ciclo o atual
-     * @description Torna um ciclo `planned` o atual (`open`): a aba `(s)` vira `(a)`. Havendo outro aberto, dá `409 OPEN_CYCLE_EXISTS`, a menos que `close_current: true`, que o fecha antes, na mesma transação. Ciclo já aberto devolve `200` sem mudança. Ciclo fechado dá `422 BUSINESS_RULE` (`issue: "use_reopen"`): use a reabertura. O corpo é opcional.
+     * @description Torna um ciclo `planned` o atual (`open`): a aba `(s)` vira `(a)`. Havendo outro aberto, dá `409 OPEN_CYCLE_EXISTS`, a menos que `close_current: true`, que o fecha antes, na mesma transação, e passa os saldos das pessoas e os restos de fatura para o próximo ciclo não fechado. Ciclo já aberto devolve `200` sem mudança. Ciclo fechado dá `422 BUSINESS_RULE` (`issue: "use_reopen"`): use a reabertura. O corpo é opcional.
      */
     post: {
       parameters: {
@@ -3370,7 +3370,7 @@ export interface paths {
     put?: never;
     /**
      * Fechar ciclo
-     * @description Fecha o ciclo: ele vira somente leitura (`status: "closed"`, `closed_at`). Ciclo `open` ou `planned` pode ser fechado. Itens pendentes no checklist (faturas e contas não pagas, valores a receber) não impedem: a resposta traz `pending_items` para o frontend avisar. Com `dry_run=true` devolve o mesmo sem fechar, para conferir antes. Fechar um ciclo já fechado devolve `200` com o estado atual.
+     * @description Fecha o ciclo: ele vira somente leitura (`status: "closed"`, `closed_at`). Ciclo `open` ou `planned` pode ser fechado. Itens pendentes no checklist (faturas e contas não pagas) não impedem: a resposta traz `pending_items` para o frontend avisar. O saldo de cada pessoa e o resto de cada fatura paga em parte passam para o próximo ciclo não fechado e vêm em `carryovers`; sem próximo ciclo, `to_cycle` é `null` e eles passam quando ele for criado. Fatura sem pagamento registrado não passa. Com `dry_run=true` devolve o mesmo sem fechar, para conferir antes. Fechar um ciclo já fechado devolve `200` com o estado atual.
      */
     post: {
       parameters: {
@@ -3460,7 +3460,7 @@ export interface paths {
     put?: never;
     /**
      * Reabrir ciclo
-     * @description Reabre um ciclo fechado para corrigir algo (lançamento esquecido, valor errado). Ele volta como `planned`, não como `open`, para não disputar com o ciclo atual, e `closed_at` vira `null`. O frontend mostra "Reaberto" quando um ciclo `planned` é anterior ao `open`. Ciclo que não está fechado dá `422 BUSINESS_RULE` (`issue: "not_closed"`). Para fechar de novo, use `POST {ws}/cycles/{id}/close`.
+     * @description Reabre um ciclo fechado para corrigir algo (lançamento esquecido, valor errado). Ele volta como `planned`, não como `open`, para não disputar com o ciclo atual, e `closed_at` vira `null`. O frontend mostra "Reaberto" quando um ciclo `planned` é anterior ao `open`. Ciclo que não está fechado dá `422 BUSINESS_RULE` (`issue: "not_closed"`). Os saldos e restos de fatura que passaram para frente voltam; se foram para um ciclo que já fechou, nada muda e dá `422 carryover_in_closed_cycle`, com o `cycle_id` a reabrir primeiro. Para fechar de novo, use `POST {ws}/cycles/{id}/close`.
      */
     post: {
       parameters: {
@@ -3536,6 +3536,195 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/v1/workspaces/{workspaceId}/cycles/{id}/people/{personId}/agreement': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /**
+     * Combinar quanto a pessoa paga no ciclo
+     * @description Guarda (ou troca) quanto a pessoa vai pagar neste ciclo. Só o combinado, menos o que ela já pagou, conta no saldo projetado; o resto do saldo aparece como previsto no próximo ciclo não fechado. Compra nova aumenta o previsto, não o combinado. Combinado maior que o saldo conta o saldo; 0 vale ("este mês ela não paga nada"); com saldo negativo, fica guardado sem efeito. O saldo real não muda, e ao fechar o ciclo é ele que passa para o seguinte. Pessoa "eu" dá `422 self_person`; arquivada, `422 person_archived`; ciclo fechado, `409 CYCLE_CLOSED`.
+     */
+    put: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          workspaceId: string;
+          id: string;
+          personId: string;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['PutAgreementInput'];
+        };
+      };
+      responses: {
+        /** @description Default Response */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['Agreement'];
+          };
+        };
+        /** @description Default Response */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        422: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        429: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    post?: never;
+    /**
+     * Remover o combinado
+     * @description Remove o valor combinado: volta a contar o saldo inteiro da pessoa no ciclo. `204` mesmo se não havia combinado. Ciclo fechado dá `409 CYCLE_CLOSED`.
+     */
+    delete: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          workspaceId: string;
+          id: string;
+          personId: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Combinado removido. */
+        204: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+        /** @description Default Response */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        429: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/v1/workspaces/{workspaceId}/statements/{id}/settle': {
     parameters: {
       query?: never;
@@ -3547,7 +3736,7 @@ export interface paths {
     put?: never;
     /**
      * Marcar fatura como paga
-     * @description Marca a fatura do cartão como paga (o `pg` no checklist). `settled_amount_cents` é opcional (padrão: o valor atual da fatura; informe outro para pagamento parcial) e `settled_at` também (padrão: agora). O corpo é opcional. Fatura já paga devolve `200` com o estado atual, sem mudança. Fatura de ciclo fechado dá `409 CYCLE_CLOSED`. Resposta no formato de `GET {ws}/cycles/{id}/statements`.
+     * @description Registra o pagamento da fatura do cartão (o `pg` no checklist). `settled_amount_cents` é o total pago: substitui o que já havia, não soma, e o que faltar fica em `pending_cents`, com `status: "partial"`. Sem ele, paga o valor atual, o que também completa uma fatura paga em parte ou com compra depois do pagamento. `settled_at` é opcional (padrão: agora), e o corpo também. Fatura já quitada devolve `200` com o estado atual, sem mudança. Fatura de ciclo fechado dá `409 CYCLE_CLOSED`. Resposta no formato de `GET {ws}/cycles/{id}/statements`.
      */
     post: {
       parameters: {
@@ -3725,7 +3914,7 @@ export interface paths {
     };
     /**
      * Listar lançamentos
-     * @description Lançamentos com filtros: a tela de lançamentos e os "blocos por cartão" da aba mensal. Excluídos nunca aparecem. Ordem: `occurred_on`, `created_at` e `id`, do mais novo para o mais antigo. Paginado por `cursor` (o `next_cursor` da página anterior; malformado dá `400`). `totals` soma o filtro inteiro, não só a página, no geral e por conta (`account_id: null` = sem conta); os totais de um cartão num ciclo batem com a fatura. `account_id` e `category_id` aceitam vários valores e `none`; categoria-pai inclui as subcategorias. `q` busca na descrição sem diferenciar maiúsculas nem acentos.
+     * @description Lançamentos com filtros: a tela de lançamentos e os "blocos por cartão" da aba mensal. Excluídos nunca aparecem. Ordem: `occurred_on`, `created_at` e `id`, do mais novo para o mais antigo. Paginado por `cursor` (o `next_cursor` da página anterior; malformado dá `400`). `totals` soma o filtro inteiro, não só a página, no geral e por conta (`account_id: null` = sem conta), com despesa e receita separadas. O `expense_cents` de um cartão num ciclo bate com o valor da fatura, menos o que veio da anterior (`carried_in_cents`). `account_id` e `category_id` aceitam vários valores e `none`; categoria-pai inclui as subcategorias. `q` busca na descrição sem diferenciar maiúsculas nem acentos.
      */
     get: {
       parameters: {
@@ -3737,7 +3926,7 @@ export interface paths {
           /** @description Categorias. Aceita vários; categoria-pai inclui as subcategorias; `none` = sem categoria. */
           category_id?: (string | 'none')[];
           type?: 'expense' | 'income';
-          /** @description Só lançamentos com parte desta pessoa. */
+          /** @description Só lançamentos com parte desta pessoa ou pagos por ela. */
           person_id?: string;
           /** @description `only`: só parcelas. `exclude`: sem parcelas. */
           installments?: 'only' | 'exclude';
@@ -3812,7 +4001,7 @@ export interface paths {
     put?: never;
     /**
      * Lançar despesa, receita ou estorno
-     * @description Lança um item. Sem `cycle_id`, vai para o ciclo sugerido pela data e pela conta (compra no cartão depois do fechamento cai no ciclo seguinte); sem ciclo para a data dá `422 no_cycle_for_date`. **Pagamento:** no cartão, quem é paga é a fatura (`settled: true` dá `422 settle_statement_instead`); fora dele, sem `due_date` nasce pago (débito, Pix) e com `due_date` nasce pendente; `settled` informado é respeitado. **Divisão:** `split_rule_id` (partes pela regra) ou `shares` (partes manuais das outras pessoas, mesmo sinal do valor, soma em módulo até o valor), nunca os dois; receita não se divide. Ciclo fechado dá `409 CYCLE_CLOSED`. Erros de negócio em `422 BUSINESS_RULE`: `no_cycle_for_date`, `settle_statement_instead`, `category_scope_mismatch`, `archived_reference`, `split_and_shares`, `income_cannot_be_split`, `person_archived`, `self_in_shares`, `share_sign`, `shares_exceed_amount`.
+     * @description Lança um item. Sem `cycle_id`, vai para o ciclo sugerido pela data e pela conta (compra no cartão depois do fechamento cai no ciclo seguinte); sem ciclo para a data dá `422 no_cycle_for_date`. **Pagamento:** no cartão, quem é paga é a fatura (`settled: true` dá `422 settle_statement_instead`); fora dele, sem `due_date` nasce pago (débito, Pix) e com `due_date` nasce pendente; `settled` informado é respeitado. **Divisão:** `split_rule_id` (partes pela regra) ou `shares` (partes manuais das outras pessoas, mesmo sinal do valor, soma em módulo até o valor), nunca os dois; receita não se divide. **Pago por outra pessoa:** `paid_by_person_id` numa despesa sem conta, com partes só de quem pagou; nasce pago, não entra no checklist e a minha parte (`my_amount_cents`) vira dívida minha no saldo da pessoa. Ciclo fechado dá `409 CYCLE_CLOSED`. Erros de negócio em `422 BUSINESS_RULE`: `no_cycle_for_date`, `settle_statement_instead`, `category_scope_mismatch`, `archived_reference`, `split_and_shares`, `income_cannot_be_split`, `person_archived`, `self_in_shares`, `share_sign`, `shares_exceed_amount`, `paid_by_requires_expense`, `paid_by_with_account`, `paid_by_always_settled`, `third_party_share`.
      */
     post: {
       parameters: {
@@ -4073,7 +4262,7 @@ export interface paths {
     head?: never;
     /**
      * Corrigir lançamento
-     * @description Corrige um lançamento, inclusive o ciclo (`cycle_id`). O ciclo atual e o de destino precisam estar abertos ou planejados (`409 CYCLE_CLOSED`). Mudar valor, tipo ou regra recalcula as partes pela regra; partes manuais que ficam inválidas com o novo valor dão `422 shares_exceed_amount` (reenvie `shares`). `split_rule_id: null` com `shares: []` deixa o gasto 100% meu. **Parcela:** só `notes` e `occurred_on`; o resto é do parcelamento (`422 managed_by_installment_plan`). Referência já arquivada que não mudou não dá erro. Demais erros como no `POST`.
+     * @description Corrige um lançamento, inclusive o ciclo (`cycle_id`). O ciclo atual e o de destino precisam estar abertos ou planejados (`409 CYCLE_CLOSED`). Mudar valor, tipo ou regra recalcula as partes pela regra; partes manuais que ficam inválidas com o novo valor dão `422 shares_exceed_amount` (reenvie `shares`). `split_rule_id: null` com `shares: []` deixa o gasto 100% meu. **Parcela:** só `notes` e `occurred_on`; o resto é do parcelamento (`422 managed_by_installment_plan`). Referência já arquivada que não mudou não dá erro. `paid_by_person_id` num lançamento de recorrente dá `422 paid_by_with_recurring`. Demais erros como no `POST`.
      */
     patch: {
       parameters: {
@@ -4272,7 +4461,7 @@ export interface paths {
     };
     /**
      * Desfazer pagamento do lançamento
-     * @description Desfaz o `pg` (marcou errado): `settled_at` volta a `null` e o item volta a pendente no checklist e no resumo. Já pendente devolve `200` sem mudança. **Cartão:** `422 settle_statement_instead` com o `statement_id` (use `DELETE {ws}/statements/{id}/settle`). Ciclo fechado dá `409 CYCLE_CLOSED`.
+     * @description Desfaz o `pg` (marcou errado): `settled_at` volta a `null` e o item volta a pendente no checklist e no resumo. Já pendente devolve `200` sem mudança. **Cartão:** `422 settle_statement_instead` com o `statement_id` (use `DELETE {ws}/statements/{id}/settle`). Pago por outra pessoa: `422 paid_by_always_settled`. Ciclo fechado dá `409 CYCLE_CLOSED`.
      */
     delete: {
       parameters: {
@@ -5622,7 +5811,7 @@ export interface paths {
             /** @description Valor, diferente de 0. Positivo: a pessoa me pagou; negativo: eu paguei a ela. Mande este ou `settle_balance`. */
             amount_cents?: number;
             /**
-             * @description `true`: usa o saldo atual da pessoa no ciclo como valor ("marcar recebido" do checklist). Saldo 0 dá `422 nothing_to_settle`.
+             * @description `true`: usa o saldo atual da pessoa no ciclo como valor ("marcar recebido" do checklist). É o saldo inteiro, mesmo com valor combinado: para receber só o combinado, mande `amount_cents`. Saldo 0 dá `422 nothing_to_settle`.
              * @enum {boolean}
              */
             settle_balance?: true;
@@ -6431,7 +6620,8 @@ export interface components {
      *       "generated": {
      *         "statements": 6,
      *         "recurring_transactions": 9,
-     *         "installment_transactions": 23
+     *         "installment_transactions": 23,
+     *         "carryovers": 2
      *       }
      *     }
      */
@@ -6445,6 +6635,8 @@ export interface components {
         recurring_transactions: number;
         /** @description Parcelas de parcelamentos que caem no mês. */
         installment_transactions: number;
+        /** @description Saldos de pessoas e restos de fatura trazidos de ciclos fechados anteriores. */
+        carryovers: number;
       };
     };
     /**
@@ -6525,16 +6717,16 @@ export interface components {
     /** @description Item do checklist do ciclo ainda não quitado. */
     PendingItemInput: {
       /**
-       * @description `statement` (fatura de cartão), `transaction` (conta, empréstimo ou receita fora do cartão) ou `receivable` (valor a receber de uma pessoa).
+       * @description `statement` (fatura de cartão) ou `transaction` (conta, empréstimo ou receita fora do cartão).
        * @enum {string}
        */
-      item_kind: 'statement' | 'transaction' | 'receivable';
+      item_kind: 'statement' | 'transaction';
       /**
        * Format: uuid
-       * @description Id da fatura, do lançamento ou da pessoa, conforme `item_kind`.
+       * @description Id da fatura ou do lançamento, conforme `item_kind`.
        */
       item_id: string;
-      /** @description Nome do cartão, descrição do lançamento ou nome da pessoa. */
+      /** @description Nome do cartão ou descrição do lançamento. */
       label: string;
       /**
        * @description `expense` (a pagar) ou `income` (a receber).
@@ -6543,11 +6735,59 @@ export interface components {
       type: 'expense' | 'income';
       /** @description Vencimento, quando houver. */
       due_date: string | null;
-      /** @description Valor em centavos. */
+      /** @description O que falta, em centavos, e não o valor cheio de uma fatura paga em parte. */
       amount_cents: number;
+      /** @description Quanto ainda falta pagar ou receber, em centavos. Quitado: 0. */
+      pending_cents: number;
     };
+    /** @description O que passa de um ciclo que fecha para o próximo não fechado: o saldo de uma pessoa ou o resto de uma fatura paga em parte. */
+    CycleCarryoverInput:
+      | {
+          /**
+           * @description Saldo de uma pessoa.
+           * @constant
+           */
+          kind: 'person';
+          /**
+           * Format: uuid
+           * @description A pessoa.
+           */
+          person_id: string;
+          /** @description Nome da pessoa. */
+          label: string;
+          /** @description Valor que passa. Positivo: ela me deve. Negativo: eu devo a ela. */
+          amount_cents: number;
+          /** @description Ciclo que recebe; `null` se ainda não existe (passa quando ele for criado). */
+          to_cycle: {
+            /** Format: uuid */
+            id: string;
+            label: string;
+          } | null;
+        }
+      | {
+          /**
+           * @description Resto de uma fatura paga em parte.
+           * @constant
+           */
+          kind: 'statement';
+          /**
+           * Format: uuid
+           * @description O cartão.
+           */
+          account_id: string;
+          /** @description Nome do cartão. */
+          label: string;
+          /** @description O que falta pagar, que entra na fatura seguinte. */
+          amount_cents: number;
+          /** @description Ciclo que recebe; `null` se ainda não existe (passa quando ele for criado). */
+          to_cycle: {
+            /** Format: uuid */
+            id: string;
+            label: string;
+          } | null;
+        };
     /**
-     * @description Ciclo fechado (ou que seria fechado, com `dry_run`) e o que ficou pendente.
+     * @description Ciclo fechado (ou que seria fechado, com `dry_run`), o que ficou pendente e o que passa para o seguinte.
      * @example {
      *       "cycle": {
      *         "id": "e4000000-0000-4000-8000-000000000002",
@@ -6567,15 +6807,40 @@ export interface components {
      *           "label": "Nubank",
      *           "type": "expense",
      *           "due_date": "2026-12-10",
-     *           "amount_cents": 154320
+     *           "amount_cents": 154320,
+     *           "pending_cents": 154320
+     *         }
+     *       ],
+     *       "carryovers": [
+     *         {
+     *           "kind": "person",
+     *           "person_id": "a1000000-0000-4000-8000-000000000002",
+     *           "label": "Laís",
+     *           "amount_cents": 90000,
+     *           "to_cycle": {
+     *             "id": "e4000000-0000-4000-8000-000000000001",
+     *             "label": "dez-26-jan-27"
+     *           }
+     *         },
+     *         {
+     *           "kind": "statement",
+     *           "account_id": "c2000000-0000-4000-8000-000000000001",
+     *           "label": "Inter",
+     *           "amount_cents": 6000,
+     *           "to_cycle": {
+     *             "id": "e4000000-0000-4000-8000-000000000001",
+     *             "label": "dez-26-jan-27"
+     *           }
      *         }
      *       ]
      *     }
      */
     ClosedCycleInput: {
       cycle: components['schemas']['CycleInput'];
-      /** @description Itens não quitados do ciclo. Não impedem o fechamento; o frontend avisa. Receitas primeiro, depois por vencimento. */
+      /** @description Faturas e lançamentos não quitados do ciclo. Não impedem o fechamento; o frontend avisa. Receitas primeiro, depois por vencimento. O saldo das pessoas e a fatura paga em parte vêm em `carryovers`; a fatura sem pagamento registrado fica aqui. */
       pending_items: components['schemas']['PendingItemInput'][];
+      /** @description O que passa para o ciclo seguinte: pessoas e depois faturas, por nome. */
+      carryovers: components['schemas']['CycleCarryoverInput'][];
     };
     /**
      * @description Resumo do mês: o que falta receber, o que falta pagar e o saldo projetado. Valores em centavos; tudo 0 num ciclo vazio.
@@ -6595,7 +6860,7 @@ export interface components {
       cycle_id: string;
       /** @description Receitas ainda não recebidas (inclui valores a receber de pessoas). */
       pending_income_cents: number;
-      /** @description Despesas ainda não pagas (faturas e contas). */
+      /** @description Despesas ainda não pagas (faturas, contas e o que eu devo a pessoas). */
       pending_expense_cents: number;
       /** @description `pending_income_cents − pending_expense_cents`. */
       projected_balance_cents: number;
@@ -6628,6 +6893,8 @@ export interface components {
       due_date: string | null;
       /** @description Valor em centavos. */
       amount_cents: number;
+      /** @description Quanto ainda falta pagar ou receber, em centavos. Quitado: 0. */
+      pending_cents: number;
       /** @description Já marcado como pago (a coluna `pg` da planilha). */
       is_settled: boolean;
       /**
@@ -6635,8 +6902,17 @@ export interface components {
        * @description O cartão.
        */
       account_id: string;
-      /** @description Valor efetivamente pago, quando difere da soma; `null` se não informado. */
+      /** @description Total já pago; `null` se não há pagamento registrado. */
       settled_amount_cents: number | null;
+      /**
+       * @description `open`: sem pagamento registrado. `partial`: há pagamento, mas ainda falta (pagamento parcial ou compra depois de pagar). `paid`: nada falta.
+       * @enum {string}
+       */
+      status: 'open' | 'partial' | 'paid';
+      /** @description Resto da fatura anterior, já somado em `amount_cents`. Não é lançamento. */
+      carried_in_cents: number;
+      /** @description Resto que passou para a fatura seguinte quando o ciclo fechou. */
+      carried_out_cents: number;
     };
     /** @description Conta, empréstimo ou receita fora do cartão. Marcar como pago: `POST {ws}/transactions/{id}/settle`. */
     ChecklistTransactionItemInput: {
@@ -6658,6 +6934,8 @@ export interface components {
       due_date: string | null;
       /** @description Valor em centavos. */
       amount_cents: number;
+      /** @description Quanto ainda falta pagar ou receber, em centavos. Quitado: 0. */
+      pending_cents: number;
       /** @description Já marcado como pago (a coluna `pg` da planilha). */
       is_settled: boolean;
       /** @description A conta, se houver. */
@@ -6665,7 +6943,7 @@ export interface components {
       /** @description A categoria, se houver. */
       category_id: string | null;
     };
-    /** @description Valor a receber de uma pessoa: `amount_cents = owed_cents − settled_cents`. Quitar: `POST {ws}/settlements` com o saldo. Saldo negativo (eu devo a ela) vem como quitado. */
+    /** @description Valor a receber de uma pessoa: `owed_cents − settled_cents`, menos a minha parte no que ela pagou, mais `carried_in_cents` e `forecast_in_cents`. Com combinado, `amount_cents` é o saldo inteiro e `pending_cents` o que ainda conta no ciclo. Quitar: `POST {ws}/settlements` com `amount_cents` = `pending_cents`. Nada pendente vem como quitado; saldo negativo (eu devo a ela) vem como `payable`. */
     ChecklistReceivableItemInput: {
       /** @constant */
       item_kind: 'receivable';
@@ -6685,12 +6963,55 @@ export interface components {
       due_date: string | null;
       /** @description Valor em centavos. */
       amount_cents: number;
+      /** @description Quanto ainda falta pagar ou receber, em centavos. Quitado: 0. */
+      pending_cents: number;
       /** @description Já marcado como pago (a coluna `pg` da planilha). */
       is_settled: boolean;
-      /** @description Quanto a pessoa deve no ciclo (soma das partes). */
+      /** @description Quanto a pessoa deve no ciclo: soma das partes no que eu paguei. */
       owed_cents: number;
       /** @description Quanto ela já acertou no ciclo. */
       settled_cents: number;
+      /** @description Quanto a pessoa combinou pagar no ciclo; `null` sem combinado. */
+      agreed_cents: number | null;
+      /** @description Saldo que veio de um ciclo fechado; já está em `amount_cents`. */
+      carried_in_cents: number;
+      /** @description Previsto do ciclo anterior ainda não fechado: o que passa do combinado lá. Já está em `amount_cents`. */
+      forecast_in_cents: number;
+    };
+    /** @description Valor que eu devo a uma pessoa (saldo negativo no ciclo), sempre despesa pendente: `settled_cents − owed_cents`, mais a minha parte no que ela pagou. Quitar: `POST {ws}/settlements` com `settle_balance: true` (grava um acerto negativo). */
+    ChecklistPayableItemInput: {
+      /** @constant */
+      item_kind: 'payable';
+      /**
+       * Format: uuid
+       * @description Id da pessoa (`people.id`).
+       */
+      item_id: string;
+      /** @description Nome do cartão, descrição do lançamento ou nome da pessoa. */
+      label: string;
+      /**
+       * @description `expense` (a pagar) ou `income` (a receber).
+       * @enum {string}
+       */
+      type: 'expense' | 'income';
+      /** @description Vencimento, quando houver. */
+      due_date: string | null;
+      /** @description Valor em centavos. */
+      amount_cents: number;
+      /** @description Quanto ainda falta pagar ou receber, em centavos. Quitado: 0. */
+      pending_cents: number;
+      /** @description Já marcado como pago (a coluna `pg` da planilha). */
+      is_settled: boolean;
+      /** @description Quanto a pessoa deve no ciclo: soma das partes no que eu paguei. */
+      owed_cents: number;
+      /** @description Quanto ela já acertou no ciclo. */
+      settled_cents: number;
+      /** @description Quanto a pessoa combinou pagar no ciclo; `null` sem combinado. */
+      agreed_cents: number | null;
+      /** @description Saldo que veio de um ciclo fechado; já está em `amount_cents`. */
+      carried_in_cents: number;
+      /** @description Previsto do ciclo anterior ainda não fechado: o que passa do combinado lá. Já está em `amount_cents`. */
+      forecast_in_cents: number;
     };
     /**
      * @description Checklist de despesas e receitas do ciclo (a coluna `pg` da planilha). Cada item diz, por `item_kind`, como marcá-lo como pago.
@@ -6703,9 +7024,13 @@ export interface components {
      *           "type": "expense",
      *           "due_date": "2027-01-10",
      *           "amount_cents": 412350,
+     *           "pending_cents": 412350,
      *           "is_settled": false,
      *           "account_id": "c2000000-0000-4000-8000-000000000001",
-     *           "settled_amount_cents": null
+     *           "settled_amount_cents": null,
+     *           "status": "open",
+     *           "carried_in_cents": 0,
+     *           "carried_out_cents": 0
      *         },
      *         {
      *           "item_kind": "transaction",
@@ -6714,9 +7039,25 @@ export interface components {
      *           "type": "expense",
      *           "due_date": "2026-12-10",
      *           "amount_cents": 65000,
+     *           "pending_cents": 0,
      *           "is_settled": true,
      *           "account_id": "c2000000-0000-4000-8000-000000000003",
      *           "category_id": "d3000000-0000-4000-8000-000000000002"
+     *         },
+     *         {
+     *           "item_kind": "payable",
+     *           "item_id": "a1000000-0000-4000-8000-000000000003",
+     *           "label": "Mãe",
+     *           "type": "expense",
+     *           "due_date": null,
+     *           "amount_cents": 3000,
+     *           "pending_cents": 3000,
+     *           "is_settled": false,
+     *           "owed_cents": 0,
+     *           "settled_cents": 3000,
+     *           "agreed_cents": null,
+     *           "carried_in_cents": 0,
+     *           "forecast_in_cents": 0
      *         }
      *       ],
      *       "incomes": [
@@ -6727,6 +7068,7 @@ export interface components {
      *           "type": "income",
      *           "due_date": "2026-12-05",
      *           "amount_cents": 900000,
+     *           "pending_cents": 0,
      *           "is_settled": true,
      *           "account_id": "c2000000-0000-4000-8000-000000000003",
      *           "category_id": "d3000000-0000-4000-8000-000000000013"
@@ -6738,9 +7080,13 @@ export interface components {
      *           "type": "income",
      *           "due_date": null,
      *           "amount_cents": 48210,
+     *           "pending_cents": 48210,
      *           "is_settled": false,
      *           "owed_cents": 68210,
-     *           "settled_cents": 20000
+     *           "settled_cents": 20000,
+     *           "agreed_cents": null,
+     *           "carried_in_cents": 0,
+     *           "forecast_in_cents": 0
      *         }
      *       ]
      *     }
@@ -6751,12 +7097,14 @@ export interface components {
         | components['schemas']['ChecklistStatementItemInput']
         | components['schemas']['ChecklistTransactionItemInput']
         | components['schemas']['ChecklistReceivableItemInput']
+        | components['schemas']['ChecklistPayableItemInput']
       )[];
       /** @description Receitas: pendentes primeiro, depois por vencimento e nome. */
       incomes: (
         | components['schemas']['ChecklistStatementItemInput']
         | components['schemas']['ChecklistTransactionItemInput']
         | components['schemas']['ChecklistReceivableItemInput']
+        | components['schemas']['ChecklistPayableItemInput']
       )[];
     };
     /** @description Total de despesas de uma categoria no ciclo. */
@@ -6833,7 +7181,26 @@ export interface components {
      *       "amount_cents": 412350,
      *       "transactions_count": 38,
      *       "settled_at": null,
-     *       "settled_amount_cents": null
+     *       "settled_amount_cents": null,
+     *       "pending_cents": 412350,
+     *       "status": "open",
+     *       "carried_in_cents": 0,
+     *       "carried_out_cents": 0
+     *     }
+     * @example {
+     *       "id": "60000000-0000-4000-8000-000000000002",
+     *       "account_id": "c2000000-0000-4000-8000-000000000002",
+     *       "account_name": "Nubank",
+     *       "closing_date": "2026-12-03",
+     *       "due_date": "2026-12-10",
+     *       "amount_cents": 15000,
+     *       "transactions_count": 2,
+     *       "settled_at": "2026-12-10T12:00:00Z",
+     *       "settled_amount_cents": 10000,
+     *       "pending_cents": 5000,
+     *       "status": "partial",
+     *       "carried_in_cents": 0,
+     *       "carried_out_cents": 0
      *     }
      */
     StatementInput: {
@@ -6850,14 +7217,25 @@ export interface components {
       closing_date: string | null;
       /** @description Vencimento da fatura. */
       due_date: string | null;
-      /** @description Soma das despesas do cartão no ciclo (estornos reduzem); 0 sem lançamentos. */
+      /** @description Soma das despesas do cartão no ciclo (estornos reduzem), mais `carried_in_cents`. */
       amount_cents: number;
       /** @description Quantidade de lançamentos somados. */
       transactions_count: number;
-      /** @description Quando foi marcada como paga ("pg"); `null` se não foi. */
+      /** @description Quando o último pagamento foi registrado ("pg"); `null` se não há. */
       settled_at: string | null;
-      /** @description Valor efetivamente pago, quando informado. */
+      /** @description Total já pago; `null` se não há pagamento registrado. */
       settled_amount_cents: number | null;
+      /** @description O que falta pagar: valor − pago, nunca menor que 0. Sem pagamento, o valor da fatura. */
+      pending_cents: number;
+      /**
+       * @description `open`: sem pagamento registrado. `partial`: há pagamento, mas ainda falta (pagamento parcial ou compra depois de pagar). `paid`: nada falta.
+       * @enum {string}
+       */
+      status: 'open' | 'partial' | 'paid';
+      /** @description Resto da fatura anterior, já somado em `amount_cents`. Não é lançamento. */
+      carried_in_cents: number;
+      /** @description Resto que passou para a fatura seguinte quando o ciclo fechou. */
+      carried_out_cents: number;
     };
     /** @description As faturas dos cartões no ciclo. */
     StatementListInput: {
@@ -6873,7 +7251,7 @@ export interface components {
      *     }
      */
     SettleStatementInput: {
-      /** @description Valor pago, em centavos. Padrão: o valor atual da fatura. */
+      /** @description Total pago, em centavos. Substitui o que já estava registrado, não soma. Padrão: o valor atual da fatura. */
       settled_amount_cents?: number;
       /**
        * Format: date-time
@@ -6889,36 +7267,98 @@ export interface components {
      *           "person_id": "a1000000-0000-4000-8000-000000000002",
      *           "name": "Parceira",
      *           "owed_cents": 68210,
+     *           "i_owe_cents": 0,
      *           "settled_cents": 20000,
+     *           "carried_in_cents": 0,
+     *           "carried_out_cents": 0,
      *           "balance_cents": 48210,
+     *           "agreed_cents": null,
+     *           "forecast_in_cents": 0,
+     *           "pending_cents": 48210,
      *           "previous_balance_cents": 50000
      *         },
      *         {
      *           "person_id": "a1000000-0000-4000-8000-000000000003",
      *           "name": "Mãe",
      *           "owed_cents": 31540,
+     *           "i_owe_cents": 0,
      *           "settled_cents": 0,
+     *           "carried_in_cents": 0,
+     *           "carried_out_cents": 0,
      *           "balance_cents": 31540,
+     *           "agreed_cents": null,
+     *           "forecast_in_cents": 0,
+     *           "pending_cents": 31540,
      *           "previous_balance_cents": 0
      *         }
      *       ]
      *     }
      */
     CyclePeopleBalancesInput: {
-      /** @description Pessoas com partes ou acertos no ciclo, ou com saldo anterior (arquivadas também; "eu" nunca), por `balance_cents + previous_balance_cents` decrescente e nome. */
+      /** @description Pessoas com movimento ou previsão no ciclo, ou com saldo anterior (arquivadas também; "eu" nunca), por `balance_cents + previous_balance_cents` decrescente e nome. */
       items: {
         /** Format: uuid */
         person_id: string;
         name: string;
-        /** @description Soma das partes dela nos lançamentos do ciclo. */
+        /** @description Soma das partes dela nos lançamentos que eu paguei. */
         owed_cents: number;
+        /** @description Soma da minha parte nos lançamentos que ela pagou: o que eu devo a ela. */
+        i_owe_cents: number;
         /** @description Soma dos acertos dela no ciclo. */
         settled_cents: number;
-        /** @description Devido − acertado neste ciclo. Positivo: ela ainda me deve. */
+        /** @description Saldo que veio de ciclos já fechados. Negativo: dívida minha com ela. */
+        carried_in_cents: number;
+        /** @description Saldo que passou para um ciclo seguinte quando este fechou. */
+        carried_out_cents: number;
+        /** @description Saldo do ciclo: `owed − i_owe − settled + carried_in − carried_out`. Positivo: ela me deve. */
         balance_cents: number;
-        /** @description Soma dos saldos dela nos ciclos com `reference_month` anterior. */
+        /** @description Quanto ela combinou pagar no ciclo; `null` sem combinado. */
+        agreed_cents: number | null;
+        /** @description Previsto do ciclo anterior ainda não fechado: o que passa do combinado lá. Não está em `balance_cents`, porque ainda pode mudar. */
+        forecast_in_cents: number;
+        /** @description O que se espera receber dela no ciclo, com a previsão e o combinado, como no checklist. Negativo: o que eu devo pagar a ela. */
+        pending_cents: number;
+        /** @description Soma dos saldos dela nos ciclos com `reference_month` anterior. O que já passou para frente não conta; o que está em `forecast_in_cents` ainda conta, então não some os dois. */
         previous_balance_cents: number;
       }[];
+    };
+    /**
+     * @description Valor combinado com a pessoa no ciclo.
+     * @example {
+     *       "amount_cents": 140000
+     *     }
+     */
+    PutAgreementInput: {
+      /** @description Quanto a pessoa vai pagar neste ciclo, no total. 0: este mês ela não paga nada. */
+      amount_cents: number;
+    };
+    /**
+     * @description O combinado com a pessoa e como fica o ciclo.
+     * @example {
+     *       "person_id": "a1000000-0000-4000-8000-000000000002",
+     *       "cycle_id": "e4000000-0000-4000-8000-000000000001",
+     *       "agreed_cents": 140000,
+     *       "balance_cents": 230000,
+     *       "forecast_in_cents": 0,
+     *       "pending_cents": 140000,
+     *       "deferred_cents": 90000
+     *     }
+     */
+    AgreementInput: {
+      /** Format: uuid */
+      person_id: string;
+      /** Format: uuid */
+      cycle_id: string;
+      /** @description O combinado para o ciclo. */
+      agreed_cents: number;
+      /** @description Saldo real da pessoa no ciclo, sem a previsão. */
+      balance_cents: number;
+      /** @description Previsto do ciclo anterior ainda não fechado, que também conta no pendente. */
+      forecast_in_cents: number;
+      /** @description O que ainda conta no ciclo: combinado − já recebido, de 0 até o saldo com a previsão. Negativo: eu devo a ela, e o combinado não tem efeito. */
+      pending_cents: number;
+      /** @description Quanto do saldo deste ciclo passa do combinado e fica previsto no próximo ciclo não fechado (se houver). */
+      deferred_cents: number;
     };
     /** @description Parcela atual, restantes e saldo no mês. */
     InstallmentPlanStatusInput: {
@@ -7540,8 +7980,14 @@ export interface components {
      *           "reference_month": "2026-12-01",
      *           "status": "open",
      *           "owed_cents": 68210,
+     *           "i_owe_cents": 0,
      *           "settled_cents": 20000,
-     *           "balance_cents": 48210
+     *           "carried_in_cents": 0,
+     *           "carried_out_cents": 0,
+     *           "balance_cents": 48210,
+     *           "agreed_cents": null,
+     *           "forecast_in_cents": 0,
+     *           "pending_cents": 48210
      *         },
      *         {
      *           "cycle_id": "e4000000-0000-4000-8000-000000000002",
@@ -7549,8 +7995,14 @@ export interface components {
      *           "reference_month": "2026-11-01",
      *           "status": "closed",
      *           "owed_cents": 91000,
+     *           "i_owe_cents": 0,
      *           "settled_cents": 41000,
-     *           "balance_cents": 50000
+     *           "carried_in_cents": 0,
+     *           "carried_out_cents": 0,
+     *           "balance_cents": 50000,
+     *           "agreed_cents": null,
+     *           "forecast_in_cents": 0,
+     *           "pending_cents": 50000
      *         }
      *       ],
      *       "detail": {
@@ -7564,7 +8016,9 @@ export interface components {
      *             "share_cents": 9600
      *           }
      *         ],
-     *         "settlements": []
+     *         "settlements": [],
+     *         "paid_by_person": [],
+     *         "carryovers": []
      *       }
      *     }
      */
@@ -7587,18 +8041,30 @@ export interface components {
          * @enum {string}
          */
         status: 'planned' | 'open' | 'closed';
-        /** @description Soma das partes dela nos lançamentos do ciclo. */
+        /** @description Soma das partes dela nos lançamentos que eu paguei. */
         owed_cents: number;
+        /** @description Soma da minha parte nos lançamentos que ela pagou: o que eu devo a ela. */
+        i_owe_cents: number;
         /** @description Soma dos acertos dela no ciclo. */
         settled_cents: number;
-        /** @description Devido − acertado. Positivo: ela ainda me deve. */
+        /** @description Saldo que veio de ciclos já fechados. Negativo: dívida minha com ela. */
+        carried_in_cents: number;
+        /** @description Saldo que passou para um ciclo seguinte quando este fechou. */
+        carried_out_cents: number;
+        /** @description Saldo do ciclo: `owed − i_owe − settled + carried_in − carried_out`. Positivo: ela me deve. */
         balance_cents: number;
+        /** @description Quanto ela combinou pagar no ciclo; `null` sem combinado. */
+        agreed_cents: number | null;
+        /** @description Previsto do ciclo anterior ainda não fechado: o que passa do combinado lá. Não está em `balance_cents`, porque ainda pode mudar. */
+        forecast_in_cents: number;
+        /** @description O que se espera receber dela no ciclo, com a previsão e o combinado, como no checklist. Negativo: o que eu devo pagar a ela. */
+        pending_cents: number;
       }[];
       /** @description Só com `cycle_id`. */
       detail?: {
         /** Format: uuid */
         cycle_id: string;
-        /** @description As partes dela nos lançamentos (não excluídos) do ciclo, por data. */
+        /** @description As partes dela nos lançamentos (não excluídos) do ciclo que eu paguei, por data. */
         shares: {
           /** Format: uuid */
           transaction_id: string;
@@ -7611,6 +8077,33 @@ export interface components {
         }[];
         /** @description Os acertos dela no ciclo, do mais recente para o mais antigo. */
         settlements: components['schemas']['SettlementInput'][];
+        /** @description Lançamentos do ciclo que ela pagou, por data. Somam `i_owe_cents`. */
+        paid_by_person: {
+          /** Format: uuid */
+          transaction_id: string;
+          description: string;
+          occurred_on: string;
+          /** @description Valor cheio do lançamento. */
+          amount_cents: number;
+          /** @description A minha parte: o que eu devo a ela por ele. */
+          my_amount_cents: number;
+        }[];
+        /** @description Transferências de saldo do ciclo: primeiro as que chegaram, por mês, e depois a que saiu. Somam `carried_in_cents` e `carried_out_cents`. */
+        carryovers: {
+          /**
+           * @description `in`: veio de `cycle` para este. `out`: passou deste para `cycle`.
+           * @enum {string}
+           */
+          direction: 'in' | 'out';
+          /** @description O outro ciclo. */
+          cycle: {
+            /** Format: uuid */
+            id: string;
+            label: string;
+          };
+          /** @description Positivo: ela me deve. Negativo: eu devo a ela. */
+          amount_cents: number;
+        }[];
       };
     };
     /**
@@ -8116,6 +8609,7 @@ export interface components {
      *       "settled_at": null,
      *       "is_settled": false,
      *       "counterparty_person_id": null,
+     *       "paid_by_person_id": null,
      *       "split_rule_id": "f5000000-0000-4000-8000-000000000001",
      *       "shares": [
      *         {
@@ -8156,10 +8650,12 @@ export interface components {
       due_date: string | null;
       /** @description Quando foi marcado como pago (fora do cartão). */
       settled_at: string | null;
-      /** @description Pago. Cartão de crédito: a fatura do ciclo está paga. Outras contas: `settled_at` preenchido. */
+      /** @description Pago. Cartão de crédito: a fatura do ciclo está quitada (paga em parte não conta). Outras contas: `settled_at` preenchido. */
       is_settled: boolean;
       /** @description Fonte da receita ou beneficiário. */
       counterparty_person_id: string | null;
+      /** @description Quem pagou a despesa; `null` = eu. Se foi outra pessoa, devo a ela `my_amount_cents`. */
+      paid_by_person_id: string | null;
       split_rule_id: string | null;
       /** @description Partes das outras pessoas, por nome. */
       shares: components['schemas']['ShareInput'][];
@@ -8202,6 +8698,7 @@ export interface components {
      *       "settled_at": null,
      *       "is_settled": false,
      *       "counterparty_person_id": null,
+     *       "paid_by_person_id": null,
      *       "split_rule_id": null,
      *       "shares": [],
      *       "my_amount_cents": 28063,
@@ -8242,10 +8739,12 @@ export interface components {
       due_date: string | null;
       /** @description Quando foi marcado como pago (fora do cartão). */
       settled_at: string | null;
-      /** @description Pago. Cartão de crédito: a fatura do ciclo está paga. Outras contas: `settled_at` preenchido. */
+      /** @description Pago. Cartão de crédito: a fatura do ciclo está quitada (paga em parte não conta). Outras contas: `settled_at` preenchido. */
       is_settled: boolean;
       /** @description Fonte da receita ou beneficiário. */
       counterparty_person_id: string | null;
+      /** @description Quem pagou a despesa; `null` = eu. Se foi outra pessoa, devo a ela `my_amount_cents`. */
+      paid_by_person_id: string | null;
       split_rule_id: string | null;
       /** @description Partes das outras pessoas, por nome. */
       shares: components['schemas']['ShareInput'][];
@@ -8269,23 +8768,25 @@ export interface components {
      * @description Uma página de lançamentos e os totais do filtro inteiro.
      * @example {
      *       "items": [],
-     *       "next_cursor": "eyJvIjoiMjAyNi0xMi0xMCIsImMiOiIyMDI2LTEyLTEwVDEyOjAwOjAwLjAwMDAwMFoiLCJpIjoiNzAwMDAwMDAtMDAwMC00MDAwLTgwMDAtMDAwMDAwMDAwMDAxIn0",
+     *       "next_cursor": null,
      *       "totals": {
-     *         "count": 38,
-     *         "amount_cents": 412350,
-     *         "my_amount_cents": 301220,
+     *         "count": 2,
+     *         "expense_cents": 65000,
+     *         "income_cents": 900000,
+     *         "my_expense_cents": 65000,
+     *         "my_income_cents": 900000,
+     *         "amount_cents": 965000,
+     *         "my_amount_cents": 965000,
      *         "by_account": [
      *           {
      *             "account_id": "c2000000-0000-4000-8000-000000000001",
-     *             "count": 21,
-     *             "amount_cents": 268900,
-     *             "my_amount_cents": 190110
-     *           },
-     *           {
-     *             "account_id": null,
      *             "count": 2,
-     *             "amount_cents": 4500,
-     *             "my_amount_cents": 4500
+     *             "expense_cents": 65000,
+     *             "income_cents": 900000,
+     *             "my_expense_cents": 65000,
+     *             "my_income_cents": 900000,
+     *             "amount_cents": 965000,
+     *             "my_amount_cents": 965000
      *           }
      *         ]
      *       }
@@ -8298,16 +8799,44 @@ export interface components {
       /** @description Totais do filtro inteiro (todas as páginas), para o rodapé de cada bloco. */
       totals: {
         count: number;
-        /** @description Soma do valor cheio. */
+        /** @description Despesas, valor cheio. Estorno (despesa negativa) reduz. */
+        expense_cents: number;
+        /** @description Receitas, valor cheio. */
+        income_cents: number;
+        /** @description Despesas, minha parte. */
+        my_expense_cents: number;
+        /** @description Receitas, minha parte. */
+        my_income_cents: number;
+        /**
+         * @deprecated
+         * @description Soma do valor cheio, misturando despesa e receita. Use `expense_cents` e `income_cents`.
+         */
         amount_cents: number;
-        /** @description Soma da minha parte. */
+        /**
+         * @deprecated
+         * @description Soma da minha parte, misturando despesa e receita. Use `my_expense_cents` e `my_income_cents`.
+         */
         my_amount_cents: number;
         /** @description Os mesmos totais por conta, sobre o filtro inteiro. */
         by_account: {
           count: number;
-          /** @description Soma do valor cheio. */
+          /** @description Despesas, valor cheio. Estorno (despesa negativa) reduz. */
+          expense_cents: number;
+          /** @description Receitas, valor cheio. */
+          income_cents: number;
+          /** @description Despesas, minha parte. */
+          my_expense_cents: number;
+          /** @description Receitas, minha parte. */
+          my_income_cents: number;
+          /**
+           * @deprecated
+           * @description Soma do valor cheio, misturando despesa e receita. Use `expense_cents` e `income_cents`.
+           */
           amount_cents: number;
-          /** @description Soma da minha parte. */
+          /**
+           * @deprecated
+           * @description Soma da minha parte, misturando despesa e receita. Use `my_expense_cents` e `my_income_cents`.
+           */
           my_amount_cents: number;
           /** @description `null` = sem conta. */
           account_id: string | null;
@@ -8357,6 +8886,20 @@ export interface components {
      *       ]
      *     }
      * @example {
+     *       "type": "expense",
+     *       "description": "Jantar",
+     *       "amount_cents": 40000,
+     *       "occurred_on": "2026-12-12",
+     *       "category_id": "d3000000-0000-4000-8000-000000000007",
+     *       "paid_by_person_id": "a1000000-0000-4000-8000-000000000002",
+     *       "shares": [
+     *         {
+     *           "person_id": "a1000000-0000-4000-8000-000000000002",
+     *           "amount_cents": 20000
+     *         }
+     *       ]
+     *     }
+     * @example {
      *       "type": "income",
      *       "description": "Mesada",
      *       "amount_cents": 50000,
@@ -8397,6 +8940,8 @@ export interface components {
       settled?: boolean;
       /** @description Quem paga a receita (ex.: a mesada do pai) ou o beneficiário. */
       counterparty_person_id?: string | null;
+      /** @description Quem pagou, se não fui eu (`null` ou o id de "eu"). Só em despesa sem conta; as partes só podem ser de quem pagou, e eu devo a ela `my_amount_cents`. Nasce sempre pago. */
+      paid_by_person_id?: string | null;
       /** @description Regra de divisão. Exclusivo com `shares`. */
       split_rule_id?: string | null;
       /** @description Partes manuais das outras pessoas. Exclusivo com `split_rule_id`. */
@@ -8450,6 +8995,8 @@ export interface components {
       settled?: boolean;
       /** @description Quem paga a receita (ex.: a mesada do pai) ou o beneficiário. */
       counterparty_person_id?: string | null;
+      /** @description Quem pagou, se não fui eu (`null` ou o id de "eu"). Só em despesa sem conta; as partes só podem ser de quem pagou, e eu devo a ela `my_amount_cents`. Nasce sempre pago. */
+      paid_by_person_id?: string | null;
       /** @description Regra de divisão: recalcula as partes. `null` com `shares: []`: 100% meu. */
       split_rule_id?: string | null;
       /** @description Partes manuais das outras pessoas (substituem as atuais). `[]`: sem partes. */
@@ -9198,7 +9745,8 @@ export interface components {
      *       "generated": {
      *         "statements": 6,
      *         "recurring_transactions": 9,
-     *         "installment_transactions": 23
+     *         "installment_transactions": 23,
+     *         "carryovers": 2
      *       }
      *     }
      */
@@ -9212,6 +9760,8 @@ export interface components {
         recurring_transactions: number;
         /** @description Parcelas de parcelamentos que caem no mês. */
         installment_transactions: number;
+        /** @description Saldos de pessoas e restos de fatura trazidos de ciclos fechados anteriores. */
+        carryovers: number;
       };
     };
     /**
@@ -9292,16 +9842,16 @@ export interface components {
     /** @description Item do checklist do ciclo ainda não quitado. */
     PendingItem: {
       /**
-       * @description `statement` (fatura de cartão), `transaction` (conta, empréstimo ou receita fora do cartão) ou `receivable` (valor a receber de uma pessoa).
+       * @description `statement` (fatura de cartão) ou `transaction` (conta, empréstimo ou receita fora do cartão).
        * @enum {string}
        */
-      item_kind: 'statement' | 'transaction' | 'receivable';
+      item_kind: 'statement' | 'transaction';
       /**
        * Format: uuid
-       * @description Id da fatura, do lançamento ou da pessoa, conforme `item_kind`.
+       * @description Id da fatura ou do lançamento, conforme `item_kind`.
        */
       item_id: string;
-      /** @description Nome do cartão, descrição do lançamento ou nome da pessoa. */
+      /** @description Nome do cartão ou descrição do lançamento. */
       label: string;
       /**
        * @description `expense` (a pagar) ou `income` (a receber).
@@ -9310,11 +9860,59 @@ export interface components {
       type: 'expense' | 'income';
       /** @description Vencimento, quando houver. */
       due_date: string | null;
-      /** @description Valor em centavos. */
+      /** @description O que falta, em centavos, e não o valor cheio de uma fatura paga em parte. */
       amount_cents: number;
+      /** @description Quanto ainda falta pagar ou receber, em centavos. Quitado: 0. */
+      pending_cents: number;
     };
+    /** @description O que passa de um ciclo que fecha para o próximo não fechado: o saldo de uma pessoa ou o resto de uma fatura paga em parte. */
+    CycleCarryover:
+      | {
+          /**
+           * @description Saldo de uma pessoa.
+           * @constant
+           */
+          kind: 'person';
+          /**
+           * Format: uuid
+           * @description A pessoa.
+           */
+          person_id: string;
+          /** @description Nome da pessoa. */
+          label: string;
+          /** @description Valor que passa. Positivo: ela me deve. Negativo: eu devo a ela. */
+          amount_cents: number;
+          /** @description Ciclo que recebe; `null` se ainda não existe (passa quando ele for criado). */
+          to_cycle: {
+            /** Format: uuid */
+            id: string;
+            label: string;
+          } | null;
+        }
+      | {
+          /**
+           * @description Resto de uma fatura paga em parte.
+           * @constant
+           */
+          kind: 'statement';
+          /**
+           * Format: uuid
+           * @description O cartão.
+           */
+          account_id: string;
+          /** @description Nome do cartão. */
+          label: string;
+          /** @description O que falta pagar, que entra na fatura seguinte. */
+          amount_cents: number;
+          /** @description Ciclo que recebe; `null` se ainda não existe (passa quando ele for criado). */
+          to_cycle: {
+            /** Format: uuid */
+            id: string;
+            label: string;
+          } | null;
+        };
     /**
-     * @description Ciclo fechado (ou que seria fechado, com `dry_run`) e o que ficou pendente.
+     * @description Ciclo fechado (ou que seria fechado, com `dry_run`), o que ficou pendente e o que passa para o seguinte.
      * @example {
      *       "cycle": {
      *         "id": "e4000000-0000-4000-8000-000000000002",
@@ -9334,15 +9932,40 @@ export interface components {
      *           "label": "Nubank",
      *           "type": "expense",
      *           "due_date": "2026-12-10",
-     *           "amount_cents": 154320
+     *           "amount_cents": 154320,
+     *           "pending_cents": 154320
+     *         }
+     *       ],
+     *       "carryovers": [
+     *         {
+     *           "kind": "person",
+     *           "person_id": "a1000000-0000-4000-8000-000000000002",
+     *           "label": "Laís",
+     *           "amount_cents": 90000,
+     *           "to_cycle": {
+     *             "id": "e4000000-0000-4000-8000-000000000001",
+     *             "label": "dez-26-jan-27"
+     *           }
+     *         },
+     *         {
+     *           "kind": "statement",
+     *           "account_id": "c2000000-0000-4000-8000-000000000001",
+     *           "label": "Inter",
+     *           "amount_cents": 6000,
+     *           "to_cycle": {
+     *             "id": "e4000000-0000-4000-8000-000000000001",
+     *             "label": "dez-26-jan-27"
+     *           }
      *         }
      *       ]
      *     }
      */
     ClosedCycle: {
       cycle: components['schemas']['Cycle'];
-      /** @description Itens não quitados do ciclo. Não impedem o fechamento; o frontend avisa. Receitas primeiro, depois por vencimento. */
+      /** @description Faturas e lançamentos não quitados do ciclo. Não impedem o fechamento; o frontend avisa. Receitas primeiro, depois por vencimento. O saldo das pessoas e a fatura paga em parte vêm em `carryovers`; a fatura sem pagamento registrado fica aqui. */
       pending_items: components['schemas']['PendingItem'][];
+      /** @description O que passa para o ciclo seguinte: pessoas e depois faturas, por nome. */
+      carryovers: components['schemas']['CycleCarryover'][];
     };
     /**
      * @description Resumo do mês: o que falta receber, o que falta pagar e o saldo projetado. Valores em centavos; tudo 0 num ciclo vazio.
@@ -9362,7 +9985,7 @@ export interface components {
       cycle_id: string;
       /** @description Receitas ainda não recebidas (inclui valores a receber de pessoas). */
       pending_income_cents: number;
-      /** @description Despesas ainda não pagas (faturas e contas). */
+      /** @description Despesas ainda não pagas (faturas, contas e o que eu devo a pessoas). */
       pending_expense_cents: number;
       /** @description `pending_income_cents − pending_expense_cents`. */
       projected_balance_cents: number;
@@ -9395,6 +10018,8 @@ export interface components {
       due_date: string | null;
       /** @description Valor em centavos. */
       amount_cents: number;
+      /** @description Quanto ainda falta pagar ou receber, em centavos. Quitado: 0. */
+      pending_cents: number;
       /** @description Já marcado como pago (a coluna `pg` da planilha). */
       is_settled: boolean;
       /**
@@ -9402,8 +10027,17 @@ export interface components {
        * @description O cartão.
        */
       account_id: string;
-      /** @description Valor efetivamente pago, quando difere da soma; `null` se não informado. */
+      /** @description Total já pago; `null` se não há pagamento registrado. */
       settled_amount_cents: number | null;
+      /**
+       * @description `open`: sem pagamento registrado. `partial`: há pagamento, mas ainda falta (pagamento parcial ou compra depois de pagar). `paid`: nada falta.
+       * @enum {string}
+       */
+      status: 'open' | 'partial' | 'paid';
+      /** @description Resto da fatura anterior, já somado em `amount_cents`. Não é lançamento. */
+      carried_in_cents: number;
+      /** @description Resto que passou para a fatura seguinte quando o ciclo fechou. */
+      carried_out_cents: number;
     };
     /** @description Conta, empréstimo ou receita fora do cartão. Marcar como pago: `POST {ws}/transactions/{id}/settle`. */
     ChecklistTransactionItem: {
@@ -9425,6 +10059,8 @@ export interface components {
       due_date: string | null;
       /** @description Valor em centavos. */
       amount_cents: number;
+      /** @description Quanto ainda falta pagar ou receber, em centavos. Quitado: 0. */
+      pending_cents: number;
       /** @description Já marcado como pago (a coluna `pg` da planilha). */
       is_settled: boolean;
       /** @description A conta, se houver. */
@@ -9432,7 +10068,7 @@ export interface components {
       /** @description A categoria, se houver. */
       category_id: string | null;
     };
-    /** @description Valor a receber de uma pessoa: `amount_cents = owed_cents − settled_cents`. Quitar: `POST {ws}/settlements` com o saldo. Saldo negativo (eu devo a ela) vem como quitado. */
+    /** @description Valor a receber de uma pessoa: `owed_cents − settled_cents`, menos a minha parte no que ela pagou, mais `carried_in_cents` e `forecast_in_cents`. Com combinado, `amount_cents` é o saldo inteiro e `pending_cents` o que ainda conta no ciclo. Quitar: `POST {ws}/settlements` com `amount_cents` = `pending_cents`. Nada pendente vem como quitado; saldo negativo (eu devo a ela) vem como `payable`. */
     ChecklistReceivableItem: {
       /** @constant */
       item_kind: 'receivable';
@@ -9452,12 +10088,55 @@ export interface components {
       due_date: string | null;
       /** @description Valor em centavos. */
       amount_cents: number;
+      /** @description Quanto ainda falta pagar ou receber, em centavos. Quitado: 0. */
+      pending_cents: number;
       /** @description Já marcado como pago (a coluna `pg` da planilha). */
       is_settled: boolean;
-      /** @description Quanto a pessoa deve no ciclo (soma das partes). */
+      /** @description Quanto a pessoa deve no ciclo: soma das partes no que eu paguei. */
       owed_cents: number;
       /** @description Quanto ela já acertou no ciclo. */
       settled_cents: number;
+      /** @description Quanto a pessoa combinou pagar no ciclo; `null` sem combinado. */
+      agreed_cents: number | null;
+      /** @description Saldo que veio de um ciclo fechado; já está em `amount_cents`. */
+      carried_in_cents: number;
+      /** @description Previsto do ciclo anterior ainda não fechado: o que passa do combinado lá. Já está em `amount_cents`. */
+      forecast_in_cents: number;
+    };
+    /** @description Valor que eu devo a uma pessoa (saldo negativo no ciclo), sempre despesa pendente: `settled_cents − owed_cents`, mais a minha parte no que ela pagou. Quitar: `POST {ws}/settlements` com `settle_balance: true` (grava um acerto negativo). */
+    ChecklistPayableItem: {
+      /** @constant */
+      item_kind: 'payable';
+      /**
+       * Format: uuid
+       * @description Id da pessoa (`people.id`).
+       */
+      item_id: string;
+      /** @description Nome do cartão, descrição do lançamento ou nome da pessoa. */
+      label: string;
+      /**
+       * @description `expense` (a pagar) ou `income` (a receber).
+       * @enum {string}
+       */
+      type: 'expense' | 'income';
+      /** @description Vencimento, quando houver. */
+      due_date: string | null;
+      /** @description Valor em centavos. */
+      amount_cents: number;
+      /** @description Quanto ainda falta pagar ou receber, em centavos. Quitado: 0. */
+      pending_cents: number;
+      /** @description Já marcado como pago (a coluna `pg` da planilha). */
+      is_settled: boolean;
+      /** @description Quanto a pessoa deve no ciclo: soma das partes no que eu paguei. */
+      owed_cents: number;
+      /** @description Quanto ela já acertou no ciclo. */
+      settled_cents: number;
+      /** @description Quanto a pessoa combinou pagar no ciclo; `null` sem combinado. */
+      agreed_cents: number | null;
+      /** @description Saldo que veio de um ciclo fechado; já está em `amount_cents`. */
+      carried_in_cents: number;
+      /** @description Previsto do ciclo anterior ainda não fechado: o que passa do combinado lá. Já está em `amount_cents`. */
+      forecast_in_cents: number;
     };
     /**
      * @description Checklist de despesas e receitas do ciclo (a coluna `pg` da planilha). Cada item diz, por `item_kind`, como marcá-lo como pago.
@@ -9470,9 +10149,13 @@ export interface components {
      *           "type": "expense",
      *           "due_date": "2027-01-10",
      *           "amount_cents": 412350,
+     *           "pending_cents": 412350,
      *           "is_settled": false,
      *           "account_id": "c2000000-0000-4000-8000-000000000001",
-     *           "settled_amount_cents": null
+     *           "settled_amount_cents": null,
+     *           "status": "open",
+     *           "carried_in_cents": 0,
+     *           "carried_out_cents": 0
      *         },
      *         {
      *           "item_kind": "transaction",
@@ -9481,9 +10164,25 @@ export interface components {
      *           "type": "expense",
      *           "due_date": "2026-12-10",
      *           "amount_cents": 65000,
+     *           "pending_cents": 0,
      *           "is_settled": true,
      *           "account_id": "c2000000-0000-4000-8000-000000000003",
      *           "category_id": "d3000000-0000-4000-8000-000000000002"
+     *         },
+     *         {
+     *           "item_kind": "payable",
+     *           "item_id": "a1000000-0000-4000-8000-000000000003",
+     *           "label": "Mãe",
+     *           "type": "expense",
+     *           "due_date": null,
+     *           "amount_cents": 3000,
+     *           "pending_cents": 3000,
+     *           "is_settled": false,
+     *           "owed_cents": 0,
+     *           "settled_cents": 3000,
+     *           "agreed_cents": null,
+     *           "carried_in_cents": 0,
+     *           "forecast_in_cents": 0
      *         }
      *       ],
      *       "incomes": [
@@ -9494,6 +10193,7 @@ export interface components {
      *           "type": "income",
      *           "due_date": "2026-12-05",
      *           "amount_cents": 900000,
+     *           "pending_cents": 0,
      *           "is_settled": true,
      *           "account_id": "c2000000-0000-4000-8000-000000000003",
      *           "category_id": "d3000000-0000-4000-8000-000000000013"
@@ -9505,9 +10205,13 @@ export interface components {
      *           "type": "income",
      *           "due_date": null,
      *           "amount_cents": 48210,
+     *           "pending_cents": 48210,
      *           "is_settled": false,
      *           "owed_cents": 68210,
-     *           "settled_cents": 20000
+     *           "settled_cents": 20000,
+     *           "agreed_cents": null,
+     *           "carried_in_cents": 0,
+     *           "forecast_in_cents": 0
      *         }
      *       ]
      *     }
@@ -9518,12 +10222,14 @@ export interface components {
         | components['schemas']['ChecklistStatementItem']
         | components['schemas']['ChecklistTransactionItem']
         | components['schemas']['ChecklistReceivableItem']
+        | components['schemas']['ChecklistPayableItem']
       )[];
       /** @description Receitas: pendentes primeiro, depois por vencimento e nome. */
       incomes: (
         | components['schemas']['ChecklistStatementItem']
         | components['schemas']['ChecklistTransactionItem']
         | components['schemas']['ChecklistReceivableItem']
+        | components['schemas']['ChecklistPayableItem']
       )[];
     };
     /** @description Total de despesas de uma categoria no ciclo. */
@@ -9600,7 +10306,26 @@ export interface components {
      *       "amount_cents": 412350,
      *       "transactions_count": 38,
      *       "settled_at": null,
-     *       "settled_amount_cents": null
+     *       "settled_amount_cents": null,
+     *       "pending_cents": 412350,
+     *       "status": "open",
+     *       "carried_in_cents": 0,
+     *       "carried_out_cents": 0
+     *     }
+     * @example {
+     *       "id": "60000000-0000-4000-8000-000000000002",
+     *       "account_id": "c2000000-0000-4000-8000-000000000002",
+     *       "account_name": "Nubank",
+     *       "closing_date": "2026-12-03",
+     *       "due_date": "2026-12-10",
+     *       "amount_cents": 15000,
+     *       "transactions_count": 2,
+     *       "settled_at": "2026-12-10T12:00:00Z",
+     *       "settled_amount_cents": 10000,
+     *       "pending_cents": 5000,
+     *       "status": "partial",
+     *       "carried_in_cents": 0,
+     *       "carried_out_cents": 0
      *     }
      */
     Statement: {
@@ -9617,14 +10342,25 @@ export interface components {
       closing_date: string | null;
       /** @description Vencimento da fatura. */
       due_date: string | null;
-      /** @description Soma das despesas do cartão no ciclo (estornos reduzem); 0 sem lançamentos. */
+      /** @description Soma das despesas do cartão no ciclo (estornos reduzem), mais `carried_in_cents`. */
       amount_cents: number;
       /** @description Quantidade de lançamentos somados. */
       transactions_count: number;
-      /** @description Quando foi marcada como paga ("pg"); `null` se não foi. */
+      /** @description Quando o último pagamento foi registrado ("pg"); `null` se não há. */
       settled_at: string | null;
-      /** @description Valor efetivamente pago, quando informado. */
+      /** @description Total já pago; `null` se não há pagamento registrado. */
       settled_amount_cents: number | null;
+      /** @description O que falta pagar: valor − pago, nunca menor que 0. Sem pagamento, o valor da fatura. */
+      pending_cents: number;
+      /**
+       * @description `open`: sem pagamento registrado. `partial`: há pagamento, mas ainda falta (pagamento parcial ou compra depois de pagar). `paid`: nada falta.
+       * @enum {string}
+       */
+      status: 'open' | 'partial' | 'paid';
+      /** @description Resto da fatura anterior, já somado em `amount_cents`. Não é lançamento. */
+      carried_in_cents: number;
+      /** @description Resto que passou para a fatura seguinte quando o ciclo fechou. */
+      carried_out_cents: number;
     };
     /** @description As faturas dos cartões no ciclo. */
     StatementList: {
@@ -9640,7 +10376,7 @@ export interface components {
      *     }
      */
     SettleStatement: {
-      /** @description Valor pago, em centavos. Padrão: o valor atual da fatura. */
+      /** @description Total pago, em centavos. Substitui o que já estava registrado, não soma. Padrão: o valor atual da fatura. */
       settled_amount_cents?: number;
       /**
        * Format: date-time
@@ -9656,36 +10392,98 @@ export interface components {
      *           "person_id": "a1000000-0000-4000-8000-000000000002",
      *           "name": "Parceira",
      *           "owed_cents": 68210,
+     *           "i_owe_cents": 0,
      *           "settled_cents": 20000,
+     *           "carried_in_cents": 0,
+     *           "carried_out_cents": 0,
      *           "balance_cents": 48210,
+     *           "agreed_cents": null,
+     *           "forecast_in_cents": 0,
+     *           "pending_cents": 48210,
      *           "previous_balance_cents": 50000
      *         },
      *         {
      *           "person_id": "a1000000-0000-4000-8000-000000000003",
      *           "name": "Mãe",
      *           "owed_cents": 31540,
+     *           "i_owe_cents": 0,
      *           "settled_cents": 0,
+     *           "carried_in_cents": 0,
+     *           "carried_out_cents": 0,
      *           "balance_cents": 31540,
+     *           "agreed_cents": null,
+     *           "forecast_in_cents": 0,
+     *           "pending_cents": 31540,
      *           "previous_balance_cents": 0
      *         }
      *       ]
      *     }
      */
     CyclePeopleBalances: {
-      /** @description Pessoas com partes ou acertos no ciclo, ou com saldo anterior (arquivadas também; "eu" nunca), por `balance_cents + previous_balance_cents` decrescente e nome. */
+      /** @description Pessoas com movimento ou previsão no ciclo, ou com saldo anterior (arquivadas também; "eu" nunca), por `balance_cents + previous_balance_cents` decrescente e nome. */
       items: {
         /** Format: uuid */
         person_id: string;
         name: string;
-        /** @description Soma das partes dela nos lançamentos do ciclo. */
+        /** @description Soma das partes dela nos lançamentos que eu paguei. */
         owed_cents: number;
+        /** @description Soma da minha parte nos lançamentos que ela pagou: o que eu devo a ela. */
+        i_owe_cents: number;
         /** @description Soma dos acertos dela no ciclo. */
         settled_cents: number;
-        /** @description Devido − acertado neste ciclo. Positivo: ela ainda me deve. */
+        /** @description Saldo que veio de ciclos já fechados. Negativo: dívida minha com ela. */
+        carried_in_cents: number;
+        /** @description Saldo que passou para um ciclo seguinte quando este fechou. */
+        carried_out_cents: number;
+        /** @description Saldo do ciclo: `owed − i_owe − settled + carried_in − carried_out`. Positivo: ela me deve. */
         balance_cents: number;
-        /** @description Soma dos saldos dela nos ciclos com `reference_month` anterior. */
+        /** @description Quanto ela combinou pagar no ciclo; `null` sem combinado. */
+        agreed_cents: number | null;
+        /** @description Previsto do ciclo anterior ainda não fechado: o que passa do combinado lá. Não está em `balance_cents`, porque ainda pode mudar. */
+        forecast_in_cents: number;
+        /** @description O que se espera receber dela no ciclo, com a previsão e o combinado, como no checklist. Negativo: o que eu devo pagar a ela. */
+        pending_cents: number;
+        /** @description Soma dos saldos dela nos ciclos com `reference_month` anterior. O que já passou para frente não conta; o que está em `forecast_in_cents` ainda conta, então não some os dois. */
         previous_balance_cents: number;
       }[];
+    };
+    /**
+     * @description Valor combinado com a pessoa no ciclo.
+     * @example {
+     *       "amount_cents": 140000
+     *     }
+     */
+    PutAgreement: {
+      /** @description Quanto a pessoa vai pagar neste ciclo, no total. 0: este mês ela não paga nada. */
+      amount_cents: number;
+    };
+    /**
+     * @description O combinado com a pessoa e como fica o ciclo.
+     * @example {
+     *       "person_id": "a1000000-0000-4000-8000-000000000002",
+     *       "cycle_id": "e4000000-0000-4000-8000-000000000001",
+     *       "agreed_cents": 140000,
+     *       "balance_cents": 230000,
+     *       "forecast_in_cents": 0,
+     *       "pending_cents": 140000,
+     *       "deferred_cents": 90000
+     *     }
+     */
+    Agreement: {
+      /** Format: uuid */
+      person_id: string;
+      /** Format: uuid */
+      cycle_id: string;
+      /** @description O combinado para o ciclo. */
+      agreed_cents: number;
+      /** @description Saldo real da pessoa no ciclo, sem a previsão. */
+      balance_cents: number;
+      /** @description Previsto do ciclo anterior ainda não fechado, que também conta no pendente. */
+      forecast_in_cents: number;
+      /** @description O que ainda conta no ciclo: combinado − já recebido, de 0 até o saldo com a previsão. Negativo: eu devo a ela, e o combinado não tem efeito. */
+      pending_cents: number;
+      /** @description Quanto do saldo deste ciclo passa do combinado e fica previsto no próximo ciclo não fechado (se houver). */
+      deferred_cents: number;
     };
     /** @description Parcela atual, restantes e saldo no mês. */
     InstallmentPlanStatus: {
@@ -10307,8 +11105,14 @@ export interface components {
      *           "reference_month": "2026-12-01",
      *           "status": "open",
      *           "owed_cents": 68210,
+     *           "i_owe_cents": 0,
      *           "settled_cents": 20000,
-     *           "balance_cents": 48210
+     *           "carried_in_cents": 0,
+     *           "carried_out_cents": 0,
+     *           "balance_cents": 48210,
+     *           "agreed_cents": null,
+     *           "forecast_in_cents": 0,
+     *           "pending_cents": 48210
      *         },
      *         {
      *           "cycle_id": "e4000000-0000-4000-8000-000000000002",
@@ -10316,8 +11120,14 @@ export interface components {
      *           "reference_month": "2026-11-01",
      *           "status": "closed",
      *           "owed_cents": 91000,
+     *           "i_owe_cents": 0,
      *           "settled_cents": 41000,
-     *           "balance_cents": 50000
+     *           "carried_in_cents": 0,
+     *           "carried_out_cents": 0,
+     *           "balance_cents": 50000,
+     *           "agreed_cents": null,
+     *           "forecast_in_cents": 0,
+     *           "pending_cents": 50000
      *         }
      *       ],
      *       "detail": {
@@ -10331,7 +11141,9 @@ export interface components {
      *             "share_cents": 9600
      *           }
      *         ],
-     *         "settlements": []
+     *         "settlements": [],
+     *         "paid_by_person": [],
+     *         "carryovers": []
      *       }
      *     }
      */
@@ -10354,18 +11166,30 @@ export interface components {
          * @enum {string}
          */
         status: 'planned' | 'open' | 'closed';
-        /** @description Soma das partes dela nos lançamentos do ciclo. */
+        /** @description Soma das partes dela nos lançamentos que eu paguei. */
         owed_cents: number;
+        /** @description Soma da minha parte nos lançamentos que ela pagou: o que eu devo a ela. */
+        i_owe_cents: number;
         /** @description Soma dos acertos dela no ciclo. */
         settled_cents: number;
-        /** @description Devido − acertado. Positivo: ela ainda me deve. */
+        /** @description Saldo que veio de ciclos já fechados. Negativo: dívida minha com ela. */
+        carried_in_cents: number;
+        /** @description Saldo que passou para um ciclo seguinte quando este fechou. */
+        carried_out_cents: number;
+        /** @description Saldo do ciclo: `owed − i_owe − settled + carried_in − carried_out`. Positivo: ela me deve. */
         balance_cents: number;
+        /** @description Quanto ela combinou pagar no ciclo; `null` sem combinado. */
+        agreed_cents: number | null;
+        /** @description Previsto do ciclo anterior ainda não fechado: o que passa do combinado lá. Não está em `balance_cents`, porque ainda pode mudar. */
+        forecast_in_cents: number;
+        /** @description O que se espera receber dela no ciclo, com a previsão e o combinado, como no checklist. Negativo: o que eu devo pagar a ela. */
+        pending_cents: number;
       }[];
       /** @description Só com `cycle_id`. */
       detail?: {
         /** Format: uuid */
         cycle_id: string;
-        /** @description As partes dela nos lançamentos (não excluídos) do ciclo, por data. */
+        /** @description As partes dela nos lançamentos (não excluídos) do ciclo que eu paguei, por data. */
         shares: {
           /** Format: uuid */
           transaction_id: string;
@@ -10378,6 +11202,33 @@ export interface components {
         }[];
         /** @description Os acertos dela no ciclo, do mais recente para o mais antigo. */
         settlements: components['schemas']['Settlement'][];
+        /** @description Lançamentos do ciclo que ela pagou, por data. Somam `i_owe_cents`. */
+        paid_by_person: {
+          /** Format: uuid */
+          transaction_id: string;
+          description: string;
+          occurred_on: string;
+          /** @description Valor cheio do lançamento. */
+          amount_cents: number;
+          /** @description A minha parte: o que eu devo a ela por ele. */
+          my_amount_cents: number;
+        }[];
+        /** @description Transferências de saldo do ciclo: primeiro as que chegaram, por mês, e depois a que saiu. Somam `carried_in_cents` e `carried_out_cents`. */
+        carryovers: {
+          /**
+           * @description `in`: veio de `cycle` para este. `out`: passou deste para `cycle`.
+           * @enum {string}
+           */
+          direction: 'in' | 'out';
+          /** @description O outro ciclo. */
+          cycle: {
+            /** Format: uuid */
+            id: string;
+            label: string;
+          };
+          /** @description Positivo: ela me deve. Negativo: eu devo a ela. */
+          amount_cents: number;
+        }[];
       };
     };
     /**
@@ -10883,6 +11734,7 @@ export interface components {
      *       "settled_at": null,
      *       "is_settled": false,
      *       "counterparty_person_id": null,
+     *       "paid_by_person_id": null,
      *       "split_rule_id": "f5000000-0000-4000-8000-000000000001",
      *       "shares": [
      *         {
@@ -10923,10 +11775,12 @@ export interface components {
       due_date: string | null;
       /** @description Quando foi marcado como pago (fora do cartão). */
       settled_at: string | null;
-      /** @description Pago. Cartão de crédito: a fatura do ciclo está paga. Outras contas: `settled_at` preenchido. */
+      /** @description Pago. Cartão de crédito: a fatura do ciclo está quitada (paga em parte não conta). Outras contas: `settled_at` preenchido. */
       is_settled: boolean;
       /** @description Fonte da receita ou beneficiário. */
       counterparty_person_id: string | null;
+      /** @description Quem pagou a despesa; `null` = eu. Se foi outra pessoa, devo a ela `my_amount_cents`. */
+      paid_by_person_id: string | null;
       split_rule_id: string | null;
       /** @description Partes das outras pessoas, por nome. */
       shares: components['schemas']['Share'][];
@@ -10969,6 +11823,7 @@ export interface components {
      *       "settled_at": null,
      *       "is_settled": false,
      *       "counterparty_person_id": null,
+     *       "paid_by_person_id": null,
      *       "split_rule_id": null,
      *       "shares": [],
      *       "my_amount_cents": 28063,
@@ -11009,10 +11864,12 @@ export interface components {
       due_date: string | null;
       /** @description Quando foi marcado como pago (fora do cartão). */
       settled_at: string | null;
-      /** @description Pago. Cartão de crédito: a fatura do ciclo está paga. Outras contas: `settled_at` preenchido. */
+      /** @description Pago. Cartão de crédito: a fatura do ciclo está quitada (paga em parte não conta). Outras contas: `settled_at` preenchido. */
       is_settled: boolean;
       /** @description Fonte da receita ou beneficiário. */
       counterparty_person_id: string | null;
+      /** @description Quem pagou a despesa; `null` = eu. Se foi outra pessoa, devo a ela `my_amount_cents`. */
+      paid_by_person_id: string | null;
       split_rule_id: string | null;
       /** @description Partes das outras pessoas, por nome. */
       shares: components['schemas']['Share'][];
@@ -11036,23 +11893,25 @@ export interface components {
      * @description Uma página de lançamentos e os totais do filtro inteiro.
      * @example {
      *       "items": [],
-     *       "next_cursor": "eyJvIjoiMjAyNi0xMi0xMCIsImMiOiIyMDI2LTEyLTEwVDEyOjAwOjAwLjAwMDAwMFoiLCJpIjoiNzAwMDAwMDAtMDAwMC00MDAwLTgwMDAtMDAwMDAwMDAwMDAxIn0",
+     *       "next_cursor": null,
      *       "totals": {
-     *         "count": 38,
-     *         "amount_cents": 412350,
-     *         "my_amount_cents": 301220,
+     *         "count": 2,
+     *         "expense_cents": 65000,
+     *         "income_cents": 900000,
+     *         "my_expense_cents": 65000,
+     *         "my_income_cents": 900000,
+     *         "amount_cents": 965000,
+     *         "my_amount_cents": 965000,
      *         "by_account": [
      *           {
      *             "account_id": "c2000000-0000-4000-8000-000000000001",
-     *             "count": 21,
-     *             "amount_cents": 268900,
-     *             "my_amount_cents": 190110
-     *           },
-     *           {
-     *             "account_id": null,
      *             "count": 2,
-     *             "amount_cents": 4500,
-     *             "my_amount_cents": 4500
+     *             "expense_cents": 65000,
+     *             "income_cents": 900000,
+     *             "my_expense_cents": 65000,
+     *             "my_income_cents": 900000,
+     *             "amount_cents": 965000,
+     *             "my_amount_cents": 965000
      *           }
      *         ]
      *       }
@@ -11065,16 +11924,44 @@ export interface components {
       /** @description Totais do filtro inteiro (todas as páginas), para o rodapé de cada bloco. */
       totals: {
         count: number;
-        /** @description Soma do valor cheio. */
+        /** @description Despesas, valor cheio. Estorno (despesa negativa) reduz. */
+        expense_cents: number;
+        /** @description Receitas, valor cheio. */
+        income_cents: number;
+        /** @description Despesas, minha parte. */
+        my_expense_cents: number;
+        /** @description Receitas, minha parte. */
+        my_income_cents: number;
+        /**
+         * @deprecated
+         * @description Soma do valor cheio, misturando despesa e receita. Use `expense_cents` e `income_cents`.
+         */
         amount_cents: number;
-        /** @description Soma da minha parte. */
+        /**
+         * @deprecated
+         * @description Soma da minha parte, misturando despesa e receita. Use `my_expense_cents` e `my_income_cents`.
+         */
         my_amount_cents: number;
         /** @description Os mesmos totais por conta, sobre o filtro inteiro. */
         by_account: {
           count: number;
-          /** @description Soma do valor cheio. */
+          /** @description Despesas, valor cheio. Estorno (despesa negativa) reduz. */
+          expense_cents: number;
+          /** @description Receitas, valor cheio. */
+          income_cents: number;
+          /** @description Despesas, minha parte. */
+          my_expense_cents: number;
+          /** @description Receitas, minha parte. */
+          my_income_cents: number;
+          /**
+           * @deprecated
+           * @description Soma do valor cheio, misturando despesa e receita. Use `expense_cents` e `income_cents`.
+           */
           amount_cents: number;
-          /** @description Soma da minha parte. */
+          /**
+           * @deprecated
+           * @description Soma da minha parte, misturando despesa e receita. Use `my_expense_cents` e `my_income_cents`.
+           */
           my_amount_cents: number;
           /** @description `null` = sem conta. */
           account_id: string | null;
@@ -11124,6 +12011,20 @@ export interface components {
      *       ]
      *     }
      * @example {
+     *       "type": "expense",
+     *       "description": "Jantar",
+     *       "amount_cents": 40000,
+     *       "occurred_on": "2026-12-12",
+     *       "category_id": "d3000000-0000-4000-8000-000000000007",
+     *       "paid_by_person_id": "a1000000-0000-4000-8000-000000000002",
+     *       "shares": [
+     *         {
+     *           "person_id": "a1000000-0000-4000-8000-000000000002",
+     *           "amount_cents": 20000
+     *         }
+     *       ]
+     *     }
+     * @example {
      *       "type": "income",
      *       "description": "Mesada",
      *       "amount_cents": 50000,
@@ -11164,6 +12065,8 @@ export interface components {
       settled?: boolean;
       /** @description Quem paga a receita (ex.: a mesada do pai) ou o beneficiário. */
       counterparty_person_id?: string | null;
+      /** @description Quem pagou, se não fui eu (`null` ou o id de "eu"). Só em despesa sem conta; as partes só podem ser de quem pagou, e eu devo a ela `my_amount_cents`. Nasce sempre pago. */
+      paid_by_person_id?: string | null;
       /** @description Regra de divisão. Exclusivo com `shares`. */
       split_rule_id?: string | null;
       /** @description Partes manuais das outras pessoas. Exclusivo com `split_rule_id`. */
@@ -11217,6 +12120,8 @@ export interface components {
       settled?: boolean;
       /** @description Quem paga a receita (ex.: a mesada do pai) ou o beneficiário. */
       counterparty_person_id?: string | null;
+      /** @description Quem pagou, se não fui eu (`null` ou o id de "eu"). Só em despesa sem conta; as partes só podem ser de quem pagou, e eu devo a ela `my_amount_cents`. Nasce sempre pago. */
+      paid_by_person_id?: string | null;
       /** @description Regra de divisão: recalcula as partes. `null` com `shares: []`: 100% meu. */
       split_rule_id?: string | null;
       /** @description Partes manuais das outras pessoas (substituem as atuais). `[]`: sem partes. */
