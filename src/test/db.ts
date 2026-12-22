@@ -2,6 +2,7 @@ import type { Account } from '@/features/accounts/types';
 import type { MeWorkspace, Role, SessionUser } from '@/features/auth/types';
 import type { Category } from '@/features/categories/types';
 import type { Cycle, Statement } from '@/features/cycles/types';
+import type { Goal, GoalMovement } from '@/features/goals/types';
 import type { InstallmentPlan } from '@/features/installments/types';
 import type { Person } from '@/features/people/types';
 import type { RecurringTemplate } from '@/features/recurring/types';
@@ -64,6 +65,21 @@ export interface DbBudget {
   amount_cents: number;
 }
 
+/** Reserva como está no banco (BE-123): saldo e previsão são calculados na resposta. */
+export type DbGoal = Scoped<
+  Omit<
+    Goal,
+    | 'balance_cents'
+    | 'remaining_cents'
+    | 'months_left'
+    | 'expected_date'
+    | 'suggested_contribution_cents'
+  >
+>;
+
+/** Aporte (+) ou retirada (−) de uma reserva (BE-125). */
+export type DbGoalMovement = Scoped<GoalMovement>;
+
 export interface Db {
   /**
    * "Cookie de refresh" simulado: `signedIn` diz se o navegador tem o cookie, e `userId` de quem.
@@ -90,6 +106,8 @@ export interface Db {
   carryovers: DbCarryover[];
   agreements: DbAgreement[];
   budgets: DbBudget[];
+  goals: DbGoal[];
+  goalMovements: DbGoalMovement[];
 }
 
 function empty(): Db {
@@ -113,6 +131,8 @@ function empty(): Db {
     carryovers: [],
     agreements: [],
     budgets: [],
+    goals: [],
+    goalMovements: [],
   };
 }
 

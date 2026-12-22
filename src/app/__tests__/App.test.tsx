@@ -84,6 +84,7 @@ describe('moldura', () => {
       'Lançamentos',
       'Prestações',
       'Pessoas',
+      'Reservas',
       'Ciclos',
       'Cadastros',
       'Configurações',
