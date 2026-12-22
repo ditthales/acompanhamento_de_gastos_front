@@ -392,3 +392,67 @@ export function seed(db: Db): void {
     }),
   ]);
 }
+
+/** A Laís do exemplo da FE-084, criada por `seedCarriedDebt`. */
+export const CARRIED_PERSON = mockId('person', 6);
+
+/**
+ * Dívida que passou de um ciclo para o outro (FE-084): Laís ficou devendo R$ 900,00 no ciclo fechado,
+ * que foram para o atual, onde ela tem R$ 500,00 em compras. Fica fora do `seed` para não mudar os
+ * totais dos outros testes; no navegador, entra junto com ele.
+ */
+export function seedCarriedDebt(db: Db): void {
+  const { cycles, accounts } = SEED;
+  const share = (amount_cents: number) => ({
+    amount_cents,
+    my_amount_cents: 0,
+    shares: [{ person_id: CARRIED_PERSON, person_name: 'Laís', amount_cents }],
+  });
+  db.people.push({
+    ...makePerson({ id: CARRIED_PERSON, name: 'Laís' }),
+    workspace_id: SEED_WS,
+  });
+  db.transactions.push(
+    {
+      ...makeTransaction({
+        id: mockId('transaction', 90),
+        cycle_id: cycles.closed,
+        account_id: accounts.checking,
+        description: 'Passagens',
+        occurred_on: '2026-11-20',
+        is_settled: true,
+        ...share(230000),
+      }),
+      workspace_id: SEED_WS,
+    },
+    {
+      ...makeTransaction({
+        id: mockId('transaction', 91),
+        cycle_id: cycles.open,
+        account_id: accounts.checking,
+        description: 'Ingressos',
+        occurred_on: '2026-12-11',
+        is_settled: true,
+        ...share(50000),
+      }),
+      workspace_id: SEED_WS,
+    },
+  );
+  db.settlements.push({
+    ...makeSettlement({
+      id: mockId('settlement', 90),
+      cycle_id: cycles.closed,
+      person_id: CARRIED_PERSON,
+      amount_cents: 140000,
+    }),
+    workspace_id: SEED_WS,
+  });
+  db.carryovers.push({
+    workspace_id: SEED_WS,
+    from_cycle_id: cycles.closed,
+    to_cycle_id: cycles.open,
+    person_id: CARRIED_PERSON,
+    account_id: null,
+    amount_cents: 90000,
+  });
+}

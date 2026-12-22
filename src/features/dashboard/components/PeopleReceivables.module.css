@@ -47,8 +47,37 @@
   color: var(--tone);
 }
 
-.detail {
-  margin-top: 2px;
+/* A conta que dá o valor em destaque, uma parcela por linha. */
+.lines {
+  list-style: none;
+  margin: var(--mantine-spacing-xs) 0 0;
+  padding: 0;
+  font-size: var(--mantine-font-size-sm);
+  color: var(--mantine-color-dimmed);
+}
+
+.line {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--mantine-spacing-sm);
+  padding-block: 2px;
+}
+
+.lineAmount {
+  flex-shrink: 0;
+  white-space: nowrap;
+  color: var(--mantine-color-text);
+}
+
+/* Previsto ainda não é saldo: itálico e filete tracejado, diferente do que já veio. */
+.line[data-kind='forecast'] {
+  font-style: italic;
+  border-bottom: 1px dashed var(--mantine-color-default-border);
+}
+
+.canChange {
+  display: block;
+  font-size: var(--mantine-font-size-xs);
 }
 
 /* O combinado muda o que conta no ciclo: uma faixa própria, logo abaixo do saldo. */
