@@ -165,7 +165,8 @@ function NewCycleForm({
     setOpenExists(false);
     try {
       const result = await create.mutateAsync(toCreateCycleBody(values, closeCurrent));
-      const { recurring_transactions, installment_transactions, carryovers } = result.generated;
+      const { recurring_transactions, installment_transactions, carryovers, goal_contributions } =
+        result.generated;
       const created = t('cycles.create.created', {
         label: result.cycle.label,
         recurring: recurring_transactions,
@@ -175,7 +176,15 @@ function NewCycleForm({
         carryovers === 1
           ? t('cycles.create.carriedIn.one')
           : t('cycles.create.carriedIn.other', { count: carryovers });
-      toast.success(carryovers > 0 ? `${created} ${carriedIn}` : created);
+      const contributions =
+        goal_contributions === 1
+          ? t('cycles.create.contributions.one')
+          : t('cycles.create.contributions.other', { count: goal_contributions });
+      toast.success(
+        [created, goal_contributions > 0 && contributions, carryovers > 0 && carriedIn]
+          .filter(Boolean)
+          .join(' '),
+      );
       onClose();
       void navigate(`/ciclos/${encodeURIComponent(result.cycle.id)}`);
     } catch (error) {

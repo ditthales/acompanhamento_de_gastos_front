@@ -77,8 +77,8 @@ Os `types.ts` de cada feature só dão nomes aos schemas gerados
 (`components['schemas']['Account']`), nunca reescrevem campos. Hoje o contrato cobre auth, `/v1/me`,
 workspaces, pessoas, contas, categorias, regras de divisão, ciclos (com resumo, checklist, totais
 por categoria e faturas), lançamentos, parcelamentos (com projeção e saldo por credor),
-recorrentes, acertos e saldos (extrato da pessoa e saldos do ciclo) e o corpo de erro com o catálogo
-de códigos (`openapi.json` do fim do M7 do backend). Nenhuma resposta da API tem tipo escrito à mão
+recorrentes, acertos e saldos (extrato da pessoa e saldos do ciclo), orçamentos, reservas e o corpo
+de erro com o catálogo de códigos (`openapi.json` do fim do M8 do backend). Nenhuma resposta da API tem tipo escrito à mão
 (#43); as listas também usam o schema gerado (`AccountList`, `PersonList`…).
 
 ## Estrutura
@@ -108,7 +108,8 @@ Alias `@/` aponta para `src/`.
   Ícone decorativo leva `aria-hidden="true"`; o nome acessível fica no botão (`aria-label`).
 - **Componentes base** (`src/components/`, FE-006), um arquivo por componente:
   - `MoneyInput`: guarda o texto livre, lê com `evalMoneyExpression` e entrega centavos ou `null`
-    (`value`/`onChange`, pronto para o `Controller` do React Hook Form). Mostra `= R$ 280,63`
+    (`value`/`onChange`, pronto para o `Controller` do React Hook Form). `compactPreview` só mostra o
+    resultado quando o texto é uma conta, e mudar `revision` descarta o digitado (listas, FE-090). Mostra `= R$ 280,63`
     numa região `aria-live`. Negativo só com `allowNegative`. O texto digitado (a expressão) fica
     como está ao sair do campo; valor novo vindo de fora vira `1.234,56` (`formatMoneyInput`).
   - `MoneyText`: o único jeito de mostrar dinheiro (`formatMoney`); `tone="auto"` deixa negativo
@@ -129,7 +130,8 @@ Alias `@/` aponta para `src/`.
   - Nos testes, `renderWithProviders(ui)` (`src/test/render.tsx`) monta os providers com a sessão
     logada pelos mocks.
 - **Telas de cadastro** (`src/components/registry/`, FE-020, reaproveitadas de FE-021 a FE-024):
-  - `RegistersLayout`: abas de `/cadastros/*` (Contas e cartões, Categorias, Divisão, Recorrentes);
+  - `RegistersLayout`: abas de `/cadastros/*` (Contas e cartões, Categorias, Orçamentos, Divisão,
+    Recorrentes);
     `/cadastros` abre Contas.
   - `RegistryPage`: título, explicação, busca, "Mostrar arquivados" e o botão "Novo" (só
     `editor`; `viewer` vê um aviso de somente leitura).
@@ -167,6 +169,38 @@ Alias `@/` aponta para `src/`.
   todos os ciclos (`queryKey[4] === 'category-totals'`). Arquivar uma categoria-pai avisa
   quantas filhas vão junto. O tipo `Category.code` é `string | null`: `CategoryChip` e
   `CategoryPicker` tratam categoria sem código.
+- **Orçamentos** (`/cadastros/orcamentos`, FE-090, `features/budgets/`): a árvore das categorias de
+  despesa com um campo de limite em cada uma. Grava ao sair do campo ou com Enter (`PUT`), vazio apaga
+  (`DELETE`), Esc desfaz e um erro volta o valor antigo. As gravações da mesma categoria vão em fila
+  (`scope` do `useMutation`), então a última vale. "Todos os ciclos" edita o limite padrão; "Só
+  dez-26-jan-27" (`?escopo=ciclo`), o do ciclo selecionado no cabeçalho, com o padrão como sugestão no
+  campo vazio e "Voltar ao padrão". O gasto ao lado é a minha parte, de `category-totals`
+  (`useCategorySpending`), porque o `GET …/cycles/{id}/budgets` só lista quem já tem limite. Por
+  padrão só aparecem as categorias com limite; sem nenhum, a tela sugere as de maior gasto. Pai e
+  filha com limite, ou filhas somando mais que o pai, dão um aviso. Toda escrita invalida
+  `keys.budgetsAll` e o `keys.cycleBudgets` de todos os ciclos; fechar ciclo e arquivar categoria
+  também, porque mudam os limites no servidor (D-008 do backend).
+- **Reservas** (`/reservas`, FE-092, `features/goals/`): lê `GET {ws}/goals?include_archived=true`
+  (`useGoals`, `keys.goals`) e mostra saldo, alvo, barra e a frase de `goalForecast` ("Faltam
+  R$ 9.000,00 · 18 meses · jun/28"), só com os campos da API. A ordem é da tela (`sortGoals`): alvo
+  mais próximo primeiro, depois as sem aporte mensal, as atingidas e as arquivadas. "Total guardado"
+  soma as ativas. Arquivar aparece na lista só para quem chegou ao alvo. Criar e "Definir aporte" abrem
+  o formulário pela URL (`?dialog=nova-reserva` e `?dialog=editar-reserva&goal=…`). No celular, o item
+  do menu fica em "Mais". Toda escrita invalida `keys.goals` e os ciclos, por causa do planejado.
+- **Uma reserva** (`/reservas/:goalId`, FE-093): saldo, barra, previsão, aporte, data desejada e o
+  histórico (`GET …/goals/{id}/movements`, 20 por página). Excluir um movimento pede confirmação e só
+  aparece em ciclo não fechado; ciclo fora dos 24 recentes conta como fechado. O formulário
+  (`GoalFormPanel`, no `Layout`) é o mesmo para criar e editar. A sugestão de aporte ao digitar a data
+  é uma conta local (`suggestContribution`, a do BE-124); depois de salvar vale a da API. "Mudar também
+  o ciclo atual e os já criados" (`apply_to_open_cycles`, ligada por padrão) aparece ao editar alvo,
+  aporte ou saldo inicial, os três que mexem no planejado.
+- **Aportar e retirar** (FE-094, `MovementDialog` no `Layout`): um diálogo pela URL
+  (`?dialog=reserva&goal=…&tipo=aporte|retirada`, com `cycle` quando vem do checklist). Aportar já
+  traz o que falta do planejado. O efeito ("O alvo passa de jun/28 para ago/28") é uma conta local
+  (`movementEffect`, a do BE-124); o aviso depois de salvar usa a previsão da resposta. No checklist,
+  as reservas têm linha própria (`GoalChecklistItem`): a caixa manda `fulfill_plan`, muda na hora e
+  "Desfazer" exclui o aporte criado; "Não guardar neste ciclo" zera o planejado só daquele ciclo. Já
+  feito, a caixa fica desabilitada e o nome leva ao histórico.
 - **Pessoas** (`/pessoas`, FE-022): a lista lê `GET {ws}/people?include_archived=true`
   (`keys.peopleAll`, abaixo de `keys.people`), "Você" primeiro e sem "Arquivar". O saldo total
   de cada pessoa vem pronto em `balance_cents` (positivo "Te deve", negativo "Você deve", zero
@@ -271,6 +305,14 @@ Alias `@/` aponta para `src/`.
   o acerto em "Paguei a", com o valor. Os totais somam `pending_cents`; quando ele difere do valor, a
   linha diz "faltam R$ 60,00 de R$ 100,00". `item_kind` desconhecido vira uma linha só de leitura.
   "Só pendentes" fica na URL (`?pendentes=1`). Ciclo fechado ou `viewer`: caixas desabilitadas.
+- **Orçamentos no painel** (FE-091, `features/budgets/components/CycleBudgets.tsx`): lê
+  `GET …/cycles/{id}/budgets` (`useCycleBudgets`, `keys.cycleBudgets`, abaixo do ciclo) e mostra
+  até 5 categorias na ordem da API (passou, perto, tranquilo), com "Ver todos" no lugar. A
+  `BudgetBar` é `role="meter"` com os valores por extenso; passou do limite, ela enche e um corte
+  mostra onde o limite estava. O estado vem em ícone, texto e cor. A linha abre os lançamentos da
+  categoria. Sem limites, só quem pode editar vê o atalho para o cadastro. Ao salvar um lançamento
+  (novo ou editado), `useBudgetWatch` compara o cache de antes com a consulta refeita, e o aviso de
+  sucesso ganha "Comer fora passou do limite em R$ 40,00" só na vez em que passou.
 - **Gastos por categoria** (FE-042, `features/dashboard/components/CategoryCharts.tsx`): lê
   `GET …/category-totals` (`useCategoryTotals`, `keys.categoryTotals`, abaixo do ciclo) e desenha
   pizza ou barras com Recharts, na cor de cada categoria. O Recharts só é baixado quando o gráfico

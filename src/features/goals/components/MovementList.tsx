@@ -1,0 +1,152 @@
+import { ActionIcon, Button, Skeleton, Stack, Text, Title } from '@mantine/core';
+import { IconArrowDownLeft, IconArrowUpRight, IconTrash } from '@tabler/icons-react';
+import { useId, useState } from 'react';
+import { errorMessage, type ErrorMessageOverrides } from '@/api/errors';
+import { ConfirmDialog } from '@/components/ConfirmDialog';
+import { toast } from '@/components/Toast';
+import { useCan } from '@/features/auth/guards';
+import { useRecentCycles } from '@/features/cycles/api';
+import { t } from '@/i18n/pt-BR';
+import { formatDate } from '@/lib/dates';
+import { formatMoney } from '@/lib/money';
+import { useDeleteGoalMovement, useGoalMovements } from '../api';
+import type { GoalMovement } from '../types';
+import classes from './MovementList.module.css';
+
+const deleteErrors: ErrorMessageOverrides = {
+  issues: { insufficient_goal_balance: t('goals.errors.insufficient_goal_balance') },
+};
+
+const isDeposit = (m: GoalMovement) => m.amount_cents > 0;
+
+/**
+ * O que entrou e saiu da reserva (FE-093), do mais novo para o mais antigo. Excluir só aparece em
+ * ciclo que ainda aceita escrita; um ciclo fora dos 24 recentes conta como fechado.
+ */
+export function MovementList({ goalId }: { goalId: string }) {
+  const query = useGoalMovements(goalId);
+  const cycles = useRecentCycles().data;
+  const remove = useDeleteGoalMovement();
+  const canEdit = useCan('editor');
+  const [deleting, setDeleting] = useState<GoalMovement | null>(null);
+  const titleId = useId();
+  const cycleOf = (m: GoalMovement) => cycles?.find((c) => c.id === m.cycle_id);
+
+  const onDelete = (movement: GoalMovement) =>
+    remove.mutate(movement.id, {
+      onSuccess: () =>
+        toast.success(
+          t(
+            isDeposit(movement)
+              ? 'goals.movements.deletedDeposit'
+              : 'goals.movements.deletedWithdrawal',
+          ),
+        ),
+      onError: (error) => toast.error(errorMessage(error, deleteErrors)),
+      onSettled: () => setDeleting(null),
+    });
+
+  let content;
+  if (query.data) {
+    content =
+      query.data.length === 0 ? (
+        <Text size="sm" c="dimmed">
+          {t('goals.movements.empty')}
+        </Text>
+      ) : (
+        <ul className={classes.list} aria-labelledby={titleId}>
+          {query.data.map((movement) => {
+            const deposit = isDeposit(movement);
+            const cycle = cycleOf(movement);
+            const kind = t(deposit ? 'goals.movements.deposit' : 'goals.movements.withdrawal');
+            const Direction = deposit ? IconArrowDownLeft : IconArrowUpRight;
+            const date = formatDate(movement.occurred_on);
+            return (
+              <li key={movement.id} className={classes.item}>
+                <span className={classes.kind}>
+                  <Direction size={18} stroke={1.6} aria-hidden="true" />
+                  {kind}
+                </span>
+                <span className={classes.when}>
+                  {[date, cycle?.label].filter(Boolean).join(' · ')}
+                </span>
+                <span className={classes.amount} data-deposit={deposit || undefined}>
+                  {formatMoney(movement.amount_cents, { sign: 'always' })}
+                </span>
+                <span className={classes.action}>
+                  {canEdit && cycle && cycle.status !== 'closed' && (
+                    <ActionIcon
+                      variant="subtle"
+                      color="gray"
+                      aria-label={t('goals.movements.delete', { kind: kind.toLowerCase(), date })}
+                      onClick={() => setDeleting(movement)}
+                    >
+                      <IconTrash size={18} aria-hidden="true" />
+                    </ActionIcon>
+                  )}
+                </span>
+                {movement.notes && <span className={classes.notes}>{movement.notes}</span>}
+              </li>
+            );
+          })}
+        </ul>
+      );
+  } else if (query.isError) {
+    content = (
+      <Stack gap="sm" align="flex-start">
+        <Text role="alert">
+          {t('goals.movements.loadError')} {errorMessage(query.error)}
+        </Text>
+        <Button variant="default" onClick={() => void query.refetch()}>
+          {t('actions.retry')}
+        </Button>
+      </Stack>
+    );
+  } else {
+    content = (
+      <Stack gap="xs" role="status" aria-label={t('app.loading')}>
+        <Skeleton height={48} />
+        <Skeleton height={48} />
+      </Stack>
+    );
+  }
+
+  return (
+    <Stack component="section" gap="sm" aria-labelledby={titleId}>
+      <Title order={2} size="h4" id={titleId}>
+        {t('goals.movements.title')}
+      </Title>
+      {content}
+      {query.hasNextPage && (
+        <Button
+          variant="default"
+          style={{ alignSelf: 'center' }}
+          loading={query.isFetchingNextPage}
+          onClick={() => void query.fetchNextPage()}
+        >
+          {t('goals.movements.more')}
+        </Button>
+      )}
+      <ConfirmDialog
+        opened={deleting !== null}
+        title={t(
+          deleting && !isDeposit(deleting)
+            ? 'goals.movements.deleteWithdrawalTitle'
+            : 'goals.movements.deleteDepositTitle',
+        )}
+        message={
+          deleting
+            ? t('goals.movements.deleteBody', {
+                amount: formatMoney(Math.abs(deleting.amount_cents)),
+                date: formatDate(deleting.occurred_on),
+              })
+            : ''
+        }
+        confirmLabel={t('goals.movements.deleteConfirm')}
+        loading={remove.isPending}
+        onConfirm={() => deleting && onDelete(deleting)}
+        onCancel={() => setDeleting(null)}
+      />
+    </Stack>
+  );
+}

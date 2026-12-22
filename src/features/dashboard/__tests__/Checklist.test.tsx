@@ -284,7 +284,7 @@ describe('Checklist separa "pagar a" de "receber de" (FE-080)', () => {
   });
 
   it('item_kind desconhecido vira uma linha simples, sem caixa para marcar', async () => {
-    const unknown = { ...payable({}), item_kind: 'goal_contribution', label: 'Viagem' };
+    const unknown = { ...payable({}), item_kind: 'algo_novo', label: 'Viagem' };
     serveChecklist({ expenses: [unknown as unknown as ChecklistItem] });
     const { section } = await renderDashboard();
     const li = within(column(section, 'Despesas')).getByRole('listitem');

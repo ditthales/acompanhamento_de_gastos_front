@@ -1769,7 +1769,7 @@ export interface paths {
     post?: never;
     /**
      * Arquivar categoria
-     * @description Arquiva a categoria: ela some das listas e dos seletores, mas os lançamentos antigos continuam apontando para ela, e os gráficos de ciclos antigos ainda a mostram. Arquivar uma categoria-pai arquiva as subcategorias junto; arquivar uma subcategoria não mexe no pai. Parcelamentos e recorrentes ativos não impedem: as próximas parcelas continuam com a categoria (troque no plano, se quiser). Devolve `204`; arquivar de novo também dá `204`. Desarquivar é pelo `PATCH` (`"archived": false`).
+     * @description Arquiva a categoria: ela some das listas e dos seletores, mas os lançamentos antigos continuam apontando para ela, e os gráficos de ciclos antigos ainda a mostram. Arquivar uma categoria-pai arquiva as subcategorias junto; arquivar uma subcategoria não mexe no pai. Parcelamentos e recorrentes ativos não impedem: as próximas parcelas continuam com a categoria (troque no plano, se quiser). O orçamento padrão dela e das subcategorias é apagado; os próprios de um ciclo ficam. Devolve `204`; arquivar de novo também dá `204`. Desarquivar é pelo `PATCH` (`"archived": false`).
      */
     delete: {
       parameters: {
@@ -1933,6 +1933,363 @@ export interface paths {
         };
       };
     };
+    trace?: never;
+  };
+  '/v1/workspaces/{workspaceId}/budgets': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Listar orçamentos
+     * @description Limites de gasto por categoria. Sem parâmetro, os limites padrão, que valem em todos os ciclos. Com `cycle_id`, só os limites próprios daquele ciclo, que vencem o padrão nele; lista vazia se não há nenhum.
+     */
+    get: {
+      parameters: {
+        query?: {
+          /** @description Os limites próprios deste ciclo. Sem o parâmetro, os limites padrão. */
+          cycle_id?: string;
+        };
+        header?: never;
+        path: {
+          workspaceId: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Default Response */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['BudgetList'];
+          };
+        };
+        /** @description Default Response */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        429: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/workspaces/{workspaceId}/budgets/{categoryId}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /**
+     * Definir o orçamento de uma categoria
+     * @description Cria ou troca o limite de gasto da categoria: o padrão ou, com `cycle_id`, o de um ciclo só. O limite da categoria principal conta também as subcategorias; o da subcategoria conta só ela. O orçamento só avisa: não bloqueia lançamento nem entra no saldo projetado. Mudar o padrão não altera ciclos já fechados: ao fechar, o ciclo guarda os limites que valiam. Categoria só de receita dá `422 category_scope_mismatch`; arquivada, `422 archived_reference`; ciclo que não existe, `422 INVALID_REFERENCE`; ciclo fechado, `409 CYCLE_CLOSED`.
+     */
+    put: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          workspaceId: string;
+          categoryId: string;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['PutBudgetInput'];
+        };
+      };
+      responses: {
+        /** @description Default Response */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['Budget'];
+          };
+        };
+        /** @description Default Response */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        422: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        429: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    post?: never;
+    /**
+     * Remover o orçamento de uma categoria
+     * @description Remove o limite padrão ou, com `cycle_id`, o daquele ciclo, que volta a usar o padrão. `204` mesmo se não havia limite. Ciclo que não existe dá `422 INVALID_REFERENCE`; fechado, `409 CYCLE_CLOSED`.
+     */
+    delete: {
+      parameters: {
+        query?: {
+          /** @description Os limites próprios deste ciclo. Sem o parâmetro, os limites padrão. */
+          cycle_id?: string;
+        };
+        header?: never;
+        path: {
+          workspaceId: string;
+          categoryId: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Limite removido. */
+        204: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+        /** @description Default Response */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        422: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        429: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/workspaces/{workspaceId}/cycles/{id}/budgets': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Orçamentos do ciclo
+     * @description Para cada categoria com limite, quanto foi gasto no ciclo e quanto resta. O gasto é a **minha parte**, a mesma de `category-totals?share=mine`; o limite da categoria principal soma as subcategorias. Pai e filha podem ter limite ao mesmo tempo, e aí só o pai entra em `totals`. Sem limites, `items` vem vazio e os totais, 0. O orçamento só avisa: não bloqueia lançamento nem entra no saldo projetado. Ciclo que não existe no workspace dá `404 NOT_FOUND`.
+     */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          workspaceId: string;
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Default Response */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['CycleBudgets'];
+          };
+        };
+        /** @description Default Response */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        429: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
     trace?: never;
   };
   '/v1/workspaces/{workspaceId}/split-rules': {
@@ -2509,7 +2866,7 @@ export interface paths {
     put?: never;
     /**
      * Abrir ciclo
-     * @description Abre um ciclo novo, o equivalente a "duplicar a aba". Só `reference_month` é obrigatório: o ciclo começa no dia seguinte ao fim do anterior (ou no próprio mês, se for o primeiro), termina um mês depois menos um dia e ganha o nome das abas. Na mesma transação, cria uma fatura por cartão ativo, os lançamentos dos recorrentes ativos no mês e as parcelas que caem nele, e traz os saldos das pessoas e os restos de fatura que ficaram em ciclos fechados anteriores; `generated` traz os contadores. `status: "open"` com outro ciclo aberto dá `409 OPEN_CYCLE_EXISTS`, a menos que `close_current: true`, que fecha o atual. Datas que cruzam outro ciclo dão `409 CYCLE_OVERLAP`; mês repetido, `409 REFERENCE_MONTH_TAKEN`. Devolve `201` com o cabeçalho `Location`.
+     * @description Abre um ciclo novo, o equivalente a "duplicar a aba". Só `reference_month` é obrigatório: o ciclo começa no dia seguinte ao fim do anterior (ou no próprio mês, se for o primeiro), termina um mês depois menos um dia e ganha o nome das abas. Na mesma transação, cria uma fatura por cartão ativo, os lançamentos dos recorrentes ativos no mês, as parcelas que caem nele e o aporte de cada reserva ativa, e traz os saldos das pessoas e os restos de fatura que ficaram em ciclos fechados anteriores; `generated` traz os contadores. `status: "open"` com outro ciclo aberto dá `409 OPEN_CYCLE_EXISTS`, a menos que `close_current: true`, que fecha o atual. Datas que cruzam outro ciclo dão `409 CYCLE_OVERLAP`; mês repetido, `409 REFERENCE_MONTH_TAKEN`. Devolve `201` com o cabeçalho `Location`.
      */
     post: {
       parameters: {
@@ -3015,7 +3372,7 @@ export interface paths {
     };
     /**
      * Checklist do ciclo
-     * @description O checklist de despesas e receitas da planilha (a coluna `pg`): faturas de cartão, lançamentos fora do cartão, valores a receber de pessoas e o que eu devo a elas, cada um com `is_settled` e `pending_cents` (quanto ainda falta). Cada item diz, por `item_kind`, como marcá-lo como pago: `statement` → `POST {ws}/statements/{id}/settle`; `transaction` → `POST {ws}/transactions/{id}/settle`; `receivable` e `payable` → `POST {ws}/settlements` com o que falta. Com valor combinado, só o combinado conta em `pending_cents`, e o resto aparece previsto (`forecast_in_cents`) no próximo ciclo não fechado. Pendentes primeiro, depois por vencimento e nome. Filtros `type` e `pending_only`. O total pendente bate com o resumo (`GET {ws}/cycles/{id}/summary`). Ciclo que não existe no workspace dá `404 NOT_FOUND`.
+     * @description O checklist de despesas e receitas da planilha (a coluna `pg`): faturas de cartão, lançamentos fora do cartão, valores a receber de pessoas, o que eu devo a elas e os aportes e retiradas das reservas, cada um com `is_settled` e `pending_cents` (quanto ainda falta). Cada item diz, por `item_kind`, como marcá-lo como pago: `statement` → `POST {ws}/statements/{id}/settle`; `transaction` → `POST {ws}/transactions/{id}/settle`; `goal_contribution` → `POST {ws}/goals/{id}/movements` com `fulfill_plan: true`; `receivable` e `payable` → `POST {ws}/settlements` com o que falta. Com valor combinado, só o combinado conta em `pending_cents`, e o resto aparece previsto (`forecast_in_cents`) no próximo ciclo não fechado. Pendentes primeiro, depois por vencimento e nome. Filtros `type` e `pending_only`. O total pendente bate com o resumo (`GET {ws}/cycles/{id}/summary`). Ciclo que não existe no workspace dá `404 NOT_FOUND`.
      */
     get: {
       parameters: {
@@ -3370,7 +3727,7 @@ export interface paths {
     put?: never;
     /**
      * Fechar ciclo
-     * @description Fecha o ciclo: ele vira somente leitura (`status: "closed"`, `closed_at`). Ciclo `open` ou `planned` pode ser fechado. Itens pendentes no checklist (faturas e contas não pagas) não impedem: a resposta traz `pending_items` para o frontend avisar. O saldo de cada pessoa e o resto de cada fatura paga em parte passam para o próximo ciclo não fechado e vêm em `carryovers`; sem próximo ciclo, `to_cycle` é `null` e eles passam quando ele for criado. Fatura sem pagamento registrado não passa. Com `dry_run=true` devolve o mesmo sem fechar, para conferir antes. Fechar um ciclo já fechado devolve `200` com o estado atual.
+     * @description Fecha o ciclo: ele vira somente leitura (`status: "closed"`, `closed_at`). Ciclo `open` ou `planned` pode ser fechado. Itens pendentes no checklist (faturas, contas não pagas e aportes não feitos) não impedem: a resposta traz `pending_items` para o frontend avisar. O saldo de cada pessoa e o resto de cada fatura paga em parte passam para o próximo ciclo não fechado e vêm em `carryovers`; sem próximo ciclo, `to_cycle` é `null` e eles passam quando ele for criado. Fatura sem pagamento registrado e aporte não feito não passam. Os orçamentos padrão ficam gravados no ciclo, para mudanças futuras não alterarem o histórico. Com `dry_run=true` devolve o mesmo sem fechar, para conferir antes. Fechar um ciclo já fechado devolve `200` com o estado atual.
      */
     post: {
       parameters: {
@@ -5989,6 +6346,798 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/v1/workspaces/{workspaceId}/goals': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Listar reservas
+     * @description As reservas do workspace, por nome, com saldo, quanto falta e a previsão. Arquivadas ficam de fora, a menos que `include_archived=true`.
+     */
+    get: {
+      parameters: {
+        query?: {
+          /** @description `true` inclui as arquivadas. */
+          include_archived?: 'true' | 'false';
+        };
+        header?: never;
+        path: {
+          workspaceId: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Default Response */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['GoalList'];
+          };
+        };
+        /** @description Default Response */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        429: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    put?: never;
+    /**
+     * Criar reserva
+     * @description Cria uma reserva com alvo, saldo inicial e aporte mensal. Por padrão (`apply_to_open_cycles`), o aporte já entra no checklist dos ciclos não fechados, sem passar do que falta para o alvo. Nome repetido entre as ativas dá `409 DUPLICATE_NAME`. Devolve `201` com o cabeçalho `Location`.
+     */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          workspaceId: string;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['CreateGoalInput'];
+        };
+      };
+      responses: {
+        /** @description Default Response */
+        201: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['Goal'];
+          };
+        };
+        /** @description Default Response */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        429: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/workspaces/{workspaceId}/goals/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Ver reserva
+     * @description Uma reserva, arquivada ou não, com saldo e previsão.
+     */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          workspaceId: string;
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Default Response */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['Goal'];
+          };
+        };
+        /** @description Default Response */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        429: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    /**
+     * Arquivar reserva
+     * @description Arquiva a reserva: ela some da lista e dos próximos ciclos, e o que ainda faltava aportar sai dos ciclos não fechados. Os movimentos ficam. Devolve `204`, também se já estava arquivada. Restaurar é pelo `PATCH` (`"archived": false`).
+     */
+    delete: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          workspaceId: string;
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Reserva arquivada. */
+        204: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+        /** @description Default Response */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        429: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    options?: never;
+    head?: never;
+    /**
+     * Editar reserva
+     * @description Edita a reserva ou a restaura (`"archived": false`). Só os campos enviados mudam. Se o alvo, o saldo inicial ou o aporte mudou, ou se ela foi restaurada, o planejado dos ciclos não fechados é recalculado, a menos que `apply_to_open_cycles` seja `false`. O planejado nunca fica menor que o já aportado no ciclo, e ciclos fechados não mudam. Nome repetido entre as ativas, ao trocar ou ao restaurar, dá `409 DUPLICATE_NAME`. Saldo inicial que deixaria o saldo negativo dá `422 insufficient_goal_balance`, com o saldo atual em `balance_cents`.
+     */
+    patch: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          workspaceId: string;
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['UpdateGoalInput'];
+        };
+      };
+      responses: {
+        /** @description Default Response */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['Goal'];
+          };
+        };
+        /** @description Default Response */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        422: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        429: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    trace?: never;
+  };
+  '/v1/workspaces/{workspaceId}/goals/{id}/movements': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Listar aportes e retiradas
+     * @description O histórico da reserva, do mais recente para o mais antigo (`occurred_on`, depois `created_at`). Paginado por `cursor` (o `next_cursor` da página anterior; `null` na última); cursor inválido dá `400`.
+     */
+    get: {
+      parameters: {
+        query?: {
+          /** @description Itens por página. Padrão 100, máximo 500. */
+          limit?: number;
+          /** @description O `next_cursor` da página anterior. */
+          cursor?: string;
+        };
+        header?: never;
+        path: {
+          workspaceId: string;
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Default Response */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['GoalMovementList'];
+          };
+        };
+        /** @description Default Response */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        429: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    put?: never;
+    /**
+     * Aportar ou retirar
+     * @description Registra um aporte (`amount_cents` positivo) ou uma retirada (negativo). Com `fulfill_plan: true`, no lugar do valor, aporta o que falta do planejado no ciclo: é a caixa do checklist. Os dois juntos, ou nenhum, dão `400`. `occurred_on` padrão é hoje no fuso do usuário, e `cycle_id`, o ciclo que contém a data. Ciclo fechado dá `409 CYCLE_CLOSED`; inexistente, `422 INVALID_REFERENCE`. Erros de negócio em `422 BUSINESS_RULE`: `insufficient_goal_balance` (retirada maior que o saldo, que vem em `balance_cents`), `nothing_to_contribute`, `no_cycle_for_date` e `archived_reference` (reserva arquivada).
+     */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          workspaceId: string;
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['CreateGoalMovementInput'];
+        };
+      };
+      responses: {
+        /** @description Default Response */
+        201: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['CreateGoalMovementResult'];
+          };
+        };
+        /** @description Default Response */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        422: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        429: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/workspaces/{workspaceId}/goal-movements/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /**
+     * Apagar aporte ou retirada
+     * @description Apaga de vez um movimento lançado errado, também de reserva arquivada; o saldo volta ao que era. Apagar um aporte que deixaria o saldo negativo dá `422 insufficient_goal_balance`, com o saldo em `balance_cents`. Ciclo fechado dá `409 CYCLE_CLOSED`.
+     */
+    delete: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          workspaceId: string;
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Movimento apagado. */
+        204: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+        /** @description Default Response */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        422: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        429: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/workspaces/{workspaceId}/cycles/{id}/goals/{goalId}/plan': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /**
+     * Mudar o aporte de um ciclo
+     * @description Muda quanto se planeja aportar na reserva só neste ciclo; os outros ciclos e o aporte mensal ficam como estão. 0 vale ("este mês não vou guardar") e tira o item do checklist. Mudar depois o alvo, o saldo inicial ou o aporte mensal da reserva recalcula os ciclos não fechados e troca este valor. Ciclo ou reserva inexistente dá `404`; ciclo fechado, `409 CYCLE_CLOSED`; reserva arquivada, `422 archived_reference`.
+     */
+    put: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          workspaceId: string;
+          id: string;
+          goalId: string;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['PutGoalPlanInput'];
+        };
+      };
+      responses: {
+        /** @description Default Response */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['GoalPlan'];
+          };
+        };
+        /** @description Default Response */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        422: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        429: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -6283,6 +7432,140 @@ export interface components {
       token_type: 'Bearer';
       /** @description Validade do access token, em segundos. */
       expires_in: number;
+    };
+    /**
+     * @description Limite de gasto de uma categoria, padrão ou de um ciclo.
+     * @example {
+     *       "amount_cents": 60000
+     *     }
+     * @example {
+     *       "amount_cents": 80000,
+     *       "cycle_id": "e4000000-0000-4000-8000-000000000001"
+     *     }
+     */
+    PutBudgetInput: {
+      /** @description Limite de gasto por ciclo, em centavos. 0: não gastar nada aqui. */
+      amount_cents: number;
+      /**
+       * @description Ciclo em que o limite vale; vence o padrão só nele. `null` ou ausente: padrão.
+       * @default null
+       */
+      cycle_id: string | null;
+    };
+    /**
+     * @description Limite de gasto de uma categoria.
+     * @example {
+     *       "category_id": "d3000000-0000-4000-8000-000000000006",
+     *       "cycle_id": null,
+     *       "amount_cents": 60000
+     *     }
+     */
+    BudgetInput: {
+      /** Format: uuid */
+      category_id: string;
+      /** @description Ciclo em que o limite vale; `null` é o padrão. */
+      cycle_id: string | null;
+      /** @description Limite de gasto por ciclo, em centavos. */
+      amount_cents: number;
+    };
+    /**
+     * @description Limites padrão, ou os próprios de um ciclo.
+     * @example {
+     *       "items": [
+     *         {
+     *           "category_id": "d3000000-0000-4000-8000-000000000006",
+     *           "cycle_id": null,
+     *           "amount_cents": 60000,
+     *           "name": "Transporte",
+     *           "code": "T",
+     *           "color": "#F6B26B",
+     *           "parent_id": null
+     *         }
+     *       ]
+     *     }
+     */
+    BudgetListInput: {
+      /** @description Na ordem das categorias: `sort_order` e depois nome. */
+      items: {
+        /** Format: uuid */
+        category_id: string;
+        /** @description Ciclo em que o limite vale; `null` é o padrão. */
+        cycle_id: string | null;
+        /** @description Limite de gasto por ciclo, em centavos. */
+        amount_cents: number;
+        /** @description Nome da categoria. */
+        name: string;
+        /** @description Código curto da categoria. */
+        code: string | null;
+        /** @description Cor `#RRGGBB`. Subcategoria sem cor própria devolve a cor do pai. */
+        color: string | null;
+        /** @description Categoria pai, quando é subcategoria. */
+        parent_id: string | null;
+      }[];
+    };
+    /**
+     * @description Gasto contra limite de cada categoria com orçamento no ciclo.
+     * @example {
+     *       "items": [
+     *         {
+     *           "category_id": "d3000000-0000-4000-8000-000000000006",
+     *           "name": "Transporte",
+     *           "code": "T",
+     *           "color": "#F6B26B",
+     *           "parent_id": null,
+     *           "limit_cents": 60000,
+     *           "is_override": false,
+     *           "spent_cents": 52000,
+     *           "remaining_cents": 8000,
+     *           "percent": 0.867,
+     *           "status": "near"
+     *         }
+     *       ],
+     *       "totals": {
+     *         "limit_cents": 60000,
+     *         "spent_cents": 52000,
+     *         "remaining_cents": 8000
+     *       }
+     *     }
+     */
+    CycleBudgetsInput: {
+      /** @description `over`, depois `near`, depois `ok`; em cada um, maior `percent` primeiro. */
+      items: {
+        /** Format: uuid */
+        category_id: string;
+        /** @description Nome da categoria. */
+        name: string;
+        /** @description Código curto da categoria. */
+        code: string | null;
+        /** @description Cor `#RRGGBB`. Subcategoria sem cor própria devolve a cor do pai. */
+        color: string | null;
+        /** @description Categoria pai, quando é subcategoria. */
+        parent_id: string | null;
+        /** @description Limite que vale no ciclo. */
+        limit_cents: number;
+        /** @description A minha parte das despesas do ciclo. Negativo se houver mais estornos que gastos. */
+        spent_cents: number;
+        /** @description Limite − gasto. Negativo quando passou do limite. */
+        remaining_cents: number;
+        /** @description `true` se o limite é próprio deste ciclo. */
+        is_override: boolean;
+        /** @description Gasto ÷ limite, com 3 casas; passa de 1 acima do limite. Limite 0: 0 sem gasto e 1 com gasto. Gasto negativo: 0. */
+        percent: number;
+        /**
+         * @description `ok`: abaixo de 80% do limite; `near`: de 80% até o limite, inclusive; `over`: acima dele.
+         * @enum {string}
+         */
+        status: 'ok' | 'near' | 'over';
+      }[];
+      /** @description Soma sem repetição: subcategoria cujo pai também tem limite não entra. */
+      totals: {
+        /** @description Limite que vale no ciclo. */
+        limit_cents: number;
+        /** @description A minha parte das despesas do ciclo. Negativo se houver mais estornos que gastos. */
+        spent_cents: number;
+        /** @description Limite − gasto. Negativo quando passou do limite. */
+        remaining_cents: number;
+      };
     };
     /**
      * @description Categoria ou subcategoria.
@@ -6604,7 +7887,7 @@ export interface components {
       notes?: string | null;
     };
     /**
-     * @description Ciclo criado, com as faturas, recorrentes e parcelas geradas.
+     * @description Ciclo criado, com as faturas, recorrentes, parcelas e aportes gerados.
      * @example {
      *       "cycle": {
      *         "id": "e4000000-0000-4000-8000-000000000003",
@@ -6621,6 +7904,7 @@ export interface components {
      *         "statements": 6,
      *         "recurring_transactions": 9,
      *         "installment_transactions": 23,
+     *         "goal_contributions": 1,
      *         "carryovers": 2
      *       }
      *     }
@@ -6635,6 +7919,8 @@ export interface components {
         recurring_transactions: number;
         /** @description Parcelas de parcelamentos que caem no mês. */
         installment_transactions: number;
+        /** @description Reservas com aporte planejado para o ciclo. */
+        goal_contributions: number;
         /** @description Saldos de pessoas e restos de fatura trazidos de ciclos fechados anteriores. */
         carryovers: number;
       };
@@ -6717,16 +8003,16 @@ export interface components {
     /** @description Item do checklist do ciclo ainda não quitado. */
     PendingItemInput: {
       /**
-       * @description `statement` (fatura de cartão) ou `transaction` (conta, empréstimo ou receita fora do cartão).
+       * @description `statement` (fatura de cartão), `transaction` (conta, empréstimo ou receita fora do cartão) ou `goal_contribution` (aporte numa reserva).
        * @enum {string}
        */
-      item_kind: 'statement' | 'transaction';
+      item_kind: 'statement' | 'transaction' | 'goal_contribution';
       /**
        * Format: uuid
-       * @description Id da fatura ou do lançamento, conforme `item_kind`.
+       * @description Id da fatura, do lançamento ou da reserva, conforme `item_kind`.
        */
       item_id: string;
-      /** @description Nome do cartão ou descrição do lançamento. */
+      /** @description Nome do cartão, descrição do lançamento ou nome da reserva. */
       label: string;
       /**
        * @description `expense` (a pagar) ou `income` (a receber).
@@ -6837,7 +8123,7 @@ export interface components {
      */
     ClosedCycleInput: {
       cycle: components['schemas']['CycleInput'];
-      /** @description Faturas e lançamentos não quitados do ciclo. Não impedem o fechamento; o frontend avisa. Receitas primeiro, depois por vencimento. O saldo das pessoas e a fatura paga em parte vêm em `carryovers`; a fatura sem pagamento registrado fica aqui. */
+      /** @description Faturas, lançamentos e aportes não quitados do ciclo. Não impedem o fechamento; o frontend avisa. Receitas primeiro, depois por vencimento. O aporte não feito não passa para o ciclo seguinte. O saldo das pessoas e a fatura paga em parte vêm em `carryovers`; a fatura sem pagamento registrado fica aqui. */
       pending_items: components['schemas']['PendingItemInput'][];
       /** @description O que passa para o ciclo seguinte: pessoas e depois faturas, por nome. */
       carryovers: components['schemas']['CycleCarryoverInput'][];
@@ -6882,7 +8168,7 @@ export interface components {
        * @description Id da fatura (`account_statements.id`).
        */
       item_id: string;
-      /** @description Nome do cartão, descrição do lançamento ou nome da pessoa. */
+      /** @description Nome do cartão, da pessoa ou da reserva, ou descrição do lançamento. */
       label: string;
       /**
        * @description `expense` (a pagar) ou `income` (a receber).
@@ -6923,7 +8209,7 @@ export interface components {
        * @description Id do lançamento (`transactions.id`).
        */
       item_id: string;
-      /** @description Nome do cartão, descrição do lançamento ou nome da pessoa. */
+      /** @description Nome do cartão, da pessoa ou da reserva, ou descrição do lançamento. */
       label: string;
       /**
        * @description `expense` (a pagar) ou `income` (a receber).
@@ -6952,7 +8238,7 @@ export interface components {
        * @description Id da pessoa (`people.id`).
        */
       item_id: string;
-      /** @description Nome do cartão, descrição do lançamento ou nome da pessoa. */
+      /** @description Nome do cartão, da pessoa ou da reserva, ou descrição do lançamento. */
       label: string;
       /**
        * @description `expense` (a pagar) ou `income` (a receber).
@@ -6987,7 +8273,7 @@ export interface components {
        * @description Id da pessoa (`people.id`).
        */
       item_id: string;
-      /** @description Nome do cartão, descrição do lançamento ou nome da pessoa. */
+      /** @description Nome do cartão, da pessoa ou da reserva, ou descrição do lançamento. */
       label: string;
       /**
        * @description `expense` (a pagar) ou `income` (a receber).
@@ -7012,6 +8298,60 @@ export interface components {
       carried_in_cents: number;
       /** @description Previsto do ciclo anterior ainda não fechado: o que passa do combinado lá. Já está em `amount_cents`. */
       forecast_in_cents: number;
+    };
+    /** @description Aporte numa reserva. `amount_cents` é o maior entre planejado e aportado, e `pending_cents`, o que falta do planejado. Marcar: `POST {ws}/goals/{id}/movements` com `fulfill_plan: true` e o `cycle_id`. */
+    ChecklistGoalContributionItemInput: {
+      /** @constant */
+      item_kind: 'goal_contribution';
+      /**
+       * Format: uuid
+       * @description Id da reserva (`goals.id`).
+       */
+      item_id: string;
+      /** @description Nome do cartão, da pessoa ou da reserva, ou descrição do lançamento. */
+      label: string;
+      /**
+       * @description `expense` (a pagar) ou `income` (a receber).
+       * @enum {string}
+       */
+      type: 'expense' | 'income';
+      /** @description Vencimento, quando houver. */
+      due_date: string | null;
+      /** @description Valor em centavos. */
+      amount_cents: number;
+      /** @description Quanto ainda falta pagar ou receber, em centavos. Quitado: 0. */
+      pending_cents: number;
+      /** @description Já marcado como pago (a coluna `pg` da planilha). */
+      is_settled: boolean;
+      /** @description Aporte planejado para o ciclo. */
+      planned_cents: number;
+      /** @description Quanto já foi aportado no ciclo. */
+      deposited_cents: number;
+    };
+    /** @description Total retirado de uma reserva no ciclo. Vem sempre quitado e não muda o saldo projetado. */
+    ChecklistGoalWithdrawalItemInput: {
+      /** @constant */
+      item_kind: 'goal_withdrawal';
+      /**
+       * Format: uuid
+       * @description Id da reserva (`goals.id`).
+       */
+      item_id: string;
+      /** @description Nome do cartão, da pessoa ou da reserva, ou descrição do lançamento. */
+      label: string;
+      /**
+       * @description `expense` (a pagar) ou `income` (a receber).
+       * @enum {string}
+       */
+      type: 'expense' | 'income';
+      /** @description Vencimento, quando houver. */
+      due_date: string | null;
+      /** @description Valor em centavos. */
+      amount_cents: number;
+      /** @description Quanto ainda falta pagar ou receber, em centavos. Quitado: 0. */
+      pending_cents: number;
+      /** @description Já marcado como pago (a coluna `pg` da planilha). */
+      is_settled: boolean;
     };
     /**
      * @description Checklist de despesas e receitas do ciclo (a coluna `pg` da planilha). Cada item diz, por `item_kind`, como marcá-lo como pago.
@@ -7098,6 +8438,8 @@ export interface components {
         | components['schemas']['ChecklistTransactionItemInput']
         | components['schemas']['ChecklistReceivableItemInput']
         | components['schemas']['ChecklistPayableItemInput']
+        | components['schemas']['ChecklistGoalContributionItemInput']
+        | components['schemas']['ChecklistGoalWithdrawalItemInput']
       )[];
       /** @description Receitas: pendentes primeiro, depois por vencimento e nome. */
       incomes: (
@@ -7105,6 +8447,8 @@ export interface components {
         | components['schemas']['ChecklistTransactionItemInput']
         | components['schemas']['ChecklistReceivableItemInput']
         | components['schemas']['ChecklistPayableItemInput']
+        | components['schemas']['ChecklistGoalContributionItemInput']
+        | components['schemas']['ChecklistGoalWithdrawalItemInput']
       )[];
     };
     /** @description Total de despesas de uma categoria no ciclo. */
@@ -7359,6 +8703,302 @@ export interface components {
       pending_cents: number;
       /** @description Quanto do saldo deste ciclo passa do combinado e fica previsto no próximo ciclo não fechado (se houver). */
       deferred_cents: number;
+    };
+    /**
+     * @description Meta ou reserva de dinheiro.
+     * @example {
+     *       "id": "91000000-0000-4000-8000-000000000001",
+     *       "name": "Reserva de emergência",
+     *       "target_cents": 1000000,
+     *       "initial_balance_cents": 100000,
+     *       "monthly_contribution_cents": 50000,
+     *       "target_date": null,
+     *       "color": null,
+     *       "notes": null,
+     *       "balance_cents": 100000,
+     *       "remaining_cents": 900000,
+     *       "months_left": 18,
+     *       "expected_date": "2028-06-01",
+     *       "suggested_contribution_cents": null,
+     *       "archived_at": null
+     *     }
+     */
+    GoalInput: {
+      /** Format: uuid */
+      id: string;
+      name: string;
+      /** @description Alvo da reserva. */
+      target_cents: number;
+      /** @description Quanto já havia antes de usar o app. */
+      initial_balance_cents: number;
+      /** @description Aporte de cada ciclo; 0 = sem aporte fixo. */
+      monthly_contribution_cents: number;
+      /** @description Até quando chegar ao alvo, se houver prazo. */
+      target_date: string | null;
+      color: string | null;
+      notes: string | null;
+      /** @description Saldo: inicial + aportes − retiradas. */
+      balance_cents: number;
+      /** @description Quanto falta para o alvo; nunca menor que 0. */
+      remaining_cents: number;
+      /** @description Meses até o alvo com o aporte atual. 0: já chegou. `null`: sem aporte mensal. */
+      months_left: number | null;
+      /** @description Mês (dia 1) em que chega ao alvo com o aporte atual, contado do ciclo aberto (ou do mês corrente). `null` se já chegou ou se não há aporte mensal. */
+      expected_date: string | null;
+      /** @description Com `target_date`, quanto aportar por mês para chegar a tempo. 0: já chegou. `null`: sem prazo ou prazo vencido. */
+      suggested_contribution_cents: number | null;
+      archived_at: string | null;
+    };
+    /**
+     * @description Reservas do workspace.
+     * @example {
+     *       "items": [
+     *         {
+     *           "id": "91000000-0000-4000-8000-000000000001",
+     *           "name": "Reserva de emergência",
+     *           "target_cents": 1000000,
+     *           "initial_balance_cents": 100000,
+     *           "monthly_contribution_cents": 50000,
+     *           "target_date": null,
+     *           "color": null,
+     *           "notes": null,
+     *           "balance_cents": 100000,
+     *           "remaining_cents": 900000,
+     *           "months_left": 18,
+     *           "expected_date": "2028-06-01",
+     *           "suggested_contribution_cents": null,
+     *           "archived_at": null
+     *         }
+     *       ]
+     *     }
+     */
+    GoalListInput: {
+      /** @description Por nome, sem diferenciar maiúsculas. */
+      items: components['schemas']['GoalInput'][];
+    };
+    /**
+     * @description Cria uma reserva.
+     * @example {
+     *       "name": "Reserva de emergência",
+     *       "target_cents": 1000000,
+     *       "initial_balance_cents": 100000,
+     *       "monthly_contribution_cents": 50000
+     *     }
+     */
+    CreateGoalInput: {
+      /**
+       * Format: uuid
+       * @description Gerado pelo cliente (opcional). Repetido dá `409 DUPLICATE_ID`.
+       */
+      id?: string;
+      /** @description Nome, 1 a 80 caracteres, único entre as ativas (`409 DUPLICATE_NAME`). */
+      name: string;
+      /** @description Alvo, maior que 0. */
+      target_cents: number;
+      /**
+       * @description Quanto já há guardado. Padrão 0.
+       * @default 0
+       */
+      initial_balance_cents: number;
+      /**
+       * @description Aporte de cada ciclo. Padrão 0.
+       * @default 0
+       */
+      monthly_contribution_cents: number;
+      /** @description Até quando chegar ao alvo. */
+      target_date?: string | null;
+      color?: string | null;
+      notes?: string | null;
+      /**
+       * @description Padrão `true`: já põe o aporte no checklist dos ciclos não fechados.
+       * @default true
+       */
+      apply_to_open_cycles: boolean;
+    };
+    /**
+     * @description Edita ou restaura uma reserva. Só os campos enviados mudam.
+     * @example {
+     *       "monthly_contribution_cents": 70000
+     *     }
+     * @example {
+     *       "target_date": "2027-12-01",
+     *       "apply_to_open_cycles": false
+     *     }
+     * @example {
+     *       "archived": false
+     *     }
+     */
+    UpdateGoalInput: {
+      /** @description Nome, 1 a 80 caracteres, único entre as ativas (`409 DUPLICATE_NAME`). */
+      name?: string;
+      /** @description Alvo, maior que 0. */
+      target_cents?: number;
+      /** @description Quanto já havia guardado. Mudar recalcula o saldo. */
+      initial_balance_cents?: number;
+      /** @description Aporte de cada ciclo. */
+      monthly_contribution_cents?: number;
+      /** @description Até quando chegar ao alvo. */
+      target_date?: string | null;
+      color?: string | null;
+      notes?: string | null;
+      /**
+       * @description `false` restaura a reserva. Arquivar é pelo `DELETE`.
+       * @constant
+       */
+      archived?: false;
+      /**
+       * @description Padrão `true`: se o alvo, o saldo inicial ou o aporte mudou, ou se a reserva foi restaurada, recalcula o planejado dos ciclos não fechados.
+       * @default true
+       */
+      apply_to_open_cycles: boolean;
+    };
+    /**
+     * @description Dinheiro que entrou (+) ou saiu (−) da reserva.
+     * @example {
+     *       "id": "92000000-0000-4000-8000-000000000001",
+     *       "goal_id": "91000000-0000-4000-8000-000000000001",
+     *       "cycle_id": "e4000000-0000-4000-8000-000000000001",
+     *       "amount_cents": -70000,
+     *       "occurred_on": "2026-12-06",
+     *       "notes": "Conserto do carro",
+     *       "created_at": "2026-12-06T15:00:00Z"
+     *     }
+     */
+    GoalMovementInput: {
+      /** Format: uuid */
+      id: string;
+      /** Format: uuid */
+      goal_id: string;
+      /** Format: uuid */
+      cycle_id: string;
+      /** @description Positivo: aporte. Negativo: retirada. */
+      amount_cents: number;
+      occurred_on: string;
+      notes: string | null;
+      /** Format: date-time */
+      created_at: string;
+    };
+    /**
+     * @description Registra um aporte ou uma retirada.
+     * @example {
+     *       "amount_cents": -70000,
+     *       "notes": "Conserto do carro"
+     *     }
+     * @example {
+     *       "fulfill_plan": true,
+     *       "cycle_id": "e4000000-0000-4000-8000-000000000001"
+     *     }
+     */
+    CreateGoalMovementInput: {
+      /**
+       * Format: uuid
+       * @description Gerado pelo cliente (opcional). Repetido dá `409 DUPLICATE_ID`.
+       */
+      id?: string;
+      /** @description Positivo: aporte; negativo: retirada. Mande este ou `fulfill_plan`. */
+      amount_cents?: number;
+      /**
+       * @description `true`: aporta o que falta do planejado no ciclo (a caixa do checklist). Nada faltando dá `422 nothing_to_contribute`.
+       * @constant
+       */
+      fulfill_plan?: true;
+      /** @description Padrão: hoje, no fuso do usuário. */
+      occurred_on?: string;
+      /**
+       * Format: uuid
+       * @description Ciclo em que o movimento conta. Padrão: o que contém `occurred_on`.
+       */
+      cycle_id?: string;
+      notes?: string | null;
+    };
+    /**
+     * @description O movimento criado e a reserva atualizada.
+     * @example {
+     *       "movement": {
+     *         "id": "92000000-0000-4000-8000-000000000001",
+     *         "goal_id": "91000000-0000-4000-8000-000000000001",
+     *         "cycle_id": "e4000000-0000-4000-8000-000000000001",
+     *         "amount_cents": -70000,
+     *         "occurred_on": "2026-12-06",
+     *         "notes": "Conserto do carro",
+     *         "created_at": "2026-12-06T15:00:00Z"
+     *       },
+     *       "goal": {
+     *         "id": "91000000-0000-4000-8000-000000000001",
+     *         "name": "Reserva de emergência",
+     *         "target_cents": 1000000,
+     *         "initial_balance_cents": 100000,
+     *         "monthly_contribution_cents": 50000,
+     *         "target_date": null,
+     *         "color": null,
+     *         "notes": null,
+     *         "balance_cents": 30000,
+     *         "remaining_cents": 970000,
+     *         "months_left": 20,
+     *         "expected_date": "2028-08-01",
+     *         "suggested_contribution_cents": null,
+     *         "archived_at": null
+     *       }
+     *     }
+     */
+    CreateGoalMovementResultInput: {
+      movement: components['schemas']['GoalMovementInput'];
+      goal: components['schemas']['GoalInput'];
+    };
+    /**
+     * @description Uma página dos aportes e retiradas da reserva.
+     * @example {
+     *       "items": [
+     *         {
+     *           "id": "92000000-0000-4000-8000-000000000001",
+     *           "goal_id": "91000000-0000-4000-8000-000000000001",
+     *           "cycle_id": "e4000000-0000-4000-8000-000000000001",
+     *           "amount_cents": -70000,
+     *           "occurred_on": "2026-12-06",
+     *           "notes": "Conserto do carro",
+     *           "created_at": "2026-12-06T15:00:00Z"
+     *         }
+     *       ],
+     *       "next_cursor": null
+     *     }
+     */
+    GoalMovementListInput: {
+      /** @description Do mais recente para o mais antigo (`occurred_on`). */
+      items: components['schemas']['GoalMovementInput'][];
+      /** @description Cursor da próxima página; `null` na última. */
+      next_cursor: string | null;
+    };
+    /**
+     * @description Aporte planejado da reserva num ciclo.
+     * @example {
+     *       "planned_cents": 0
+     *     }
+     */
+    PutGoalPlanInput: {
+      /** @description Quanto aportar neste ciclo. 0: neste ciclo não vou guardar. */
+      planned_cents: number;
+    };
+    /**
+     * @description O planejado de uma reserva num ciclo e quanto dele já foi aportado.
+     * @example {
+     *       "goal_id": "91000000-0000-4000-8000-000000000001",
+     *       "cycle_id": "e4000000-0000-4000-8000-000000000001",
+     *       "planned_cents": 30000,
+     *       "deposited_cents": 10000,
+     *       "pending_cents": 20000
+     *     }
+     */
+    GoalPlanInput: {
+      /** Format: uuid */
+      goal_id: string;
+      /** Format: uuid */
+      cycle_id: string;
+      /** @description Aporte planejado para o ciclo. */
+      planned_cents: number;
+      /** @description Quanto já foi aportado no ciclo. */
+      deposited_cents: number;
+      /** @description O que falta do planejado. Já aportado: 0. */
+      pending_cents: number;
     };
     /** @description Parcela atual, restantes e saldo no mês. */
     InstallmentPlanStatusInput: {
@@ -9380,6 +11020,140 @@ export interface components {
       expires_in: number;
     };
     /**
+     * @description Limite de gasto de uma categoria, padrão ou de um ciclo.
+     * @example {
+     *       "amount_cents": 60000
+     *     }
+     * @example {
+     *       "amount_cents": 80000,
+     *       "cycle_id": "e4000000-0000-4000-8000-000000000001"
+     *     }
+     */
+    PutBudget: {
+      /** @description Limite de gasto por ciclo, em centavos. 0: não gastar nada aqui. */
+      amount_cents: number;
+      /**
+       * @description Ciclo em que o limite vale; vence o padrão só nele. `null` ou ausente: padrão.
+       * @default null
+       */
+      cycle_id: string | null;
+    };
+    /**
+     * @description Limite de gasto de uma categoria.
+     * @example {
+     *       "category_id": "d3000000-0000-4000-8000-000000000006",
+     *       "cycle_id": null,
+     *       "amount_cents": 60000
+     *     }
+     */
+    Budget: {
+      /** Format: uuid */
+      category_id: string;
+      /** @description Ciclo em que o limite vale; `null` é o padrão. */
+      cycle_id: string | null;
+      /** @description Limite de gasto por ciclo, em centavos. */
+      amount_cents: number;
+    };
+    /**
+     * @description Limites padrão, ou os próprios de um ciclo.
+     * @example {
+     *       "items": [
+     *         {
+     *           "category_id": "d3000000-0000-4000-8000-000000000006",
+     *           "cycle_id": null,
+     *           "amount_cents": 60000,
+     *           "name": "Transporte",
+     *           "code": "T",
+     *           "color": "#F6B26B",
+     *           "parent_id": null
+     *         }
+     *       ]
+     *     }
+     */
+    BudgetList: {
+      /** @description Na ordem das categorias: `sort_order` e depois nome. */
+      items: {
+        /** Format: uuid */
+        category_id: string;
+        /** @description Ciclo em que o limite vale; `null` é o padrão. */
+        cycle_id: string | null;
+        /** @description Limite de gasto por ciclo, em centavos. */
+        amount_cents: number;
+        /** @description Nome da categoria. */
+        name: string;
+        /** @description Código curto da categoria. */
+        code: string | null;
+        /** @description Cor `#RRGGBB`. Subcategoria sem cor própria devolve a cor do pai. */
+        color: string | null;
+        /** @description Categoria pai, quando é subcategoria. */
+        parent_id: string | null;
+      }[];
+    };
+    /**
+     * @description Gasto contra limite de cada categoria com orçamento no ciclo.
+     * @example {
+     *       "items": [
+     *         {
+     *           "category_id": "d3000000-0000-4000-8000-000000000006",
+     *           "name": "Transporte",
+     *           "code": "T",
+     *           "color": "#F6B26B",
+     *           "parent_id": null,
+     *           "limit_cents": 60000,
+     *           "is_override": false,
+     *           "spent_cents": 52000,
+     *           "remaining_cents": 8000,
+     *           "percent": 0.867,
+     *           "status": "near"
+     *         }
+     *       ],
+     *       "totals": {
+     *         "limit_cents": 60000,
+     *         "spent_cents": 52000,
+     *         "remaining_cents": 8000
+     *       }
+     *     }
+     */
+    CycleBudgets: {
+      /** @description `over`, depois `near`, depois `ok`; em cada um, maior `percent` primeiro. */
+      items: {
+        /** Format: uuid */
+        category_id: string;
+        /** @description Nome da categoria. */
+        name: string;
+        /** @description Código curto da categoria. */
+        code: string | null;
+        /** @description Cor `#RRGGBB`. Subcategoria sem cor própria devolve a cor do pai. */
+        color: string | null;
+        /** @description Categoria pai, quando é subcategoria. */
+        parent_id: string | null;
+        /** @description Limite que vale no ciclo. */
+        limit_cents: number;
+        /** @description A minha parte das despesas do ciclo. Negativo se houver mais estornos que gastos. */
+        spent_cents: number;
+        /** @description Limite − gasto. Negativo quando passou do limite. */
+        remaining_cents: number;
+        /** @description `true` se o limite é próprio deste ciclo. */
+        is_override: boolean;
+        /** @description Gasto ÷ limite, com 3 casas; passa de 1 acima do limite. Limite 0: 0 sem gasto e 1 com gasto. Gasto negativo: 0. */
+        percent: number;
+        /**
+         * @description `ok`: abaixo de 80% do limite; `near`: de 80% até o limite, inclusive; `over`: acima dele.
+         * @enum {string}
+         */
+        status: 'ok' | 'near' | 'over';
+      }[];
+      /** @description Soma sem repetição: subcategoria cujo pai também tem limite não entra. */
+      totals: {
+        /** @description Limite que vale no ciclo. */
+        limit_cents: number;
+        /** @description A minha parte das despesas do ciclo. Negativo se houver mais estornos que gastos. */
+        spent_cents: number;
+        /** @description Limite − gasto. Negativo quando passou do limite. */
+        remaining_cents: number;
+      };
+    };
+    /**
      * @description Categoria ou subcategoria.
      * @example {
      *       "id": "d3000000-0000-4000-8000-000000000001",
@@ -9729,7 +11503,7 @@ export interface components {
       notes?: string | null;
     };
     /**
-     * @description Ciclo criado, com as faturas, recorrentes e parcelas geradas.
+     * @description Ciclo criado, com as faturas, recorrentes, parcelas e aportes gerados.
      * @example {
      *       "cycle": {
      *         "id": "e4000000-0000-4000-8000-000000000003",
@@ -9746,6 +11520,7 @@ export interface components {
      *         "statements": 6,
      *         "recurring_transactions": 9,
      *         "installment_transactions": 23,
+     *         "goal_contributions": 1,
      *         "carryovers": 2
      *       }
      *     }
@@ -9760,6 +11535,8 @@ export interface components {
         recurring_transactions: number;
         /** @description Parcelas de parcelamentos que caem no mês. */
         installment_transactions: number;
+        /** @description Reservas com aporte planejado para o ciclo. */
+        goal_contributions: number;
         /** @description Saldos de pessoas e restos de fatura trazidos de ciclos fechados anteriores. */
         carryovers: number;
       };
@@ -9842,16 +11619,16 @@ export interface components {
     /** @description Item do checklist do ciclo ainda não quitado. */
     PendingItem: {
       /**
-       * @description `statement` (fatura de cartão) ou `transaction` (conta, empréstimo ou receita fora do cartão).
+       * @description `statement` (fatura de cartão), `transaction` (conta, empréstimo ou receita fora do cartão) ou `goal_contribution` (aporte numa reserva).
        * @enum {string}
        */
-      item_kind: 'statement' | 'transaction';
+      item_kind: 'statement' | 'transaction' | 'goal_contribution';
       /**
        * Format: uuid
-       * @description Id da fatura ou do lançamento, conforme `item_kind`.
+       * @description Id da fatura, do lançamento ou da reserva, conforme `item_kind`.
        */
       item_id: string;
-      /** @description Nome do cartão ou descrição do lançamento. */
+      /** @description Nome do cartão, descrição do lançamento ou nome da reserva. */
       label: string;
       /**
        * @description `expense` (a pagar) ou `income` (a receber).
@@ -9962,7 +11739,7 @@ export interface components {
      */
     ClosedCycle: {
       cycle: components['schemas']['Cycle'];
-      /** @description Faturas e lançamentos não quitados do ciclo. Não impedem o fechamento; o frontend avisa. Receitas primeiro, depois por vencimento. O saldo das pessoas e a fatura paga em parte vêm em `carryovers`; a fatura sem pagamento registrado fica aqui. */
+      /** @description Faturas, lançamentos e aportes não quitados do ciclo. Não impedem o fechamento; o frontend avisa. Receitas primeiro, depois por vencimento. O aporte não feito não passa para o ciclo seguinte. O saldo das pessoas e a fatura paga em parte vêm em `carryovers`; a fatura sem pagamento registrado fica aqui. */
       pending_items: components['schemas']['PendingItem'][];
       /** @description O que passa para o ciclo seguinte: pessoas e depois faturas, por nome. */
       carryovers: components['schemas']['CycleCarryover'][];
@@ -10007,7 +11784,7 @@ export interface components {
        * @description Id da fatura (`account_statements.id`).
        */
       item_id: string;
-      /** @description Nome do cartão, descrição do lançamento ou nome da pessoa. */
+      /** @description Nome do cartão, da pessoa ou da reserva, ou descrição do lançamento. */
       label: string;
       /**
        * @description `expense` (a pagar) ou `income` (a receber).
@@ -10048,7 +11825,7 @@ export interface components {
        * @description Id do lançamento (`transactions.id`).
        */
       item_id: string;
-      /** @description Nome do cartão, descrição do lançamento ou nome da pessoa. */
+      /** @description Nome do cartão, da pessoa ou da reserva, ou descrição do lançamento. */
       label: string;
       /**
        * @description `expense` (a pagar) ou `income` (a receber).
@@ -10077,7 +11854,7 @@ export interface components {
        * @description Id da pessoa (`people.id`).
        */
       item_id: string;
-      /** @description Nome do cartão, descrição do lançamento ou nome da pessoa. */
+      /** @description Nome do cartão, da pessoa ou da reserva, ou descrição do lançamento. */
       label: string;
       /**
        * @description `expense` (a pagar) ou `income` (a receber).
@@ -10112,7 +11889,7 @@ export interface components {
        * @description Id da pessoa (`people.id`).
        */
       item_id: string;
-      /** @description Nome do cartão, descrição do lançamento ou nome da pessoa. */
+      /** @description Nome do cartão, da pessoa ou da reserva, ou descrição do lançamento. */
       label: string;
       /**
        * @description `expense` (a pagar) ou `income` (a receber).
@@ -10137,6 +11914,60 @@ export interface components {
       carried_in_cents: number;
       /** @description Previsto do ciclo anterior ainda não fechado: o que passa do combinado lá. Já está em `amount_cents`. */
       forecast_in_cents: number;
+    };
+    /** @description Aporte numa reserva. `amount_cents` é o maior entre planejado e aportado, e `pending_cents`, o que falta do planejado. Marcar: `POST {ws}/goals/{id}/movements` com `fulfill_plan: true` e o `cycle_id`. */
+    ChecklistGoalContributionItem: {
+      /** @constant */
+      item_kind: 'goal_contribution';
+      /**
+       * Format: uuid
+       * @description Id da reserva (`goals.id`).
+       */
+      item_id: string;
+      /** @description Nome do cartão, da pessoa ou da reserva, ou descrição do lançamento. */
+      label: string;
+      /**
+       * @description `expense` (a pagar) ou `income` (a receber).
+       * @enum {string}
+       */
+      type: 'expense' | 'income';
+      /** @description Vencimento, quando houver. */
+      due_date: string | null;
+      /** @description Valor em centavos. */
+      amount_cents: number;
+      /** @description Quanto ainda falta pagar ou receber, em centavos. Quitado: 0. */
+      pending_cents: number;
+      /** @description Já marcado como pago (a coluna `pg` da planilha). */
+      is_settled: boolean;
+      /** @description Aporte planejado para o ciclo. */
+      planned_cents: number;
+      /** @description Quanto já foi aportado no ciclo. */
+      deposited_cents: number;
+    };
+    /** @description Total retirado de uma reserva no ciclo. Vem sempre quitado e não muda o saldo projetado. */
+    ChecklistGoalWithdrawalItem: {
+      /** @constant */
+      item_kind: 'goal_withdrawal';
+      /**
+       * Format: uuid
+       * @description Id da reserva (`goals.id`).
+       */
+      item_id: string;
+      /** @description Nome do cartão, da pessoa ou da reserva, ou descrição do lançamento. */
+      label: string;
+      /**
+       * @description `expense` (a pagar) ou `income` (a receber).
+       * @enum {string}
+       */
+      type: 'expense' | 'income';
+      /** @description Vencimento, quando houver. */
+      due_date: string | null;
+      /** @description Valor em centavos. */
+      amount_cents: number;
+      /** @description Quanto ainda falta pagar ou receber, em centavos. Quitado: 0. */
+      pending_cents: number;
+      /** @description Já marcado como pago (a coluna `pg` da planilha). */
+      is_settled: boolean;
     };
     /**
      * @description Checklist de despesas e receitas do ciclo (a coluna `pg` da planilha). Cada item diz, por `item_kind`, como marcá-lo como pago.
@@ -10223,6 +12054,8 @@ export interface components {
         | components['schemas']['ChecklistTransactionItem']
         | components['schemas']['ChecklistReceivableItem']
         | components['schemas']['ChecklistPayableItem']
+        | components['schemas']['ChecklistGoalContributionItem']
+        | components['schemas']['ChecklistGoalWithdrawalItem']
       )[];
       /** @description Receitas: pendentes primeiro, depois por vencimento e nome. */
       incomes: (
@@ -10230,6 +12063,8 @@ export interface components {
         | components['schemas']['ChecklistTransactionItem']
         | components['schemas']['ChecklistReceivableItem']
         | components['schemas']['ChecklistPayableItem']
+        | components['schemas']['ChecklistGoalContributionItem']
+        | components['schemas']['ChecklistGoalWithdrawalItem']
       )[];
     };
     /** @description Total de despesas de uma categoria no ciclo. */
@@ -10484,6 +12319,302 @@ export interface components {
       pending_cents: number;
       /** @description Quanto do saldo deste ciclo passa do combinado e fica previsto no próximo ciclo não fechado (se houver). */
       deferred_cents: number;
+    };
+    /**
+     * @description Meta ou reserva de dinheiro.
+     * @example {
+     *       "id": "91000000-0000-4000-8000-000000000001",
+     *       "name": "Reserva de emergência",
+     *       "target_cents": 1000000,
+     *       "initial_balance_cents": 100000,
+     *       "monthly_contribution_cents": 50000,
+     *       "target_date": null,
+     *       "color": null,
+     *       "notes": null,
+     *       "balance_cents": 100000,
+     *       "remaining_cents": 900000,
+     *       "months_left": 18,
+     *       "expected_date": "2028-06-01",
+     *       "suggested_contribution_cents": null,
+     *       "archived_at": null
+     *     }
+     */
+    Goal: {
+      /** Format: uuid */
+      id: string;
+      name: string;
+      /** @description Alvo da reserva. */
+      target_cents: number;
+      /** @description Quanto já havia antes de usar o app. */
+      initial_balance_cents: number;
+      /** @description Aporte de cada ciclo; 0 = sem aporte fixo. */
+      monthly_contribution_cents: number;
+      /** @description Até quando chegar ao alvo, se houver prazo. */
+      target_date: string | null;
+      color: string | null;
+      notes: string | null;
+      /** @description Saldo: inicial + aportes − retiradas. */
+      balance_cents: number;
+      /** @description Quanto falta para o alvo; nunca menor que 0. */
+      remaining_cents: number;
+      /** @description Meses até o alvo com o aporte atual. 0: já chegou. `null`: sem aporte mensal. */
+      months_left: number | null;
+      /** @description Mês (dia 1) em que chega ao alvo com o aporte atual, contado do ciclo aberto (ou do mês corrente). `null` se já chegou ou se não há aporte mensal. */
+      expected_date: string | null;
+      /** @description Com `target_date`, quanto aportar por mês para chegar a tempo. 0: já chegou. `null`: sem prazo ou prazo vencido. */
+      suggested_contribution_cents: number | null;
+      archived_at: string | null;
+    };
+    /**
+     * @description Reservas do workspace.
+     * @example {
+     *       "items": [
+     *         {
+     *           "id": "91000000-0000-4000-8000-000000000001",
+     *           "name": "Reserva de emergência",
+     *           "target_cents": 1000000,
+     *           "initial_balance_cents": 100000,
+     *           "monthly_contribution_cents": 50000,
+     *           "target_date": null,
+     *           "color": null,
+     *           "notes": null,
+     *           "balance_cents": 100000,
+     *           "remaining_cents": 900000,
+     *           "months_left": 18,
+     *           "expected_date": "2028-06-01",
+     *           "suggested_contribution_cents": null,
+     *           "archived_at": null
+     *         }
+     *       ]
+     *     }
+     */
+    GoalList: {
+      /** @description Por nome, sem diferenciar maiúsculas. */
+      items: components['schemas']['Goal'][];
+    };
+    /**
+     * @description Cria uma reserva.
+     * @example {
+     *       "name": "Reserva de emergência",
+     *       "target_cents": 1000000,
+     *       "initial_balance_cents": 100000,
+     *       "monthly_contribution_cents": 50000
+     *     }
+     */
+    CreateGoal: {
+      /**
+       * Format: uuid
+       * @description Gerado pelo cliente (opcional). Repetido dá `409 DUPLICATE_ID`.
+       */
+      id?: string;
+      /** @description Nome, 1 a 80 caracteres, único entre as ativas (`409 DUPLICATE_NAME`). */
+      name: string;
+      /** @description Alvo, maior que 0. */
+      target_cents: number;
+      /**
+       * @description Quanto já há guardado. Padrão 0.
+       * @default 0
+       */
+      initial_balance_cents: number;
+      /**
+       * @description Aporte de cada ciclo. Padrão 0.
+       * @default 0
+       */
+      monthly_contribution_cents: number;
+      /** @description Até quando chegar ao alvo. */
+      target_date?: string | null;
+      color?: string | null;
+      notes?: string | null;
+      /**
+       * @description Padrão `true`: já põe o aporte no checklist dos ciclos não fechados.
+       * @default true
+       */
+      apply_to_open_cycles: boolean;
+    };
+    /**
+     * @description Edita ou restaura uma reserva. Só os campos enviados mudam.
+     * @example {
+     *       "monthly_contribution_cents": 70000
+     *     }
+     * @example {
+     *       "target_date": "2027-12-01",
+     *       "apply_to_open_cycles": false
+     *     }
+     * @example {
+     *       "archived": false
+     *     }
+     */
+    UpdateGoal: {
+      /** @description Nome, 1 a 80 caracteres, único entre as ativas (`409 DUPLICATE_NAME`). */
+      name?: string;
+      /** @description Alvo, maior que 0. */
+      target_cents?: number;
+      /** @description Quanto já havia guardado. Mudar recalcula o saldo. */
+      initial_balance_cents?: number;
+      /** @description Aporte de cada ciclo. */
+      monthly_contribution_cents?: number;
+      /** @description Até quando chegar ao alvo. */
+      target_date?: string | null;
+      color?: string | null;
+      notes?: string | null;
+      /**
+       * @description `false` restaura a reserva. Arquivar é pelo `DELETE`.
+       * @constant
+       */
+      archived?: false;
+      /**
+       * @description Padrão `true`: se o alvo, o saldo inicial ou o aporte mudou, ou se a reserva foi restaurada, recalcula o planejado dos ciclos não fechados.
+       * @default true
+       */
+      apply_to_open_cycles: boolean;
+    };
+    /**
+     * @description Dinheiro que entrou (+) ou saiu (−) da reserva.
+     * @example {
+     *       "id": "92000000-0000-4000-8000-000000000001",
+     *       "goal_id": "91000000-0000-4000-8000-000000000001",
+     *       "cycle_id": "e4000000-0000-4000-8000-000000000001",
+     *       "amount_cents": -70000,
+     *       "occurred_on": "2026-12-06",
+     *       "notes": "Conserto do carro",
+     *       "created_at": "2026-12-06T15:00:00Z"
+     *     }
+     */
+    GoalMovement: {
+      /** Format: uuid */
+      id: string;
+      /** Format: uuid */
+      goal_id: string;
+      /** Format: uuid */
+      cycle_id: string;
+      /** @description Positivo: aporte. Negativo: retirada. */
+      amount_cents: number;
+      occurred_on: string;
+      notes: string | null;
+      /** Format: date-time */
+      created_at: string;
+    };
+    /**
+     * @description Registra um aporte ou uma retirada.
+     * @example {
+     *       "amount_cents": -70000,
+     *       "notes": "Conserto do carro"
+     *     }
+     * @example {
+     *       "fulfill_plan": true,
+     *       "cycle_id": "e4000000-0000-4000-8000-000000000001"
+     *     }
+     */
+    CreateGoalMovement: {
+      /**
+       * Format: uuid
+       * @description Gerado pelo cliente (opcional). Repetido dá `409 DUPLICATE_ID`.
+       */
+      id?: string;
+      /** @description Positivo: aporte; negativo: retirada. Mande este ou `fulfill_plan`. */
+      amount_cents?: number;
+      /**
+       * @description `true`: aporta o que falta do planejado no ciclo (a caixa do checklist). Nada faltando dá `422 nothing_to_contribute`.
+       * @constant
+       */
+      fulfill_plan?: true;
+      /** @description Padrão: hoje, no fuso do usuário. */
+      occurred_on?: string;
+      /**
+       * Format: uuid
+       * @description Ciclo em que o movimento conta. Padrão: o que contém `occurred_on`.
+       */
+      cycle_id?: string;
+      notes?: string | null;
+    };
+    /**
+     * @description O movimento criado e a reserva atualizada.
+     * @example {
+     *       "movement": {
+     *         "id": "92000000-0000-4000-8000-000000000001",
+     *         "goal_id": "91000000-0000-4000-8000-000000000001",
+     *         "cycle_id": "e4000000-0000-4000-8000-000000000001",
+     *         "amount_cents": -70000,
+     *         "occurred_on": "2026-12-06",
+     *         "notes": "Conserto do carro",
+     *         "created_at": "2026-12-06T15:00:00Z"
+     *       },
+     *       "goal": {
+     *         "id": "91000000-0000-4000-8000-000000000001",
+     *         "name": "Reserva de emergência",
+     *         "target_cents": 1000000,
+     *         "initial_balance_cents": 100000,
+     *         "monthly_contribution_cents": 50000,
+     *         "target_date": null,
+     *         "color": null,
+     *         "notes": null,
+     *         "balance_cents": 30000,
+     *         "remaining_cents": 970000,
+     *         "months_left": 20,
+     *         "expected_date": "2028-08-01",
+     *         "suggested_contribution_cents": null,
+     *         "archived_at": null
+     *       }
+     *     }
+     */
+    CreateGoalMovementResult: {
+      movement: components['schemas']['GoalMovement'];
+      goal: components['schemas']['Goal'];
+    };
+    /**
+     * @description Uma página dos aportes e retiradas da reserva.
+     * @example {
+     *       "items": [
+     *         {
+     *           "id": "92000000-0000-4000-8000-000000000001",
+     *           "goal_id": "91000000-0000-4000-8000-000000000001",
+     *           "cycle_id": "e4000000-0000-4000-8000-000000000001",
+     *           "amount_cents": -70000,
+     *           "occurred_on": "2026-12-06",
+     *           "notes": "Conserto do carro",
+     *           "created_at": "2026-12-06T15:00:00Z"
+     *         }
+     *       ],
+     *       "next_cursor": null
+     *     }
+     */
+    GoalMovementList: {
+      /** @description Do mais recente para o mais antigo (`occurred_on`). */
+      items: components['schemas']['GoalMovement'][];
+      /** @description Cursor da próxima página; `null` na última. */
+      next_cursor: string | null;
+    };
+    /**
+     * @description Aporte planejado da reserva num ciclo.
+     * @example {
+     *       "planned_cents": 0
+     *     }
+     */
+    PutGoalPlan: {
+      /** @description Quanto aportar neste ciclo. 0: neste ciclo não vou guardar. */
+      planned_cents: number;
+    };
+    /**
+     * @description O planejado de uma reserva num ciclo e quanto dele já foi aportado.
+     * @example {
+     *       "goal_id": "91000000-0000-4000-8000-000000000001",
+     *       "cycle_id": "e4000000-0000-4000-8000-000000000001",
+     *       "planned_cents": 30000,
+     *       "deposited_cents": 10000,
+     *       "pending_cents": 20000
+     *     }
+     */
+    GoalPlan: {
+      /** Format: uuid */
+      goal_id: string;
+      /** Format: uuid */
+      cycle_id: string;
+      /** @description Aporte planejado para o ciclo. */
+      planned_cents: number;
+      /** @description Quanto já foi aportado no ciclo. */
+      deposited_cents: number;
+      /** @description O que falta do planejado. Já aportado: 0. */
+      pending_cents: number;
     };
     /** @description Parcela atual, restantes e saldo no mês. */
     InstallmentPlanStatus: {

@@ -1,6 +1,8 @@
 import type { RequestHandler } from 'msw';
 import { authHandlers } from './auth';
+import { budgetHandlers } from './budgets';
 import { cycleHandlers } from './cycles';
+import { goalHandlers } from './goals';
 import { installmentHandlers } from './installments';
 import { meHandlers } from './me';
 import { recurringHandlers } from './recurring';
@@ -23,6 +25,8 @@ export const handlers: RequestHandler[] = [
   ...workspaceHandlers,
   ...cycleHandlers,
   ...registerHandlers,
+  ...budgetHandlers,
+  ...goalHandlers,
   ...recurringHandlers,
   ...installmentHandlers,
   ...transactionHandlers,

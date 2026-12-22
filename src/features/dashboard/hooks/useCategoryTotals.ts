@@ -14,7 +14,7 @@ export type GroupBy = 'category' | 'parent';
  */
 export function useCategoryTotals(
   cycleId: string,
-  { share, groupBy }: { share: Share; groupBy: GroupBy },
+  { share, groupBy, enabled = true }: { share: Share; groupBy: GroupBy; enabled?: boolean },
 ) {
   const { workspaceId: ws } = useSession();
   return useQuery({
@@ -24,7 +24,7 @@ export function useCategoryTotals(
         `${wsPath(ws!)}/cycles/${encodeURIComponent(cycleId)}/category-totals`,
         { query: { share, group_by: groupBy }, signal },
       ),
-    enabled: ws !== null,
+    enabled: ws !== null && enabled,
   });
 }
 

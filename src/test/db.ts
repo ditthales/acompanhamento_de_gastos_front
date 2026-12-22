@@ -2,6 +2,7 @@ import type { Account } from '@/features/accounts/types';
 import type { MeWorkspace, Role, SessionUser } from '@/features/auth/types';
 import type { Category } from '@/features/categories/types';
 import type { Cycle, Statement } from '@/features/cycles/types';
+import type { Goal, GoalMovement } from '@/features/goals/types';
 import type { InstallmentPlan } from '@/features/installments/types';
 import type { Person } from '@/features/people/types';
 import type { RecurringTemplate } from '@/features/recurring/types';
@@ -56,6 +57,37 @@ export interface DbAgreement {
   amount_cents: number;
 }
 
+/** Limite de gasto de uma categoria, padrão (`cycle_id` nulo) ou de um ciclo (BE-120). */
+export interface DbBudget {
+  workspace_id: string;
+  category_id: string;
+  cycle_id: string | null;
+  amount_cents: number;
+}
+
+/** Reserva como está no banco (BE-123): saldo e previsão são calculados na resposta. */
+export type DbGoal = Scoped<
+  Omit<
+    Goal,
+    | 'balance_cents'
+    | 'remaining_cents'
+    | 'months_left'
+    | 'expected_date'
+    | 'suggested_contribution_cents'
+  >
+>;
+
+/** Aporte (+) ou retirada (−) de uma reserva (BE-125). */
+export type DbGoalMovement = Scoped<GoalMovement>;
+
+/** Aporte planejado da reserva num ciclo (`goal_cycle_plans`, BE-123). */
+export interface DbGoalPlan {
+  workspace_id: string;
+  goal_id: string;
+  cycle_id: string;
+  planned_cents: number;
+}
+
 export interface Db {
   /**
    * "Cookie de refresh" simulado: `signedIn` diz se o navegador tem o cookie, e `userId` de quem.
@@ -81,6 +113,10 @@ export interface Db {
   statements: Scoped<Statement & { cycle_id: string }>[];
   carryovers: DbCarryover[];
   agreements: DbAgreement[];
+  budgets: DbBudget[];
+  goals: DbGoal[];
+  goalMovements: DbGoalMovement[];
+  goalPlans: DbGoalPlan[];
 }
 
 function empty(): Db {
@@ -103,6 +139,10 @@ function empty(): Db {
     statements: [],
     carryovers: [],
     agreements: [],
+    budgets: [],
+    goals: [],
+    goalMovements: [],
+    goalPlans: [],
   };
 }
 

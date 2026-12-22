@@ -26,6 +26,8 @@ import { CategoryPicker } from '@/components/CategoryPicker';
 import { MoneyInput } from '@/components/MoneyInput';
 import { PersonPicker } from '@/components/PersonPicker';
 import { toast } from '@/components/Toast';
+import { useBudgetWatch } from '@/features/budgets/hooks/useCycleBudgets';
+import { withOverruns } from '@/features/budgets/lib/overruns';
 import { useAccounts } from '@/features/accounts/api';
 import { useSession } from '@/features/auth/session';
 import { useCategories } from '@/features/categories/api';
@@ -123,6 +125,7 @@ export function TransactionForm({
   const cycles = useRecentCycles().data ?? [];
   const create = useCreateTransaction();
   const update = useUpdateTransaction();
+  const watchBudgets = useBudgetWatch();
   const remove = useDeleteTransaction();
   const restore = useRestoreTransaction();
   const reopen = useReopenCycle();
@@ -315,13 +318,19 @@ export function TransactionForm({
           onClose();
           return;
         }
+        const overBudget = watchBudgets(values.cycle_id ?? tx.cycle_id);
         try {
           await update.mutateAsync({ id: tx.id, fromCycleId: tx.cycle_id, body: patch });
         } catch (error) {
           handleError(error, values.cycle_id);
           return;
         }
-        toast.success(t('transactions.edit.saved', { description: values.description.trim() }));
+        toast.success(
+          withOverruns(
+            t('transactions.edit.saved', { description: values.description.trim() }),
+            await overBudget(),
+          ),
+        );
         if (values.type === 'expense') rememberRule(values.category_id, split);
         onClose();
         return;
@@ -331,6 +340,7 @@ export function TransactionForm({
         values.type === 'expense' ? toSplitBody(split, amountCents, 'create') : {},
         { id: draftId.current, isCard },
       );
+      const overBudget = watchBudgets(body.cycle_id ?? '');
       try {
         await create.mutateAsync(body);
       } catch (error) {
@@ -339,7 +349,12 @@ export function TransactionForm({
       }
 
       draftId.current = crypto.randomUUID();
-      toast.success(t('transactions.form.saved', { description: body.description }));
+      toast.success(
+        withOverruns(
+          t('transactions.form.saved', { description: body.description }),
+          await overBudget(),
+        ),
+      );
       // Paga por outra pessoa não usa conta: a última usada continua a mesma.
       if (!payerOf(values)) writePreference(lastAccountKey(user?.id), values.account_id);
       if (values.type === 'expense') rememberRule(values.category_id, split);

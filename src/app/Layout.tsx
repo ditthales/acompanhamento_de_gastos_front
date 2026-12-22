@@ -5,6 +5,7 @@ import {
   IconDots,
   IconFolders,
   IconLayoutDashboard,
+  IconPigMoney,
   IconPlus,
   IconReceipt,
   IconSettings,
@@ -25,6 +26,8 @@ import { Can } from '@/features/auth/guards';
 import { useCycle } from '@/features/cycles/api';
 import { CycleSelector } from '@/features/cycles/CycleSelector';
 import { NewCycleDialog } from '@/features/cycles/components/NewCycleDialog';
+import { GoalFormPanel } from '@/features/goals/components/GoalFormPanel';
+import { MovementDialog } from '@/features/goals/components/MovementDialog';
 import { InstallmentPlanDialog } from '@/features/installments/components/InstallmentPlanDialog';
 import { SelectedCycleProvider } from '@/features/cycles/selected-cycle';
 import {
@@ -106,6 +109,12 @@ export function Layout() {
       to: '/pessoas',
       active: isUnder(pathname, '/pessoas'),
     },
+    goals: {
+      label: 'nav.goals',
+      icon: IconPigMoney,
+      to: '/reservas',
+      active: isUnder(pathname, '/reservas'),
+    },
     cycles: {
       label: 'nav.cycles',
       icon: IconCalendarEvent,
@@ -127,7 +136,7 @@ export function Layout() {
   } satisfies Record<string, NavItem>;
   const all: NavItem[] = Object.values(nav);
   const bottom = [nav.dashboard, nav.transactions, nav.installments, nav.people];
-  const more = [nav.cycles, nav.registers, nav.settings];
+  const more = [nav.goals, nav.cycles, nav.registers, nav.settings];
 
   return (
     <SelectedCycleProvider value={{ cycleId: selectedId, cycle, readOnly }}>
@@ -249,6 +258,16 @@ export function Layout() {
       {/* Combinar valor (FE-083), aberto do cartão da pessoa no painel por `?dialog=combinar`. */}
       <Can role="editor">
         <AgreementDialog />
+      </Can>
+
+      {/* Criar ou editar reserva (FE-093), por `?dialog=nova-reserva` ou `editar-reserva&goal=`. */}
+      <Can role="editor">
+        <GoalFormPanel />
+      </Can>
+
+      {/* Aportar e retirar (FE-094), da página da reserva e do checklist, por `?dialog=reserva`. */}
+      <Can role="editor">
+        <MovementDialog />
       </Can>
     </SelectedCycleProvider>
   );

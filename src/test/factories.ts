@@ -27,6 +27,8 @@ export const ID_PREFIX = {
   recurring: '90000000',
   settlement: '50000000',
   statement: '60000000',
+  goal: '91000000',
+  goalMovement: '92000000',
 } as const;
 
 export type IdKind = keyof typeof ID_PREFIX;

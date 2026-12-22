@@ -1,5 +1,5 @@
 import type { AuthResponse, MeResponse } from '@/features/auth/types';
-import type { Db } from './db';
+import type { Db, DbGoal } from './db';
 import {
   EXAMPLE_USER_ID,
   makeAccount,
@@ -455,4 +455,95 @@ export function seedCarriedDebt(db: Db): void {
     account_id: null,
     amount_cents: 90000,
   });
+}
+
+/**
+ * Orçamentos (M8): Transporte e Uber com limite, Mercado perto dele e Comer fora com um limite só do
+ * ciclo atual. Fica fora do `seed`, como a dívida acima; no navegador, entra junto.
+ */
+export function seedBudgets(db: Db): void {
+  const limit = (category: number, amount_cents: number, cycle_id: string | null = null) => ({
+    workspace_id: SEED_WS,
+    category_id: cat(category),
+    cycle_id,
+    amount_cents,
+  });
+  db.budgets = [
+    limit(1, 50000),
+    limit(2, 60000),
+    limit(3, 60000),
+    limit(11, 15000),
+    limit(7, 20000),
+    limit(7, 30000, SEED.cycles.open),
+  ];
+}
+
+/**
+ * Reservas (M8): uma a caminho com um aporte, uma sem aporte mensal, uma com o alvo atingido e uma
+ * arquivada. Fica fora do `seed`; no navegador, entra junto com ele.
+ */
+export function seedGoals(db: Db): void {
+  const goal = (n: number, fields: Partial<DbGoal> & Pick<DbGoal, 'name' | 'target_cents'>) => ({
+    workspace_id: SEED_WS,
+    id: mockId('goal', n),
+    initial_balance_cents: 0,
+    monthly_contribution_cents: 0,
+    target_date: null,
+    color: null,
+    notes: null,
+    archived_at: null,
+    ...fields,
+  });
+  db.goals = [
+    goal(1, {
+      name: 'Reserva de emergência',
+      target_cents: 1000000,
+      initial_balance_cents: 50000,
+      monthly_contribution_cents: 50000,
+    }),
+    goal(2, { name: 'Viagem', target_cents: 600000, initial_balance_cents: 100000 }),
+    goal(3, {
+      name: 'Notebook',
+      target_cents: 400000,
+      initial_balance_cents: 400000,
+      monthly_contribution_cents: 20000,
+      color: '#820AD1',
+    }),
+    goal(4, {
+      name: 'Bicicleta',
+      target_cents: 200000,
+      initial_balance_cents: 30000,
+      archived_at: '2026-11-20T12:00:00Z',
+    }),
+  ];
+  const movement = (
+    n: number,
+    amount_cents: number,
+    occurred_on: string,
+    cycle_id: string,
+    goal = 1,
+  ) => ({
+    workspace_id: SEED_WS,
+    id: mockId('goalMovement', n),
+    goal_id: mockId('goal', goal),
+    cycle_id,
+    amount_cents,
+    occurred_on,
+    notes: amount_cents < 0 ? 'Conserto do carro' : null,
+    created_at: `${occurred_on}T12:00:00Z`,
+  });
+  // Emergência: somam R$ 500,00 e, com o saldo inicial, dão R$ 1.000,00. Viagem: aporte em parte.
+  db.goalMovements = [
+    movement(1, 50000, '2026-11-10', SEED.cycles.closed),
+    movement(2, 70000, '2026-12-08', SEED.cycles.open),
+    movement(3, -70000, '2026-12-12', SEED.cycles.open),
+    movement(4, 20000, '2026-12-09', SEED.cycles.open, 2),
+  ];
+  const plan = (goal: number, planned_cents: number) => ({
+    workspace_id: SEED_WS,
+    goal_id: mockId('goal', goal),
+    cycle_id: SEED.cycles.open,
+    planned_cents,
+  });
+  db.goalPlans = [plan(1, 50000), plan(2, 50000)];
 }

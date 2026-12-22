@@ -121,6 +121,20 @@ export const routes: RouteObject[] = [
             ),
           },
           {
+            path: 'reservas',
+            lazy: page(
+              () => import('@/features/goals/pages/GoalsPage'),
+              (m) => m.GoalsPage,
+            ),
+          },
+          {
+            path: 'reservas/:goalId',
+            lazy: page(
+              () => import('@/features/goals/pages/GoalPage'),
+              (m) => m.GoalPage,
+            ),
+          },
+          {
             path: 'cadastros',
             element: <RegistersLayout />,
             children: [
@@ -137,6 +151,13 @@ export const routes: RouteObject[] = [
                 lazy: page(
                   () => import('@/features/categories/pages/CategoriesPage'),
                   (m) => m.CategoriesPage,
+                ),
+              },
+              {
+                path: 'orcamentos',
+                lazy: page(
+                  () => import('@/features/budgets/pages/BudgetsPage'),
+                  (m) => m.BudgetsPage,
                 ),
               },
               {

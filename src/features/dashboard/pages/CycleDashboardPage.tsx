@@ -1,5 +1,6 @@
 import { Stack, Text, Title } from '@mantine/core';
 import { useParams } from 'react-router';
+import { CycleBudgets } from '@/features/budgets/components/CycleBudgets';
 import { useCycle } from '@/features/cycles/api';
 import { t } from '@/i18n/pt-BR';
 import { formatDate } from '@/lib/dates';
@@ -11,7 +12,7 @@ import { SummaryCards } from '../components/SummaryCards';
 /**
  * Painel do ciclo (`/ciclos/:cycleId`, FE-040): a tela principal, com o que na planilha ficava à
  * direita da aba mensal. O `CycleOutlet` já esperou o ciclo carregar (e trata 404 e a faixa de
- * ciclo fechado). Resumo (FE-040), checklist (FE-041), gastos por categoria (FE-042) e a receber por
+ * ciclo fechado). Resumo (FE-040), checklist (FE-041), orçamentos (FE-091), gastos por categoria (FE-042) e a receber por
  * pessoa (FE-043).
  */
 export function CycleDashboardPage() {
@@ -41,6 +42,8 @@ export function CycleDashboardPage() {
       </section>
 
       <Checklist cycleId={cycleId} readOnly={cycle.status === 'closed'} />
+
+      <CycleBudgets cycleId={cycleId} readOnly={cycle.status === 'closed'} />
 
       <CategoryCharts cycleId={cycleId} />
 

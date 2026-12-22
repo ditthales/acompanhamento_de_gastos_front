@@ -14,6 +14,9 @@ function carryoverLine(item: CycleCarryover) {
 
 function pendingLine(item: PendingItem) {
   const vars = { label: item.label, amount: formatMoney(item.pending_cents) };
+  if (item.item_kind === 'goal_contribution') {
+    return t('cycles.status.close.pendingContribution', vars);
+  }
   return item.type === 'income'
     ? t('cycles.status.close.pendingIncome', vars)
     : t('cycles.status.close.pendingExpense', vars);
@@ -88,11 +91,14 @@ export function ClosePreview({
       {preview.pending_items.length > 0 && (
         <Block
           title={t('cycles.status.close.pendingTitle', { label })}
-          notes={
-            preview.pending_items.some((i) => i.item_kind === 'statement')
+          notes={[
+            ...(preview.pending_items.some((i) => i.item_kind === 'statement')
               ? [t('cycles.status.close.pendingStatementNote')]
-              : []
-          }
+              : []),
+            ...(preview.pending_items.some((i) => i.item_kind === 'goal_contribution')
+              ? [t('cycles.status.close.pendingContributionNote')]
+              : []),
+          ]}
         >
           {preview.pending_items.map((item) => (
             <List.Item key={`${item.item_kind}-${item.item_id}`}>{pendingLine(item)}</List.Item>

@@ -1,0 +1,174 @@
+/* Reservas (FE-092). O saldo é o destaque; a barra repete o que os números dizem. */
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-md);
+  font-variant-numeric: tabular-nums;
+}
+
+.card {
+  position: relative;
+  display: grid;
+  gap: 10px;
+  padding: var(--mantine-spacing-md);
+
+  &:hover {
+    background: var(--mantine-color-default-hover);
+  }
+}
+
+.card + .card {
+  border-top: 1px solid var(--mantine-color-default-border);
+}
+
+.head,
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px var(--mantine-spacing-md);
+}
+
+.foot {
+  align-items: center;
+}
+
+.name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.dot {
+  flex-shrink: 0;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+
+/* O link é o nome; a área clicável é o cartão todo, menos as ações. */
+.link {
+  color: inherit;
+  font-weight: 600;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: var(--mantine-radius-md);
+  }
+
+  &:focus-visible {
+    outline: none;
+  }
+
+  &:focus-visible::after {
+    outline: 2px solid var(--mantine-primary-color-filled);
+    outline-offset: -2px;
+  }
+}
+
+.action {
+  position: relative;
+}
+
+.amounts {
+  & strong {
+    font-size: var(--mantine-font-size-xl);
+    font-weight: 650;
+  }
+}
+
+.target {
+  color: var(--mantine-color-dimmed);
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 400;
+  white-space: nowrap;
+}
+
+.track {
+  height: 10px;
+  border-radius: 5px;
+  background: light-dark(var(--mantine-color-gray-2), var(--mantine-color-dark-4));
+  overflow: hidden;
+
+  &[data-state='archived'] .fill {
+    background: var(--mantine-color-gray-5);
+  }
+}
+
+.fill {
+  display: block;
+  height: 100%;
+  border-radius: 0 4px 4px 0;
+  background: light-dark(var(--mantine-color-teal-8), var(--mantine-color-teal-6));
+}
+
+.forecast {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--mantine-font-size-sm);
+  color: var(--mantine-color-dimmed);
+
+  &[data-state='reached'] {
+    font-weight: 500;
+    color: light-dark(var(--mantine-color-teal-9), var(--mantine-color-teal-4));
+  }
+}
+
+.total {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+
+  & dt {
+    font-size: var(--mantine-font-size-sm);
+    color: var(--mantine-color-dimmed);
+  }
+
+  & dd {
+    margin: 0;
+    font-size: 1.75rem;
+    font-weight: 650;
+    line-height: 1.2;
+  }
+}
+
+/* Página da reserva (FE-093). */
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  align-self: flex-start;
+}
+
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 24px;
+  margin: 0;
+  font-size: var(--mantine-font-size-sm);
+  font-variant-numeric: tabular-nums;
+
+  & div {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 6px;
+  }
+
+  & dt {
+    color: var(--mantine-color-dimmed);
+  }
+
+  & dd {
+    margin: 0;
+    font-weight: 500;
+  }
+}

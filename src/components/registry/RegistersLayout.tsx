@@ -5,11 +5,12 @@ import { t, type MessageKey } from '@/i18n/pt-BR';
 const TABS: { path: string; label: MessageKey }[] = [
   { path: '/cadastros/contas', label: 'registry.tabs.accounts' },
   { path: '/cadastros/categorias', label: 'registry.tabs.categories' },
+  { path: '/cadastros/orcamentos', label: 'registry.tabs.budgets' },
   { path: '/cadastros/divisao', label: 'registry.tabs.splitRules' },
   { path: '/cadastros/recorrentes', label: 'registry.tabs.recurring' },
 ];
 
-/** `/cadastros/*`: abas entre as telas de cadastro (FE-020 a FE-024) e a tela da aba. */
+/** `/cadastros/*`: abas entre as telas de cadastro (FE-020 a FE-024, FE-090) e a tela da aba. */
 export function RegistersLayout() {
   const { pathname } = useLocation();
   const navigate = useNavigate();
