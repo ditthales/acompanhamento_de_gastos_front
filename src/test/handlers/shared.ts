@@ -2,7 +2,7 @@ import type { SplitRule } from '@/features/split-rules/types';
 import type { TransactionShare } from '@/features/transactions/types';
 import { splitAmount, weightsFromRule } from '@/lib/split';
 import { HttpResponse } from 'msw';
-import type { z } from 'zod';
+import type { z } from '@/lib/zod';
 import type { ApiErrorDetail } from '@/api/errors';
 import { config } from '@/config';
 import type { Role } from '@/features/auth/types';

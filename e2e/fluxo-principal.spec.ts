@@ -1,8 +1,12 @@
+/// <reference lib="dom" />
 import { expect, test } from '@playwright/test';
+import { apiClient, watchCsp } from './csp';
 import { button, field, newUser, openMenu, pick, reads } from './helpers';
 
-test('do cadastro ao ciclo seguinte, com a API de verdade', async ({ page }) => {
+test('do cadastro ao ciclo seguinte, com a API de verdade', async ({ page, context }) => {
   const user = newUser();
+  const violations = await watchCsp(context);
+  const api = apiClient(page);
 
   await test.step('criar conta e passar pelo primeiro acesso', async () => {
     await page.goto('/cadastro');
@@ -125,5 +129,58 @@ test('do cadastro ao ciclo seguinte, com a API de verdade', async ({ page }) => 
     await field(page, 'Senha').fill(user.password);
     await button(page, 'Entrar').click();
     await expect(mother).toContainText(reads('Deve neste ciclo R$ 40,00'));
+  });
+
+  await test.step('recarregar uma tela de dentro mantém a sessão e a tela', async () => {
+    const path = new URL(page.url()).pathname;
+    expect(path).toMatch(/^\/ciclos\/./);
+    await page.reload();
+    await expect(mother).toContainText(reads('Deve neste ciclo R$ 40,00'));
+    expect(new URL(page.url()).pathname).toBe(path);
+  });
+
+  await test.step('percorrer todas as telas, sem nada bloqueado pela CSP', async () => {
+    const cyclePath = new URL(page.url()).pathname;
+    const [account] = (await api('/accounts')).items;
+    const person = (await api('/people')).items.at(-1);
+    const month = `${new Date().toISOString().slice(0, 7)}-01`;
+    const plan = await api('/installment-plans', {
+      description: 'Notebook',
+      account_id: account?.id,
+      installments_count: 10,
+      installment_amount_cents: 35_000,
+      first_reference_month: month,
+    });
+    const goal = await api('/goals', { name: 'Viagem', target_cents: 500_000 });
+
+    for (const path of [
+      cyclePath,
+      `${cyclePath}/lancamentos`,
+      '/ciclos',
+      '/prestacoes',
+      `/prestacoes/${plan.id}`,
+      '/prestacoes/projecao',
+      '/prestacoes/credores',
+      '/pessoas',
+      `/pessoas/${person?.id}`,
+      '/reservas',
+      `/reservas/${goal.id}`,
+      '/cadastros/contas',
+      '/cadastros/categorias',
+      '/cadastros/orcamentos',
+      '/cadastros/divisao',
+      '/cadastros/recorrentes',
+      '/configuracoes',
+    ]) {
+      // Pela navegação do próprio app: recarregar a cada tela esbarraria no limite de renovações.
+      await page.evaluate((to) => {
+        history.pushState(null, '', to);
+        dispatchEvent(new PopStateEvent('popstate'));
+      }, path);
+      await page.waitForLoadState('networkidle');
+      await expect(page.getByRole('main').getByRole('heading').first(), path).toBeVisible();
+      await expect(page.getByRole('alert'), path).toHaveCount(0);
+    }
+    expect(violations).toEqual([]);
   });
 });

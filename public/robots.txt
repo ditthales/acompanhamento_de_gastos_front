@@ -1,0 +1,3 @@
+# O app é privado: nenhum buscador precisa dele.
+User-agent: *
+Disallow: /

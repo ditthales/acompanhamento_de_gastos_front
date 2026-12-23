@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import { z } from '@/lib/zod';
 
 /** Corpo de `PUT {ws}/budgets/{categoryId}` (BE-121). Sem `cycle_id`, é o limite padrão. */
 export const putBudgetSchema = z.strictObject({

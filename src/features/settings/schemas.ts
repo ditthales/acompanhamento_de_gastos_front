@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import { z } from '@/lib/zod';
 import { isValidTimezone } from '@/features/auth/schemas';
 import { t } from '@/i18n/pt-BR';
 

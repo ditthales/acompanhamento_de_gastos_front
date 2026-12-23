@@ -171,7 +171,8 @@ describe('tela de indisponível (FE-103)', () => {
     const title = await screen.findByRole('heading', {
       name: 'Não conseguimos falar com o servidor',
     });
-    expect(title).toHaveFocus();
+    // O foco vem num efeito, que pode rodar depois de o título aparecer.
+    await waitFor(() => expect(title).toHaveFocus());
     expect(window.location.pathname).toBe(PATH);
     expect(await axe(container)).toHaveNoViolations();
 

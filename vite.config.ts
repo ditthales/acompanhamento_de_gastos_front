@@ -1,7 +1,22 @@
 import { fileURLToPath, URL } from 'node:url';
 import react from '@vitejs/plugin-react';
 import { msw } from 'msw/vite';
-import { defineConfig, loadEnv } from 'vite';
+import { defineConfig, loadEnv, type Plugin } from 'vite';
+
+/** `version.json` (FE-110): o deploy confere por ele qual commit está no ar. */
+function versionFile(version: string): Plugin {
+  return {
+    name: 'version-file',
+    apply: 'build',
+    generateBundle() {
+      this.emitFile({
+        type: 'asset',
+        fileName: 'version.json',
+        source: `${JSON.stringify({ version })}\n`,
+      });
+    },
+  };
+}
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '');
@@ -10,7 +25,11 @@ export default defineConfig(({ mode }) => {
 
   return {
     // O worker do MSW só é servido (e copiado para dist/) quando os mocks estão ligados.
-    plugins: [react(), ...(useMocks ? [msw({ mode: 'worker-only' })] : [])],
+    plugins: [
+      react(),
+      versionFile(env.APP_VERSION || 'dev'),
+      ...(useMocks ? [msw({ mode: 'worker-only' })] : []),
+    ],
     resolve: {
       alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
     },

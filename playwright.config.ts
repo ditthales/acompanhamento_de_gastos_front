@@ -2,6 +2,8 @@ import { defineConfig, devices } from '@playwright/test';
 
 const PORT = 4173;
 const isCI = Boolean(process.env.CI);
+/** No CI, o app já publicado atrás do proxy com a configuração de produção (FE-110, `e2e.yml`). */
+const publishedUrl = process.env.E2E_BASE_URL;
 
 /**
  * Teste de ponta a ponta (FE-105): o build de produção do app contra a API real, que já precisa
@@ -16,7 +18,12 @@ export default defineConfig({
   retries: 0,
   reporter: isCI ? [['github'], ['list'], ['html', { open: 'never' }]] : 'list',
   use: {
-    baseURL: `http://localhost:${PORT}`,
+    baseURL: publishedUrl ?? `http://localhost:${PORT}`,
+    // Os endereços são os de produção, mas apontam para esta máquina, com certificado de teste.
+    ignoreHTTPSErrors: Boolean(publishedUrl),
+    launchOptions: publishedUrl
+      ? { args: ['--host-resolver-rules=MAP *.tudoacertado.com.br 127.0.0.1'] }
+      : {},
     locale: 'pt-BR',
     timezoneId: 'America/Sao_Paulo',
     actionTimeout: 10_000,
@@ -28,17 +35,19 @@ export default defineConfig({
     { name: 'computador', use: { ...devices['Desktop Chrome'] } },
     { name: 'celular', use: { ...devices['Pixel 7'] } },
   ],
-  webServer: {
-    // `/v1` na mesma origem do app, para o cookie `SameSite=Strict` funcionar como em produção.
-    command: `npx vite build && npx vite preview --port ${PORT} --strictPort`,
-    // O `/health` passa pelo proxy: só começa com o app e a API de pé.
-    url: `http://localhost:${PORT}/health`,
-    env: {
-      VITE_API_URL: '/',
-      VITE_USE_MOCKS: 'false',
-      API_PROXY_TARGET: process.env.API_PROXY_TARGET ?? 'http://localhost:3000',
-    },
-    reuseExistingServer: !isCI,
-    timeout: 120_000,
-  },
+  webServer: publishedUrl
+    ? undefined
+    : {
+        // `/v1` na mesma origem do app, para o cookie `SameSite=Strict` funcionar como em produção.
+        command: `npx vite build && npx vite preview --port ${PORT} --strictPort`,
+        // O `/health` passa pelo proxy: só começa com o app e a API de pé.
+        url: `http://localhost:${PORT}/health`,
+        env: {
+          VITE_API_URL: '/',
+          VITE_USE_MOCKS: 'false',
+          API_PROXY_TARGET: process.env.API_PROXY_TARGET ?? 'http://localhost:3000',
+        },
+        reuseExistingServer: !isCI,
+        timeout: 120_000,
+      },
 });
