@@ -3,6 +3,7 @@ import { Navigate, type RouteObject } from 'react-router';
 import { RegistersLayout } from '@/components/registry/RegistersLayout';
 import { RequireAnonymous, RequireAuth } from '@/features/auth/guards';
 import { CycleOutlet } from '@/features/cycles/CycleOutlet';
+import { AccountDeletedPage } from '@/features/settings/pages/AccountDeletedPage';
 import { AppErrorBoundary, PageErrorBoundary } from './ErrorBoundary';
 import { Layout } from './Layout';
 import { HomeRedirect, NotFoundPage, RouteFallback } from './pages';
@@ -64,6 +65,8 @@ export const routes: RouteObject[] = [
           (m) => m.ResetPasswordPage,
         ),
       },
+      // Sem `lazy`: a conta já foi excluída, e a despedida não pode depender de mais um download.
+      { path: 'conta-excluida', element: <AccountDeletedPage /> },
       {
         element: <RequireAuth />,
         hydrateFallbackElement: <RouteFallback />,

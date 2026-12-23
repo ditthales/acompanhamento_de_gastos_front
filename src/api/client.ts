@@ -30,6 +30,9 @@ function unauthenticated(requestId?: string) {
   });
 }
 
+const networkError = () =>
+  new ApiError({ status: 0, code: 'NETWORK', message: ptBR.apiErrors.codes.NETWORK });
+
 let session: SessionBridge = noSession;
 let refreshPromise: Promise<void> | null = null;
 
@@ -128,7 +131,7 @@ async function send(method: HttpMethod, path: string, options: RequestOptions): 
   } catch (cause) {
     // Cancelamento segue como está, para o TanStack Query reconhecer.
     if (cause instanceof DOMException && cause.name === 'AbortError') throw cause;
-    throw new ApiError({ status: 0, code: 'NETWORK', message: ptBR.apiErrors.codes.NETWORK });
+    throw networkError();
   }
 }
 
@@ -147,15 +150,15 @@ async function parse<T>(res: Response): Promise<T> {
 }
 
 /**
- * Chama a API. `401 TOKEN_EXPIRED` fora de `/v1/auth/*` renova a sessão uma vez e repete a
+ * Chama a API e devolve a resposta `2xx`. `401 TOKEN_EXPIRED` fora de `/v1/auth/*` renova a sessão uma vez e repete a
  * requisição. Se a renovação receber `401`, limpa a sessão e lança `UNAUTHENTICATED`; se o servidor
  * não responder, lança o erro da renovação e a sessão continua (FE-103).
  */
-export async function apiFetch<T>(
+async function request(
   method: HttpMethod,
   path: string,
-  options: RequestOptions = {},
-): Promise<T> {
+  options: RequestOptions,
+): Promise<Response> {
   let res = await send(method, path, options);
 
   if (!res.ok) {
@@ -175,7 +178,49 @@ export async function apiFetch<T>(
     if (!res.ok) throw await toApiError(res);
   }
 
-  return parse<T>(res);
+  return res;
+}
+
+/** Chama a API e lê o JSON da resposta. */
+export async function apiFetch<T>(
+  method: HttpMethod,
+  path: string,
+  options: RequestOptions = {},
+): Promise<T> {
+  return parse<T>(await request(method, path, options));
+}
+
+export interface DownloadedFile {
+  blob: Blob;
+  /** Nome no `Content-Disposition`, ou `null` se o navegador não o vê. */
+  filename: string | null;
+}
+
+/**
+ * Baixa um arquivo (FE-114). `onProgress` recebe os bytes até agora; o total não é conhecido, porque
+ * o servidor envia em partes. Conexão cortada no meio lança `NETWORK`: nunca volta um arquivo incompleto.
+ */
+async function download(
+  path: string,
+  { onProgress, ...options }: Options & { onProgress?: (bytes: number) => void } = {},
+): Promise<DownloadedFile> {
+  const res = await request('GET', path, options);
+  const type = res.headers.get('Content-Type') ?? 'application/octet-stream';
+  const filename = /filename="([^"]+)"/.exec(res.headers.get('Content-Disposition') ?? '')?.[1];
+  const parts: BlobPart[] = [];
+  try {
+    const reader = res.body?.getReader();
+    let bytes = 0;
+    for (let part = await reader?.read(); part?.value; part = await reader?.read()) {
+      parts.push(part.value);
+      bytes += part.value.byteLength;
+      onProgress?.(bytes);
+    }
+  } catch (cause) {
+    if (cause instanceof DOMException && cause.name === 'AbortError') throw cause;
+    throw networkError();
+  }
+  return { blob: new Blob(parts, { type }), filename: filename ?? null };
 }
 
 type Options = Omit<RequestOptions, 'body'>;
@@ -189,5 +234,7 @@ export const api = {
     apiFetch<T>('PUT', path, { ...options, body }),
   patch: <T>(path: string, body?: unknown, options?: Options) =>
     apiFetch<T>('PATCH', path, { ...options, body }),
-  delete: <T = void>(path: string, options?: Options) => apiFetch<T>('DELETE', path, options),
+  delete: <T = void>(path: string, options?: RequestOptions) =>
+    apiFetch<T>('DELETE', path, options),
+  download,
 };

@@ -123,5 +123,11 @@ export const updateMeSchema = z
   });
 export type UpdateMeBody = z.infer<typeof updateMeSchema>;
 
+/** `DELETE /v1/me` (BE-150). */
+export const deleteMeSchema = z.object({
+  password: z.string().min(1, t('validation.required')).max(128, t('validation.password')),
+});
+export type DeleteMeBody = z.infer<typeof deleteMeSchema>;
+
 /** `POST /v1/auth/logout` (BE-014): corpo opcional. */
 export const logoutSchema = z.strictObject({ all_sessions: z.boolean().optional() });

@@ -211,6 +211,9 @@ Alias `@/` aponta para `src/`.
 - **Confirmar o e-mail** (FE-113): `/confirmar-email#token=…` confirma ao abrir, com ou sem login.
   Quem não confirmou vê um aviso no topo (`VerifyEmailBanner`), que dá para dispensar por 7 dias, e o
   estado em Configurações. Enquanto falta confirmar, o `useMe` busca de novo ao voltar para a janela.
+- **Seus dados e excluir a conta** (FE-114), em Configurações: o download passa pela memória
+  (`api.download` e `saveFile`), porque exige o `Authorization`, e só vira arquivo se chegar inteiro.
+  Excluir pede a senha, leva a `/conta-excluida` e faz a mesma limpeza do Sair (`session.forget()`).
 - **Contas e cartões** (`/cadastros/contas`, FE-020): a lista lê `GET {ws}/accounts?include_archived=true`
   (`keys.accountsAll`, abaixo de `keys.accounts`, então os seletores e a tela invalidam juntos).
   Reordenar é por arrastar, com [`@dnd-kit/sortable`](https://dndkit.com) (alça com teclado:

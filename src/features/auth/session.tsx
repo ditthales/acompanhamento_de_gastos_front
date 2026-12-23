@@ -14,6 +14,8 @@ export interface SessionContextValue extends SessionState {
   login(res: AuthResponse): Promise<void>;
   logout(options?: LogoutOptions): Promise<void>;
   updateUser(user: SessionUser): void;
+  /** Limpa tudo neste aparelho depois de excluir a conta (FE-114). */
+  forget: () => void;
   /** Tenta falar com o servidor agora, sem esperar a próxima tentativa (FE-103). */
   retry(): Promise<void>;
 }
@@ -62,6 +64,7 @@ export function SessionProvider({
       login: store.login,
       logout: store.logout,
       updateUser: store.updateUser,
+      forget: store.forget,
       retry: store.retry,
     }),
     [state, store],
