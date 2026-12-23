@@ -19,6 +19,7 @@ import { formatMoney } from '@/lib/money';
 import { CancelPlanDialog } from '../components/CancelPlanDialog';
 import { InstallmentPlanForm } from '../components/InstallmentPlanForm';
 import { InstallmentTimeline } from '../components/InstallmentTimeline';
+import { amountsText } from '../lib/plan-math';
 import { useInstallmentPlan } from '../hooks/useInstallmentPlan';
 import type { InstallmentPlanDetail } from '../types';
 import classes from './InstallmentPlanPage.module.css';
@@ -188,12 +189,7 @@ export function InstallmentPlanPage() {
               </div>
               <div>
                 <dt>{t('installments.detail.installment')}</dt>
-                <dd className={classes.num}>
-                  {t('installments.detail.perInstallment', {
-                    count: plan.installments_count,
-                    amount: formatMoney(plan.installment_amount_cents),
-                  })}
-                </dd>
+                <dd className={classes.num}>{amountsText(plan, plan.installments_count)}</dd>
               </div>
             </dl>
             {(plan.purchase_date || plan.total_amount_cents !== null) && (
@@ -245,6 +241,7 @@ export function InstallmentPlanPage() {
       <InstallmentTimeline
         name={plan.description}
         installments={plan.installments}
+        amounts={plan}
         referenceMonth={plan.status.reference_month}
         cancelled={cancelled}
         {...timelineCycles}

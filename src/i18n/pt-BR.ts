@@ -743,6 +743,12 @@ export const ptBR = {
     lastInstallment: 'Última parcela',
     progress: 'Parcela {current} de {total}',
     newPlan: 'Nova compra parcelada',
+    /** Como as parcelas são ditas no formulário e no detalhe (FE-100). */
+    amounts: {
+      equal: '{count}x de {amount}',
+      firstDiffers: '1ª de {first} + {rest} de {amount}',
+      sum: '{parts} = {total}',
+    },
     form: {
       title: 'Nova compra parcelada',
       description: 'Descrição',
@@ -753,10 +759,15 @@ export const ptBR = {
       category: 'Categoria',
       amountMode: 'Informar',
       amountModes: { installment: 'Valor da parcela', total: 'Valor total' },
-      amount: { installment: 'Valor da parcela', total: 'Valor total da compra' },
+      amount: {
+        installment: 'Valor da parcela',
+        others: 'Valor das outras parcelas',
+        total: 'Valor total da compra',
+      },
+      firstDifferent: 'A primeira parcela é diferente',
+      firstAmount: 'Valor da 1ª parcela',
+      useSuggestion: 'Usar {amount} na 1ª',
       count: 'Número de parcelas',
-      fromTotal: '{count} × {installment} = {product} (total informado {total})',
-      fromInstallment: '{count} × {installment} = {product}',
       startMode: 'Em que parcela está?',
       startModes: { now: 'Começa agora', paying: 'Já estou pagando', starts: 'Começa em' },
       nowHint: '1ª parcela em {month}, o mês do ciclo atual.',
@@ -784,6 +795,10 @@ export const ptBR = {
     },
     errors: {
       amount_required: 'Informe o valor da parcela ou o total.',
+      total_too_small: 'O total é menor que 1 centavo por parcela.',
+      installments_do_not_match_total:
+        'O resto não se divide em partes iguais. O mais perto é {first} na 1ª e {amount} nas outras.',
+      installments_do_not_match_total_generic: 'As parcelas não somam o total da compra.',
       start_required: 'Informe quando começa.',
       current_out_of_range: 'A parcela atual não pode passar do número de parcelas.',
       account_archived: 'Este local está arquivado. Escolha outro.',
@@ -830,7 +845,6 @@ export const ptBR = {
       endsOn: 'Termina em',
       purchase: 'Compra em {date}',
       total: 'Total da compra {amount}',
-      perInstallment: '{count} × {amount}',
     },
     timeline: {
       title: 'Parcelas',

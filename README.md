@@ -78,7 +78,7 @@ Os `types.ts` de cada feature só dão nomes aos schemas gerados
 workspaces, pessoas, contas, categorias, regras de divisão, ciclos (com resumo, checklist, totais
 por categoria e faturas), lançamentos, parcelamentos (com projeção e saldo por credor),
 recorrentes, acertos e saldos (extrato da pessoa e saldos do ciclo), orçamentos, reservas e o corpo
-de erro com o catálogo de códigos (`openapi.json` do fim do M8 do backend). Nenhuma resposta da API tem tipo escrito à mão
+de erro com o catálogo de códigos (`openapi.json` do fim do M9 do backend). Nenhuma resposta da API tem tipo escrito à mão
 (#43); as listas também usam o schema gerado (`AccountList`, `PersonList`…).
 
 ## Estrutura
@@ -251,6 +251,14 @@ Alias `@/` aponta para `src/`.
   desabilitado, com o papel ao lado. Moeda "Real brasileiro (BRL)" sempre desabilitada ("outras
   moedas em breve"). `PATCH {ws}` manda só `{ name }`, nunca `currency`, e invalida
   `keys.workspace(ws)` e `keys.me`; um `403` vira "você não tem mais permissão".
+- **Valores das parcelas** (FE-100, `features/installments/lib/plan-math.ts`): as mesmas contas do
+  backend (BE-130, D-010 de lá). Com o total, cada parcela é o total ÷ quantidade para baixo e a
+  primeira leva a diferença: "1ª de R$ 33,34 + 2 de R$ 33,33 = R$ 100,00". "A primeira parcela é
+  diferente" abre um campo, e as outras dividem o resto; quando não fecha, o formulário mostra a
+  mesma sugestão da API com um botão para usá-la. Na edição, parcela e primeira vão sempre juntas no
+  `PATCH`, porque a primeira sozinha faria o servidor redividir o total. O detalhe mostra o valor em
+  cada canhoto, menos no de ciclo fechado, cujo lançamento não muda com o plano. Plano de antes do
+  M9 (`first_installment_amount_cents` nulo) continua com todas iguais.
 - **Lista de ciclos** (`/ciclos`, FE-030): `useCycleList` pede `GET {ws}/cycles?limit=24` e
   "Carregar mais" pede a página seguinte com `to` = mês anterior ao último exibido (o BE-050 não
   tem cursor). O saldo projetado de cada linha vem de `GET …/summary` (`useCycleSummary`), só

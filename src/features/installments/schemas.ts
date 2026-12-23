@@ -1,7 +1,13 @@
 import { z } from 'zod';
 import { t } from '@/i18n/pt-BR';
 import { addMonths } from '@/lib/dates';
-import { installmentFromTotal } from './lib/plan-math';
+import { formatMoney } from '@/lib/money';
+import {
+  fromInstallment,
+  resolveTotal,
+  type PlanAmounts,
+  type ResolvedAmounts,
+} from './lib/plan-math';
 
 /**
  * Compra parcelada (FE-061). Dois níveis: o corpo da API (`POST {ws}/installment-plans`, BE-081),
@@ -27,6 +33,7 @@ export const createPlanSchema = z.strictObject({
   split_rule_id: z.uuid().nullable().optional(),
   installments_count: z.number().int().min(1).max(480),
   installment_amount_cents: z.number().int().positive().optional(),
+  first_installment_amount_cents: z.number().int().positive().optional(),
   total_amount_cents: z.number().int().positive().optional(),
   first_reference_month: month.optional(),
   current_installment: z.number().int().min(1).optional(),
@@ -60,6 +67,9 @@ export const planFormSchema = z
       .number()
       .nullable()
       .refine((v) => v !== null && v > 0, t('installments.validation.amount')),
+    /** "A primeira parcela é diferente" (BE-130). */
+    first_different: z.boolean(),
+    first_amount_cents: z.number().nullable(),
     installments_count: z
       .string()
       .refine((v) => positiveInt(v) && Number(v) <= 480, t('installments.validation.count')),
@@ -70,6 +80,22 @@ export const planFormSchema = z
     purchase_date: z.string(),
   })
   .superRefine((v, ctx) => {
+    if (firstDiffers(v) && !(v.first_amount_cents !== null && v.first_amount_cents > 0)) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['first_amount_cents'],
+        message: t('installments.validation.amount'),
+      });
+    } else {
+      const resolved = resolvedAmounts(v);
+      if (resolved && !resolved.ok) {
+        ctx.addIssue({
+          code: 'custom',
+          path: [resolved.issue === 'total_too_small' ? 'amount_cents' : 'first_amount_cents'],
+          message: amountsProblem(resolved),
+        });
+      }
+    }
     if (v.start_mode === 'paying') {
       if (!positiveInt(v.current_installment)) {
         ctx.addIssue({
@@ -120,6 +146,8 @@ export function planFormDefaults(prefill: PlanFormDefaults, currentMonth: string
     category_id: prefill.category_id ?? null,
     amount_mode: 'installment',
     amount_cents: prefill.amount_cents ?? null,
+    first_different: false,
+    first_amount_cents: null,
     installments_count: '',
     start_mode: 'now',
     current_installment: '',
@@ -129,13 +157,41 @@ export function planFormDefaults(prefill: PlanFormDefaults, currentMonth: string
   };
 }
 
-/** Parcela que o servidor vai gravar (do total, arredondada, quando o modo é "Valor total"). */
-export function installmentCents(v: PlanFormValues): number | null {
+type AmountFields = Pick<
+  PlanFormValues,
+  'amount_mode' | 'amount_cents' | 'first_different' | 'first_amount_cents' | 'installments_count'
+>;
+
+/** A primeira parcela tem valor próprio? Com uma parcela só, a primeira é a única. */
+export const firstDiffers = (v: Pick<AmountFields, 'first_different' | 'installments_count'>) =>
+  v.first_different && Number(v.installments_count) !== 1;
+
+/** As parcelas que o servidor vai gravar (BE-130), ou `null` enquanto falta preencher. */
+export function resolvedAmounts(v: AmountFields): ResolvedAmounts | null {
   const count = Number(v.installments_count);
   if (v.amount_cents === null || v.amount_cents <= 0) return null;
-  if (v.amount_mode === 'installment') return v.amount_cents;
-  return positiveInt(v.installments_count) ? installmentFromTotal(v.amount_cents, count) : null;
+  if (!positiveInt(v.installments_count) || count > 480) return null;
+  const differs = firstDiffers(v);
+  const first = differs ? v.first_amount_cents : null;
+  if (differs && (first === null || first <= 0)) return null;
+  return v.amount_mode === 'installment'
+    ? { ok: true, amounts: fromInstallment(v.amount_cents, count, first) }
+    : resolveTotal(v.amount_cents, count, first);
 }
+
+/** Por que as parcelas não fecham com o total, com a sugestão. */
+export function amountsProblem(problem: Extract<ResolvedAmounts, { ok: false }>): string {
+  return problem.issue === 'total_too_small'
+    ? t('installments.errors.total_too_small')
+    : t('installments.errors.installments_do_not_match_total', {
+        first: formatMoney(problem.suggestion.first_installment_amount_cents),
+        amount: formatMoney(problem.suggestion.installment_amount_cents),
+      });
+}
+
+const sameAmounts = (a: PlanAmounts, b: PlanAmounts) =>
+  a.installment_amount_cents === b.installment_amount_cents &&
+  (a.first_installment_amount_cents ?? null) === (b.first_installment_amount_cents ?? null);
 
 /** Formulário (já validado) → corpo do `POST`. "Começa agora" usa o mês do ciclo atual. */
 export function toPlanBody(
@@ -144,6 +200,7 @@ export function toPlanBody(
 ): CreatePlanBody {
   const count = Number(v.installments_count);
   const amount = v.amount_cents!;
+  const first = firstDiffers(v) ? v.first_amount_cents! : null;
   const start =
     v.start_mode === 'paying'
       ? {
@@ -162,6 +219,7 @@ export function toPlanBody(
     ...(v.amount_mode === 'installment'
       ? { installment_amount_cents: amount }
       : { total_amount_cents: amount }),
+    ...(first !== null ? { first_installment_amount_cents: first } : {}),
     ...start,
     purchase_date: v.purchase_date === '' ? null : v.purchase_date,
   };
@@ -175,6 +233,7 @@ export const updatePlanSchema = z.strictObject({
   split_rule_id: z.uuid().nullable().optional(),
   installments_count: z.number().int().min(1).max(480).optional(),
   installment_amount_cents: z.number().int().positive().optional(),
+  first_installment_amount_cents: z.number().int().positive().optional(),
   total_amount_cents: z.number().int().positive().nullable().optional(),
   first_reference_month: month.optional(),
   purchase_date: z.iso.date().nullable().optional(),
@@ -188,6 +247,7 @@ export interface EditablePlan {
   category_id: string | null;
   split_rule_id: string | null;
   installment_amount_cents: number;
+  first_installment_amount_cents?: number | null;
   installments_count: number;
   first_reference_month: string;
   total_amount_cents: number | null;
@@ -205,6 +265,8 @@ export function planFormFromPlan(plan: EditablePlan, currentMonth: string): Plan
     category_id: plan.category_id,
     amount_mode: 'installment',
     amount_cents: plan.installment_amount_cents,
+    first_different: (plan.first_installment_amount_cents ?? null) !== null,
+    first_amount_cents: plan.first_installment_amount_cents ?? null,
     installments_count: String(plan.installments_count),
     start_mode: 'starts',
     current_installment: '',
@@ -217,7 +279,8 @@ export function planFormFromPlan(plan: EditablePlan, currentMonth: string): Plan
 /**
  * Formulário (já validado) → `PATCH` só com o que mudou. O `PATCH` não aceita a parcela atual:
  * "Já estou pagando" vira `first_reference_month = mês − (parcela − 1)` ("na 6ª em dez/26" →
- * jul/26). "Valor total" manda só o total, e o servidor recalcula a parcela.
+ * jul/26). "Valor total" manda o total, e o servidor recalcula as parcelas
+ * (BE-130).
  */
 export function toPlanChanges(
   v: PlanFormValues,
@@ -236,18 +299,22 @@ export function toPlanChanges(
   if (body.installments_count !== plan.installments_count) {
     changes.installments_count = body.installments_count;
   }
+  const resolved = resolvedAmounts(v);
+  const amountsChanged = resolved?.ok === true && !sameAmounts(resolved.amounts, plan);
+  const byTotal = body.total_amount_cents !== undefined;
   if (
-    body.installment_amount_cents !== undefined &&
-    body.installment_amount_cents !== plan.installment_amount_cents
+    amountsChanged ||
+    (byTotal &&
+      (body.total_amount_cents !== plan.total_amount_cents ||
+        changes.installments_count !== undefined))
   ) {
-    changes.installment_amount_cents = body.installment_amount_cents;
-  }
-  if (
-    body.total_amount_cents !== undefined &&
-    (body.total_amount_cents !== plan.total_amount_cents ||
-      changes.installments_count !== undefined)
-  ) {
-    changes.total_amount_cents = body.total_amount_cents;
+    // Os valores vão sempre juntos: a primeira sozinha faria o servidor redividir o total guardado,
+    // e a parcela sozinha deixa todas iguais.
+    if (byTotal) changes.total_amount_cents = body.total_amount_cents;
+    else changes.installment_amount_cents = body.installment_amount_cents;
+    if (body.first_installment_amount_cents !== undefined) {
+      changes.first_installment_amount_cents = body.first_installment_amount_cents;
+    }
   }
   if (first !== plan.first_reference_month) changes.first_reference_month = first;
   if ((body.purchase_date ?? null) !== plan.purchase_date) {

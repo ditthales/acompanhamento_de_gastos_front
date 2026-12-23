@@ -125,6 +125,28 @@ describe('Detalhe do parcelamento (FE-062)', () => {
     expect(await axe(screen.getByRole('main'))).toHaveNoViolations();
   });
 
+  it('a primeira parcela aparece com o valor dela; plano antigo mostra todas iguais', async () => {
+    Object.assign(
+      db.plans.find((p) => p.id === NOTEBOOK)!,
+      {
+        installment_amount_cents: 28062,
+        first_installment_amount_cents: 28069,
+      },
+    );
+    await openPlan();
+    expect(nbsp(screen.getByText(/^1ª de/).textContent)).toBe('1ª de R$ 280,69 + 11 de R$ 280,62');
+    expect(nbsp(stub(1).textContent)).toContain('R$ 280,69');
+    expect(nbsp(stub(2).textContent)).toContain('R$ 280,62');
+  });
+
+  it('plano antigo: 12x do mesmo valor, sem o valor na parcela de ciclo fechado', async () => {
+    seedNotebookInstallments();
+    await openPlan();
+    expect(nbsp(screen.getByText(/^12x de/).textContent)).toBe('12x de R$ 280,63');
+    await waitFor(() => expect(nbsp(stub(6).textContent)).toContain('R$ 280,63'));
+    expect(nbsp(stub(5).textContent)).not.toContain('R$');
+  });
+
   it('editar envia só os campos mudados e mostra os contadores da resposta', async () => {
     seedNotebookInstallments();
     const bodies = spy('PATCH', `/installment-plans/${NOTEBOOK}`);
