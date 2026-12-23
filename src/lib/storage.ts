@@ -36,6 +36,15 @@ export function writePreference(key: string, value: unknown): void {
   }
 }
 
+/** Apaga uma preferência. Falha calada, como a gravação. */
+export function removePreference(key: string): void {
+  try {
+    storage()?.removeItem(APP_STORAGE_PREFIX + key);
+  } catch {
+    // Armazenamento bloqueado.
+  }
+}
+
 /** Apaga todas as chaves do app (`gastos:*`). Chamado no logout. */
 export function clearAppStorage(): void {
   const store = storage();

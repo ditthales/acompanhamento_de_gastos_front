@@ -1,7 +1,12 @@
 import { api, registerSession } from '@/api/client';
 import { ApiError } from '@/api/errors';
-import { clearAppStorage } from '@/lib/storage';
 import { createSessionChannel, type SessionChannel, type SessionMessage } from './channel';
+import {
+  flushPendingLogout,
+  hasPendingLogout,
+  onPendingLogoutChange,
+  signOut,
+} from './pending-logout';
 import type { AuthResponse, MeResponse, SessionState, SessionUser, TokenResponse } from './types';
 
 /** Renova este tempo antes do vencimento do access token. */
@@ -91,8 +96,20 @@ export function createSessionStore(options: SessionStoreOptions = {}) {
     accessToken = null;
     expiresAt = null;
     cancelTimer();
-    setState(reason ? { ...ANONYMOUS, signedOutBy: reason } : ANONYMOUS);
+    setState({
+      ...ANONYMOUS,
+      ...(reason && { signedOutBy: reason }),
+      ...(hasPendingLogout() && { pendingLogout: true }),
+    });
     if (wasSignedIn) signedOutListeners.forEach((listener) => listener());
+  }
+
+  /** O aviso da tela de entrada acompanha a marca, mudada aqui ou em outra aba. */
+  function syncPendingLogout() {
+    if (state.status !== 'anonymous') return;
+    const pending = hasPendingLogout();
+    if (pending === (state.pendingLogout ?? false)) return;
+    setState({ ...state, pendingLogout: pending || undefined });
   }
 
   /** `POST /v1/auth/refresh`, uma por vez: o timer e o cliente HTTP dividem a mesma promessa. */
@@ -138,18 +155,28 @@ export function createSessionStore(options: SessionStoreOptions = {}) {
     });
   }
 
-  /** Boot: refresh pelo cookie → `/v1/me` → `authenticated`. Qualquer falha → `anonymous`. */
+  /**
+   * Boot: refresh pelo cookie → `/v1/me` → `authenticated`. Qualquer falha → `anonymous`. Com uma
+   * saída pendente (FE-102), sai primeiro; se ainda não der, não renova o cookie de quem saiu.
+   */
   async function boot(): Promise<void> {
     const current = ++generation;
     setState(LOADING);
+    const reason = hasPendingLogout() ? 'logout' : undefined;
     try {
+      await flushPendingLogout();
+      if (current !== generation) return;
+      if (hasPendingLogout()) {
+        clearLocal(reason);
+        return;
+      }
       await refresh();
       const me = await loadMe();
       if (current !== generation) return;
       const { id, email, display_name, locale, timezone } = me;
       authenticate(me, { id, email, display_name, locale, timezone }, me.default_workspace_id);
     } catch {
-      if (current === generation) clearLocal();
+      if (current === generation) clearLocal(reason);
     }
   }
 
@@ -189,6 +216,9 @@ export function createSessionStore(options: SessionStoreOptions = {}) {
       if (!channel) {
         channel = createChannel();
         const unsubscribe = channel.subscribe(onMessage);
+        const unwatch = onPendingLogoutChange(syncPendingLogout);
+        const onOnline = () => void flushPendingLogout();
+        window.addEventListener('online', onOnline);
         const unregister = registerSession({
           getAccessToken: () => accessToken,
           refresh,
@@ -197,6 +227,8 @@ export function createSessionStore(options: SessionStoreOptions = {}) {
         detach = () => {
           unsubscribe();
           unregister();
+          unwatch();
+          window.removeEventListener('online', onOnline);
         };
         scheduleFromExpiry();
       }
@@ -246,17 +278,12 @@ export function createSessionStore(options: SessionStoreOptions = {}) {
      * preferências do app no `localStorage`, limpa a sessão (o `SessionProvider` limpa todo o
      * cache do TanStack Query) e avisa as outras abas. O guarda leva para `/entrar`.
      * `allSessions` (FE-013) manda `{ all_sessions: true }` e encerra todos os dispositivos.
+     * Sem resposta do servidor, a saída fica pendente (FE-102).
      */
     logout: async ({ allSessions = false }: LogoutOptions = {}): Promise<void> => {
-      try {
-        await api.post('/v1/auth/logout', allSessions ? { all_sessions: true } : undefined);
-      } catch {
-        // A sessão local é limpa de qualquer jeito.
-      } finally {
-        clearAppStorage();
-        clearLocal('logout');
-        channel?.post({ type: 'logout' });
-      }
+      await signOut(allSessions);
+      clearLocal('logout');
+      channel?.post({ type: 'logout' });
     },
   };
 

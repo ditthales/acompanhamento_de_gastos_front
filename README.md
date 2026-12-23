@@ -426,6 +426,11 @@ Alias `@/` aponta para `src/`.
   `role`, `status`, `login()` e `logout()`. Rotas logadas ficam sob `RequireAuth`
   (anônimo → `/entrar?next=…`, com `next` validado como caminho interno) e `/entrar`/`/cadastro`
   sob `RequireAnonymous`. Botões de escrita usam `<Can role="editor">` ou `useCan('editor')`.
+  **Sair sem conexão** (`pending-logout.ts`, FE-102): se o `logout` falha por rede, `429` ou `5xx`
+  (ou não responde em 5 s), fica a marca `gastos:pending-logout`, sem dado pessoal. Com ela o app
+  não renova a sessão ao abrir: tenta sair primeiro, e de novo no evento `online` e antes de um
+  login. Entrar apaga a marca. Todo pedido que cria sessão passa por `signInOverPending`, para uma
+  saída atrasada não apagar o cookie novo, nem entre abas (Web Locks).
   Nos mocks, o usuário começa logado; o logout mockado desliga o refresh até recarregar a página.
 - **Moldura** (`src/app/Layout.tsx`, FE-004): menu lateral no computador e barra inferior no
   celular (Painel, Lançamentos, Prestações, Pessoas e "Mais"). O ciclo selecionado vem da URL

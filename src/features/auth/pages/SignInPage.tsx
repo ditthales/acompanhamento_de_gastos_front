@@ -18,6 +18,7 @@ import { t } from '@/i18n/pt-BR';
 import { formatCountdown, useCountdown } from '../hooks/useCountdown';
 import { useLogin } from '../hooks/useLogin';
 import { loginSchema, type LoginBody } from '../schemas';
+import { useSession } from '../session';
 
 /**
  * `/entrar` (FE-011): e-mail e senha (BE-012). Depois do login o `RequireAnonymous` leva ao `next`
@@ -26,6 +27,7 @@ import { loginSchema, type LoginBody } from '../schemas';
  */
 export function SignInPage() {
   const login = useLogin();
+  const { pendingLogout } = useSession();
   const [visible, setVisible] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [retryIn, startRetry] = useCountdown();
@@ -75,6 +77,11 @@ export function SignInPage() {
           <Text c="dimmed">{t('auth.signIn.subtitle')}</Text>
         </Stack>
 
+        {pendingLogout && (
+          <Alert color="gray" role="status">
+            {t('auth.signIn.pendingLogout')}
+          </Alert>
+        )}
         {blocked && (
           <Alert color="yellow" role="alert" title={t('auth.signIn.rateLimited')}>
             {/* A contagem muda a cada segundo: fora da região viva, para o leitor de tela não repetir. */}
