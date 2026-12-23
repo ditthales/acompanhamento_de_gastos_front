@@ -28,6 +28,7 @@ const MESSAGES: Record<string, string> = {
   DUPLICATE_ID: 'Esse id já existe.',
   DUPLICATE_NAME: 'Já existe um item com esse nome.',
   DUPLICATE_CODE: 'Já existe um item com esse código.',
+  REGISTRATION_NOT_ALLOWED: 'O cadastro é só por convite, e este não vale.',
   EMAIL_TAKEN: 'Este e-mail já tem conta.',
   OPEN_CYCLE_EXISTS: 'Já existe um ciclo atual.',
   CYCLE_OVERLAP: 'As datas se sobrepõem a outro ciclo.',

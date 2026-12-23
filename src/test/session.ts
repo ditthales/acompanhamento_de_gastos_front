@@ -1,3 +1,5 @@
+import type { QueryClient } from '@tanstack/react-query';
+import { keys } from '@/api/keys';
 import { http, HttpResponse } from 'msw';
 import type { SessionChannel, SessionMessage } from '@/features/auth/channel';
 import { db } from './db';
@@ -59,3 +61,9 @@ export function spyRefresh(fail?: () => 'unauthorized' | 'network' | null) {
   );
   return spy;
 }
+
+/** O que há no cache de quem estava logado: tudo, menos o modo do cadastro, que é público (FE-111). */
+export const userQueries = (queryClient: QueryClient) =>
+  queryClient.getQueryCache().findAll({
+    predicate: ({ queryKey }) => queryKey[0] !== keys.registration[0],
+  });

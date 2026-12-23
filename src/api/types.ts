@@ -34,7 +34,7 @@ export interface paths {
              * @example {
              *       "status": "ok",
              *       "db": "ok",
-             *       "version": "0.1.0"
+             *       "version": "0.1.0+3f48a2bb616c"
              *     }
              */
             'application/json': {
@@ -56,7 +56,7 @@ export interface paths {
              * @example {
              *       "status": "degraded",
              *       "db": "error",
-             *       "version": "0.1.0"
+             *       "version": "0.1.0+3f48a2bb616c"
              *     }
              */
             'application/json': {
@@ -66,6 +66,124 @@ export interface paths {
               db: 'ok' | 'error';
               version: string;
             };
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/client-errors': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Registrar erro do navegador
+     * @description Vai só para o log. Responde sempre `204`, mesmo quando descarta: corpo acima de 8 KB, corpo inválido ou mais de 10 por minuto por IP. O front deve cortar a pilha para caber.
+     */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          /**
+           * @example {
+           *       "message": "Cannot read properties of undefined (reading 'name')",
+           *       "stack": "TypeError: Cannot read…\n    at Checklist (/assets/index-3f48a2bb.js:1:2345)",
+           *       "route": "/ciclos/:id",
+           *       "release": "3f48a2bb616c",
+           *       "request_id": "01JF3Q9X2B7Y8Z"
+           *     }
+           */
+          'application/json': {
+            /** @description `error.message`. */
+            message: string;
+            /** @description `error.stack`. */
+            stack?: string;
+            /** @description Tela em que aconteceu, com os ids trocados por `:id` e sem query string. */
+            route?: string;
+            /** @description Versão do front. */
+            release?: string;
+            /** @description `X-Request-Id` da resposta que causou o erro, se houver. */
+            request_id?: string;
+          };
+        };
+      };
+      responses: {
+        /** @description Recebido. */
+        204: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+        /** @description Default Response */
+        500: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/auth/registration': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Quem pode criar conta
+     * @description Para o front decidir o que mostrar na tela de cadastro (`REGISTRATION_MODE`).
+     */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Default Response */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['Registration'];
+          };
+        };
+        /** @description Default Response */
+        429: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
           };
         };
       };
@@ -89,7 +207,7 @@ export interface paths {
     put?: never;
     /**
      * Criar conta
-     * @description Cria o usuário com workspace pessoal, a pessoa "eu" e as 14 categorias padrão, e já abre a sessão: devolve o access token e grava o refresh token no cookie `refresh_token`. Limite de 10 cadastros por minuto por IP.
+     * @description Cria o usuário com workspace pessoal, a pessoa "eu" e as 14 categorias padrão, e já abre a sessão: devolve o access token e grava o refresh token no cookie `refresh_token`. Limite de 10 cadastros por minuto por IP. No modo `invite`, exige `invite_code`: ausente, usado, vencido ou de outro e-mail dá `403 REGISTRATION_NOT_ALLOWED`, sem dizer o motivo. No modo `closed`, sempre `403`. Manda um link para confirmar o e-mail, a não ser que o convite seja preso a ele: aí já sai confirmado.
      */
     post: {
       parameters: {
@@ -104,7 +222,8 @@ export interface paths {
            * @example {
            *       "email": "ana@exemplo.com",
            *       "password": "uma-senha-longa",
-           *       "display_name": "Ana"
+           *       "display_name": "Ana",
+           *       "invite_code": "nT3v0m1Q2k8bW5yR7cXzL9pHs4fJ6gDaE0uVtYiOqMw"
            *     }
            */
           'application/json': {
@@ -114,6 +233,8 @@ export interface paths {
             password: string;
             /** @example Ana */
             display_name: string;
+            /** @description Código do convite. Obrigatório no modo `invite`; no `open`, é ignorado. */
+            invite_code?: string;
           };
         };
       };
@@ -129,6 +250,15 @@ export interface paths {
         };
         /** @description Default Response */
         400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        403: {
           headers: {
             [name: string]: unknown;
           };
@@ -382,6 +512,210 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/v1/auth/password/forgot': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Pedir a troca da senha
+     * @description Manda ao e-mail um link para criar outra senha, válido por 1 hora e de uso único; pedir outro cancela o anterior. Sempre `202`, no mesmo tempo, exista ou não a conta. Limites: 10 pedidos por hora por IP (`429`) e 3 por hora por conta, acima dos quais a resposta continua `202`, sem envio.
+     */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          /**
+           * @example {
+           *       "email": "ana@exemplo.com"
+           *     }
+           */
+          'application/json': {
+            /** @example ana@exemplo.com */
+            email: string;
+          };
+        };
+      };
+      responses: {
+        /** @description Pedido recebido. Se houver conta, o e-mail sai em segundos. */
+        202: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+        /** @description Default Response */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        429: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/auth/password/reset': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Trocar a senha pelo link
+     * @description Grava a senha nova, encerra **todas** as sessões, zera o bloqueio por falhas de login, confirma o e-mail e avisa por ele. Não abre sessão: a pessoa entra com a senha nova. Link desconhecido, usado, vencido ou trocado por um mais novo dá `400 INVALID_TOKEN`, sem dizer o motivo. Access tokens já emitidos continuam válidos até vencer (até 15 minutos). Limite de 10 tentativas por minuto por IP.
+     */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          /**
+           * @example {
+           *       "token": "nT3v0m1Q2k8bW5yR7cXzL9pHs4fJ6gDaE0uVtYiOqMw",
+           *       "new_password": "uma-senha-longa-nova"
+           *     }
+           */
+          'application/json': {
+            /** @description O que vem depois de `#token=` no link do e-mail. */
+            token: string;
+            /** @example uma-senha-longa */
+            new_password: string;
+          };
+        };
+      };
+      responses: {
+        /** @description Senha trocada. */
+        204: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+        /** @description Default Response */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        429: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/auth/email/verify': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Confirmar o e-mail
+     * @description Confirma o e-mail pelo link que chegou nele, sem precisar entrar. Repetir o link depois de confirmado também dá `204`. Link desconhecido, vencido (3 dias) ou trocado por um mais novo dá `400 INVALID_TOKEN`. Limite de 10 tentativas por minuto por IP.
+     */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          /**
+           * @example {
+           *       "token": "nT3v0m1Q2k8bW5yR7cXzL9pHs4fJ6gDaE0uVtYiOqMw"
+           *     }
+           */
+          'application/json': {
+            /** @description O que vem depois de `#token=` no link do e-mail. */
+            token: string;
+          };
+        };
+      };
+      responses: {
+        /** @description E-mail confirmado. */
+        204: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+        /** @description Default Response */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        429: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/v1/me': {
     parameters: {
       query?: never;
@@ -433,7 +767,76 @@ export interface paths {
     };
     put?: never;
     post?: never;
-    delete?: never;
+    /**
+     * Excluir a própria conta
+     * @description Pede a senha atual. Na hora, encerra todas as sessões (os access tokens já emitidos também param), arquiva os espaços em que a pessoa é a única dona e avisa por e-mail. Durante 30 dias, quem administra o servidor consegue desfazer, e o e-mail continua ocupado; depois, os dados são apagados de vez. Senha errada dá `401 INVALID_CREDENTIALS` e conta para o bloqueio do login (`429`). Espaço com outros membros e sem outro dono dá `409 LAST_OWNER`, com o `workspace_id` e o `name` de cada um em `details`.
+     */
+    delete: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          /**
+           * @example {
+           *       "password": "uma-senha-longa"
+           *     }
+           */
+          'application/json': {
+            /** @description Senha atual. */
+            password: string;
+          };
+        };
+      };
+      responses: {
+        /** @description Conta excluída. `Set-Cookie` apaga o `refresh_token`. */
+        204: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+        /** @description Default Response */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        429: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
     options?: never;
     head?: never;
     /**
@@ -523,6 +926,61 @@ export interface paths {
         };
       };
     };
+    trace?: never;
+  };
+  '/v1/me/email/resend': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Reenviar a confirmação do e-mail
+     * @description Manda outro link de confirmação e cancela o anterior. Limite de 1 por minuto (contando o do cadastro) e 5 reenvios em 24 horas: acima disso, `429 RATE_LIMITED`, com `Retry-After`. E-mail já confirmado: `204`, sem enviar.
+     */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Link a caminho, ou e-mail já confirmado. */
+        204: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+        /** @description Default Response */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        429: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
     trace?: never;
   };
   '/v1/workspaces': {
@@ -731,6 +1189,96 @@ export interface paths {
         };
       };
     };
+    trace?: never;
+  };
+  '/v1/workspaces/{workspaceId}/export': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Exportar os dados do espaço
+     * @description Baixa um arquivo, com o nome no `Content-Disposition`. `json`: todos os registros do espaço, inclusive arquivados e excluídos. `csv`: os lançamentos não excluídos, com nomes no lugar de ids, `;` como separador e vírgula decimal, para abrir em planilha. Só o owner pode. Não leva senhas nem e-mails. Se algo falha no meio, a conexão é cortada: o download termina com erro, nunca com um arquivo incompleto. Limite de 5 por hora por usuário.
+     */
+    get: {
+      parameters: {
+        query?: {
+          /** @description `json`: tudo do espaço. `csv`: só os lançamentos, para abrir em planilha. */
+          format?: 'json' | 'csv';
+        };
+        header?: never;
+        path: {
+          workspaceId: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description O arquivo. */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['WorkspaceExport'];
+            'text/csv': string;
+          };
+        };
+        /** @description Default Response */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        429: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
     trace?: never;
   };
   '/v1/workspaces/{workspaceId}/people': {
@@ -7174,13 +7722,16 @@ export interface components {
           | 'TOKEN_EXPIRED'
           | 'INVALID_CREDENTIALS'
           | 'INVALID_REFRESH_TOKEN'
+          | 'INVALID_TOKEN'
           | 'FORBIDDEN'
+          | 'REGISTRATION_NOT_ALLOWED'
           | 'WORKSPACE_NOT_FOUND'
           | 'NOT_FOUND'
           | 'DUPLICATE_ID'
           | 'DUPLICATE_NAME'
           | 'DUPLICATE_CODE'
           | 'EMAIL_TAKEN'
+          | 'LAST_OWNER'
           | 'OPEN_CYCLE_EXISTS'
           | 'CYCLE_OVERLAP'
           | 'REFERENCE_MONTH_TAKEN'
@@ -7379,13 +7930,26 @@ export interface components {
       archived?: false;
     };
     /**
+     * @example {
+     *       "mode": "invite"
+     *     }
+     */
+    RegistrationInput: {
+      /**
+       * @description `open`: qualquer pessoa. `invite`: só com convite. `closed`: ninguém.
+       * @enum {string}
+       */
+      mode: 'open' | 'invite' | 'closed';
+    };
+    /**
      * @description Usuário logado.
      * @example {
      *       "id": "9b2f6c1e-3a4d-4e5f-8a6b-7c8d9e0f1a2b",
      *       "email": "ana@exemplo.com",
      *       "display_name": "Ana",
      *       "locale": "pt-BR",
-     *       "timezone": "America/Sao_Paulo"
+     *       "timezone": "America/Sao_Paulo",
+     *       "email_verified_at": "2026-12-23T15:04:05.000Z"
      *     }
      */
     UserInput: {
@@ -7395,6 +7959,8 @@ export interface components {
       display_name: string;
       locale: string;
       timezone: string;
+      /** @description Quando o e-mail foi confirmado. `null` se ainda não foi. */
+      email_verified_at: string | null;
     };
     /**
      * @description Sessão criada. O refresh token vem no cookie `refresh_token` (`HttpOnly; Secure; SameSite=Strict; Path=/v1/auth`), nunca no corpo.
@@ -7407,7 +7973,8 @@ export interface components {
      *         "email": "ana@exemplo.com",
      *         "display_name": "Ana",
      *         "locale": "pt-BR",
-     *         "timezone": "America/Sao_Paulo"
+     *         "timezone": "America/Sao_Paulo",
+     *         "email_verified_at": "2026-12-23T15:04:05.000Z"
      *       },
      *       "default_workspace_id": "4c1d2e3f-5a6b-4c7d-8e9f-0a1b2c3d4e5f"
      *     }
@@ -8708,6 +9275,73 @@ export interface components {
       /** @description Quanto do saldo deste ciclo passa do combinado e fica previsto no próximo ciclo não fechado (se houver). */
       deferred_cents: number;
     };
+    /** @description Todos os registros do espaço, um array por tabela, com os nomes das colunas do banco. Inclui arquivados (`archived_at`) e excluídos (`deleted_at`). Valores em centavos. */
+    WorkspaceExportInput: {
+      /** @description Versão do formato deste arquivo. */
+      schema_version: number;
+      /** Format: date-time */
+      exported_at: string;
+      workspace: {
+        [key: string]: unknown;
+      };
+      workspace_members: {
+        [key: string]: unknown;
+      }[];
+      people: {
+        [key: string]: unknown;
+      }[];
+      accounts: {
+        [key: string]: unknown;
+      }[];
+      categories: {
+        [key: string]: unknown;
+      }[];
+      cycles: {
+        [key: string]: unknown;
+      }[];
+      account_statements: {
+        [key: string]: unknown;
+      }[];
+      split_rules: {
+        [key: string]: unknown;
+      }[];
+      split_rule_participants: {
+        [key: string]: unknown;
+      }[];
+      installment_plans: {
+        [key: string]: unknown;
+      }[];
+      recurring_templates: {
+        [key: string]: unknown;
+      }[];
+      transactions: {
+        [key: string]: unknown;
+      }[];
+      transaction_shares: {
+        [key: string]: unknown;
+      }[];
+      settlements: {
+        [key: string]: unknown;
+      }[];
+      balance_carryovers: {
+        [key: string]: unknown;
+      }[];
+      person_cycle_agreements: {
+        [key: string]: unknown;
+      }[];
+      budgets: {
+        [key: string]: unknown;
+      }[];
+      goals: {
+        [key: string]: unknown;
+      }[];
+      goal_cycle_plans: {
+        [key: string]: unknown;
+      }[];
+      goal_movements: {
+        [key: string]: unknown;
+      }[];
+    };
     /**
      * @description Meta ou reserva de dinheiro.
      * @example {
@@ -9417,6 +10051,7 @@ export interface components {
      *       "display_name": "Ana",
      *       "locale": "pt-BR",
      *       "timezone": "America/Sao_Paulo",
+     *       "email_verified_at": null,
      *       "workspaces": [
      *         {
      *           "id": "4c1d2e3f-5a6b-4c7d-8e9f-0a1b2c3d4e5f",
@@ -9435,6 +10070,8 @@ export interface components {
       display_name: string;
       locale: string;
       timezone: string;
+      /** @description Quando o e-mail foi confirmado. `null` se ainda não foi. */
+      email_verified_at: string | null;
       /** @description Workspaces não arquivados em que o usuário é membro, do mais antigo ao mais novo. */
       workspaces: components['schemas']['WorkspaceMembershipInput'][];
       /** @description Primeiro workspace da lista em que o usuário é owner (no MVP, o pessoal). `null` se não houver nenhum. */
@@ -10742,13 +11379,16 @@ export interface components {
           | 'TOKEN_EXPIRED'
           | 'INVALID_CREDENTIALS'
           | 'INVALID_REFRESH_TOKEN'
+          | 'INVALID_TOKEN'
           | 'FORBIDDEN'
+          | 'REGISTRATION_NOT_ALLOWED'
           | 'WORKSPACE_NOT_FOUND'
           | 'NOT_FOUND'
           | 'DUPLICATE_ID'
           | 'DUPLICATE_NAME'
           | 'DUPLICATE_CODE'
           | 'EMAIL_TAKEN'
+          | 'LAST_OWNER'
           | 'OPEN_CYCLE_EXISTS'
           | 'CYCLE_OVERLAP'
           | 'REFERENCE_MONTH_TAKEN'
@@ -10947,13 +11587,26 @@ export interface components {
       archived?: false;
     };
     /**
+     * @example {
+     *       "mode": "invite"
+     *     }
+     */
+    Registration: {
+      /**
+       * @description `open`: qualquer pessoa. `invite`: só com convite. `closed`: ninguém.
+       * @enum {string}
+       */
+      mode: 'open' | 'invite' | 'closed';
+    };
+    /**
      * @description Usuário logado.
      * @example {
      *       "id": "9b2f6c1e-3a4d-4e5f-8a6b-7c8d9e0f1a2b",
      *       "email": "ana@exemplo.com",
      *       "display_name": "Ana",
      *       "locale": "pt-BR",
-     *       "timezone": "America/Sao_Paulo"
+     *       "timezone": "America/Sao_Paulo",
+     *       "email_verified_at": "2026-12-23T15:04:05.000Z"
      *     }
      */
     User: {
@@ -10963,6 +11616,8 @@ export interface components {
       display_name: string;
       locale: string;
       timezone: string;
+      /** @description Quando o e-mail foi confirmado. `null` se ainda não foi. */
+      email_verified_at: string | null;
     };
     /**
      * @description Sessão criada. O refresh token vem no cookie `refresh_token` (`HttpOnly; Secure; SameSite=Strict; Path=/v1/auth`), nunca no corpo.
@@ -10975,7 +11630,8 @@ export interface components {
      *         "email": "ana@exemplo.com",
      *         "display_name": "Ana",
      *         "locale": "pt-BR",
-     *         "timezone": "America/Sao_Paulo"
+     *         "timezone": "America/Sao_Paulo",
+     *         "email_verified_at": "2026-12-23T15:04:05.000Z"
      *       },
      *       "default_workspace_id": "4c1d2e3f-5a6b-4c7d-8e9f-0a1b2c3d4e5f"
      *     }
@@ -12306,6 +12962,73 @@ export interface components {
       /** @description Quanto do saldo deste ciclo passa do combinado e fica previsto no próximo ciclo não fechado (se houver). */
       deferred_cents: number;
     };
+    /** @description Todos os registros do espaço, um array por tabela, com os nomes das colunas do banco. Inclui arquivados (`archived_at`) e excluídos (`deleted_at`). Valores em centavos. */
+    WorkspaceExport: {
+      /** @description Versão do formato deste arquivo. */
+      schema_version: number;
+      /** Format: date-time */
+      exported_at: string;
+      workspace: {
+        [key: string]: unknown;
+      };
+      workspace_members: {
+        [key: string]: unknown;
+      }[];
+      people: {
+        [key: string]: unknown;
+      }[];
+      accounts: {
+        [key: string]: unknown;
+      }[];
+      categories: {
+        [key: string]: unknown;
+      }[];
+      cycles: {
+        [key: string]: unknown;
+      }[];
+      account_statements: {
+        [key: string]: unknown;
+      }[];
+      split_rules: {
+        [key: string]: unknown;
+      }[];
+      split_rule_participants: {
+        [key: string]: unknown;
+      }[];
+      installment_plans: {
+        [key: string]: unknown;
+      }[];
+      recurring_templates: {
+        [key: string]: unknown;
+      }[];
+      transactions: {
+        [key: string]: unknown;
+      }[];
+      transaction_shares: {
+        [key: string]: unknown;
+      }[];
+      settlements: {
+        [key: string]: unknown;
+      }[];
+      balance_carryovers: {
+        [key: string]: unknown;
+      }[];
+      person_cycle_agreements: {
+        [key: string]: unknown;
+      }[];
+      budgets: {
+        [key: string]: unknown;
+      }[];
+      goals: {
+        [key: string]: unknown;
+      }[];
+      goal_cycle_plans: {
+        [key: string]: unknown;
+      }[];
+      goal_movements: {
+        [key: string]: unknown;
+      }[];
+    };
     /**
      * @description Meta ou reserva de dinheiro.
      * @example {
@@ -13015,6 +13738,7 @@ export interface components {
      *       "display_name": "Ana",
      *       "locale": "pt-BR",
      *       "timezone": "America/Sao_Paulo",
+     *       "email_verified_at": null,
      *       "workspaces": [
      *         {
      *           "id": "4c1d2e3f-5a6b-4c7d-8e9f-0a1b2c3d4e5f",
@@ -13033,6 +13757,8 @@ export interface components {
       display_name: string;
       locale: string;
       timezone: string;
+      /** @description Quando o e-mail foi confirmado. `null` se ainda não foi. */
+      email_verified_at: string | null;
       /** @description Workspaces não arquivados em que o usuário é membro, do mais antigo ao mais novo. */
       workspaces: components['schemas']['WorkspaceMembership'][];
       /** @description Primeiro workspace da lista em que o usuário é owner (no MVP, o pessoal). `null` se não houver nenhum. */

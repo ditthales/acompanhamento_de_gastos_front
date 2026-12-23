@@ -127,7 +127,7 @@ Os `types.ts` de cada feature só dão nomes aos schemas gerados
 workspaces, pessoas, contas, categorias, regras de divisão, ciclos (com resumo, checklist, totais
 por categoria e faturas), lançamentos, parcelamentos (com projeção e saldo por credor),
 recorrentes, acertos e saldos (extrato da pessoa e saldos do ciclo), orçamentos, reservas e o corpo
-de erro com o catálogo de códigos (`openapi.json` do fim do M9 do backend). Nenhuma resposta da API tem tipo escrito à mão
+de erro com o catálogo de códigos (`openapi.json` do fim do M10 do backend). Nenhuma resposta da API tem tipo escrito à mão
 (#43); as listas também usam o schema gerado (`AccountList`, `PersonList`…).
 
 ## Estrutura
@@ -199,6 +199,11 @@ Alias `@/` aponta para `src/`.
   do passo 5 já nasce com eles; num mês anterior ao corrente, o passo avisa que ficam de fora.
   "Alinhar ao fechamento" usa o primeiro cartão com dia de fechamento (`alignedToClosing`).
   "Configurar depois" leva a `/ciclos`, cujo estado vazio tem o link para continuar.
+- **Cadastro por convite** (FE-111): `GET /v1/auth/registration` diz o modo. Em `invite`, `/cadastro`
+  pede o código (ou o link inteiro colado); em `closed`, só avisa; se a leitura falhar, mostra o
+  formulário e o servidor decide. `/entrar` só mostra "Criar conta" no modo `open`. Segredo que chega
+  por link vem no fragmento (`#convite=…`) e é lido com `useHashSecret` (`src/lib/hash-secret.ts`),
+  que o tira do endereço e do histórico.
 - **Contas e cartões** (`/cadastros/contas`, FE-020): a lista lê `GET {ws}/accounts?include_archived=true`
   (`keys.accountsAll`, abaixo de `keys.accounts`, então os seletores e a tela invalidam juntos).
   Reordenar é por arrastar, com [`@dnd-kit/sortable`](https://dndkit.com) (alça com teclado:

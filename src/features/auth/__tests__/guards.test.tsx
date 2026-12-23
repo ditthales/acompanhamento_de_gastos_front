@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { createMemoryRouter, RouterProvider, useLocation } from 'react-router';
 import { mockAuthResponse, mockMe } from '@/test/handlers';
 import { db } from '@/test/db';
-import { createChannelHub } from '@/test/session';
+import { createChannelHub, userQueries } from '@/test/session';
 import { Can, RequireAnonymous, RequireAuth } from '../guards';
 import { SessionProvider } from '../session';
 import { createSessionStore, type SessionStore } from '../session-store';
@@ -114,7 +114,7 @@ describe('logout vindo de outra aba', () => {
 
     expect(await screen.findByRole('heading', { name: 'Entrar' })).toBeVisible();
     expect(screen.getByTestId('location')).toHaveTextContent('/entrar?next=%2Fciclos');
-    expect(queryClient.getQueryCache().getAll()).toHaveLength(0);
+    expect(userQueries(queryClient)).toHaveLength(0);
   });
 });
 

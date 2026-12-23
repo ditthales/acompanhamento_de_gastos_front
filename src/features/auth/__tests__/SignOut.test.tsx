@@ -11,7 +11,7 @@ import { apiUrl } from '@/test/handlers';
 import { db } from '@/test/db';
 import { SEED } from '@/test/seed';
 import { server } from '@/test/server';
-import { createChannelHub } from '@/test/session';
+import { createChannelHub, userQueries } from '@/test/session';
 import { reloadFromBfcacheWhenSignedOut } from '../session';
 import { createSessionStore, type SessionStore } from '../session-store';
 
@@ -93,7 +93,7 @@ describe('Sair (FE-012)', () => {
     expect(csrf).toBe('fetch');
     expect(store.getState()).toMatchObject({ status: 'anonymous', user: null });
     expect(store.getAccessToken()).toBeNull();
-    expect(queryClient.getQueryCache().getAll()).toHaveLength(0);
+    expect(userQueries(queryClient)).toHaveLength(0);
     expect(hub.sent).toContainEqual({ type: 'logout' });
   });
 
@@ -105,7 +105,7 @@ describe('Sair (FE-012)', () => {
 
     await expectSignInScreen();
     expect(store.getState().status).toBe('anonymous');
-    expect(queryClient.getQueryCache().getAll()).toHaveLength(0);
+    expect(userQueries(queryClient)).toHaveLength(0);
   });
 
   it('500 no logout também limpa tudo', async () => {
@@ -119,7 +119,7 @@ describe('Sair (FE-012)', () => {
     await clickSignOut(user);
 
     await expectSignInScreen();
-    expect(queryClient.getQueryCache().getAll()).toHaveLength(0);
+    expect(userQueries(queryClient)).toHaveLength(0);
   });
 
   it('remove as chaves do app do localStorage e deixa as de fora', async () => {

@@ -4,7 +4,7 @@ import { http, HttpResponse } from 'msw';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { axe } from 'vitest-axe';
 import { App } from '@/app/App';
-import { apiUrl } from '@/test/handlers';
+import { apiUrl, errorResponse } from '@/test/handlers';
 import { db } from '@/test/db';
 import { SEED_PASSWORD } from '@/test/seed';
 import { server } from '@/test/server';
@@ -232,8 +232,27 @@ describe('/entrar (FE-011)', () => {
   it('tem link "Criar conta" e não tem "Esqueci a senha"', async () => {
     const { user } = await renderSignIn();
     expect(screen.queryByText(/esqueci/i)).not.toBeInTheDocument();
-    await user.click(screen.getByRole('link', { name: 'Criar conta' }));
+    await user.click(await screen.findByRole('link', { name: 'Criar conta' }));
     await waitFor(() => expect(window.location.pathname).toBe('/cadastro'));
+  });
+
+  it.each(['invite', 'closed'] as const)('modo %s: esconde "Criar conta"', async (mode) => {
+    let read = false;
+    server.use(
+      http.get(apiUrl('/v1/auth/registration'), () => {
+        read = true;
+        return HttpResponse.json({ mode });
+      }),
+    );
+    await renderSignIn();
+    await waitFor(() => expect(read).toBe(true));
+    expect(screen.queryByText('Ainda não tem conta?')).not.toBeInTheDocument();
+  });
+
+  it('sem conseguir ler o modo, mostra "Criar conta"', async () => {
+    server.use(http.get(apiUrl('/v1/auth/registration'), () => errorResponse(500, 'INTERNAL')));
+    await renderSignIn();
+    expect(await screen.findByRole('link', { name: 'Criar conta' })).toBeVisible();
   });
 
   it('mostrar senha usa aria-pressed', async () => {

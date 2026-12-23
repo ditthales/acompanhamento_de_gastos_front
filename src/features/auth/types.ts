@@ -13,6 +13,9 @@ export type TokenResponse = Schemas['RefreshSession'];
 /** `POST /v1/auth/login` (BE-012) e `POST /v1/auth/register` (BE-011). */
 export type AuthResponse = Schemas['AuthSession'];
 
+/** `GET /v1/auth/registration` (BE-145). */
+export type Registration = Schemas['Registration'];
+
 export type MeWorkspace = Schemas['WorkspaceMembership'];
 
 export type Role = MeWorkspace['role'];

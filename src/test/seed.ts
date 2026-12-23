@@ -55,6 +55,7 @@ export const mockMe: MeResponse = {
   display_name: 'Ana',
   locale: 'pt-BR',
   timezone: 'America/Sao_Paulo',
+  email_verified_at: '2026-12-01T12:00:00Z',
   workspaces: [
     { id: SEED_WS, name: 'Minhas finanças', currency: 'BRL', role: 'owner' },
     { id: SHARED_WS, name: 'Finanças da família', currency: 'BRL', role: 'viewer' },
@@ -76,6 +77,7 @@ export const mockAuthResponse: AuthResponse = {
     display_name: mockMe.display_name,
     locale: mockMe.locale,
     timezone: mockMe.timezone,
+    email_verified_at: mockMe.email_verified_at,
   },
   default_workspace_id: SEED_WS,
 };
@@ -128,6 +130,7 @@ export function seed(db: Db): void {
       display_name: 'Bia',
       locale: 'pt-BR',
       timezone: 'America/Sao_Paulo',
+      email_verified_at: '2026-12-01T12:00:00Z',
       password: SEED_PASSWORD,
     },
   ];

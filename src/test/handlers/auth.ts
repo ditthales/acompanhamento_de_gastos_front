@@ -33,13 +33,25 @@ const missingCsrfHeader = (request: Request) =>
 
 /** Rotas de `/v1/auth` (BE-011 a BE-014). O cookie de refresh é `db.auth`. */
 export const authHandlers: RequestHandler[] = [
+  http.get(apiUrl('/v1/auth/registration'), () =>
+    HttpResponse.json({ mode: db.registration.mode }),
+  ),
+
   http.post(apiUrl('/v1/auth/register'), async ({ request }) => {
     const body = await parseBody(request, registerSchema);
     if ('error' in body) return body.error;
     const email = body.data.email.toLowerCase();
+    const { mode, invites } = db.registration;
+    const code = body.data.invite_code ?? '';
+    const invitedEmail = invites[code];
+    const invited = invitedEmail !== undefined && (invitedEmail ?? email) === email;
+    if (mode === 'closed' || (mode === 'invite' && !invited)) {
+      return errorResponse(403, 'REGISTRATION_NOT_ALLOWED');
+    }
     if (db.users.some((u) => u.email === email)) {
       return errorResponse(409, 'EMAIL_TAKEN', [{ field: 'email', issue: 'users_email_key' }]);
     }
+    delete invites[code];
     // bootstrap_user (BE-003): usuário, workspace pessoal, membro owner e a pessoa "eu".
     const user: DbUser = {
       id: nextId('user'),
@@ -47,6 +59,7 @@ export const authHandlers: RequestHandler[] = [
       display_name: body.data.display_name,
       locale: 'pt-BR',
       timezone: 'America/Sao_Paulo',
+      email_verified_at: null,
       password: body.data.password,
     };
     const ws = nextId('workspace');
