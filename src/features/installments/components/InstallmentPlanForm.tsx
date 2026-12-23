@@ -2,6 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import {
   Alert,
   Button,
+  Checkbox,
   Group,
   Input,
   SegmentedControl,
@@ -34,12 +35,13 @@ import { formatMonth } from '@/lib/dates';
 import { formatMoney } from '@/lib/money';
 import { useCreatePlan } from '../hooks/useCreatePlan';
 import { useUpdatePlan } from '../hooks/useUpdatePlan';
-import { firstMonthFrom, planSummary } from '../lib/plan-math';
+import { amountsText, firstMonthFrom, planSummary, sumOf } from '../lib/plan-math';
 import {
-  installmentCents,
+  amountsProblem,
   planFormDefaults,
   planFormFromPlan,
   planFormSchema,
+  resolvedAmounts,
   toPlanBody,
   toPlanChanges,
   type EditablePlan,
@@ -52,6 +54,10 @@ import { PlanSummary } from './PlanSummary';
 /** Mensagens dos erros de BE-081. */
 export const planErrors: ErrorMessageOverrides = {
   issues: {
+    total_too_small: t('installments.errors.total_too_small'),
+    installments_do_not_match_total: t(
+      'installments.errors.installments_do_not_match_total_generic',
+    ),
     amount_required: t('installments.errors.amount_required'),
     start_required: t('installments.errors.start_required'),
     current_out_of_range: t('installments.errors.current_out_of_range'),
@@ -87,6 +93,7 @@ function errorsFor(error: unknown): ErrorMessageOverrides {
 const FIELD_OF: Record<string, keyof PlanFormValues> = {
   installment_amount_cents: 'amount_cents',
   total_amount_cents: 'amount_cents',
+  first_installment_amount_cents: 'first_amount_cents',
   first_reference_month: 'first_month',
   current_reference_month: 'current_month',
 };
@@ -129,6 +136,7 @@ export function InstallmentPlanForm({
     control,
     handleSubmit,
     setError,
+    setValue,
     formState: { errors },
   } = useForm<PlanFormValues>({
     resolver: zodResolver(planFormSchema),
@@ -139,13 +147,15 @@ export function InstallmentPlanForm({
   const values = useWatch({ control }) as PlanFormValues;
   const amountMode = values.amount_mode;
   const startMode = values.start_mode;
-  const perInstallment = installmentCents(values);
+  const resolved = resolvedAmounts(values);
+  const amounts = resolved?.ok ? resolved.amounts : null;
+  const perInstallment = amounts?.installment_amount_cents ?? null;
   const count = Number(values.installments_count);
   const validCount = Number.isInteger(count) && count >= 1 && count <= 480;
 
   /** Parcela e mês de onde o resumo olha, conforme o início escolhido. */
   const summary = (() => {
-    if (perInstallment === null || !validCount) return null;
+    if (amounts === null || !validCount) return null;
     if (startMode === 'paying') {
       const current = Number(values.current_installment);
       if (!/^\d{4}-\d{2}$/.test(values.current_month) || !(current >= 1) || current > count) {
@@ -153,7 +163,7 @@ export function InstallmentPlanForm({
       }
       const reference = `${values.current_month}-01`;
       return planSummary({
-        installmentCents: perInstallment,
+        amounts,
         count,
         current,
         referenceMonth: reference,
@@ -163,7 +173,7 @@ export function InstallmentPlanForm({
     const first = startMode === 'now' ? currentMonth : `${values.first_month}-01`;
     if (startMode === 'starts' && !/^\d{4}-\d{2}$/.test(values.first_month)) return null;
     return planSummary({
-      installmentCents: perInstallment,
+      amounts,
       count,
       current: 1,
       referenceMonth: first,
@@ -229,22 +239,19 @@ export function InstallmentPlanForm({
     }
   });
 
-  const computed = (() => {
-    if (values.amount_cents === null || values.amount_cents <= 0 || !validCount) return null;
-    if (amountMode === 'total' && perInstallment !== null) {
-      return t('installments.form.fromTotal', {
-        count,
-        installment: formatMoney(perInstallment),
-        product: formatMoney(perInstallment * count),
-        total: formatMoney(values.amount_cents),
-      });
-    }
-    return t('installments.form.fromInstallment', {
-      count,
-      installment: formatMoney(values.amount_cents),
-      product: formatMoney(values.amount_cents * count),
-    });
-  })();
+  const computed =
+    amounts && validCount
+      ? t('installments.amounts.sum', {
+          parts: amountsText(amounts, count),
+          total: formatMoney(sumOf(amounts, count)),
+        })
+      : null;
+  const suggestion =
+    resolved && !resolved.ok && resolved.issue === 'installments_do_not_match_total'
+      ? resolved.suggestion.first_installment_amount_cents
+      : null;
+  const showFirst = count !== 1;
+  const differs = values.first_different && showFirst;
 
   return (
     <form
@@ -331,7 +338,11 @@ export function InstallmentPlanForm({
               name="amount_cents"
               render={({ field }) => (
                 <MoneyInput
-                  label={t(`installments.form.amount.${amountMode}`)}
+                  label={t(
+                    amountMode === 'installment' && differs
+                      ? 'installments.form.amount.others'
+                      : `installments.form.amount.${amountMode}`,
+                  )}
                   required
                   value={field.value}
                   onChange={field.onChange}
@@ -351,11 +362,53 @@ export function InstallmentPlanForm({
               {...register('installments_count')}
             />
           </SimpleGrid>
-          {computed && (
-            <Text size="sm" c="dimmed" aria-live="polite">
-              {computed}
-            </Text>
+          {showFirst && (
+            <Checkbox
+              label={t('installments.form.firstDifferent')}
+              {...register('first_different')}
+            />
           )}
+          {differs && (
+            <Controller
+              control={control}
+              name="first_amount_cents"
+              render={({ field }) => (
+                <MoneyInput
+                  label={t('installments.form.firstAmount')}
+                  required
+                  maw={220}
+                  value={field.value}
+                  onChange={field.onChange}
+                  onBlur={field.onBlur}
+                  name={field.name}
+                  error={suggestion === null ? errors.first_amount_cents?.message : undefined}
+                />
+              )}
+            />
+          )}
+          <div aria-live="polite">
+            {computed && (
+              <Text size="sm" c="dimmed">
+                {computed}
+              </Text>
+            )}
+            {resolved && !resolved.ok && suggestion !== null && (
+              <Group gap="xs">
+                <Text size="sm" c="red" style={{ flex: '1 1 240px' }}>
+                  {amountsProblem(resolved)}
+                </Text>
+                <Button
+                  size="xs"
+                  variant="light"
+                  onClick={() =>
+                    setValue('first_amount_cents', suggestion, { shouldValidate: true })
+                  }
+                >
+                  {t('installments.form.useSuggestion', { amount: formatMoney(suggestion) })}
+                </Button>
+              </Group>
+            )}
+          </div>
         </Stack>
 
         <Stack gap={6}>

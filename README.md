@@ -65,7 +65,33 @@ mensagem lista todos os problemas.
 | `npm run typecheck`  | `tsc -b --noEmit`                                                     |
 | `npm test`           | Vitest (`npm test -- --run` roda uma vez, como no CI)                 |
 | `npm run test:watch` | Vitest em modo watch                                                  |
+| `npm run e2e`        | Teste de ponta a ponta contra a API real (ver abaixo)                 |
 | `npm run api:types`  | Gera `src/api/types.ts` a partir do `openapi.json` (não editar à mão) |
+
+## Teste de ponta a ponta
+
+`npm run e2e` percorre o fluxo principal com o build de produção, a API e o banco de verdade
+(FE-105): cadastro, primeiro acesso, despesa dividida, valor combinado, acerto, fechamento, ciclo
+seguinte e novo login. Roda no Chromium, no tamanho de computador e de celular.
+
+```sh
+# no repositório do backend
+docker compose up --build --detach --wait
+
+# aqui
+npx playwright install chromium   # só na primeira vez
+npm run e2e
+```
+
+- A API é procurada em `http://localhost:3000`; para outra, use `API_PROXY_TARGET`.
+- A porta 4173 é do app. Fora do CI, um `vite preview` já aberto nela é reaproveitado, com o build
+  que ele estiver servindo.
+- Cada execução cria contas novas, então serve qualquer banco de desenvolvimento.
+- A API aceita 10 cadastros por minuto por IP. Para repetir muitas vezes, use `--workers=1`.
+
+No CI, o `e2e.yml` roda em todo PR: contra a `dev` do backend e, no PR do marco, contra a `main`. O
+backend é privado, então o job usa uma deploy key só de leitura, guardada no segredo
+`BACKEND_DEPLOY_KEY`. Quando falha, guarda vídeo, imagem e log da API por 7 dias.
 
 ## Contrato da API
 
@@ -78,7 +104,7 @@ Os `types.ts` de cada feature só dão nomes aos schemas gerados
 workspaces, pessoas, contas, categorias, regras de divisão, ciclos (com resumo, checklist, totais
 por categoria e faturas), lançamentos, parcelamentos (com projeção e saldo por credor),
 recorrentes, acertos e saldos (extrato da pessoa e saldos do ciclo), orçamentos, reservas e o corpo
-de erro com o catálogo de códigos (`openapi.json` do fim do M8 do backend). Nenhuma resposta da API tem tipo escrito à mão
+de erro com o catálogo de códigos (`openapi.json` do fim do M9 do backend). Nenhuma resposta da API tem tipo escrito à mão
 (#43); as listas também usam o schema gerado (`AccountList`, `PersonList`…).
 
 ## Estrutura
@@ -175,7 +201,8 @@ Alias `@/` aponta para `src/`.
   (`scope` do `useMutation`), então a última vale. "Todos os ciclos" edita o limite padrão; "Só
   dez-26-jan-27" (`?escopo=ciclo`), o do ciclo selecionado no cabeçalho, com o padrão como sugestão no
   campo vazio e "Voltar ao padrão". O gasto ao lado é a minha parte, de `category-totals`
-  (`useCategorySpending`), porque o `GET …/cycles/{id}/budgets` só lista quem já tem limite. Por
+  (`useCategorySpending`), porque o `GET …/cycles/{id}/budgets` só lista quem já tem limite. Em ciclo
+  fechado, "só este ciclo" mostra apenas os limites guardados nele, como o painel (BE-136). Por
   padrão só aparecem as categorias com limite; sem nenhum, a tela sugere as de maior gasto. Pai e
   filha com limite, ou filhas somando mais que o pai, dão um aviso. Toda escrita invalida
   `keys.budgetsAll` e o `keys.cycleBudgets` de todos os ciclos; fechar ciclo e arquivar categoria
@@ -251,6 +278,19 @@ Alias `@/` aponta para `src/`.
   desabilitado, com o papel ao lado. Moeda "Real brasileiro (BRL)" sempre desabilitada ("outras
   moedas em breve"). `PATCH {ws}` manda só `{ name }`, nunca `currency`, e invalida
   `keys.workspace(ws)` e `keys.me`; um `403` vira "você não tem mais permissão".
+- **Valores das parcelas** (FE-100, `features/installments/lib/plan-math.ts`): as mesmas contas do
+  backend (BE-130, D-010 de lá). Com o total, cada parcela é o total ÷ quantidade para baixo e a
+  primeira leva a diferença: "1ª de R$ 33,34 + 2 de R$ 33,33 = R$ 100,00". "A primeira parcela é
+  diferente" abre um campo, e as outras dividem o resto; quando não fecha, o formulário mostra a
+  mesma sugestão da API com um botão para usá-la. Na edição, parcela e primeira vão sempre juntas no
+  `PATCH`, porque a primeira sozinha faria o servidor redividir o total. O detalhe mostra o valor em
+  cada canhoto, menos no de ciclo fechado, cujo lançamento não muda com o plano. Plano de antes do
+  M9 (`first_installment_amount_cents` nulo) continua com todas iguais.
+- **Rateio da divisão** (`src/lib/split.ts`, FE-101): cópia do `splitAmount` do backend, para a prévia
+  bater ao centavo com o que ele grava. A diferença de arredondamento fica com "eu", menos quando eu
+  tenho 0% ou a sobra teria sinal contrário ao do valor: aí ela vai para as outras pessoas, 1 centavo
+  de cada, da maior parte para a menor (BE-131, D-011 do backend). A tabela
+  `src/lib/__tests__/split-cases.json` é cópia da de lá: mudou lá, copie de novo.
 - **Lista de ciclos** (`/ciclos`, FE-030): `useCycleList` pede `GET {ws}/cycles?limit=24` e
   "Carregar mais" pede a página seguinte com `to` = mês anterior ao último exibido (o BE-050 não
   tem cursor). O saldo projetado de cada linha vem de `GET …/summary` (`useCycleSummary`), só
@@ -413,7 +453,23 @@ Alias `@/` aponta para `src/`.
   `role`, `status`, `login()` e `logout()`. Rotas logadas ficam sob `RequireAuth`
   (anônimo → `/entrar?next=…`, com `next` validado como caminho interno) e `/entrar`/`/cadastro`
   sob `RequireAnonymous`. Botões de escrita usam `<Can role="editor">` ou `useCan('editor')`.
+  **Sair sem conexão** (`pending-logout.ts`, FE-102): se o `logout` falha por rede, `429` ou `5xx`
+  (ou não responde em 5 s), fica a marca `gastos:pending-logout`, sem dado pessoal. Com ela o app
+  não renova a sessão ao abrir: tenta sair primeiro, e de novo no evento `online` e antes de um
+  login. Entrar apaga a marca. Todo pedido que cria sessão passa por `signInOverPending`, para uma
+  saída atrasada não apagar o cookie novo, nem entre abas (Web Locks).
+  **Servidor fora do ar** (FE-103): só `401` quer dizer "sem sessão". Rede, tempo esgotado (8 s),
+  `429` e `5xx` ao abrir deixam `status: 'unavailable'`, e os guardas mostram a tela de
+  indisponível sem mudar a URL. O store tenta de novo em 2, 5, 10 e 30 s (e daí a cada 30 s), no
+  evento `online` e no botão (`retry()`). Durante o uso, access token vencido com o servidor fora
+  do ar liga `serverDown`: aparece a faixa no topo, a sessão e os formulários abertos continuam, e
+  na volta as consultas com erro são refeitas.
   Nos mocks, o usuário começa logado; o logout mockado desliga o refresh até recarregar a página.
+- **Telas de erro** (`src/app/ErrorBoundary.tsx`, FE-104): `errorElement` em dois níveis, nos filhos
+  do `Layout` (o menu continua) e na raiz (tela inteira). Todo erro que chega lá passa por
+  `reportError()`. Chunk que não carrega (versão antiga depois de um deploy) recarrega a página
+  sozinho, no máximo uma vez a cada 30 s (`chunk-reload.ts`); depois disso mostra "Há uma versão
+  nova do app". Sem internet, espera a conexão voltar.
 - **Moldura** (`src/app/Layout.tsx`, FE-004): menu lateral no computador e barra inferior no
   celular (Painel, Lançamentos, Prestações, Pessoas e "Mais"). O ciclo selecionado vem da URL
   (`/ciclos/:cycleId/…`); nas telas sem ciclo fica o último aberto, ou o atual. Trocar de ciclo

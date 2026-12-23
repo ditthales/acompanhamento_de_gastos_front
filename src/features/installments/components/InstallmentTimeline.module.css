@@ -89,8 +89,10 @@
   grid-template-areas:
     'number month'
     'number state'
+    'amount amount'
     'note note';
   align-items: baseline;
+  align-content: start;
   column-gap: 10px;
   row-gap: 2px;
   height: 100%;
@@ -128,6 +130,14 @@ a.inner:focus-visible {
   font-size: var(--mantine-font-size-sm);
   font-weight: 500;
   font-variant-numeric: tabular-nums;
+}
+
+.amount {
+  grid-area: amount;
+  margin-top: 6px;
+  font-size: var(--mantine-font-size-sm);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .state {

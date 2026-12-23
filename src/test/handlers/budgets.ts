@@ -41,12 +41,17 @@ function usage(limit: number, spent: number) {
 
 const STATUS_ORDER = { over: 0, near: 1, ok: 2 };
 
-/** `GET {ws}/cycles/{id}/budgets` (BE-122): a minha parte do gasto; o pai soma as filhas. */
+/**
+ * `GET {ws}/cycles/{id}/budgets` (BE-122): a minha parte do gasto; o pai soma as filhas. Ciclo
+ * fechado só tem os limites guardados nele (BE-136).
+ */
 export function cycleBudgets(ws: string, cycleId: string): CycleBudgets {
   const own = budgetsOf(ws, cycleId);
+  const closed = db.cycles.find((c) => c.id === cycleId)?.status === 'closed';
+  const defaults = closed ? [] : budgetsOf(ws, null);
   const limits = [
     ...own,
-    ...budgetsOf(ws, null).filter((d) => !own.some((o) => o.category_id === d.category_id)),
+    ...defaults.filter((d) => !own.some((o) => o.category_id === d.category_id)),
   ].sort(byCategoryOrder(ws));
   const categories = inWorkspace<Category>(db.categories, ws);
   const expenses = inWorkspace(db.transactions, ws).filter(

@@ -2,6 +2,7 @@ import { useMutation } from '@tanstack/react-query';
 import { flushSync } from 'react-dom';
 import { api } from '@/api/client';
 import { useAnonymousOutlet } from '../guards';
+import { signInOverPending } from '../pending-logout';
 import type { RegisterBody } from '../schemas';
 import { useSession } from '../session';
 import type { AuthResponse } from '../types';
@@ -19,7 +20,7 @@ export function useSignUp() {
   const outlet = useAnonymousOutlet();
   return useMutation({
     mutationFn: async (body: RegisterBody) => {
-      const res = await api.post<AuthResponse>('/v1/auth/register', body);
+      const res = await signInOverPending(() => api.post<AuthResponse>('/v1/auth/register', body));
       flushSync(() => outlet?.setAfterAuth(AFTER_SIGN_UP));
       try {
         await session.login(res);

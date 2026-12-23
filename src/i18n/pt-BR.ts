@@ -270,6 +270,8 @@ export const ptBR = {
     loadError: 'Não foi possível carregar os orçamentos.',
     empty: {
       title: 'Nenhum limite ainda',
+      closedTitle: 'Este ciclo fechou sem limites',
+      closedBody: 'Os limites que valem agora estão em "Todos os ciclos".',
       body: 'Escolha uma categoria e diga quanto quer gastar nela por ciclo. O painel avisa quando o gasto chegar perto.',
       viewer: 'Quando alguém definir limites neste espaço, eles aparecem aqui.',
       suggestions: 'Onde você mais gastou em {cycle}',
@@ -743,6 +745,12 @@ export const ptBR = {
     lastInstallment: 'Última parcela',
     progress: 'Parcela {current} de {total}',
     newPlan: 'Nova compra parcelada',
+    /** Como as parcelas são ditas no formulário e no detalhe (FE-100). */
+    amounts: {
+      equal: '{count}x de {amount}',
+      firstDiffers: '1ª de {first} + {rest} de {amount}',
+      sum: '{parts} = {total}',
+    },
     form: {
       title: 'Nova compra parcelada',
       description: 'Descrição',
@@ -753,10 +761,15 @@ export const ptBR = {
       category: 'Categoria',
       amountMode: 'Informar',
       amountModes: { installment: 'Valor da parcela', total: 'Valor total' },
-      amount: { installment: 'Valor da parcela', total: 'Valor total da compra' },
+      amount: {
+        installment: 'Valor da parcela',
+        others: 'Valor das outras parcelas',
+        total: 'Valor total da compra',
+      },
+      firstDifferent: 'A primeira parcela é diferente',
+      firstAmount: 'Valor da 1ª parcela',
+      useSuggestion: 'Usar {amount} na 1ª',
       count: 'Número de parcelas',
-      fromTotal: '{count} × {installment} = {product} (total informado {total})',
-      fromInstallment: '{count} × {installment} = {product}',
       startMode: 'Em que parcela está?',
       startModes: { now: 'Começa agora', paying: 'Já estou pagando', starts: 'Começa em' },
       nowHint: '1ª parcela em {month}, o mês do ciclo atual.',
@@ -784,6 +797,10 @@ export const ptBR = {
     },
     errors: {
       amount_required: 'Informe o valor da parcela ou o total.',
+      total_too_small: 'O total é menor que 1 centavo por parcela.',
+      installments_do_not_match_total:
+        'O resto não se divide em partes iguais. O mais perto é {first} na 1ª e {amount} nas outras.',
+      installments_do_not_match_total_generic: 'As parcelas não somam o total da compra.',
       start_required: 'Informe quando começa.',
       current_out_of_range: 'A parcela atual não pode passar do número de parcelas.',
       account_archived: 'Este local está arquivado. Escolha outro.',
@@ -830,7 +847,6 @@ export const ptBR = {
       endsOn: 'Termina em',
       purchase: 'Compra em {date}',
       total: 'Total da compra {amount}',
-      perInstallment: '{count} × {amount}',
     },
     timeline: {
       title: 'Parcelas',
@@ -1617,6 +1633,7 @@ export const ptBR = {
     cancel: 'Cancelar',
     close: 'Fechar',
     retry: 'Tentar de novo',
+    retrying: 'Tentando…',
     confirm: 'Confirmar',
     undo: 'Desfazer',
     clear: 'Limpar',
@@ -1675,6 +1692,17 @@ export const ptBR = {
       retryIn: 'O botão Entrar volta a funcionar em {time}.',
       noAccount: 'Ainda não tem conta?',
       signUpLink: 'Criar conta',
+      pendingLogout:
+        'Você saiu neste aparelho. Falta avisar o servidor; faremos isso quando a internet voltar.',
+    },
+    /** Servidor fora do ar (FE-103). */
+    unavailable: {
+      title: 'Não conseguimos falar com o servidor',
+      offlineTitle: 'Você está sem internet',
+      description: 'Tentamos de novo sozinhos. A tela abre assim que ele responder.',
+      offlineDescription: 'A tela abre assim que a conexão voltar.',
+      banner: 'O servidor não responde. O que você digitou continua aqui.',
+      offlineBanner: 'Você está sem internet. O que você digitou continua aqui.',
     },
     /** `/cadastro` (FE-010). */
     signUp: {
@@ -1696,6 +1724,17 @@ export const ptBR = {
     generic: 'Algo deu errado. Tente de novo.',
     notFound: 'Página não encontrada.',
     backToHome: 'Voltar para o início',
+    /** Telas de erro (FE-104). */
+    screen: {
+      title: 'Esta tela teve um problema',
+      description: 'Tente de novo. Se continuar, volte para o painel.',
+      home: 'Ir para o painel',
+      updateTitle: 'Há uma versão nova do app',
+      updateDescription: 'Atualize para continuar.',
+      update: 'Atualizar',
+      offlineTitle: 'Você está sem internet',
+      offlineDescription: 'A tela abre assim que a conexão voltar.',
+    },
   },
   /** Erros de leitura de valor e de expressão (`parseMoney`, `evalMoneyExpression`, FE-005). */
   money: {

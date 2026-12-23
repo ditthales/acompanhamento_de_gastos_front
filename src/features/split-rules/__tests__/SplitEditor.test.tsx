@@ -11,6 +11,7 @@ import { server } from '@/test/server';
 import { SplitEditor } from '../components/SplitEditor';
 import {
   applySuggestion,
+  localParts,
   MINE,
   rememberRule,
   splitError,
@@ -218,6 +219,27 @@ describe('Editor de divisão (FE-052)', () => {
 describe('Sugestão de regra por categoria', () => {
   const rules = [makeSplitRule({ id: SEED.splitRule })];
   const mercado = mockId('category', 1);
+
+  it('prévia de regra sem mim: eu fico com 0, e o centavo vai para uma das pessoas (BE-131)', () => {
+    const half = (id: string, person_name: string) => ({
+      person_id: id,
+      person_name,
+      is_self: false,
+      percent: 50,
+      income_cents: null,
+      ratio: 0.5,
+    });
+    const rule = makeSplitRule({
+      method: 'percent',
+      participants: [half(PARTNER, 'Parceira'), half(MOTHER, 'Mãe')],
+    });
+    const parts = localParts({ ...MINE, mode: 'rule', ruleId: rule.id }, 1001, rule, 'Ana');
+    expect(parts.map((p) => [p.person_name, p.amount_cents])).toEqual([
+      ['Ana', 0],
+      ['Parceira', 500],
+      ['Mãe', 501],
+    ]);
+  });
 
   it('lembra a última regra da categoria e pré-seleciona se a divisão não foi mexida', () => {
     rememberRule(mercado, { ...MINE, mode: 'rule', ruleId: SEED.splitRule });

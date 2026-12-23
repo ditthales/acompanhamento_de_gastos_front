@@ -2,6 +2,7 @@ import { Center, Loader } from '@mantine/core';
 import { useMemo, useState, type ReactNode } from 'react';
 import { Navigate, Outlet, useLocation, useOutletContext, useSearchParams } from 'react-router';
 import { t } from '@/i18n/pt-BR';
+import { ServerDownBanner, ServerUnavailable } from './components/ServerUnavailable';
 import { safeNext, signInPath } from './next';
 import { useSession } from './session';
 import type { Role } from './types';
@@ -17,17 +18,24 @@ function SessionLoading() {
 /**
  * Rotas logadas. Anônimo vai para `/entrar?next=<rota>`. Depois de Sair (FE-012) vai para
  * `/entrar` sem `next`: quem entrar depois começa do início, não na tela do usuário anterior.
+ * Servidor fora do ar não redireciona (FE-103): a URL fica, e a tela abre quando ele voltar.
  */
 export function RequireAuth() {
-  const { status, signedOutBy } = useSession();
+  const { status, signedOutBy, serverDown } = useSession();
   const location = useLocation();
   if (status === 'loading') return <SessionLoading />;
+  if (status === 'unavailable') return <ServerUnavailable />;
   if (status === 'anonymous') {
     const to =
       signedOutBy === 'logout' ? '/entrar' : signInPath(location.pathname + location.search);
     return <Navigate to={to} replace />;
   }
-  return <Outlet />;
+  return (
+    <>
+      {serverDown && <ServerDownBanner />}
+      <Outlet />
+    </>
+  );
 }
 
 /** O que `RequireAnonymous` passa às telas de `/entrar` e `/cadastro` pelo `<Outlet context>`. */
@@ -50,6 +58,7 @@ export function RequireAnonymous() {
   const [afterAuth, setAfterAuth] = useState<string | null>(null);
   const context = useMemo<AnonymousOutletContext>(() => ({ setAfterAuth }), []);
   if (status === 'loading') return <SessionLoading />;
+  if (status === 'unavailable') return <ServerUnavailable />;
   if (status === 'authenticated') {
     const to = safeNext(afterAuth) ?? safeNext(params.get('next')) ?? '/';
     return <Navigate to={to} replace />;

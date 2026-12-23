@@ -1,3 +1,6 @@
+import type { SplitRule } from '@/features/split-rules/types';
+import type { TransactionShare } from '@/features/transactions/types';
+import { splitAmount, weightsFromRule } from '@/lib/split';
 import { HttpResponse } from 'msw';
 import type { z } from 'zod';
 import type { ApiErrorDetail } from '@/api/errors';
@@ -121,3 +124,23 @@ export async function parseBody<S extends z.ZodType>(
 }
 
 export const now = () => new Date().toISOString();
+
+/** Partes das outras pessoas num valor, pela regra: o mesmo rateio da API (BE-131), sem as de 0. */
+export function ruleShares(
+  rule: Pick<SplitRule, 'method' | 'participants'> | undefined,
+  amountCents: number,
+): TransactionShare[] {
+  if (!rule) return [];
+  const { shares } = splitAmount(amountCents, weightsFromRule(rule.method, rule.participants));
+  return shares.flatMap((s, i) =>
+    s.is_self || s.amount_cents === 0
+      ? []
+      : [
+          {
+            person_id: s.person_id,
+            person_name: rule.participants[i]!.person_name,
+            amount_cents: s.amount_cents,
+          },
+        ],
+  );
+}

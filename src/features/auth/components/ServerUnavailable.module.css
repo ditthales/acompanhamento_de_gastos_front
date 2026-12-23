@@ -1,0 +1,44 @@
+.title:focus {
+  outline: none;
+}
+
+.banner {
+  position: fixed;
+  inset: 0 0 auto;
+  /* Acima dos diálogos e painéis (200) e abaixo dos avisos (1000). */
+  z-index: 900;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--mantine-spacing-md);
+  height: var(--server-down-height);
+  padding-inline: var(--mantine-spacing-md);
+  background: var(--mantine-color-dark-6);
+  color: var(--mantine-color-white);
+}
+
+:global(:root) {
+  --server-down-height: 56px;
+}
+
+:global(:root[data-server-down]) {
+  & body {
+    padding-top: var(--server-down-height);
+  }
+
+  /* Tudo que é fixo no topo desce junto com a página. */
+  & :global(.mantine-AppShell-header),
+  & :global(.mantine-AppShell-navbar) {
+    margin-top: var(--server-down-height);
+  }
+
+  & :global(.mantine-Drawer-inner),
+  & :global(.mantine-Modal-inner) {
+    top: var(--server-down-height);
+  }
+
+  /* O diálogo em tela cheia mede pela janela, não pelo espaço que sobrou. */
+  & :global(.mantine-Modal-root[data-full-screen] .mantine-Modal-content) {
+    height: calc(100dvh - var(--server-down-height));
+  }
+}

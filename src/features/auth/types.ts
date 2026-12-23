@@ -20,7 +20,11 @@ export type Role = MeWorkspace['role'];
 /** `GET /v1/me` (BE-015). */
 export type MeResponse = Schemas['Me'];
 
-export type SessionStatus = 'loading' | 'authenticated' | 'anonymous';
+/**
+ * `unavailable` (FE-103): o servidor não respondeu ao abrir o app, então não dá para saber se a
+ * sessão vale. Só um `401` leva a `anonymous`.
+ */
+export type SessionStatus = 'loading' | 'authenticated' | 'anonymous' | 'unavailable';
 
 /** O que a interface vê da sessão. O token não entra aqui: fica só dentro do store. */
 export interface SessionState {
@@ -35,4 +39,8 @@ export interface SessionState {
    * usuário anterior. Ausente no boot anônimo, quando a sessão venceu e quando outra aba saiu.
    */
   signedOutBy?: 'logout';
+  /** Saíram neste aparelho, mas o servidor ainda não sabe (FE-102). Só no estado anônimo. */
+  pendingLogout?: true;
+  /** O access token venceu e o servidor não responde (FE-103). Só no estado autenticado. */
+  serverDown?: true;
 }

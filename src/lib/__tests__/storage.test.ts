@@ -1,5 +1,11 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { APP_STORAGE_PREFIX, clearAppStorage, readPreference, writePreference } from '../storage';
+import {
+  APP_STORAGE_PREFIX,
+  clearAppStorage,
+  readPreference,
+  removePreference,
+  writePreference,
+} from '../storage';
 
 afterEach(() => localStorage.clear());
 
@@ -14,6 +20,14 @@ describe('preferências no localStorage', () => {
     expect(readPreference('nada')).toBeNull();
     localStorage.setItem(`${APP_STORAGE_PREFIX}ruim`, '{');
     expect(readPreference('ruim')).toBeNull();
+  });
+
+  it('removePreference apaga só a chave pedida', () => {
+    writePreference('a', 1);
+    writePreference('b', 2);
+    removePreference('a');
+    expect(readPreference('a')).toBeNull();
+    expect(readPreference('b')).toBe(2);
   });
 
   it('clearAppStorage apaga só as chaves do app', () => {

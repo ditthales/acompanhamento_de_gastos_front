@@ -1,5 +1,6 @@
 import { useMutation } from '@tanstack/react-query';
 import { api } from '@/api/client';
+import { signInOverPending } from '../pending-logout';
 import type { LoginBody } from '../schemas';
 import { useSession } from '../session';
 import type { AuthResponse } from '../types';
@@ -13,7 +14,7 @@ export function useLogin() {
   const session = useSession();
   return useMutation({
     mutationFn: async (body: LoginBody) => {
-      const res = await api.post<AuthResponse>('/v1/auth/login', body);
+      const res = await signInOverPending(() => api.post<AuthResponse>('/v1/auth/login', body));
       await session.login(res);
       return res;
     },

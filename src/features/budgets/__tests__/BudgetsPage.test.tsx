@@ -240,16 +240,48 @@ describe('Orçamentos (FE-090)', () => {
     expect(within(transport).getAllByRole('listitem')).toHaveLength(2);
   });
 
-  it('ciclo fechado: os limites próprios dele só aparecem para leitura', async () => {
-    setBudget(MARKET, 50000);
+  it('ciclo fechado: só os limites guardados nele, para leitura', async () => {
     setBudget(MARKET, 40000, SEED.cycles.closed);
+    setBudget(MARKET, 50000);
+    // Padrões criados depois: não entram, nem no aviso de pai e filha.
+    setBudget(TRANSPORT, 60000, SEED.cycles.closed);
+    setBudget(UBER, 70000);
     const { user } = await renderBudgets(SEED.cycles.closed);
-    // O padrão continua editável.
-    expect(await field('Mercado')).toHaveValue('500,00');
+    await field('Mercado');
+    await user.click(screen.getByRole('switch', { name: 'Mostrar todas as categorias' }));
     await user.click(screen.getByRole('radio', { name: 'Só nov-dez-26' }));
+
     expect(await screen.findByText('Limite de R$ 400,00')).toBeVisible();
+    expect(screen.getByText('Limite de R$ 600,00')).toBeVisible();
     expect(screen.getByText(/Este ciclo está fechado/)).toBeVisible();
-    expect(screen.queryByRole('textbox', { name: 'Limite de Mercado' })).not.toBeInTheDocument();
+    expect(within(screen.getByRole('list', { name: 'Orçamentos' })).getAllByRole('listitem'))
+      // Nem as outras categorias, nem o Uber.
+      .toHaveLength(2);
+    expect(screen.queryByText(/^Padrão|^Só neste ciclo|já conta as subcategorias/)).toBeNull();
+    expect(screen.queryByRole('button', { name: /ao padrão/ })).toBeNull();
+    expect(screen.queryByRole('textbox', { name: 'Limite de Mercado' })).toBeNull();
+  });
+
+  it('ciclo que fechou sem limites diz isso, e o padrão continua editável em todos', async () => {
+    setBudget(MARKET, 50000);
+    const { user, container } = await renderBudgets(SEED.cycles.closed);
+    await field('Mercado');
+    await user.click(screen.getByRole('radio', { name: 'Só nov-dez-26' }));
+    expect(await screen.findByText('Este ciclo fechou sem limites')).toBeVisible();
+    expect(screen.queryByText('Mercado')).toBeNull();
+    expect(screen.queryByRole('list', { name: /^Onde você mais gastou/ })).toBeNull();
+    expect(screen.queryByRole('textbox', { name: 'Adicionar categoria' })).toBeNull();
+    expect(await axe(container)).toHaveNoViolations();
+    expect(cycleBudgets(SEED_WS, SEED.cycles.closed)).toEqual({
+      items: [],
+      totals: { limit_cents: 0, spent_cents: 0, remaining_cents: 0 },
+    });
+
+    await user.click(screen.getByRole('radio', { name: 'Todos os ciclos' }));
+    const input = await field('Mercado');
+    await user.clear(input);
+    await user.type(input, '550{Enter}');
+    await waitFor(() => expect(budget(MARKET)).toBe(55000));
   });
 
   it('viewer vê os limites, sem editar', async () => {

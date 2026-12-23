@@ -10,6 +10,13 @@ import type {
   PlanStatus,
 } from '@/features/installments/types';
 import { createPlanSchema, updatePlanSchema } from '@/features/installments/schemas';
+import {
+  amountOf,
+  fromInstallment,
+  resolveTotal,
+  sumOf,
+  type PlanAmounts,
+} from '@/features/installments/lib/plan-math';
 import type { Cycle } from '@/features/cycles/types';
 import { addMonths, clampDay, monthsBetween, parseIsoDate, toIsoDate } from '@/lib/dates';
 import { db, inWorkspace, unscoped, type Scoped } from '../db';
@@ -24,6 +31,7 @@ import {
   now,
   parseBody,
   wsUrl,
+  ruleShares,
 } from './shared';
 
 /** Mês de referência padrão (BE-080): o do ciclo `open`, ou o mês corrente. */
@@ -43,12 +51,15 @@ export function selfRatio(ws: string, splitRuleId: string | null): number {
 export function planStatus(
   plan: Pick<
     InstallmentPlan,
-    'installment_amount_cents' | 'installments_count' | 'first_reference_month' | 'cancelled_at'
+    | 'installment_amount_cents'
+    | 'first_installment_amount_cents'
+    | 'installments_count'
+    | 'first_reference_month'
+    | 'cancelled_at'
   >,
   referenceMonth: string,
   myRatio: number,
 ): PlanStatus {
-  const amount = plan.installment_amount_cents;
   const count = plan.installments_count;
   const current = monthsBetween(plan.first_reference_month, referenceMonth) + 1;
   let state: PlanState;
@@ -66,7 +77,8 @@ export function planStatus(
     currentNumber = current;
     remaining = count - current;
   }
-  const outstanding = remaining * amount;
+  const outstanding =
+    state === 'not_started' ? sumOf(plan, count) : remaining * plan.installment_amount_cents;
   return {
     reference_month: referenceMonth,
     state,
@@ -74,7 +86,7 @@ export function planStatus(
     remaining,
     outstanding_cents: outstanding,
     my_ratio: myRatio,
-    my_installment_cents: Math.round(amount * myRatio),
+    my_installment_cents: Math.round(amountOf(plan, currentNumber) * myRatio),
     my_outstanding_cents: Math.round(outstanding * myRatio),
     responsibility: myRatio >= 1 ? 'mine' : myRatio <= 0 ? 'others' : 'shared',
   };
@@ -89,6 +101,65 @@ export function planView(row: Scoped<InstallmentPlan>, month: string): Installme
     account_name: account?.name ?? plan.account_name,
     status: planStatus(plan, month, selfRatio(row.workspace_id, plan.split_rule_id)),
   };
+}
+
+type AmountsBody = {
+  installment_amount_cents?: number | undefined;
+  first_installment_amount_cents?: number | undefined;
+  total_amount_cents?: number | null | undefined;
+};
+type StoredAmounts = Required<PlanAmounts> & { total_amount_cents: number | null };
+
+const stored = (amounts: PlanAmounts, total: number | null): StoredAmounts => ({
+  installment_amount_cents: amounts.installment_amount_cents,
+  first_installment_amount_cents: amounts.first_installment_amount_cents ?? null,
+  total_amount_cents: total,
+});
+
+/** Valores do `POST` (BE-130): pelo total ou pela parcela, com ou sem a primeira. */
+function newAmounts(
+  { installment_amount_cents, first_installment_amount_cents, total_amount_cents }: AmountsBody,
+  count: number,
+): StoredAmounts | { error: Response } {
+  const first = first_installment_amount_cents ?? null;
+  if (typeof total_amount_cents === 'number') {
+    const resolved = resolveTotal(total_amount_cents, count, first);
+    if (resolved.ok) return stored(resolved.amounts, total_amount_cents);
+    return {
+      error:
+        resolved.issue === 'total_too_small'
+          ? businessRule(resolved.issue, { field: 'total_amount_cents' })
+          : businessRule(resolved.issue, {
+              field: 'first_installment_amount_cents',
+              suggestion: resolved.suggestion,
+            }),
+    };
+  }
+  if (installment_amount_cents === undefined) {
+    return { error: businessRule('amount_required', { field: 'installment_amount_cents' }) };
+  }
+  const amounts = fromInstallment(installment_amount_cents, count, first);
+  return stored(amounts, first === null ? null : sumOf(amounts, count));
+}
+
+/** Valores depois do `PATCH` (`resolvePatchAmounts` do backend). */
+function patchedAmounts(
+  row: InstallmentPlan,
+  body: AmountsBody,
+  count: number,
+): StoredAmounts | { error: Response } {
+  const { installment_amount_cents: installment, first_installment_amount_cents: first } = body;
+  if (typeof body.total_amount_cents === 'number') return newAmounts(body, count);
+  const total = body.total_amount_cents === null ? null : row.total_amount_cents;
+  if (first !== undefined && installment === undefined && total !== null) {
+    return newAmounts({ total_amount_cents: total, first_installment_amount_cents: first }, count);
+  }
+  const changed = installment !== undefined || first !== undefined;
+  if (!changed && count === row.installments_count) return stored(row, total);
+  const amounts = changed
+    ? fromInstallment(installment ?? row.installment_amount_cents, count, first ?? null)
+    : row;
+  return stored(amounts, total === null && first === undefined ? null : sumOf(amounts, count));
 }
 
 /** Plano novo: a situação é calculada na resposta (`planView`); aqui fica um marcador. */
@@ -124,13 +195,6 @@ export function generateInstallments(ws: string, plan: InstallmentPlan, userId: 
   const rule = plan.split_rule_id
     ? inWorkspace(db.splitRules, ws).find((r) => r.id === plan.split_rule_id)
     : undefined;
-  const shares = (rule?.participants ?? [])
-    .filter((p) => !p.is_self)
-    .map((p) => ({
-      person_id: p.person_id,
-      person_name: p.person_name,
-      amount_cents: Math.round(plan.installment_amount_cents * p.ratio),
-    }));
   let count = 0;
   for (const cycle of inWorkspace(db.cycles, ws)) {
     if (cycle.status === 'closed') continue;
@@ -139,6 +203,8 @@ export function generateInstallments(ws: string, plan: InstallmentPlan, userId: 
     if (db.transactions.some((t) => t.installment_plan_id === plan.id && t.cycle_id === cycle.id)) {
       continue;
     }
+    const amount = amountOf(plan, n);
+    const shares = ruleShares(rule, amount);
     const purchaseInCycle =
       plan.purchase_date !== null &&
       plan.purchase_date >= cycle.start_date &&
@@ -151,7 +217,7 @@ export function generateInstallments(ws: string, plan: InstallmentPlan, userId: 
         account_id: plan.account_id,
         category_id: plan.category_id,
         description: plan.description,
-        amount_cents: plan.installment_amount_cents,
+        amount_cents: amount,
         occurred_on: n === 1 && purchaseInCycle ? plan.purchase_date! : cycle.start_date,
         due_date:
           account && account.kind !== 'credit_card' && account.due_day
@@ -159,8 +225,7 @@ export function generateInstallments(ws: string, plan: InstallmentPlan, userId: 
             : null,
         split_rule_id: plan.split_rule_id,
         shares,
-        my_amount_cents:
-          plan.installment_amount_cents - shares.reduce((sum, x) => sum + x.amount_cents, 0),
+        my_amount_cents: amount - shares.reduce((sum, x) => sum + x.amount_cents, 0),
         installment_plan_id: plan.id,
         installment_number: n,
         installments_count: plan.installments_count,
@@ -250,8 +315,10 @@ export const installmentHandlers: RequestHandler[] = [
         others: { monthly_cents: 0, outstanding_cents: 0 },
       },
     };
-    for (const { installment_amount_cents: amount, status } of plans) {
+    for (const plan of plans) {
+      const { status } = plan;
       if (status.state !== 'active') continue;
+      const amount = amountOf(plan, status.current_number);
       totals.monthly_cents += amount;
       totals.my_monthly_cents += status.my_installment_cents;
       totals.outstanding_cents += status.outstanding_cents;
@@ -301,7 +368,7 @@ export const installmentHandlers: RequestHandler[] = [
       };
       group.plans_count += 1;
       group.outstanding_cents += plan.status.outstanding_cents;
-      group.monthly_cents += plan.installment_amount_cents;
+      group.monthly_cents += amountOf(plan, plan.status.current_number);
       group.my_outstanding_cents += plan.status.outstanding_cents * plan.status.my_ratio;
       groups.set(plan.account_id, group);
     }
@@ -329,7 +396,7 @@ export const installmentHandlers: RequestHandler[] = [
     const plans = db.plans
       .filter((p) => p.workspace_id === auth.ws && !p.cancelled_at)
       .map((p) => ({
-        amount: p.installment_amount_cents,
+        plan: p,
         first: p.first_reference_month,
         last: addMonths(p.first_reference_month, p.installments_count - 1),
         ratio: selfRatio(auth.ws, p.split_rule_id),
@@ -340,8 +407,10 @@ export const installmentHandlers: RequestHandler[] = [
         const month = addMonths(from, i);
         const paying = plans.filter((p) => p.first <= month && month <= p.last);
         const ending = plans.filter((p) => p.last === month);
+        const amount = (p: (typeof plans)[number]) =>
+          amountOf(p.plan, monthsBetween(p.first, month) + 1);
         const sum = (list: typeof plans, mine: boolean) =>
-          Math.round(list.reduce((acc, p) => acc + p.amount * (mine ? p.ratio : 1), 0));
+          Math.round(list.reduce((acc, p) => acc + amount(p) * (mine ? p.ratio : 1), 0));
         return {
           month,
           total_cents: sum(paying, false),
@@ -389,11 +458,8 @@ export const installmentHandlers: RequestHandler[] = [
       if (account.archived_at) return businessRule('account_archived', { field: 'account_id' });
     }
     const count = body.installments_count ?? row.installments_count;
-    const amount =
-      body.installment_amount_cents ??
-      (typeof body.total_amount_cents === 'number'
-        ? Math.round(body.total_amount_cents / count)
-        : row.installment_amount_cents);
+    const amounts = patchedAmounts(row, body, count);
+    if ('error' in amounts) return amounts.error;
     const first = body.first_reference_month ?? row.first_reference_month;
 
     // D-002 do backend: o novo início não pode repetir o número de uma parcela de ciclo fechado.
@@ -426,12 +492,9 @@ export const installmentHandlers: RequestHandler[] = [
       ...(body.account_id !== undefined ? { account_id: body.account_id } : {}),
       ...(body.category_id !== undefined ? { category_id: body.category_id } : {}),
       ...(body.split_rule_id !== undefined ? { split_rule_id: body.split_rule_id } : {}),
-      ...(body.total_amount_cents !== undefined
-        ? { total_amount_cents: body.total_amount_cents }
-        : {}),
       ...(body.purchase_date !== undefined ? { purchase_date: body.purchase_date } : {}),
       installments_count: count,
-      installment_amount_cents: amount,
+      ...amounts,
       first_reference_month: first,
       last_reference_month: addMonths(first, count - 1),
     });
@@ -441,13 +504,6 @@ export const installmentHandlers: RequestHandler[] = [
     const rule = row.split_rule_id
       ? inWorkspace(db.splitRules, auth.ws).find((r) => r.id === row.split_rule_id)
       : undefined;
-    const shares = (rule?.participants ?? [])
-      .filter((p) => !p.is_self)
-      .map((p) => ({
-        person_id: p.person_id,
-        person_name: p.person_name,
-        amount_cents: Math.round(amount * p.ratio),
-      }));
     let updated = 0;
     let deleted = 0;
     for (const { tx, cycle } of writableInstallments(auth.ws, row.id)) {
@@ -458,6 +514,8 @@ export const installmentHandlers: RequestHandler[] = [
         deleted += 1;
         continue;
       }
+      const amount = amountOf(row, n);
+      const shares = ruleShares(rule, amount);
       Object.assign(tx, {
         description: row.description,
         account_id: row.account_id,
@@ -511,14 +569,8 @@ export const installmentHandlers: RequestHandler[] = [
     if (body.id && db.plans.some((p) => p.id === body.id)) {
       return errorResponse(409, 'DUPLICATE_ID');
     }
-    const amount =
-      body.installment_amount_cents ??
-      (body.total_amount_cents !== undefined
-        ? Math.round(body.total_amount_cents / body.installments_count)
-        : undefined);
-    if (amount === undefined) {
-      return businessRule('amount_required', { field: 'installment_amount_cents' });
-    }
+    const amounts = newAmounts(body, body.installments_count);
+    if ('error' in amounts) return amounts.error;
     if (
       body.current_installment !== undefined &&
       body.current_installment > body.installments_count
@@ -545,11 +597,10 @@ export const installmentHandlers: RequestHandler[] = [
         account_name: account.name,
         category_id: body.category_id ?? null,
         split_rule_id: body.split_rule_id ?? null,
-        installment_amount_cents: amount,
+        ...amounts,
         installments_count: body.installments_count,
         first_reference_month: first,
         last_reference_month: addMonths(first, body.installments_count - 1),
-        total_amount_cents: body.total_amount_cents ?? null,
         purchase_date: body.purchase_date ?? null,
         cancelled_at: null,
       }),
