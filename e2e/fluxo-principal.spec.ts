@@ -3,6 +3,9 @@ import { expect, test } from '@playwright/test';
 import { apiClient, watchCsp } from './csp';
 import { button, field, newUser, openMenu, pick, reads } from './helpers';
 
+type Item = { id: string };
+type Items = { items: Item[] };
+
 test('do cadastro ao ciclo seguinte, com a API de verdade', async ({ page, context }) => {
   const user = newUser();
   const violations = await watchCsp(context);
@@ -141,44 +144,48 @@ test('do cadastro ao ciclo seguinte, com a API de verdade', async ({ page, conte
 
   await test.step('percorrer todas as telas, sem nada bloqueado pela CSP', async () => {
     const cyclePath = new URL(page.url()).pathname;
-    const [account] = (await api('/accounts')).items;
-    const person = (await api('/people')).items.at(-1);
+    const [account] = (await api<Items>('/accounts')).items;
+    const person = (await api<Items>('/people')).items.at(-1);
     const month = `${new Date().toISOString().slice(0, 7)}-01`;
-    const plan = await api('/installment-plans', {
+    const { plan } = await api<{ plan: Item }>('/installment-plans', {
       description: 'Notebook',
       account_id: account?.id,
       installments_count: 10,
       installment_amount_cents: 35_000,
       first_reference_month: month,
     });
-    const goal = await api('/goals', { name: 'Viagem', target_cents: 500_000 });
+    const goal = await api<Item>('/goals', { name: 'Viagem', target_cents: 500_000 });
 
-    for (const path of [
-      cyclePath,
-      `${cyclePath}/lancamentos`,
-      '/ciclos',
-      '/prestacoes',
-      `/prestacoes/${plan.id}`,
-      '/prestacoes/projecao',
-      '/prestacoes/credores',
-      '/pessoas',
-      `/pessoas/${person?.id}`,
-      '/reservas',
-      `/reservas/${goal.id}`,
-      '/cadastros/contas',
-      '/cadastros/categorias',
-      '/cadastros/orcamentos',
-      '/cadastros/divisao',
-      '/cadastros/recorrentes',
-      '/configuracoes',
-    ]) {
+    const screens: [path: string, heading: string][] = [
+      [cyclePath, 'Resumo do mês'],
+      [`${cyclePath}/lancamentos`, 'Lançamentos'],
+      ['/ciclos', 'Ciclos'],
+      ['/prestacoes', 'Prestações'],
+      [`/prestacoes/${plan.id}`, 'Notebook'],
+      ['/prestacoes/projecao', 'Projeção de término'],
+      ['/prestacoes/credores', 'Saldo por credor'],
+      ['/pessoas', 'Pessoas'],
+      [`/pessoas/${person?.id}`, 'Mãe'],
+      ['/reservas', 'Reservas'],
+      [`/reservas/${goal.id}`, 'Viagem'],
+      ['/cadastros/contas', 'Contas e cartões'],
+      ['/cadastros/categorias', 'Categorias'],
+      ['/cadastros/orcamentos', 'Orçamentos'],
+      ['/cadastros/divisao', 'Regras de divisão'],
+      ['/cadastros/recorrentes', 'Itens recorrentes'],
+      ['/configuracoes', 'Configurações'],
+    ];
+    for (const [path, heading] of screens) {
       // Pela navegação do próprio app: recarregar a cada tela esbarraria no limite de renovações.
       await page.evaluate((to) => {
         history.pushState(null, '', to);
         dispatchEvent(new PopStateEvent('popstate'));
       }, path);
+      await expect(
+        page.getByRole('main').getByRole('heading', { name: heading, exact: true }),
+        path,
+      ).toBeVisible();
       await page.waitForLoadState('networkidle');
-      await expect(page.getByRole('main').getByRole('heading').first(), path).toBeVisible();
       await expect(page.getByRole('alert'), path).toHaveCount(0);
     }
     expect(violations).toEqual([]);

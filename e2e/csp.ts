@@ -28,8 +28,8 @@ export function apiClient(page: Page) {
     const authorization = request.headers().authorization;
     if (match && authorization) [base, token] = [match[0], authorization];
   });
-  return (path: string, body?: object) =>
-    page.evaluate(
+  return async <T>(path: string, body?: object) => {
+    const result: unknown = await page.evaluate(
       async ({ url, authorization, json }) => {
         const response = await fetch(url, {
           method: json ? 'POST' : 'GET',
@@ -37,8 +37,10 @@ export function apiClient(page: Page) {
           body: json,
         });
         if (!response.ok) throw new Error(`${url}: ${response.status} ${await response.text()}`);
-        return (await response.json()) as { id: string; items: { id: string }[] };
+        return response.json() as Promise<unknown>;
       },
       { url: base + path, authorization: token, json: body ? JSON.stringify(body) : undefined },
     );
+    return result as T;
+  };
 }
