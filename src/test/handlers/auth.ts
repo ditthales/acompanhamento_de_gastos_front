@@ -6,6 +6,7 @@ import {
   logoutSchema,
   registerSchema,
   resetPasswordSchema,
+  verifyEmailSchema,
 } from '@/features/auth/schemas';
 import { db, defaultWorkspaceOf, type DbUser } from '../db';
 import { makePerson, nextId } from '../factories';
@@ -73,6 +74,7 @@ export const authHandlers: RequestHandler[] = [
     db.workspaces.push({ id: ws, name: 'Minhas finanças', currency: 'BRL', created_at: now() });
     db.members.push({ workspace_id: ws, user_id: user.id, role: 'owner' });
     db.people.push({ ...makePerson({ name: user.display_name, is_self: true }), workspace_id: ws });
+    db.emailVerifications[`confirma-${user.id}`] = user.id;
     db.auth = { signedIn: true, userId: user.id };
     return created(authBody(user), '/v1/me');
   }),
@@ -116,6 +118,16 @@ export const authHandlers: RequestHandler[] = [
     user.email_verified_at ??= now();
     delete db.loginFailures[user.email];
     if (db.auth.userId === user.id) db.auth.signedIn = false;
+    return noContent();
+  }),
+
+  // Repetir o link de um e-mail já confirmado também dá `204` (BE-148).
+  http.post(apiUrl('/v1/auth/email/verify'), async ({ request }) => {
+    const body = await parseBody(request, verifyEmailSchema);
+    if ('error' in body) return body.error;
+    const user = db.users.find((u) => u.id === db.emailVerifications[body.data.token]);
+    if (!user) return errorResponse(400, 'INVALID_TOKEN');
+    user.email_verified_at ??= now();
     return noContent();
   }),
 

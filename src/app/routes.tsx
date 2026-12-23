@@ -42,7 +42,14 @@ export const routes: RouteObject[] = [
           },
         ],
       },
-      // Fora do `RequireAnonymous`: quem está logado também pode trocar a senha pelo link (FE-112).
+      // Links do e-mail, fora do `RequireAnonymous`: servem a quem está logado também (FE-112, FE-113).
+      {
+        path: 'confirmar-email',
+        lazy: page(
+          () => import('@/features/auth/pages/VerifyEmailPage'),
+          (m) => m.VerifyEmailPage,
+        ),
+      },
       {
         path: 'esqueci-a-senha',
         lazy: page(

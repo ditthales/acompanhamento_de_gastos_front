@@ -37,6 +37,9 @@ export const ptBR = {
       name: 'Nome',
       email: 'E-mail',
       emailHint: 'O e-mail não pode ser trocado por enquanto.',
+      verified: 'E-mail confirmado.',
+      unverified: 'E-mail não confirmado.',
+      resend: 'Reenviar o link',
       timezone: 'Fuso horário',
       timezoneSearch: 'Busque por cidade, como Sao_Paulo',
       timezoneEmpty: 'Nenhum fuso com esse nome.',
@@ -1669,6 +1672,7 @@ export const ptBR = {
       self: '{name} (eu)',
     },
     toast: {
+      close: 'Fechar aviso',
       success: 'Pronto',
       error: 'Não deu certo',
     },
@@ -1721,6 +1725,24 @@ export const ptBR = {
       missingTitle: 'Abra o link do e-mail',
       missing: 'Esta tela só funciona pelo link que mandamos. Se ele já foi usado, peça outro.',
       askAnother: 'Pedir outro link',
+    },
+    /** `/confirmar-email` e o aviso no topo do app (FE-113). */
+    verify: {
+      pendingTitle: 'Confirmando seu e-mail…',
+      doneTitle: 'E-mail confirmado',
+      done: 'Se você esquecer a senha, é por ele que vai criar outra.',
+      invalid: 'Ele venceu ou há um mais novo no seu e-mail.',
+      missing: 'Esta tela só funciona pelo link que mandamos no cadastro.',
+      errorTitle: 'Não deu para confirmar agora',
+      open: 'Abrir o app',
+      signInToResend: 'Entrar para pedir outro link',
+      bannerLabel: 'Confirmação do e-mail',
+      banner: 'Confirme seu e-mail ({email}).',
+      dismiss: 'Dispensar por 7 dias',
+      resend: 'Reenviar',
+      resendIn: 'Reenviar em {time}',
+      retryIn: 'Dá para reenviar em {time}.',
+      sent: 'Link enviado para {email}. Olhe também o spam.',
     },
     /** Servidor fora do ar (FE-103). */
     unavailable: {

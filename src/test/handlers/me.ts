@@ -3,7 +3,7 @@ import type { MeResponse } from '@/features/auth/types';
 import { updateMeSchema } from '@/features/auth/schemas';
 import { db, defaultWorkspaceOf, workspacesOf } from '../db';
 import { toSessionUser } from './auth';
-import { apiUrl, errorResponse, parseBody, userFromRequest } from './shared';
+import { apiUrl, errorResponse, noContent, parseBody, userFromRequest } from './shared';
 
 /** `GET /v1/me` e `PATCH /v1/me` (BE-015, BE-016). */
 export const meHandlers: RequestHandler[] = [
@@ -16,6 +16,14 @@ export const meHandlers: RequestHandler[] = [
       default_workspace_id: defaultWorkspaceOf(user.id),
     };
     return HttpResponse.json(body);
+  }),
+
+  // O link iria por e-mail: nos mocks, o token fica em `db.emailVerifications`.
+  http.post(apiUrl('/v1/me/email/resend'), ({ request }) => {
+    const user = userFromRequest(request);
+    if (!user) return errorResponse(401, 'UNAUTHENTICATED');
+    if (!user.email_verified_at) db.emailVerifications = { [`confirma-${user.id}`]: user.id };
+    return noContent();
   }),
 
   http.patch(apiUrl('/v1/me'), async ({ request }) => {
