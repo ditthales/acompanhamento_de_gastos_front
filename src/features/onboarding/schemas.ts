@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import { z } from '@/lib/zod';
 import { t } from '@/i18n/pt-BR';
 
 const isoDate = z.iso.date(t('validation.date'));

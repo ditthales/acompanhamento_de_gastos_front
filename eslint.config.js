@@ -77,4 +77,15 @@ export default tseslint.config(
       ],
     },
   },
+  {
+    // FE-110: o src/lib/zod.ts desliga o `new Function` do Zod, que a CSP de produção proíbe.
+    files: ['src/**/*.{ts,tsx}'],
+    ignores: ['src/lib/zod.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        { name: 'zod', message: "Importe o z de '@/lib/zod' (FE-110)." },
+      ],
+    },
+  },
 );

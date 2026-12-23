@@ -37,3 +37,5 @@ jobs:
       - run: npm run build
         env:
           VITE_API_URL: https://api.exemplo.com
+      - name: Build sem a API simulada
+        run: test ! -e dist/mockServiceWorker.js
