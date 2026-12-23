@@ -1,0 +1,33 @@
+import { expect, type Locator, type Page } from '@playwright/test';
+
+/** Conta nova a cada execução: o teste não depende do que já existe no banco. */
+export function newUser() {
+  const id = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+  return { name: 'Ana', email: `e2e-${id}@exemplo.com`, password: 'senha-de-teste-123' };
+}
+
+export const button = (scope: Page | Locator, name: string | RegExp) =>
+  scope.getByRole('button', { name, exact: true });
+
+export const field = (scope: Page | Locator, name: string | RegExp) =>
+  scope.getByRole('textbox', { name, exact: true });
+
+/** Menu da tela: lateral no computador; no celular, embaixo, com o resto em "Mais". */
+export async function openMenu(page: Page, item: string) {
+  const link = page.getByRole('navigation').getByRole('link', { name: item, exact: true });
+  const more = button(page, 'Mais');
+  await expect(link.or(more).first()).toBeVisible();
+  if (await link.isVisible()) return link.click();
+  await more.click();
+  await page.getByRole('menuitem', { name: item, exact: true }).click();
+}
+
+/** Escolhe uma opção num campo de seleção do Mantine. */
+export async function pick(page: Page, scope: Locator, label: string, option: string) {
+  await scope.getByRole('combobox', { name: label, exact: true }).click();
+  await page.getByRole('option', { name: option }).click();
+}
+
+/** Texto como se lê na tela, sem depender do espaço do `R$` nem da separação entre as colunas. */
+export const reads = (text: string) =>
+  new RegExp(text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replaceAll(' ', '\\s*'));

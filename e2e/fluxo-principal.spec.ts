@@ -1,0 +1,129 @@
+import { expect, test } from '@playwright/test';
+import { button, field, newUser, openMenu, pick, reads } from './helpers';
+
+test('do cadastro ao ciclo seguinte, com a API de verdade', async ({ page }) => {
+  const user = newUser();
+
+  await test.step('criar conta e passar pelo primeiro acesso', async () => {
+    await page.goto('/cadastro');
+    await field(page, 'Nome').fill(user.name);
+    await field(page, 'E-mail').fill(user.email);
+    await field(page, 'Senha').fill(user.password);
+    await field(page, 'Confirmar senha').fill(user.password);
+    await button(page, 'Criar conta').click();
+
+    await button(page, 'Nubank').click();
+    await field(page, 'Dia de fechamento').fill('25');
+    await field(page, 'Dia de vencimento').fill('5');
+    await button(page, 'Salvar').click();
+    await button(page, 'Continuar').click();
+
+    await button(page, 'Mãe').click();
+    await button(page, 'Salvar').click();
+    await button(page, 'Continuar').click();
+
+    await button(page, 'Metade para cada um').click();
+    await button(page, 'Salvar').click();
+    await button(page, 'Continuar').click();
+
+    await button(page, 'Pular este passo').click();
+    await button(page, 'Criar ciclo').click();
+    await expect(page.getByRole('region', { name: 'Resumo do mês' })).toBeVisible();
+  });
+
+  await test.step('lançar uma despesa dividida', async () => {
+    await button(page, 'Novo lançamento').click();
+    const dialog = page.getByRole('dialog', { name: 'Novo lançamento' });
+    await pick(page, dialog, 'Conta', 'Nubank');
+    // Dia 1º: depois do fechamento do cartão (25), a compra iria para a fatura seguinte.
+    const today = await field(dialog, 'Data').inputValue();
+    await field(dialog, 'Data').fill(`${today.slice(0, 8)}01`);
+    await field(dialog, 'Descrição').fill('Compras do mês');
+    await field(dialog, 'Categoria').fill('Mercado');
+    await page.getByRole('option', { name: /Mercado/ }).click();
+    await field(dialog, 'Valor').fill('200');
+    await button(dialog, 'Dividir').click();
+    await dialog.getByText('Usar regra', { exact: true }).click();
+    await pick(page, dialog, 'Regra', 'Metade para cada um');
+    await expect(dialog.getByRole('list', { name: 'Quem paga' })).toContainText(
+      reads('Mãe R$ 100,00'),
+    );
+    await button(dialog, 'Salvar').click();
+    await expect(dialog).toBeHidden();
+  });
+
+  const summary = page.getByRole('region', { name: 'Resumo do mês' });
+  const checklist = page.getByRole('region', { name: 'Checklist' });
+  const mother = page
+    .getByRole('region', { name: 'A receber por pessoa' })
+    .getByRole('listitem')
+    .filter({ has: page.getByRole('heading', { name: 'Mãe' }) });
+
+  await test.step('conferir painel, checklist e saldo da pessoa', async () => {
+    await expect(summary).toContainText(reads('A receber R$ 100,00'));
+    await expect(summary).toContainText(reads('A pagar R$ 200,00'));
+    await expect(checklist.getByRole('list', { name: 'Despesas' })).toContainText(
+      reads('R$ 200,00'),
+    );
+    await expect(checklist.getByRole('list', { name: 'Receitas' })).toContainText(
+      reads('R$ 100,00'),
+    );
+    await expect(mother).toContainText(reads('Deve neste ciclo R$ 100,00'));
+    await expect(page.getByRole('row', { name: /Mercado/ })).toContainText(reads('R$ 200,00'));
+  });
+
+  await test.step('combinar R$ 60,00 e receber', async () => {
+    await button(page, 'Combinar valor com Mãe').click();
+    const agreement = page.getByRole('dialog', { name: 'Combinar valor' });
+    await field(agreement, /^Quanto Mãe vai pagar/).fill('60');
+    await button(agreement, 'Combinar').click();
+    await expect(mother).toContainText(reads('Combinado R$ 60,00 de R$ 100,00'));
+    await expect(summary).toContainText(reads('A receber R$ 60,00'));
+
+    await page.getByRole('checkbox', { name: 'Marcar Mãe como recebido' }).click();
+    const settlement = page.getByRole('dialog', { name: 'Registrar acerto' });
+    await expect(field(settlement, 'Valor')).toHaveValue('60,00');
+    await button(settlement, 'Registrar acerto').click();
+    await expect(mother).toContainText(reads('Deve neste ciclo R$ 40,00'));
+  });
+
+  await test.step('fechar o ciclo e criar o seguinte', async () => {
+    await openMenu(page, 'Ciclos');
+    await page.getByRole('button', { name: /^Mais ações de/ }).click();
+    await page.getByRole('menuitem', { name: 'Fechar ciclo' }).click();
+    const closing = page.getByRole('dialog', { name: /^Fechar/ });
+    await expect(closing.getByRole('list', { name: /^Passa para/ })).toContainText(
+      reads('Mãe R$ 40,00'),
+    );
+    await button(closing, 'Fechar assim mesmo').click();
+    await expect(closing).toBeHidden();
+
+    await button(page, 'Novo ciclo').click();
+    const creating = page.getByRole('dialog', { name: 'Novo ciclo' });
+    await creating.getByRole('checkbox', { name: 'Tornar este o ciclo atual' }).check();
+    await button(creating, 'Criar ciclo').click();
+    await expect(creating).toBeHidden();
+  });
+
+  await test.step('conferir o valor transferido', async () => {
+    await expect(summary).toContainText(reads('A receber R$ 40,00'));
+    await expect(summary).toContainText(reads('A pagar R$ 0,00'));
+    await expect(mother).toContainText(reads('Deve neste ciclo R$ 40,00'));
+    const parts = mother.getByRole('list', { name: 'O que forma o saldo de Mãe' });
+    await expect(parts.getByRole('listitem')).toHaveText([/^Veio de .*R\$\s*40,00$/]);
+  });
+
+  await test.step('sair e entrar de novo', async () => {
+    await button(page, `Conta de ${user.name}`).click();
+    await page.getByRole('menuitem', { name: 'Sair' }).click();
+    await expect(page.getByRole('heading', { name: 'Entrar' })).toBeVisible();
+    // Recarregar prova que a sessão acabou no servidor, e não só na tela.
+    await page.reload();
+    await expect(page.getByRole('heading', { name: 'Entrar' })).toBeVisible();
+
+    await field(page, 'E-mail').fill(user.email);
+    await field(page, 'Senha').fill(user.password);
+    await button(page, 'Entrar').click();
+    await expect(mother).toContainText(reads('Deve neste ciclo R$ 40,00'));
+  });
+});
