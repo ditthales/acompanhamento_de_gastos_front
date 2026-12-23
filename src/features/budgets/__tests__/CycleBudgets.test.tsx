@@ -31,8 +31,8 @@ afterEach(() => {
   notifications.cleanQueue();
 });
 
-const setBudget = (category_id: string, amount_cents: number) =>
-  db.budgets.push({ workspace_id: SEED_WS, category_id, cycle_id: null, amount_cents });
+const setBudget = (category_id: string, amount_cents: number, cycle_id: string | null = null) =>
+  db.budgets.push({ workspace_id: SEED_WS, category_id, cycle_id, amount_cents });
 
 async function renderPanel(cycleId: string = SEED.cycles.open) {
   window.history.replaceState(null, '', `/ciclos/${cycleId}`);
@@ -182,6 +182,15 @@ describe('Orçamentos no painel (FE-091)', () => {
     );
     await addMeal(user, '46');
     expect(await screen.findByText('Pizza lançado')).toBeVisible();
+  });
+
+  it('ciclo fechado não mostra um padrão criado depois', async () => {
+    setBudget(MARKET, 40000, SEED.cycles.closed);
+    setBudget(HOUSE, 50000);
+    await renderPanel(SEED.cycles.closed);
+    const items = await rows();
+    expect(items).toHaveLength(1);
+    expect(items[0]).toHaveTextContent('Mercado');
   });
 
   it('sem limites, só quem pode editar vê o atalho', async () => {
