@@ -96,6 +96,8 @@ export interface Db {
   auth: { signedIn: boolean; userId: string };
   /** Quem pode criar conta e os convites que ainda valem, com o e-mail se for preso a um (BE-145). */
   registration: { mode: Registration['mode']; invites: Record<string, string | null> };
+  /** Links de troca de senha que ainda valem: token → usuário (BE-147). */
+  passwordResets: Record<string, string>;
   /** Falhas seguidas de login por e-mail (BE-010): a 6ª tentativa depois de 5 falhas é `429`. */
   loginFailures: Record<string, number>;
   users: DbUser[];
@@ -125,6 +127,7 @@ function empty(): Db {
   return {
     auth: { signedIn: true, userId: '' },
     registration: { mode: 'open', invites: {} },
+    passwordResets: {},
     loginFailures: {},
     users: [],
     workspaces: [],

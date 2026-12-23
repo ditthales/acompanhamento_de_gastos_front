@@ -204,6 +204,10 @@ Alias `@/` aponta para `src/`.
   formulário e o servidor decide. `/entrar` só mostra "Criar conta" no modo `open`. Segredo que chega
   por link vem no fragmento (`#convite=…`) e é lido com `useHashSecret` (`src/lib/hash-secret.ts`),
   que o tira do endereço e do histórico.
+- **Esqueci a senha** (FE-112): `/esqueci-a-senha` pede o link e nunca diz se o e-mail tem conta;
+  `/redefinir-senha#token=…` troca a senha. As duas ficam fora do `RequireAnonymous`, para servir a
+  quem está logado, que sai ao concluir. As telas sem menu usam `AuthFrame`, e a senha nova com
+  confirmação, `NewPasswordFields`.
 - **Contas e cartões** (`/cadastros/contas`, FE-020): a lista lê `GET {ws}/accounts?include_archived=true`
   (`keys.accountsAll`, abaixo de `keys.accounts`, então os seletores e a tela invalidam juntos).
   Reordenar é por arrastar, com [`@dnd-kit/sortable`](https://dndkit.com) (alça com teclado:
