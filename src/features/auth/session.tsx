@@ -14,13 +14,16 @@ export interface SessionContextValue extends SessionState {
   login(res: AuthResponse): Promise<void>;
   logout(options?: LogoutOptions): Promise<void>;
   updateUser(user: SessionUser): void;
+  /** Tenta falar com o servidor agora, sem esperar a próxima tentativa (FE-103). */
+  retry(): Promise<void>;
 }
 
 const SessionContext = createContext<SessionContextValue | null>(null);
 
 /**
  * Liga o store de sessão ao React: faz o boot ao montar, limpa todo o cache do TanStack Query
- * quando a sessão acaba e expõe `user`, `workspaceId`, `role`, `status`, `login()`, `logout()` e `updateUser()`.
+ * quando a sessão acaba e expõe `user`, `workspaceId`, `role`, `status`, `login()`, `logout()`,
+ * `updateUser()` e `retry()`.
  */
 export function SessionProvider({
   children,
@@ -39,10 +42,28 @@ export function SessionProvider({
 
   useEffect(() => store.onSignedOut(() => queryClient.clear()), [store, queryClient]);
 
+  // O servidor voltou: refaz o que falhou enquanto ele estava fora (FE-103).
+  useEffect(
+    () =>
+      store.onRecovered(() => {
+        void queryClient.refetchQueries({
+          type: 'active',
+          predicate: (query) => query.state.status === 'error',
+        });
+      }),
+    [store, queryClient],
+  );
+
   useEffect(() => reloadFromBfcacheWhenSignedOut(store), [store]);
 
   const value = useMemo<SessionContextValue>(
-    () => ({ ...state, login: store.login, logout: store.logout, updateUser: store.updateUser }),
+    () => ({
+      ...state,
+      login: store.login,
+      logout: store.logout,
+      updateUser: store.updateUser,
+      retry: store.retry,
+    }),
     [state, store],
   );
 

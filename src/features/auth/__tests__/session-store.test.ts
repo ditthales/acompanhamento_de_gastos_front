@@ -62,14 +62,6 @@ describe('boot', () => {
     expect(meCalls).toBe(0);
   });
 
-  it('/v1/me falhando também deixa anonymous', async () => {
-    server.use(http.get(apiUrl('/v1/me'), () => HttpResponse.error()));
-    const store = newStore();
-    await store.start();
-    expect(store.getState().status).toBe('anonymous');
-    expect(store.getAccessToken()).toBeNull();
-  });
-
   it('start, stop e start de novo (StrictMode) fazem um refresh só', async () => {
     const refresh = spyRefresh();
     const store = newStore();

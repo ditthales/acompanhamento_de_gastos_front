@@ -431,6 +431,12 @@ Alias `@/` aponta para `src/`.
   não renova a sessão ao abrir: tenta sair primeiro, e de novo no evento `online` e antes de um
   login. Entrar apaga a marca. Todo pedido que cria sessão passa por `signInOverPending`, para uma
   saída atrasada não apagar o cookie novo, nem entre abas (Web Locks).
+  **Servidor fora do ar** (FE-103): só `401` quer dizer "sem sessão". Rede, tempo esgotado (8 s),
+  `429` e `5xx` ao abrir deixam `status: 'unavailable'`, e os guardas mostram a tela de
+  indisponível sem mudar a URL. O store tenta de novo em 2, 5, 10 e 30 s (e daí a cada 30 s), no
+  evento `online` e no botão (`retry()`). Durante o uso, access token vencido com o servidor fora
+  do ar liga `serverDown`: aparece a faixa no topo, a sessão e os formulários abertos continuam, e
+  na volta as consultas com erro são refeitas.
   Nos mocks, o usuário começa logado; o logout mockado desliga o refresh até recarregar a página.
 - **Moldura** (`src/app/Layout.tsx`, FE-004): menu lateral no computador e barra inferior no
   celular (Painel, Lançamentos, Prestações, Pessoas e "Mais"). O ciclo selecionado vem da URL

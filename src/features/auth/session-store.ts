@@ -1,5 +1,5 @@
 import { api, registerSession } from '@/api/client';
-import { ApiError } from '@/api/errors';
+import { isApiError } from '@/api/errors';
 import { createSessionChannel, type SessionChannel, type SessionMessage } from './channel';
 import {
   flushPendingLogout,
@@ -13,6 +13,10 @@ import type { AuthResponse, MeResponse, SessionState, SessionUser, TokenResponse
 export const REFRESH_MARGIN_MS = 60_000;
 /** Se a renovação proativa falhar por rede, tenta de novo depois deste tempo. */
 export const REFRESH_RETRY_MS = 15_000;
+/** Com o servidor fora do ar (FE-103), espera entre as tentativas. A última se repete. */
+export const UNAVAILABLE_RETRY_MS = [2_000, 5_000, 10_000, 30_000] as const;
+/** Fica abaixo da tolerância de 10 s do backend para repetir um refresh já usado (BE-013). */
+export const SESSION_TIMEOUT_MS = 8_000;
 
 const ANONYMOUS: SessionState = {
   status: 'anonymous',
@@ -22,6 +26,8 @@ const ANONYMOUS: SessionState = {
   workspaces: [],
 };
 const LOADING: SessionState = { ...ANONYMOUS, status: 'loading' };
+
+const isUnauthorized = (error: unknown) => isApiError(error) && error.status === 401;
 
 export interface LogoutOptions {
   /** Sai de todos os dispositivos (`{ "all_sessions": true }`, BE-014). */
@@ -49,6 +55,10 @@ export function createSessionStore(options: SessionStoreOptions = {}) {
   let timer: ReturnType<typeof setTimeout> | undefined;
   let bootPromise: Promise<void> | null = null;
   let refreshPromise: Promise<void> | null = null;
+  /** Tentativa de abrir a sessão em andamento, para o botão, o timer e o `online` não somarem. */
+  let opening: Promise<void> | null = null;
+  /** Falhas seguidas com o servidor fora do ar: escolhe a próxima espera. */
+  let failures = 0;
   /** Muda a cada login/logout, para descartar respostas que chegam depois. */
   let generation = 0;
 
@@ -57,6 +67,7 @@ export function createSessionStore(options: SessionStoreOptions = {}) {
 
   const listeners = new Set<() => void>();
   const signedOutListeners = new Set<() => void>();
+  const recoveredListeners = new Set<() => void>();
 
   function setState(next: SessionState) {
     state = next;
@@ -72,7 +83,15 @@ export function createSessionStore(options: SessionStoreOptions = {}) {
     cancelTimer();
     // Sem canal = store parado (componente desmontado): não deixa timer solto.
     if (!channel) return;
-    timer = setTimeout(() => void proactiveRefresh(), Math.max(0, delayMs));
+    timer = setTimeout(() => void retryNow(), Math.max(0, delayMs));
+  }
+
+  /** Servidor fora do ar: a próxima tentativa, respeitando o `Retry-After` de um `429`. */
+  function scheduleRetry(error: unknown) {
+    const delay = UNAVAILABLE_RETRY_MS[Math.min(failures, UNAVAILABLE_RETRY_MS.length - 1)]!;
+    failures += 1;
+    const asked = isApiError(error) ? (error.retryAfter ?? 0) * 1000 : 0;
+    schedule(Math.max(delay, asked));
   }
 
   function scheduleFromExpiry() {
@@ -84,6 +103,11 @@ export function createSessionStore(options: SessionStoreOptions = {}) {
     accessToken = res.access_token;
     expiresAt = Date.now() + res.expires_in * 1000;
     scheduleFromExpiry();
+    if (state.serverDown) {
+      failures = 0;
+      setState({ ...state, serverDown: undefined });
+      recoveredListeners.forEach((listener) => listener());
+    }
   }
 
   /**
@@ -116,10 +140,16 @@ export function createSessionStore(options: SessionStoreOptions = {}) {
   function refresh(): Promise<void> {
     const current = generation;
     refreshPromise ??= api
-      .post<TokenResponse>('/v1/auth/refresh')
+      .post<TokenResponse>('/v1/auth/refresh', undefined, {
+        signal: AbortSignal.timeout(SESSION_TIMEOUT_MS),
+      })
       .then((res) => {
         // Logout durante a renovação: não ressuscita o token.
         if (current === generation) setTokens(res);
+      })
+      .catch((error: unknown) => {
+        if (current === generation && state.status === 'authenticated') onRefreshFailed(error);
+        throw error;
       })
       .finally(() => {
         refreshPromise = null;
@@ -127,25 +157,30 @@ export function createSessionStore(options: SessionStoreOptions = {}) {
     return refreshPromise;
   }
 
-  async function proactiveRefresh() {
-    timer = undefined;
-    const current = generation;
-    try {
-      await refresh();
-    } catch (error) {
-      if (current !== generation) return;
-      const sessionGone = error instanceof ApiError && error.status === 401;
-      const tokenExpired = expiresAt === null || Date.now() >= expiresAt;
-      if (sessionGone || tokenExpired) clearLocal();
-      else schedule(REFRESH_RETRY_MS);
-    }
+  /** Durante o uso, só o `401` encerra a sessão. O que está na tela continua lá. */
+  function onRefreshFailed(error: unknown) {
+    if (isUnauthorized(error)) return clearLocal();
+    if (expiresAt !== null && Date.now() < expiresAt) return schedule(REFRESH_RETRY_MS);
+    scheduleRetry(error);
+    if (!state.serverDown) setState({ ...state, serverDown: true });
+  }
+
+  /** Renova a sessão ativa ou, se o app ainda não abriu, tenta abrir de novo. */
+  async function retryNow(): Promise<void> {
+    cancelTimer();
+    if (state.status === 'unavailable') await (opening ?? open());
+    // A falha já foi tratada em `onRefreshFailed`.
+    else if (state.status === 'authenticated') await refresh().catch(() => undefined);
   }
 
   async function loadMe(): Promise<MeResponse> {
-    return api.get<MeResponse>('/v1/me');
+    return api.get<MeResponse>('/v1/me', { signal: AbortSignal.timeout(SESSION_TIMEOUT_MS) });
   }
 
   function authenticate(me: MeResponse, user: SessionUser, workspaceId: string | null) {
+    failures = 0;
+    // Uma nova tentativa pode ter tomado o lugar do timer da renovação.
+    scheduleFromExpiry();
     setState({
       status: 'authenticated',
       user,
@@ -156,27 +191,41 @@ export function createSessionStore(options: SessionStoreOptions = {}) {
   }
 
   /**
-   * Boot: refresh pelo cookie → `/v1/me` → `authenticated`. Qualquer falha → `anonymous`. Com uma
-   * saída pendente (FE-102), sai primeiro; se ainda não der, não renova o cookie de quem saiu.
+   * Boot: refresh pelo cookie → `/v1/me` → `authenticated`. `401` → `anonymous`; sem resposta do
+   * servidor → `unavailable`, que tenta de novo sozinho (FE-103). Com uma saída pendente (FE-102), sai primeiro; se ainda não der, não renova o cookie de quem saiu.
    */
   async function boot(): Promise<void> {
     const current = ++generation;
+    failures = 0;
     setState(LOADING);
     const reason = hasPendingLogout() ? 'logout' : undefined;
+    await flushPendingLogout();
+    if (current !== generation) return;
+    if (hasPendingLogout()) clearLocal(reason);
+    else await open(reason);
+  }
+
+  function open(reason?: 'logout'): Promise<void> {
+    const attempt = tryOpen(generation, reason).finally(() => {
+      if (opening === attempt) opening = null;
+    });
+    opening = attempt;
+    return attempt;
+  }
+
+  async function tryOpen(current: number, reason?: 'logout'): Promise<void> {
     try {
-      await flushPendingLogout();
-      if (current !== generation) return;
-      if (hasPendingLogout()) {
-        clearLocal(reason);
-        return;
-      }
-      await refresh();
+      // `/v1/me` falhou depois de renovar: o token ainda vale, repete só a segunda parte.
+      if (expiresAt === null || Date.now() >= expiresAt) await refresh();
       const me = await loadMe();
       if (current !== generation) return;
       const { id, email, display_name, locale, timezone } = me;
       authenticate(me, { id, email, display_name, locale, timezone }, me.default_workspace_id);
-    } catch {
-      if (current === generation) clearLocal(reason);
+    } catch (error) {
+      if (current !== generation) return;
+      if (isUnauthorized(error)) return clearLocal(reason);
+      scheduleRetry(error);
+      if (state.status !== 'unavailable') setState({ ...ANONYMOUS, status: 'unavailable' });
     }
   }
 
@@ -184,7 +233,7 @@ export function createSessionStore(options: SessionStoreOptions = {}) {
     if (message.type === 'logout') {
       // Outra aba saiu: esta guarda a rota no `next`, como quando a sessão vence (FE-003).
       clearLocal();
-    } else if (state.status === 'anonymous') {
+    } else if (state.status === 'anonymous' || state.status === 'unavailable') {
       // Outra aba entrou: o cookie de refresh agora vale aqui também.
       bootPromise = boot();
     }
@@ -204,7 +253,16 @@ export function createSessionStore(options: SessionStoreOptions = {}) {
       return () => signedOutListeners.delete(listener);
     },
 
+    /** Chamado quando o servidor volta a responder depois de `serverDown` (FE-103). */
+    onRecovered: (listener: () => void): (() => void) => {
+      recoveredListeners.add(listener);
+      return () => recoveredListeners.delete(listener);
+    },
+
     getAccessToken: (): string | null => accessToken,
+
+    /** "Tentar de novo" (FE-103). */
+    retry: (): Promise<void> => retryNow(),
 
     refresh,
 
@@ -217,11 +275,18 @@ export function createSessionStore(options: SessionStoreOptions = {}) {
         channel = createChannel();
         const unsubscribe = channel.subscribe(onMessage);
         const unwatch = onPendingLogoutChange(syncPendingLogout);
-        const onOnline = () => void flushPendingLogout();
+        const onOnline = () => {
+          void flushPendingLogout();
+          if (state.status === 'unavailable' || state.serverDown) void retryNow();
+        };
         window.addEventListener('online', onOnline);
         const unregister = registerSession({
           getAccessToken: () => accessToken,
-          refresh,
+          refresh: () => {
+            // Só é chamado depois de um `TOKEN_EXPIRED`: vale o relógio do servidor.
+            expiresAt = Math.min(expiresAt ?? 0, Date.now());
+            return refresh();
+          },
           clear: () => clearLocal(),
         });
         detach = () => {
@@ -230,7 +295,8 @@ export function createSessionStore(options: SessionStoreOptions = {}) {
           unwatch();
           window.removeEventListener('online', onOnline);
         };
-        scheduleFromExpiry();
+        if (state.status === 'unavailable') schedule(0);
+        else scheduleFromExpiry();
       }
       bootPromise ??= boot();
       return bootPromise;

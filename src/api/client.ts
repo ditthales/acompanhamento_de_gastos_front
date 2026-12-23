@@ -1,6 +1,6 @@
 import { config } from '@/config';
 import { ptBR } from '@/i18n/pt-BR';
-import { ApiError, isApiErrorBody } from './errors';
+import { ApiError, isApiError, isApiErrorBody } from './errors';
 
 /**
  * Ponte com a sessão (FE-003). O cliente não importa a sessão, para não criar dependência
@@ -9,17 +9,26 @@ import { ApiError, isApiErrorBody } from './errors';
 export interface SessionBridge {
   /** Access token em memória, ou `null` sem sessão. */
   getAccessToken(): string | null;
-  /** Renova o access token (`POST /v1/auth/refresh`). Rejeita se não conseguir. */
+  /** Renova o access token (`POST /v1/auth/refresh`). Rejeita com o erro da API se não conseguir. */
   refresh(): Promise<void>;
-  /** Apaga a sessão local (chamado quando a renovação falha). */
+  /** Apaga a sessão local (chamado quando a renovação recebe `401`). */
   clear(): void;
 }
 
 const noSession: SessionBridge = {
   getAccessToken: () => null,
-  refresh: () => Promise.reject(new Error('Nenhuma sessão registrada')),
+  refresh: () => Promise.reject(unauthenticated()),
   clear: () => undefined,
 };
+
+function unauthenticated(requestId?: string) {
+  return new ApiError({
+    status: 401,
+    code: 'UNAUTHENTICATED',
+    message: ptBR.apiErrors.codes.UNAUTHENTICATED,
+    requestId,
+  });
+}
 
 let session: SessionBridge = noSession;
 let refreshPromise: Promise<void> | null = null;
@@ -139,7 +148,8 @@ async function parse<T>(res: Response): Promise<T> {
 
 /**
  * Chama a API. `401 TOKEN_EXPIRED` fora de `/v1/auth/*` renova a sessão uma vez e repete a
- * requisição; se a renovação falhar, limpa a sessão e lança `UNAUTHENTICATED`.
+ * requisição. Se a renovação receber `401`, limpa a sessão e lança `UNAUTHENTICATED`; se o servidor
+ * não responder, lança o erro da renovação e a sessão continua (FE-103).
  */
 export async function apiFetch<T>(
   method: HttpMethod,
@@ -156,14 +166,10 @@ export async function apiFetch<T>(
 
     try {
       await refreshOnce();
-    } catch {
+    } catch (refreshError) {
+      if (!isApiError(refreshError) || refreshError.status !== 401) throw refreshError;
       session.clear();
-      throw new ApiError({
-        status: 401,
-        code: 'UNAUTHENTICATED',
-        message: ptBR.apiErrors.codes.UNAUTHENTICATED,
-        requestId: error.requestId,
-      });
+      throw unauthenticated(error.requestId);
     }
     res = await send(method, path, options);
     if (!res.ok) throw await toApiError(res);
