@@ -106,6 +106,11 @@ para a anterior e o job fica vermelho.
 - **Mudou o contrato da API?** Publique o backend antes.
 - **Ver a versão no ar:** `https://app.tudoacertado.com.br/version.json` mostra o commit.
 - **Voltar uma versão:** Actions → Deploy → Run workflow, com os 40 caracteres de um commit da `main`.
+- **Erro no navegador de alguém** (FE-115): o app publicado avisa a API, que escreve `erro no app` no log
+  com a mensagem, a pilha, a tela e o commit (`release`). Para ler a pilha, baixe `source-maps-<commit>`
+  na execução do Deploy, em Actions (90 dias), e rode, para cada `arquivo.js:linha:coluna`,
+  `npx source-map-cli@1.0.1 resolve arquivo.js.map <linha> <coluna>`. Mensagem e rota saem sem textos,
+  números, e-mails e ids; rede fora do ar, `4xx` e extensões do navegador não são enviados.
 - **Quem está com o app aberto** continua navegando: os arquivos das 3 versões anteriores ficam no
   servidor.
 - **Segredos do repositório:** `DEPLOY_SSH_KEY`, `DEPLOY_HOST`, `DEPLOY_PORT` e `DEPLOY_KNOWN_HOSTS`.
