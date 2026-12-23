@@ -1,30 +1,21 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import {
-  Alert,
-  Anchor,
-  Button,
-  Container,
-  PasswordInput,
-  Stack,
-  Text,
-  TextInput,
-  Title,
-} from '@mantine/core';
+import { Alert, Anchor, Button, PasswordInput, Stack, Text, TextInput } from '@mantine/core';
 import { useId, useState } from 'react';
-import { useForm } from 'react-hook-form';
-import { Link } from 'react-router';
+import { useForm, useWatch } from 'react-hook-form';
+import { Link, useLocation } from 'react-router';
 import { errorMessage, isApiError } from '@/api/errors';
 import { t } from '@/i18n/pt-BR';
+import { AuthFrame } from '../components/AuthFrame';
 import { formatCountdown, useCountdown } from '../hooks/useCountdown';
 import { useLogin } from '../hooks/useLogin';
 import { useRegistrationMode } from '../hooks/useRegistrationMode';
-import { loginSchema, type LoginBody } from '../schemas';
+import { loginSchema, type LoginBody, type SignInNotice } from '../schemas';
 import { useSession } from '../session';
 
 /**
  * `/entrar` (FE-011): e-mail e senha (BE-012). Depois do login o `RequireAnonymous` leva ao `next`
  * (se veio de uma rota protegida) ou a `/`. Erro de credencial tem uma mensagem só, que não diz se
- * o e-mail existe. Sem "Esqueci a senha" no MVP.
+ * o e-mail existe.
  */
 export function SignInPage() {
   const login = useLogin();
@@ -32,12 +23,15 @@ export function SignInPage() {
   // Sem saber o modo, mostra: o cadastro explica (FE-111).
   const canSignUp = registration.isError || registration.data === 'open';
   const { pendingLogout } = useSession();
+  const state = useLocation().state as Partial<SignInNotice> | null;
+  const passwordReset = state?.notice === 'password-reset';
   const [visible, setVisible] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [retryIn, startRetry] = useCountdown();
 
   const {
     register,
+    control,
     handleSubmit,
     resetField,
     setFocus,
@@ -46,6 +40,9 @@ export function SignInPage() {
     resolver: zodResolver(loginSchema),
     defaultValues: { email: '', password: '' },
   });
+
+  // Vai no estado da navegação, e não na URL, para `/esqueci-a-senha` já abrir preenchido.
+  const email = useWatch({ control, name: 'email' });
 
   const onSubmit = handleSubmit(async (body) => {
     setFormError(null);
@@ -74,80 +71,81 @@ export function SignInPage() {
   const blocked = retryIn > 0;
 
   return (
-    <Container size={420} py="xl" component="main">
-      <Stack gap="lg">
-        <Stack gap={4}>
-          <Title order={1}>{t('auth.signInTitle')}</Title>
-          <Text c="dimmed">{t('auth.signIn.subtitle')}</Text>
+    <AuthFrame title={t('auth.signInTitle')} subtitle={t('auth.signIn.subtitle')}>
+      {passwordReset && !formError && (
+        <Alert color="teal" role="status">
+          {t('auth.signIn.passwordReset')}
+        </Alert>
+      )}
+      {pendingLogout && (
+        <Alert color="gray" role="status">
+          {t('auth.signIn.pendingLogout')}
+        </Alert>
+      )}
+      {blocked && (
+        <Alert color="yellow" role="alert" title={t('auth.signIn.rateLimited')}>
+          {/* A contagem muda a cada segundo: fora da região viva, para o leitor de tela não repetir. */}
+          <span aria-live="off">
+            {t('auth.signIn.retryIn', { time: formatCountdown(retryIn) })}
+          </span>
+        </Alert>
+      )}
+      {formError && !blocked && (
+        <Alert color="red" role="alert">
+          {formError}
+        </Alert>
+      )}
+
+      {/* `method="post"`: se o JavaScript falhar, a senha não vai para a URL como GET. */}
+      <form
+        method="post"
+        noValidate
+        aria-label={t('auth.signInTitle')}
+        onSubmit={(event) => void onSubmit(event)}
+      >
+        <Stack gap="md">
+          <TextInput
+            label={t('auth.signIn.email')}
+            type="email"
+            autoComplete="email"
+            required
+            error={errors.email?.message}
+            {...register('email')}
+          />
+          <PasswordInput
+            label={t('auth.signIn.password')}
+            autoComplete="current-password"
+            required
+            visible={visible}
+            onVisibilityChange={setVisible}
+            visibilityToggleFocusable
+            visibilityToggleButtonProps={{
+              'aria-label': t('auth.signIn.showPassword'),
+              'aria-pressed': visible,
+            }}
+            aria-invalid={Boolean(errors.password) || undefined}
+            aria-describedby={errors.password ? passwordErrorId : undefined}
+            errorProps={{ id: passwordErrorId }}
+            error={errors.password?.message}
+            {...register('password')}
+          />
+          <Anchor component={Link} to="/esqueci-a-senha" state={{ email }} size="sm" ta="end">
+            {t('auth.signIn.forgot')}
+          </Anchor>
+          <Button type="submit" loading={pending} disabled={pending || blocked} fullWidth>
+            {t('auth.signIn.submit')}
+          </Button>
         </Stack>
+      </form>
 
-        {pendingLogout && (
-          <Alert color="gray" role="status">
-            {t('auth.signIn.pendingLogout')}
-          </Alert>
-        )}
-        {blocked && (
-          <Alert color="yellow" role="alert" title={t('auth.signIn.rateLimited')}>
-            {/* A contagem muda a cada segundo: fora da região viva, para o leitor de tela não repetir. */}
-            <span aria-live="off">
-              {t('auth.signIn.retryIn', { time: formatCountdown(retryIn) })}
-            </span>
-          </Alert>
-        )}
-        {formError && !blocked && (
-          <Alert color="red" role="alert">
-            {formError}
-          </Alert>
-        )}
-
-        {/* `method="post"`: se o JavaScript falhar, a senha não vai para a URL como GET. */}
-        <form
-          method="post"
-          noValidate
-          aria-label={t('auth.signInTitle')}
-          onSubmit={(event) => void onSubmit(event)}
-        >
-          <Stack gap="md">
-            <TextInput
-              label={t('auth.signIn.email')}
-              type="email"
-              autoComplete="email"
-              required
-              error={errors.email?.message}
-              {...register('email')}
-            />
-            <PasswordInput
-              label={t('auth.signIn.password')}
-              autoComplete="current-password"
-              required
-              visible={visible}
-              onVisibilityChange={setVisible}
-              visibilityToggleFocusable
-              visibilityToggleButtonProps={{
-                'aria-label': t('auth.signIn.showPassword'),
-                'aria-pressed': visible,
-              }}
-              aria-invalid={Boolean(errors.password) || undefined}
-              aria-describedby={errors.password ? passwordErrorId : undefined}
-              errorProps={{ id: passwordErrorId }}
-              error={errors.password?.message}
-              {...register('password')}
-            />
-            <Button type="submit" loading={pending} disabled={pending || blocked} fullWidth>
-              {t('auth.signIn.submit')}
-            </Button>
-          </Stack>
-        </form>
-
-        {canSignUp && (
-          <Text ta="center" size="sm">
-            {t('auth.signIn.noAccount')}{' '}
-            <Anchor component={Link} to="/cadastro">
-              {t('auth.signIn.signUpLink')}
-            </Anchor>
-          </Text>
-        )}
-      </Stack>
-    </Container>
+      {canSignUp && (
+        <Text ta="center" size="sm">
+          {t('auth.signIn.noAccount')}{' '}
+          <Anchor component={Link} to="/cadastro">
+            {t('auth.signIn.signUpLink')}
+          </Anchor>
+        </Text>
+      )}
+    </AuthFrame>
   );
 }

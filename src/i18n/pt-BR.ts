@@ -1686,6 +1686,8 @@ export const ptBR = {
       email: 'E-mail',
       password: 'Senha',
       showPassword: 'Mostrar senha',
+      forgot: 'Esqueci a senha',
+      passwordReset: 'Senha trocada. Entre com a nova. Os outros aparelhos saíram da conta.',
       submit: 'Entrar',
       invalidCredentials: 'E-mail ou senha incorretos.',
       rateLimited: 'Muitas tentativas. Tente de novo em alguns minutos.',
@@ -1694,6 +1696,31 @@ export const ptBR = {
       signUpLink: 'Criar conta',
       pendingLogout:
         'Você saiu neste aparelho. Falta avisar o servidor; faremos isso quando a internet voltar.',
+    },
+    /** `/esqueci-a-senha` (FE-112). */
+    forgot: {
+      title: 'Esqueci a senha',
+      subtitle: 'Mandamos um link para você criar outra.',
+      submit: 'Enviar link',
+      sentTitle: 'Confira seu e-mail',
+      sent: 'Se houver uma conta com este e-mail, o link chega em alguns minutos. Olhe também o spam.',
+      resend: 'Enviar de novo',
+      resendIn: 'Enviar de novo em {time}',
+      rateLimited: 'Muitos pedidos. Espere um pouco.',
+      retryIn: 'Tente de novo em {time}.',
+      back: 'Voltar para entrar',
+    },
+    /** `/redefinir-senha` (FE-112). */
+    reset: {
+      title: 'Criar senha nova',
+      subtitle: 'Ao trocar, todos os aparelhos saem da conta.',
+      password: 'Senha nova',
+      submit: 'Trocar senha',
+      invalidTitle: 'Este link não vale mais',
+      invalid: 'Ele venceu, já foi usado ou há um mais novo no seu e-mail.',
+      missingTitle: 'Abra o link do e-mail',
+      missing: 'Esta tela só funciona pelo link que mandamos. Se ele já foi usado, peça outro.',
+      askAnother: 'Pedir outro link',
     },
     /** Servidor fora do ar (FE-103). */
     unavailable: {
@@ -1797,6 +1824,7 @@ export const ptBR = {
   /** Mensagens dos erros da API (FE-002). `errorMessage()` procura o `issue`, depois o `code`. */
   apiErrors: {
     codes: {
+      INVALID_TOKEN: 'Este link não vale mais. Peça outro.',
       REGISTRATION_NOT_ALLOWED: 'O cadastro é só por convite, e este não vale.',
       CYCLE_CLOSED: 'Este ciclo está fechado. Reabra o ciclo para editar.',
       DUPLICATE_NAME: 'Já existe um item com esse nome.',

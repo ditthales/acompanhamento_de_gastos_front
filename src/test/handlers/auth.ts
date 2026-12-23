@@ -1,6 +1,12 @@
 import { http, HttpResponse, type RequestHandler } from 'msw';
 import type { AuthResponse, SessionUser } from '@/features/auth/types';
-import { loginSchema, logoutSchema, registerSchema } from '@/features/auth/schemas';
+import {
+  forgotPasswordSchema,
+  loginSchema,
+  logoutSchema,
+  registerSchema,
+  resetPasswordSchema,
+} from '@/features/auth/schemas';
 import { db, defaultWorkspaceOf, type DbUser } from '../db';
 import { makePerson, nextId } from '../factories';
 import { apiUrl, created, errorResponse, noContent, now, parseBody, tokenFor } from './shared';
@@ -88,6 +94,29 @@ export const authHandlers: RequestHandler[] = [
     delete db.loginFailures[email];
     db.auth = { signedIn: true, userId: user.id };
     return HttpResponse.json(authBody(user));
+  }),
+
+  // O link iria por e-mail: nos mocks, o token fica em `db.passwordResets`.
+  http.post(apiUrl('/v1/auth/password/forgot'), async ({ request }) => {
+    const body = await parseBody(request, forgotPasswordSchema);
+    if ('error' in body) return body.error;
+    const email = body.data.email.toLowerCase();
+    const user = db.users.find((u) => u.email === email);
+    if (user) db.passwordResets = { [`token-de-${user.display_name.toLowerCase()}`]: user.id };
+    return new HttpResponse(null, { status: 202 });
+  }),
+
+  http.post(apiUrl('/v1/auth/password/reset'), async ({ request }) => {
+    const body = await parseBody(request, resetPasswordSchema);
+    if ('error' in body) return body.error;
+    const user = db.users.find((u) => u.id === db.passwordResets[body.data.token]);
+    if (!user) return errorResponse(400, 'INVALID_TOKEN');
+    delete db.passwordResets[body.data.token];
+    user.password = body.data.new_password;
+    user.email_verified_at ??= now();
+    delete db.loginFailures[user.email];
+    if (db.auth.userId === user.id) db.auth.signedIn = false;
+    return noContent();
   }),
 
   http.post(apiUrl('/v1/auth/refresh'), ({ request }) => {

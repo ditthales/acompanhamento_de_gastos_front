@@ -42,6 +42,21 @@ export const routes: RouteObject[] = [
           },
         ],
       },
+      // Fora do `RequireAnonymous`: quem está logado também pode trocar a senha pelo link (FE-112).
+      {
+        path: 'esqueci-a-senha',
+        lazy: page(
+          () => import('@/features/auth/pages/ForgotPasswordPage'),
+          (m) => m.ForgotPasswordPage,
+        ),
+      },
+      {
+        path: 'redefinir-senha',
+        lazy: page(
+          () => import('@/features/auth/pages/ResetPasswordPage'),
+          (m) => m.ResetPasswordPage,
+        ),
+      },
       {
         element: <RequireAuth />,
         hydrateFallbackElement: <RouteFallback />,

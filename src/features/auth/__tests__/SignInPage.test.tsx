@@ -229,9 +229,8 @@ describe('/entrar (FE-011)', () => {
     }
   });
 
-  it('tem link "Criar conta" e não tem "Esqueci a senha"', async () => {
+  it('tem link "Criar conta"', async () => {
     const { user } = await renderSignIn();
-    expect(screen.queryByText(/esqueci/i)).not.toBeInTheDocument();
     await user.click(await screen.findByRole('link', { name: 'Criar conta' }));
     await waitFor(() => expect(window.location.pathname).toBe('/cadastro'));
   });

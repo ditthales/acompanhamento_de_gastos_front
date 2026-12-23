@@ -79,6 +79,31 @@ export const loginSchema = z.object({
 });
 export type LoginBody = z.infer<typeof loginSchema>;
 
+/** `POST /v1/auth/password/forgot` (BE-147). */
+export const forgotPasswordSchema = z.object({ email });
+export type ForgotPasswordBody = z.infer<typeof forgotPasswordSchema>;
+
+/** `POST /v1/auth/password/reset` (BE-147). `token` é o que veio no link do e-mail. */
+export const resetPasswordSchema = z.object({
+  token: z.string().trim().min(1).max(200),
+  new_password: password,
+});
+export type ResetPasswordBody = z.infer<typeof resetPasswordSchema>;
+
+/** Formulário de `/redefinir-senha` (FE-112). */
+export const resetFormSchema = z
+  .object({ new_password: password, confirm: z.string() })
+  .refine((v) => v.confirm === v.new_password, {
+    message: t('validation.passwordConfirm'),
+    path: ['confirm'],
+  });
+export type ResetFormValues = z.infer<typeof resetFormSchema>;
+
+/** Aviso que outra tela manda para `/entrar` pelo estado da navegação. */
+export interface SignInNotice {
+  notice: 'password-reset';
+}
+
 /** `PATCH /v1/me` (BE-016). Tudo opcional; as duas senhas vêm juntas. E-mail não muda por aqui. */
 export const updateMeSchema = z
   .strictObject({

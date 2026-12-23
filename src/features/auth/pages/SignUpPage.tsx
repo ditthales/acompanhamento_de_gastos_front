@@ -1,22 +1,13 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import {
-  Alert,
-  Anchor,
-  Button,
-  Container,
-  Loader,
-  PasswordInput,
-  Stack,
-  Text,
-  TextInput,
-  Title,
-} from '@mantine/core';
-import { useEffect, useId, useState, type ReactNode } from 'react';
+import { Alert, Anchor, Button, Loader, Stack, TextInput } from '@mantine/core';
+import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { Link } from 'react-router';
 import { applyFieldErrors, errorMessage, isApiError } from '@/api/errors';
 import { t } from '@/i18n/pt-BR';
 import { useHashSecret } from '@/lib/hash-secret';
+import { AuthFrame, AuthLink } from '../components/AuthFrame';
+import { NewPasswordFields } from '../components/NewPasswordFields';
 import { useCountdown } from '../hooks/useCountdown';
 import { useRegistrationMode } from '../hooks/useRegistrationMode';
 import { useSignUp } from '../hooks/useSignUp';
@@ -40,54 +31,36 @@ export function SignUpPage() {
 
   if (mode === 'closed') {
     return (
-      <Frame subtitle={t('auth.invite.closed')}>
+      <AuthFrame title={t('auth.signUpTitle')} subtitle={t('auth.invite.closed')}>
         <SignInLink />
-      </Frame>
+      </AuthFrame>
     );
   }
   if (!code && registration.isPending) {
     return (
-      <Frame>
+      <AuthFrame title={t('auth.signUpTitle')}>
         <Loader size="sm" role="status" aria-label={t('app.loading')} />
-      </Frame>
+      </AuthFrame>
     );
   }
   if (!code && mode === 'invite') {
     return (
-      <Frame subtitle={t('auth.invite.subtitle')}>
+      <AuthFrame title={t('auth.signUpTitle')} subtitle={t('auth.invite.subtitle')}>
         <InviteForm onCode={setCode} />
         <SignInLink />
-      </Frame>
+      </AuthFrame>
     );
   }
   return (
-    <Frame subtitle={t('auth.signUp.subtitle')}>
+    <AuthFrame title={t('auth.signUpTitle')} subtitle={t('auth.signUp.subtitle')}>
       <SignUpForm inviteCode={code} onRefused={() => void registration.refetch()} />
       <SignInLink />
-    </Frame>
-  );
-}
-
-function Frame({ subtitle, children }: { subtitle?: string; children: ReactNode }) {
-  return (
-    <Container size={420} py="xl" component="main">
-      <Stack gap="lg">
-        <Stack gap={4}>
-          <Title order={1}>{t('auth.signUpTitle')}</Title>
-          {subtitle && <Text c="dimmed">{subtitle}</Text>}
-        </Stack>
-        {children}
-      </Stack>
-    </Container>
+    </AuthFrame>
   );
 }
 
 function SignInLink() {
-  return (
-    <Anchor component={Link} to="/entrar" ta="center">
-      {t('auth.signUp.hasAccount')}
-    </Anchor>
-  );
+  return <AuthLink to="/entrar">{t('auth.signUp.hasAccount')}</AuthLink>;
 }
 
 function InviteForm({ onCode }: { onCode: (code: string) => void }) {
@@ -129,7 +102,6 @@ function SignUpForm({
   onRefused: () => void;
 }) {
   const signUp = useSignUp();
-  const [visible, setVisible] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [emailTaken, setEmailTaken] = useState(false);
   const [retryIn, setRetryIn] = useCountdown();
@@ -190,24 +162,7 @@ function SignUpForm({
     }
   });
 
-  // O `PasswordInput` do Mantine não liga o erro ao campo (`aria-invalid`, `aria-describedby`).
-  const ids = useId();
-  const passwordA11y = (name: 'password' | 'confirm', describedBy?: string) => {
-    const errorId = `${ids}-${name}-error`;
-    const invalid = Boolean(errors[name]);
-    return {
-      'aria-invalid': invalid || undefined,
-      'aria-describedby':
-        [invalid ? errorId : null, describedBy].filter(Boolean).join(' ') || undefined,
-      errorProps: { id: errorId },
-    };
-  };
-
   const pending = signUp.isPending;
-  const toggleProps = {
-    'aria-label': t('auth.signUp.showPassword'),
-    'aria-pressed': visible,
-  };
 
   return (
     <>
@@ -275,29 +230,10 @@ function SignUpForm({
             }
             {...register('email', { onChange: () => setEmailTaken(false) })}
           />
-          <PasswordInput
+          <NewPasswordFields
             label={t('auth.signUp.password')}
-            description={t('auth.signUp.passwordHint')}
-            autoComplete="new-password"
-            required
-            visible={visible}
-            onVisibilityChange={setVisible}
-            visibilityToggleFocusable
-            visibilityToggleButtonProps={toggleProps}
-            descriptionProps={{ id: `${ids}-password-hint` }}
-            {...passwordA11y('password', `${ids}-password-hint`)}
-            error={errors.password?.message}
-            {...register('password')}
-          />
-          <PasswordInput
-            label={t('auth.signUp.confirm')}
-            autoComplete="new-password"
-            required
-            visible={visible}
-            onVisibilityChange={setVisible}
-            {...passwordA11y('confirm')}
-            error={errors.confirm?.message}
-            {...register('confirm')}
+            password={{ input: register('password'), error: errors.password?.message }}
+            confirm={{ input: register('confirm'), error: errors.confirm?.message }}
           />
           <Button type="submit" loading={pending} disabled={pending || retryIn > 0} fullWidth>
             {t('auth.signUp.submit')}
