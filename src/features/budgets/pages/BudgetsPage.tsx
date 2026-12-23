@@ -27,9 +27,16 @@ import { useBudgets } from '../api';
 import { BudgetRow } from '../components/BudgetRow';
 import classes from '../components/Budgets.module.css';
 import { useCategorySpending } from '../hooks/useCategorySpending';
-import { budgetBranches, familyLimits, toLimits, type FamilyLimits } from '../lib/rows';
+import {
+  budgetBranches,
+  familyLimits,
+  toLimits,
+  type FamilyLimits,
+  type Limits,
+} from '../lib/rows';
 
 const SUGGESTIONS = 4;
+const NO_LIMITS: Limits = new Map();
 
 /** `/cadastros/orcamentos` (FE-090): quanto gastar por categoria, em todos os ciclos ou num só. */
 export function BudgetsPage() {
@@ -94,12 +101,15 @@ function Budgets({ cycle }: { cycle: CycleDetail | null }) {
   if (!categories.data || queries.some((q) => q.data === undefined)) return <Loading />;
 
   const all = categories.data;
-  const limited = new Set([...defaultLimits.keys(), ...cycleLimits.keys()]);
-  const branches = budgetBranches(all, limited, showAll ? null : new Set([...limited, ...touched]));
   const closed = onlyCycle && cycle.status === 'closed';
+  // Ciclo fechado só tem os limites guardados nele (BE-136): o padrão de hoje não entra.
+  const fallback = closed ? NO_LIMITS : defaultLimits;
+  const limited = new Set([...fallback.keys(), ...cycleLimits.keys()]);
+  const shown = closed ? limited : new Set([...limited, ...touched]);
+  const branches = budgetBranches(all, limited, showAll && !closed ? null : shown);
   const editable = canEdit && !closed;
   const limitOf = (id: string) =>
-    (onlyCycle ? cycleLimits.get(id) : undefined) ?? defaultLimits.get(id) ?? null;
+    (onlyCycle ? cycleLimits.get(id) : undefined) ?? fallback.get(id) ?? null;
 
   const add = (id: string) => {
     keep(id);
@@ -111,7 +121,8 @@ function Budgets({ cycle }: { cycle: CycleDetail | null }) {
       category={category}
       cycleId={onlyCycle ? cycle.id : null}
       cycleLabel={cycle?.label ?? ''}
-      defaultCents={defaultLimits.get(category.id) ?? null}
+      closed={closed}
+      defaultCents={fallback.get(category.id) ?? null}
       cycleCents={cycleLimits.get(category.id) ?? null}
       spentCents={cycle && spending.spentOf(category)}
       canEdit={editable}
@@ -146,8 +157,14 @@ function Budgets({ cycle }: { cycle: CycleDetail | null }) {
         <Stack gap="md">
           <EmptyState
             icon={<IconGauge size={30} stroke={1.5} />}
-            title={t('budgets.empty.title')}
-            description={t(canEdit ? 'budgets.empty.body' : 'budgets.empty.viewer')}
+            title={t(closed ? 'budgets.empty.closedTitle' : 'budgets.empty.title')}
+            description={t(
+              closed
+                ? 'budgets.empty.closedBody'
+                : canEdit
+                  ? 'budgets.empty.body'
+                  : 'budgets.empty.viewer',
+            )}
           />
           {suggestions.length > 0 && (
             <Stack gap="xs">

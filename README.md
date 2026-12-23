@@ -175,7 +175,8 @@ Alias `@/` aponta para `src/`.
   (`scope` do `useMutation`), então a última vale. "Todos os ciclos" edita o limite padrão; "Só
   dez-26-jan-27" (`?escopo=ciclo`), o do ciclo selecionado no cabeçalho, com o padrão como sugestão no
   campo vazio e "Voltar ao padrão". O gasto ao lado é a minha parte, de `category-totals`
-  (`useCategorySpending`), porque o `GET …/cycles/{id}/budgets` só lista quem já tem limite. Por
+  (`useCategorySpending`), porque o `GET …/cycles/{id}/budgets` só lista quem já tem limite. Em ciclo
+  fechado, "só este ciclo" mostra apenas os limites guardados nele, como o painel (BE-136). Por
   padrão só aparecem as categorias com limite; sem nenhum, a tela sugere as de maior gasto. Pai e
   filha com limite, ou filhas somando mais que o pai, dão um aviso. Toda escrita invalida
   `keys.budgetsAll` e o `keys.cycleBudgets` de todos os ciclos; fechar ciclo e arquivar categoria

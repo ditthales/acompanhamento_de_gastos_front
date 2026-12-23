@@ -15,6 +15,8 @@ export interface BudgetRowProps {
   cycleId: string | null;
   /** Nome do ciclo selecionado, para dizer de quando é a exceção. */
   cycleLabel: string;
+  /** O ciclo editado está fechado: o limite foi guardado ao fechar, e não há padrão a comparar. */
+  closed: boolean;
   defaultCents: number | null;
   /** O limite próprio do ciclo selecionado, se há. */
   cycleCents: number | null;
@@ -30,6 +32,7 @@ export function BudgetRow({
   category,
   cycleId,
   cycleLabel,
+  closed,
   defaultCents,
   cycleCents,
   spentCents,
@@ -58,14 +61,16 @@ export function BudgetRow({
         <Text fw={child ? 500 : 600} truncate>
           {category.depth === 0 ? category.path : name}
         </Text>
-        <LimitNote
-          category={category}
-          cycleId={cycleId}
-          cycleLabel={cycleLabel}
-          defaultCents={defaultCents}
-          cycleCents={cycleCents}
-          canEdit={editable}
-        />
+        {!closed && (
+          <LimitNote
+            category={category}
+            cycleId={cycleId}
+            cycleLabel={cycleLabel}
+            defaultCents={defaultCents}
+            cycleCents={cycleCents}
+            canEdit={editable}
+          />
+        )}
       </div>
       <span className={classes.spent}>
         {spentCents !== null && t('budgets.spent', { value: formatMoney(spentCents) })}

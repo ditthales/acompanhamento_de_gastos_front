@@ -270,6 +270,8 @@ export const ptBR = {
     loadError: 'Não foi possível carregar os orçamentos.',
     empty: {
       title: 'Nenhum limite ainda',
+      closedTitle: 'Este ciclo fechou sem limites',
+      closedBody: 'Os limites que valem agora estão em "Todos os ciclos".',
       body: 'Escolha uma categoria e diga quanto quer gastar nela por ciclo. O painel avisa quando o gasto chegar perto.',
       viewer: 'Quando alguém definir limites neste espaço, eles aparecem aqui.',
       suggestions: 'Onde você mais gastou em {cycle}',
