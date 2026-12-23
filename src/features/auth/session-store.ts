@@ -1,5 +1,6 @@
 import { api, registerSession } from '@/api/client';
 import { isApiError } from '@/api/errors';
+import { clearAppStorage } from '@/lib/storage';
 import { createSessionChannel, type SessionChannel, type SessionMessage } from './channel';
 import {
   flushPendingLogout,
@@ -349,6 +350,16 @@ export function createSessionStore(options: SessionStoreOptions = {}) {
      */
     logout: async ({ allSessions = false }: LogoutOptions = {}): Promise<void> => {
       await signOut(allSessions);
+      clearLocal('logout');
+      channel?.post({ type: 'logout' });
+    },
+
+    /**
+     * A conta foi excluída (FE-114): a mesma limpeza do Sair, sem chamar a API, que já encerrou todas
+     * as sessões.
+     */
+    forget: (): void => {
+      clearAppStorage();
       clearLocal('logout');
       channel?.post({ type: 'logout' });
     },

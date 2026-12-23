@@ -39,6 +39,7 @@ const MESSAGES: Record<string, string> = {
   INVALID_REFERENCE: 'Referência inválida.',
   BUSINESS_RULE: 'Regra de negócio.',
   RATE_LIMITED: 'Muitas tentativas.',
+  LAST_OWNER: 'Um espaço compartilhado ficaria sem dono.',
   INTERNAL: 'Erro interno.',
   TIMEOUT: 'Tempo esgotado.',
 };

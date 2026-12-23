@@ -188,6 +188,22 @@ test('do cadastro ao ciclo seguinte, com a API de verdade', async ({ page, conte
       await page.waitForLoadState('networkidle');
       await expect(page.getByRole('alert'), path).toHaveCount(0);
     }
+  });
+
+  await test.step('baixar a planilha e excluir a conta', async () => {
+    const download = page.waitForEvent('download');
+    await page.getByRole('button', { name: 'Planilha (CSV)' }).click();
+    expect((await download).suggestedFilename()).toMatch(/^gastos-.+-\d{4}-\d{2}-\d{2}\.csv$/);
+
+    await page.getByRole('button', { name: 'Excluir minha conta' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Excluir a conta?' });
+    await dialog.getByLabel(/^Sua senha/).fill(user.password);
+    await dialog.getByRole('button', { name: 'Excluir minha conta' }).click();
+    await expect(page.getByRole('heading', { name: 'Conta excluída' })).toBeVisible();
+    await page.waitForLoadState('networkidle');
+    await expect(page).toHaveURL(/\/conta-excluida$/);
+    await page.goBack();
+    await expect(page.getByRole('heading', { name: 'Entrar' })).toBeVisible();
     expect(violations).toEqual([]);
   });
 });

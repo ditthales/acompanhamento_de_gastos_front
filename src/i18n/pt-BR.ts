@@ -85,6 +85,41 @@ export const ptBR = {
       confirmMessage: 'Você vai precisar entrar de novo em todos os aparelhos, inclusive neste.',
       confirm: 'Sair de todos',
     },
+    /** FE-114. */
+    export: {
+      title: 'Seus dados',
+      description: 'Baixe uma cópia do que está neste espaço. Senhas e e-mails não vão no arquivo.',
+      csv: 'Planilha (CSV)',
+      csvHint: 'Só os lançamentos, para abrir no Excel ou no Google Sheets.',
+      json: 'Tudo (JSON)',
+      jsonHint:
+        'Todos os registros, com arquivados e excluídos, para guardar ou levar a outro sistema.',
+      progress: 'Baixando…',
+      saved: 'Pronto: {name}',
+      failed: 'O download não terminou',
+      rateLimited: 'O limite é de 5 downloads por hora.',
+    },
+    delete: {
+      title: 'Excluir a conta',
+      description: 'Encerra a sua conta e apaga os espaços em que só você é dono.',
+      action: 'Excluir minha conta',
+      confirmTitle: 'Excluir a conta?',
+      now: 'Agora, você sai de todos os aparelhos e não consegue mais entrar.',
+      later:
+        'Em 30 dias, os dados são apagados de vez. Até lá, quem administra o app consegue desfazer.',
+      exportFirst: 'Se quiser guardar os dados, baixe antes:',
+      password: 'Sua senha',
+      wrongPassword: 'Senha incorreta.',
+      lastOwner:
+        'Outras pessoas usam um espaço em que só você é dono: {names}. Passe a posse a alguém antes de excluir a conta.',
+      rateLimited: 'Muitas tentativas de senha.',
+    },
+    deleted: {
+      title: 'Conta excluída',
+      until:
+        'Os dados são apagados de vez depois de {date}. Se mudar de ideia até lá, peça a restauração a quem administra o app.',
+      signIn: 'Ir para a tela de entrada',
+    },
   },
   /** Padrão das telas de cadastro (FE-020 a FE-024). */
   registry: {
