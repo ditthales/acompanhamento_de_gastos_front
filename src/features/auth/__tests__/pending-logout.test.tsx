@@ -100,11 +100,11 @@ describe('saída pendente (FE-102)', () => {
 
   it('servidor que não responde não prende a tela', async () => {
     answer = 'hang';
+    const store = await signedIn();
     vi.spyOn(AbortSignal, 'timeout').mockImplementation((ms) => {
       expect(ms).toBe(LOGOUT_TIMEOUT_MS);
       return AbortSignal.abort(new DOMException('tempo esgotado', 'TimeoutError'));
     });
-    const store = await signedIn();
     await store.logout();
     expect(store.getState()).toMatchObject({ status: 'anonymous', pendingLogout: true });
   });
@@ -226,7 +226,9 @@ describe('tela de entrada com a saída pendente (FE-102)', () => {
   it('entrar de novo limpa a marca, e a conexão que volta depois não encerra a sessão nova', async () => {
     const { store, signIn } = await openSignIn();
     await signIn(password());
-    await waitFor(() => expect(store.getState().status).toBe('authenticated'));
+    // Espera chegar ao ciclo: uma navegação ainda em curso mudaria a URL do teste seguinte.
+    expect(await screen.findByRole('heading', { name: 'dez-26-jan-27' })).toBeVisible();
+    expect(store.getState().status).toBe('authenticated');
     expect(localStorage.getItem(MARK)).toBeNull();
 
     const before = logouts().length;
@@ -268,7 +270,9 @@ describe('tela de entrada com a saída pendente (FE-102)', () => {
     await signIn(password());
     expect(order).toEqual(['sai']);
     release();
-    await waitFor(() => expect(store.getState().status).toBe('authenticated'));
+    // Espera chegar ao ciclo: uma navegação ainda em curso mudaria a URL do teste seguinte.
+    expect(await screen.findByRole('heading', { name: 'dez-26-jan-27' })).toBeVisible();
+    expect(store.getState().status).toBe('authenticated');
     expect(order).toEqual(['sai', 'saiu', 'entra']);
     expect(db.auth.signedIn).toBe(true);
   });

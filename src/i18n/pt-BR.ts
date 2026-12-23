@@ -1631,6 +1631,7 @@ export const ptBR = {
     cancel: 'Cancelar',
     close: 'Fechar',
     retry: 'Tentar de novo',
+    retrying: 'Tentando…',
     confirm: 'Confirmar',
     undo: 'Desfazer',
     clear: 'Limpar',
@@ -1691,6 +1692,15 @@ export const ptBR = {
       signUpLink: 'Criar conta',
       pendingLogout:
         'Você saiu neste aparelho. Falta avisar o servidor; faremos isso quando a internet voltar.',
+    },
+    /** Servidor fora do ar (FE-103). */
+    unavailable: {
+      title: 'Não conseguimos falar com o servidor',
+      offlineTitle: 'Você está sem internet',
+      description: 'Tentamos de novo sozinhos. A tela abre assim que ele responder.',
+      offlineDescription: 'A tela abre assim que a conexão voltar.',
+      banner: 'O servidor não responde. O que você digitou continua aqui.',
+      offlineBanner: 'Você está sem internet. O que você digitou continua aqui.',
     },
     /** `/cadastro` (FE-010). */
     signUp: {
