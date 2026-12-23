@@ -190,6 +190,22 @@ test('do cadastro ao ciclo seguinte, com a API de verdade', async ({ page, conte
     }
   });
 
+  await test.step('um erro no navegador chega à API, sem dado pessoal', async () => {
+    const sent = page.waitForRequest(/\/v1\/client-errors$/);
+    await page.evaluate(() => {
+      setTimeout(() => {
+        throw new Error('Falha em "Mercado" de R$ 12,34');
+      });
+    });
+    const request = await sent;
+    expect(request.postDataJSON()).toMatchObject({
+      message: 'Error: Falha em [texto] de R$ [número]',
+      route: '/configuracoes',
+      release: process.env.APP_VERSION ?? expect.stringMatching(/./),
+    });
+    expect((await request.response())?.status()).toBe(204);
+  });
+
   await test.step('baixar a planilha e excluir a conta', async () => {
     const download = page.waitForEvent('download');
     await page.getByRole('button', { name: 'Planilha (CSV)' }).click();

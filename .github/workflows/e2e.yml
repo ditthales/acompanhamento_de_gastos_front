@@ -72,11 +72,13 @@ jobs:
           APP_DIR: ${{ runner.temp }}/app
         run: |
           npm run build
+          find dist -name '*.map' -delete
           tar cz -C dist . | backend/deploy/publish-front.sh "$APP_VERSION"
 
       - run: npm run e2e
         env:
           E2E_BASE_URL: https://app.tudoacertado.com.br
+          APP_VERSION: ${{ github.sha }}
 
       - name: Guardar o log da API
         if: failure() && steps.api.outcome != 'skipped'
