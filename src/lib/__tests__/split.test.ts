@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { percentSum, ratiosOf, splitAmount, weightsFromRule, type SplitInput } from '../split';
+import {
+  percentSum,
+  ratiosOf,
+  splitAmount,
+  weightsFromRule,
+  type SplitInput,
+  type SplitMethodName,
+} from '../split';
+// Cópia de `test/fixtures/split-cases.json` do backend (BE-131): mudou lá, copie de novo.
+import splitCases from './split-cases.json';
 
 const me = (extra: Partial<SplitInput> = {}): SplitInput => ({
   person_id: 'eu',
@@ -70,5 +79,41 @@ describe('splitAmount (mesma tabela de BE-045)', () => {
       ]),
     ).toBe(100);
     expect(percentSum([me({ percent: 0.1 }), other('A', { percent: 0.2 })])).toBe(0.3);
+  });
+});
+
+describe('split-cases.json, a mesma tabela do backend (BE-131)', () => {
+  it.each(splitCases)(
+    '$name',
+    ({ method, participants, amount_cents, expected, my_amount_cents }) => {
+      const r = splitAmount(amount_cents, weightsFromRule(method as SplitMethodName, participants));
+      expect(r.shares.map((s) => s.amount_cents)).toEqual(expected);
+      expect(r.my_amount_cents).toBe(my_amount_cents);
+    },
+  );
+
+  it('de −500 a 500, em toda regra da tabela: soma igual ao valor e nenhum sinal oposto', () => {
+    const wrong: string[] = [];
+    for (const { name, method, participants } of splitCases) {
+      const weights = weightsFromRule(method as SplitMethodName, participants);
+      const hasSelf = weights.some((w) => w.is_self);
+      for (let amount = -500; amount <= 500; amount++) {
+        const { shares, my_amount_cents } = splitAmount(amount, weights);
+        const sum =
+          shares.reduce((s, x) => s + x.amount_cents, 0) + (hasSelf ? 0 : my_amount_cents);
+        if (sum !== amount || shares.some((s) => s.amount_cents * amount < 0)) {
+          wrong.push(`${name}: ${amount}`);
+        }
+      }
+    }
+    expect(wrong).toEqual([]);
+  });
+
+  it('regra em que eu participo não muda: a diferença continua comigo', () => {
+    const three = weightsFromRule('equal', [me(), other('A'), other('B')]);
+    for (let amount = 2; amount <= 500; amount++) {
+      const each = Math.round(amount / 3);
+      expect(splitAmount(amount, three).my_amount_cents).toBe(amount - 2 * each);
+    }
   });
 });

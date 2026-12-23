@@ -1,7 +1,7 @@
 import { roundHalfAwayFromZero, type Fraction } from './money';
 
 /**
- * Divisão de um valor por uma regra (FE-023): cópia do algoritmo do backend (BE-045,
+ * Divisão de um valor por uma regra (FE-023): cópia do algoritmo do backend (BE-045 e BE-131,
  * `lib/money.ts` → `splitAmount` e `weightsFromRule`). O servidor é quem grava as partes; aqui é
  * só a pré-visualização do formulário, que precisa bater ao centavo com o que ele vai gravar.
  */
@@ -68,26 +68,72 @@ export interface SplitResult {
 }
 
 /**
+ * `true` se os pesos dos outros somam 1: não sobra nada para "eu". Aceita a diferença de 0,0001%
+ * que o cadastro aceita (33,3333 × 3 = 99,9999). Os pesos de uma regra têm todos o mesmo `den`.
+ */
+function fullyAssigned(others: Weight[]): boolean {
+  const den = others[0]?.den ?? 1n;
+  const missing = den - others.reduce((s, w) => s + w.num, 0n);
+  return missing * PERCENT_DEN <= den;
+}
+
+/**
+ * Passa `rest` centavos para as partes, 1 de cada por vez, da maior em módulo para a menor; empate
+ * segue a ordem da regra. `rest` com o sinal oposto ao das partes diminui cada uma, sem passar de
+ * 0. Quem tem peso 0 não recebe.
+ */
+function distribute(shares: { weight: Weight; cents: bigint }[], rest: bigint): void {
+  const abs = (n: bigint) => (n < 0n ? -n : n);
+  const step = rest < 0n ? -1n : 1n;
+  const reducing = shares.some((s) => s.cents * step < 0n);
+  const order = shares
+    .filter((s) => (reducing ? s.cents !== 0n : s.weight.num > 0n))
+    .sort((a, b) => Number(abs(b.cents) - abs(a.cents)));
+  while (rest !== 0n) {
+    for (const share of order) {
+      if (rest === 0n) return;
+      if (reducing && share.cents === 0n) continue;
+      share.cents += step;
+      rest -= step;
+    }
+  }
+}
+
+/**
  * Parte de cada pessoa em `amountCents`. Para quem não é "eu": `amount × peso`, arredondado meio
  * para longe do zero (vale igual para estorno negativo). "Eu" fica com o resto, então a soma
- * bate sempre ao centavo e a diferença de arredondamento fica com "eu".
+ * bate sempre ao centavo e a diferença de arredondamento fica com "eu". Duas exceções (BE-131), em
+ * que "eu" fica com 0 e a diferença vai para as outras pessoas: o resto tem o sinal oposto ao do
+ * valor, ou "eu" tem peso 0 numa regra em que os outros somam 100%.
  */
 export function splitAmount(amountCents: number, weights: Weight[]): SplitResult {
   if (!Number.isSafeInteger(amountCents)) throw new RangeError('amountCents must be an integer');
   const amount = BigInt(amountCents);
-  const others = new Map<string, bigint>();
-  for (const w of weights) {
-    if (w.is_self) continue;
-    others.set(w.person_id, roundHalfAwayFromZero({ num: amount * w.num, den: w.den }));
+  const others = weights
+    .filter((w) => !w.is_self)
+    .map((w) => ({
+      weight: w,
+      cents: roundHalfAwayFromZero({ num: amount * w.num, den: w.den }),
+    }));
+  let mine = others.reduce((s, o) => s - o.cents, amount);
+
+  const selfWeight = weights.find((w) => w.is_self)?.num ?? 0n;
+  const wrongSign = mine !== 0n && mine < 0n !== amount < 0n;
+  if (
+    mine !== 0n &&
+    (wrongSign || (selfWeight === 0n && fullyAssigned(others.map((o) => o.weight))))
+  ) {
+    distribute(others, mine);
+    mine = 0n;
   }
-  let mine = amount;
-  for (const v of others.values()) mine -= v;
-  const my_amount_cents = Number(mine) || 0;
+
+  const my_amount_cents = Number(mine);
+  const centsOf = new Map(others.map((o) => [o.weight.person_id, Number(o.cents)]));
   return {
     shares: weights.map((w) => ({
       person_id: w.person_id,
       is_self: w.is_self,
-      amount_cents: w.is_self ? my_amount_cents : Number(others.get(w.person_id) ?? 0n) || 0,
+      amount_cents: w.is_self ? my_amount_cents : (centsOf.get(w.person_id) ?? 0),
     })),
     my_amount_cents,
   };

@@ -134,6 +134,8 @@ describe('GoalForm (FE-093)', () => {
     const { user, form, field } = await openForm('/reservas?dialog=nova-reserva', 'Nova reserva');
     await user.type(field('Alvo'), '10000');
     await user.click(within(form).getByRole('button', { name: 'Mais opções' }));
+    // Até a seção abrir, os campos existem mas estão escondidos, e o texto digitado se perderia.
+    await waitFor(() => expect(field('Quero chegar até')).toBeVisible());
     await user.type(field('Já tenho guardado'), '1000');
     await user.type(field('Quero chegar até'), '2027-12-10');
     expect(

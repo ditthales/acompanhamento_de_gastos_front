@@ -259,6 +259,11 @@ Alias `@/` aponta para `src/`.
   `PATCH`, porque a primeira sozinha faria o servidor redividir o total. O detalhe mostra o valor em
   cada canhoto, menos no de ciclo fechado, cujo lançamento não muda com o plano. Plano de antes do
   M9 (`first_installment_amount_cents` nulo) continua com todas iguais.
+- **Rateio da divisão** (`src/lib/split.ts`, FE-101): cópia do `splitAmount` do backend, para a prévia
+  bater ao centavo com o que ele grava. A diferença de arredondamento fica com "eu", menos quando eu
+  tenho 0% ou a sobra teria sinal contrário ao do valor: aí ela vai para as outras pessoas, 1 centavo
+  de cada, da maior parte para a menor (BE-131, D-011 do backend). A tabela
+  `src/lib/__tests__/split-cases.json` é cópia da de lá: mudou lá, copie de novo.
 - **Lista de ciclos** (`/ciclos`, FE-030): `useCycleList` pede `GET {ws}/cycles?limit=24` e
   "Carregar mais" pede a página seguinte com `to` = mês anterior ao último exibido (o BE-050 não
   tem cursor). O saldo projetado de cada linha vem de `GET …/summary` (`useCycleSummary`), só

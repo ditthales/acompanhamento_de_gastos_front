@@ -20,6 +20,7 @@ import {
   now,
   parseBody,
   wsUrl,
+  ruleShares,
 } from './shared';
 
 /**
@@ -125,7 +126,7 @@ function matches(t: Transaction, q: URLSearchParams, ws: string): boolean {
   );
 }
 
-/** Partes das outras pessoas: manuais, ou pelo `ratio` da regra de divisão. */
+/** Partes das outras pessoas: manuais, ou pela regra de divisão. */
 function sharesOf(body: CreateTransactionBody, ws: string): TransactionShare[] | Response {
   const people = inWorkspace(db.people, ws);
   if (body.split_rule_id) {
@@ -134,13 +135,7 @@ function sharesOf(body: CreateTransactionBody, ws: string): TransactionShare[] |
       return errorResponse(422, 'INVALID_REFERENCE', [
         { field: 'split_rule_id', issue: 'not_found' },
       ]);
-    return rule.participants
-      .filter((p) => !p.is_self)
-      .map((p) => ({
-        person_id: p.person_id,
-        person_name: p.person_name,
-        amount_cents: Math.round(body.amount_cents * p.ratio),
-      }));
+    return ruleShares(rule, body.amount_cents);
   }
   const shares: TransactionShare[] = [];
   for (const share of body.shares ?? []) {
