@@ -1722,6 +1722,17 @@ export const ptBR = {
     generic: 'Algo deu errado. Tente de novo.',
     notFound: 'Página não encontrada.',
     backToHome: 'Voltar para o início',
+    /** Telas de erro (FE-104). */
+    screen: {
+      title: 'Esta tela teve um problema',
+      description: 'Tente de novo. Se continuar, volte para o painel.',
+      home: 'Ir para o painel',
+      updateTitle: 'Há uma versão nova do app',
+      updateDescription: 'Atualize para continuar.',
+      update: 'Atualizar',
+      offlineTitle: 'Você está sem internet',
+      offlineDescription: 'A tela abre assim que a conexão voltar.',
+    },
   },
   /** Erros de leitura de valor e de expressão (`parseMoney`, `evalMoneyExpression`, FE-005). */
   money: {

@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { createBrowserRouter, RouterProvider } from 'react-router';
 import type { SessionStore } from '@/features/auth/session-store';
 import { AppProviders } from './providers';
+import { reportError } from './report-error';
 import { routes } from './routes';
 
 /**
@@ -18,7 +19,7 @@ export function App({
   const [router] = useState(() => createBrowserRouter(routes));
   return (
     <AppProviders sessionStore={sessionStore} queryClient={queryClient}>
-      <RouterProvider router={router} />
+      <RouterProvider router={router} onError={reportError} />
     </AppProviders>
   );
 }

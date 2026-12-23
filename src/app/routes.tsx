@@ -3,6 +3,7 @@ import { Navigate, type RouteObject } from 'react-router';
 import { RegistersLayout } from '@/components/registry/RegistersLayout';
 import { RequireAnonymous, RequireAuth } from '@/features/auth/guards';
 import { CycleOutlet } from '@/features/cycles/CycleOutlet';
+import { AppErrorBoundary, PageErrorBoundary } from './ErrorBoundary';
 import { Layout } from './Layout';
 import { HomeRedirect, NotFoundPage, RouteFallback } from './pages';
 
@@ -15,176 +16,188 @@ function page<M>(load: () => Promise<M>, pick: (module: M) => ComponentType) {
   return async () => ({ Component: pick(await load()) });
 }
 
+/** Erros (FE-104) param no nível mais perto: na tela, com o menu inteiro, ou no app todo. */
 export const routes: RouteObject[] = [
   {
-    element: <RequireAnonymous />,
+    errorElement: <AppErrorBoundary />,
     hydrateFallbackElement: <RouteFallback />,
     children: [
       {
-        path: 'entrar',
-        lazy: page(
-          () => import('@/features/auth/pages/SignInPage'),
-          (m) => m.SignInPage,
-        ),
-      },
-      {
-        path: 'cadastro',
-        lazy: page(
-          () => import('@/features/auth/pages/SignUpPage'),
-          (m) => m.SignUpPage,
-        ),
-      },
-    ],
-  },
-  {
-    element: <RequireAuth />,
-    hydrateFallbackElement: <RouteFallback />,
-    children: [
-      { index: true, element: <HomeRedirect /> },
-      {
-        path: 'bem-vindo',
-        lazy: page(
-          () => import('@/features/onboarding/pages/WelcomePage'),
-          (m) => m.WelcomePage,
-        ),
-      },
-      {
-        element: <Layout />,
+        element: <RequireAnonymous />,
+        hydrateFallbackElement: <RouteFallback />,
         children: [
           {
-            path: 'ciclos',
+            path: 'entrar',
             lazy: page(
-              () => import('@/features/cycles/pages/CyclesPage'),
-              (m) => m.CyclesPage,
+              () => import('@/features/auth/pages/SignInPage'),
+              (m) => m.SignInPage,
             ),
           },
           {
-            path: 'ciclos/:cycleId',
-            element: <CycleOutlet />,
+            path: 'cadastro',
+            lazy: page(
+              () => import('@/features/auth/pages/SignUpPage'),
+              (m) => m.SignUpPage,
+            ),
+          },
+        ],
+      },
+      {
+        element: <RequireAuth />,
+        hydrateFallbackElement: <RouteFallback />,
+        children: [
+          { index: true, element: <HomeRedirect /> },
+          {
+            path: 'bem-vindo',
+            lazy: page(
+              () => import('@/features/onboarding/pages/WelcomePage'),
+              (m) => m.WelcomePage,
+            ),
+          },
+          {
+            element: <Layout />,
             children: [
               {
-                index: true,
-                lazy: page(
-                  () => import('@/features/dashboard/pages/CycleDashboardPage'),
-                  (m) => m.CycleDashboardPage,
-                ),
-              },
-              {
-                path: 'lancamentos',
-                lazy: page(
-                  () => import('@/features/transactions/pages/TransactionsPage'),
-                  (m) => m.TransactionsPage,
-                ),
+                errorElement: <PageErrorBoundary />,
+                children: [
+                  {
+                    path: 'ciclos',
+                    lazy: page(
+                      () => import('@/features/cycles/pages/CyclesPage'),
+                      (m) => m.CyclesPage,
+                    ),
+                  },
+                  {
+                    path: 'ciclos/:cycleId',
+                    element: <CycleOutlet />,
+                    children: [
+                      {
+                        index: true,
+                        lazy: page(
+                          () => import('@/features/dashboard/pages/CycleDashboardPage'),
+                          (m) => m.CycleDashboardPage,
+                        ),
+                      },
+                      {
+                        path: 'lancamentos',
+                        lazy: page(
+                          () => import('@/features/transactions/pages/TransactionsPage'),
+                          (m) => m.TransactionsPage,
+                        ),
+                      },
+                    ],
+                  },
+                  {
+                    path: 'prestacoes',
+                    lazy: page(
+                      () => import('@/features/installments/pages/InstallmentsPage'),
+                      (m) => m.InstallmentsPage,
+                    ),
+                  },
+                  {
+                    path: 'prestacoes/projecao',
+                    lazy: page(
+                      () => import('@/features/installments/pages/ProjectionPage'),
+                      (m) => m.ProjectionPage,
+                    ),
+                  },
+                  {
+                    path: 'prestacoes/credores',
+                    lazy: page(
+                      () => import('@/features/installments/pages/CreditorsPage'),
+                      (m) => m.CreditorsPage,
+                    ),
+                  },
+                  {
+                    path: 'prestacoes/:planId',
+                    lazy: page(
+                      () => import('@/features/installments/pages/InstallmentPlanPage'),
+                      (m) => m.InstallmentPlanPage,
+                    ),
+                  },
+                  {
+                    path: 'pessoas',
+                    lazy: page(
+                      () => import('@/features/people/pages/PeoplePage'),
+                      (m) => m.PeoplePage,
+                    ),
+                  },
+                  {
+                    path: 'pessoas/:personId',
+                    lazy: page(
+                      () => import('@/features/people/pages/PersonStatementPage'),
+                      (m) => m.PersonStatementPage,
+                    ),
+                  },
+                  {
+                    path: 'reservas',
+                    lazy: page(
+                      () => import('@/features/goals/pages/GoalsPage'),
+                      (m) => m.GoalsPage,
+                    ),
+                  },
+                  {
+                    path: 'reservas/:goalId',
+                    lazy: page(
+                      () => import('@/features/goals/pages/GoalPage'),
+                      (m) => m.GoalPage,
+                    ),
+                  },
+                  {
+                    path: 'cadastros',
+                    element: <RegistersLayout />,
+                    children: [
+                      { index: true, element: <Navigate to="contas" replace /> },
+                      {
+                        path: 'contas',
+                        lazy: page(
+                          () => import('@/features/accounts/pages/AccountsPage'),
+                          (m) => m.AccountsPage,
+                        ),
+                      },
+                      {
+                        path: 'categorias',
+                        lazy: page(
+                          () => import('@/features/categories/pages/CategoriesPage'),
+                          (m) => m.CategoriesPage,
+                        ),
+                      },
+                      {
+                        path: 'orcamentos',
+                        lazy: page(
+                          () => import('@/features/budgets/pages/BudgetsPage'),
+                          (m) => m.BudgetsPage,
+                        ),
+                      },
+                      {
+                        path: 'divisao',
+                        lazy: page(
+                          () => import('@/features/split-rules/pages/SplitRulesPage'),
+                          (m) => m.SplitRulesPage,
+                        ),
+                      },
+                      {
+                        path: 'recorrentes',
+                        lazy: page(
+                          () => import('@/features/recurring/pages/RecurringPage'),
+                          (m) => m.RecurringPage,
+                        ),
+                      },
+                      { path: '*', element: <NotFoundPage /> },
+                    ],
+                  },
+                  {
+                    path: 'configuracoes',
+                    lazy: page(
+                      () => import('@/features/settings/pages/SettingsPage'),
+                      (m) => m.SettingsPage,
+                    ),
+                  },
+                  { path: '*', element: <NotFoundPage /> },
+                ],
               },
             ],
           },
-          {
-            path: 'prestacoes',
-            lazy: page(
-              () => import('@/features/installments/pages/InstallmentsPage'),
-              (m) => m.InstallmentsPage,
-            ),
-          },
-          {
-            path: 'prestacoes/projecao',
-            lazy: page(
-              () => import('@/features/installments/pages/ProjectionPage'),
-              (m) => m.ProjectionPage,
-            ),
-          },
-          {
-            path: 'prestacoes/credores',
-            lazy: page(
-              () => import('@/features/installments/pages/CreditorsPage'),
-              (m) => m.CreditorsPage,
-            ),
-          },
-          {
-            path: 'prestacoes/:planId',
-            lazy: page(
-              () => import('@/features/installments/pages/InstallmentPlanPage'),
-              (m) => m.InstallmentPlanPage,
-            ),
-          },
-          {
-            path: 'pessoas',
-            lazy: page(
-              () => import('@/features/people/pages/PeoplePage'),
-              (m) => m.PeoplePage,
-            ),
-          },
-          {
-            path: 'pessoas/:personId',
-            lazy: page(
-              () => import('@/features/people/pages/PersonStatementPage'),
-              (m) => m.PersonStatementPage,
-            ),
-          },
-          {
-            path: 'reservas',
-            lazy: page(
-              () => import('@/features/goals/pages/GoalsPage'),
-              (m) => m.GoalsPage,
-            ),
-          },
-          {
-            path: 'reservas/:goalId',
-            lazy: page(
-              () => import('@/features/goals/pages/GoalPage'),
-              (m) => m.GoalPage,
-            ),
-          },
-          {
-            path: 'cadastros',
-            element: <RegistersLayout />,
-            children: [
-              { index: true, element: <Navigate to="contas" replace /> },
-              {
-                path: 'contas',
-                lazy: page(
-                  () => import('@/features/accounts/pages/AccountsPage'),
-                  (m) => m.AccountsPage,
-                ),
-              },
-              {
-                path: 'categorias',
-                lazy: page(
-                  () => import('@/features/categories/pages/CategoriesPage'),
-                  (m) => m.CategoriesPage,
-                ),
-              },
-              {
-                path: 'orcamentos',
-                lazy: page(
-                  () => import('@/features/budgets/pages/BudgetsPage'),
-                  (m) => m.BudgetsPage,
-                ),
-              },
-              {
-                path: 'divisao',
-                lazy: page(
-                  () => import('@/features/split-rules/pages/SplitRulesPage'),
-                  (m) => m.SplitRulesPage,
-                ),
-              },
-              {
-                path: 'recorrentes',
-                lazy: page(
-                  () => import('@/features/recurring/pages/RecurringPage'),
-                  (m) => m.RecurringPage,
-                ),
-              },
-              { path: '*', element: <NotFoundPage /> },
-            ],
-          },
-          {
-            path: 'configuracoes',
-            lazy: page(
-              () => import('@/features/settings/pages/SettingsPage'),
-              (m) => m.SettingsPage,
-            ),
-          },
-          { path: '*', element: <NotFoundPage /> },
         ],
       },
     ],
