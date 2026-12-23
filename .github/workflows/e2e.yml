@@ -43,6 +43,18 @@ jobs:
           YAML
           docker compose up --build --detach --wait --wait-timeout 180
 
+      # Antes do resto: um contêiner novo mexe na rede da máquina por alguns segundos, e uma página
+      # aberta nessa hora falha com ERR_NETWORK_CHANGED.
+      - name: Subir o proxy de produção
+        env:
+          APP_DIR: ${{ runner.temp }}/app
+        run: |
+          mkdir "$APP_DIR"
+          docker run --detach --name proxy --network backend_default \
+            --publish 127.0.0.1:80:80 --publish 127.0.0.1:443:443 --env CADDY_GLOBAL_OPTIONS=local_certs --volume "$APP_DIR:/srv/app:ro" \
+            --volume "$PWD/backend/deploy/caddy:/etc/caddy:ro" \
+            "$(sed -n 's/^ *image: \(.*caddy:.*\)/\1/p' backend/deploy/compose.yml)"
+
       - uses: actions/setup-node@v4
         with:
           node-version-file: .nvmrc
@@ -53,18 +65,13 @@ jobs:
       - run: npx playwright install --with-deps chromium
       # Publica como no servidor (FE-110): o mesmo Caddyfile e o mesmo publish-front.sh, com
       # certificado próprio. Rotas, cache, cabeçalhos e CSP são os de produção.
-      - name: Publicar o app atrás do proxy de produção
+      - name: Publicar o app atrás do proxy
         env:
           VITE_API_URL: https://api.tudoacertado.com.br
           APP_VERSION: ${{ github.sha }}
           APP_DIR: ${{ runner.temp }}/app
         run: |
           npm run build
-          mkdir "$APP_DIR"
-          docker run --detach --name proxy --network backend_default \
-            --publish 127.0.0.1:80:80 --publish 127.0.0.1:443:443 --env CADDY_GLOBAL_OPTIONS=local_certs --volume "$APP_DIR:/srv/app:ro" \
-            --volume "$PWD/backend/deploy/caddy:/etc/caddy:ro" \
-            "$(sed -n 's/^ *image: \(.*caddy:.*\)/\1/p' backend/deploy/compose.yml)"
           tar cz -C dist . | backend/deploy/publish-front.sh "$APP_VERSION"
 
       - run: npm run e2e
