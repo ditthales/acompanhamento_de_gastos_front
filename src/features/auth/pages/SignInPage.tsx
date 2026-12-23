@@ -17,6 +17,7 @@ import { errorMessage, isApiError } from '@/api/errors';
 import { t } from '@/i18n/pt-BR';
 import { formatCountdown, useCountdown } from '../hooks/useCountdown';
 import { useLogin } from '../hooks/useLogin';
+import { useRegistrationMode } from '../hooks/useRegistrationMode';
 import { loginSchema, type LoginBody } from '../schemas';
 import { useSession } from '../session';
 
@@ -27,6 +28,9 @@ import { useSession } from '../session';
  */
 export function SignInPage() {
   const login = useLogin();
+  const registration = useRegistrationMode();
+  // Sem saber o modo, mostra: o cadastro explica (FE-111).
+  const canSignUp = registration.isError || registration.data === 'open';
   const { pendingLogout } = useSession();
   const [visible, setVisible] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
@@ -135,12 +139,14 @@ export function SignInPage() {
           </Stack>
         </form>
 
-        <Text ta="center" size="sm">
-          {t('auth.signIn.noAccount')}{' '}
-          <Anchor component={Link} to="/cadastro">
-            {t('auth.signIn.signUpLink')}
-          </Anchor>
-        </Text>
+        {canSignUp && (
+          <Text ta="center" size="sm">
+            {t('auth.signIn.noAccount')}{' '}
+            <Anchor component={Link} to="/cadastro">
+              {t('auth.signIn.signUpLink')}
+            </Anchor>
+          </Text>
+        )}
       </Stack>
     </Container>
   );

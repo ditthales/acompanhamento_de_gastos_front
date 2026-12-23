@@ -36,6 +36,7 @@ describe('boot', () => {
         display_name: 'Ana',
         locale: 'pt-BR',
         timezone: 'America/Sao_Paulo',
+        email_verified_at: mockMe.email_verified_at,
       },
       workspaceId: mockMe.default_workspace_id,
       role: 'owner',

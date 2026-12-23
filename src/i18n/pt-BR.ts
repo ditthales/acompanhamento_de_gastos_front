@@ -1719,6 +1719,18 @@ export const ptBR = {
       signInLink: 'Entrar',
       rateLimited: 'Muitas tentativas. Tente de novo em {seconds} s.',
     },
+    /** Cadastro por convite (FE-111). */
+    invite: {
+      subtitle: 'O cadastro é por convite.',
+      code: 'Código do convite',
+      codeHint: 'Cole o código ou o link que você recebeu.',
+      codeRequired: 'Cole o código do convite.',
+      submit: 'Usar convite',
+      needed: 'O cadastro é por convite. Cole o código abaixo para continuar.',
+      refused: 'Este convite não vale mais. Peça um novo a quem te convidou.',
+      refusedEmail: 'Se você o recebeu por e-mail, use aqui o mesmo endereço.',
+      closed: 'O cadastro está fechado no momento.',
+    },
   },
   errors: {
     generic: 'Algo deu errado. Tente de novo.',
@@ -1785,6 +1797,7 @@ export const ptBR = {
   /** Mensagens dos erros da API (FE-002). `errorMessage()` procura o `issue`, depois o `code`. */
   apiErrors: {
     codes: {
+      REGISTRATION_NOT_ALLOWED: 'O cadastro é só por convite, e este não vale.',
       CYCLE_CLOSED: 'Este ciclo está fechado. Reabra o ciclo para editar.',
       DUPLICATE_NAME: 'Já existe um item com esse nome.',
       DUPLICATE_CODE: 'Já existe um item com esse código.',

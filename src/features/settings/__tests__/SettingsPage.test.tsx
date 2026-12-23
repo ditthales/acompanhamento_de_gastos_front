@@ -13,7 +13,7 @@ import { apiUrl } from '@/test/handlers';
 import { db, workspacesOf } from '@/test/db';
 import { mockMe, SEED, SEED_PASSWORD, SEED_WS } from '@/test/seed';
 import { server } from '@/test/server';
-import { createChannelHub } from '@/test/session';
+import { createChannelHub, userQueries } from '@/test/session';
 import { timezoneOptions } from '../schemas';
 
 let store: SessionStore;
@@ -325,7 +325,7 @@ describe('Sair de todos os dispositivos (FE-013)', () => {
     await waitFor(() => expect(window.location.pathname).toBe('/entrar'));
     expect(window.location.search).toBe('');
     expect(body).toEqual({ all_sessions: true });
-    expect(queryClient.getQueryCache().getAll()).toHaveLength(0);
+    expect(userQueries(queryClient)).toHaveLength(0);
     expect(hub.sent).toContainEqual({ type: 'logout' });
   });
 
