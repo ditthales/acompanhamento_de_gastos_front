@@ -25,6 +25,7 @@ import {
   now,
   parseBody,
   wsUrl,
+  ruleShares,
 } from './shared';
 
 const bySortOrder = <T extends { sort_order: number }>(a: T, b: T) => a.sort_order - b.sort_order;
@@ -478,18 +479,8 @@ function reapplyRule(ws: string, rule: RuleRow): number {
     if (tx.workspace_id !== ws || tx.split_rule_id !== rule.id) continue;
     const cycle = db.cycles.find((c) => c.id === tx.cycle_id);
     if (!cycle || cycle.status === 'closed') continue;
-    const { shares, my_amount_cents } = splitAmount(
-      tx.amount_cents,
-      weightsFromRule(rule.method, rule.participants),
-    );
-    tx.shares = shares
-      .filter((s) => !s.is_self && s.amount_cents !== 0)
-      .map((s) => ({
-        person_id: s.person_id,
-        person_name: rule.participants.find((p) => p.person_id === s.person_id)?.person_name ?? '',
-        amount_cents: s.amount_cents,
-      }));
-    tx.my_amount_cents = my_amount_cents;
+    tx.shares = ruleShares(rule, tx.amount_cents);
+    tx.my_amount_cents = tx.amount_cents - tx.shares.reduce((sum, x) => sum + x.amount_cents, 0);
     count += 1;
   }
   return count;

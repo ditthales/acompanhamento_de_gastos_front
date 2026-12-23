@@ -20,6 +20,7 @@ import {
   now,
   parseBody,
   wsUrl,
+  ruleShares,
 } from './shared';
 
 /** Mês de referência do "agora" (BE-090): o do ciclo `open`, ou o mês corrente. */
@@ -64,14 +65,7 @@ function sharesOf(ws: string, template: RecurringTemplate): TransactionShare[] {
   const rule = template.split_rule_id
     ? inWorkspace(db.splitRules, ws).find((r) => r.id === template.split_rule_id)
     : undefined;
-  if (!rule) return [];
-  return rule.participants
-    .filter((p) => !p.is_self)
-    .map((p) => ({
-      person_id: p.person_id,
-      person_name: p.person_name,
-      amount_cents: Math.round(template.amount_cents * p.ratio),
-    }));
+  return ruleShares(rule, template.amount_cents);
 }
 
 /** Campos do lançamento que vêm do modelo (BE-094). */

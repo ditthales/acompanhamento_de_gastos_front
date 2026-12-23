@@ -18,7 +18,6 @@ import {
   type PlanAmounts,
 } from '@/features/installments/lib/plan-math';
 import type { Cycle } from '@/features/cycles/types';
-import type { SplitRule } from '@/features/split-rules/types';
 import { addMonths, clampDay, monthsBetween, parseIsoDate, toIsoDate } from '@/lib/dates';
 import { db, inWorkspace, unscoped, type Scoped } from '../db';
 import { makeTransaction } from '../factories';
@@ -32,6 +31,7 @@ import {
   now,
   parseBody,
   wsUrl,
+  ruleShares,
 } from './shared';
 
 /** Mês de referência padrão (BE-080): o do ciclo `open`, ou o mês corrente. */
@@ -161,16 +161,6 @@ function patchedAmounts(
     : row;
   return stored(amounts, total === null && first === undefined ? null : sumOf(amounts, count));
 }
-
-/** Partes das outras pessoas numa parcela de valor `amount`. */
-const ruleShares = (rule: SplitRule | undefined, amount: number) =>
-  (rule?.participants ?? [])
-    .filter((p) => !p.is_self)
-    .map((p) => ({
-      person_id: p.person_id,
-      person_name: p.person_name,
-      amount_cents: Math.round(amount * p.ratio),
-    }));
 
 /** Plano novo: a situação é calculada na resposta (`planView`); aqui fica um marcador. */
 const planStatusless = (plan: Omit<InstallmentPlan, 'status'>): InstallmentPlan => ({
