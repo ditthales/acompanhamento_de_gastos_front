@@ -98,6 +98,8 @@ export interface Db {
   registration: { mode: Registration['mode']; invites: Record<string, string | null> };
   /** Links de troca de senha que ainda valem: token → usuário (BE-147). */
   passwordResets: Record<string, string>;
+  /** Links de confirmação do e-mail: token → usuário (FE-113). */
+  emailVerifications: Record<string, string>;
   /** Falhas seguidas de login por e-mail (BE-010): a 6ª tentativa depois de 5 falhas é `429`. */
   loginFailures: Record<string, number>;
   users: DbUser[];
@@ -128,6 +130,7 @@ function empty(): Db {
     auth: { signedIn: true, userId: '' },
     registration: { mode: 'open', invites: {} },
     passwordResets: {},
+    emailVerifications: {},
     loginFailures: {},
     users: [],
     workspaces: [],

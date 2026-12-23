@@ -90,6 +90,10 @@ export const resetPasswordSchema = z.object({
 });
 export type ResetPasswordBody = z.infer<typeof resetPasswordSchema>;
 
+/** `POST /v1/auth/email/verify` (BE-148). */
+export const verifyEmailSchema = z.object({ token: z.string().trim().min(1).max(200) });
+export type VerifyEmailBody = z.infer<typeof verifyEmailSchema>;
+
 /** Formulário de `/redefinir-senha` (FE-112). */
 export const resetFormSchema = z
   .object({ new_password: password, confirm: z.string() })

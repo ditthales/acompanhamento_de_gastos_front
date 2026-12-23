@@ -34,6 +34,7 @@ export const toast = {
     const id = `toast-${++counter}`;
     notifications.show({
       id,
+      closeButtonProps: { 'aria-label': t('components.toast.close') },
       color: 'teal',
       icon: <IconCheck size={18} aria-hidden="true" />,
       title,
@@ -65,6 +66,7 @@ export const toast = {
     const id = `toast-${++counter}`;
     notifications.show({
       id,
+      closeButtonProps: { 'aria-label': t('components.toast.close') },
       color: 'red',
       icon: <IconX size={18} aria-hidden="true" />,
       title,

@@ -19,8 +19,11 @@ export function useCountdown() {
   return [seconds, start] as const;
 }
 
-/** `75` → `1:15`, para a contagem do `429`. */
+/** `75` → `1:15` e `3700` → `1:01:40`, para a contagem do `429`. */
 export function formatCountdown(seconds: number): string {
   const s = Math.max(0, seconds);
-  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+  const two = (n: number) => String(n).padStart(2, '0');
+  const minutes = Math.floor(s / 60);
+  if (minutes < 60) return `${minutes}:${two(s % 60)}`;
+  return `${Math.floor(minutes / 60)}:${two(minutes % 60)}:${two(s % 60)}`;
 }

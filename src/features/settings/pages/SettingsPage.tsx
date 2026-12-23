@@ -19,7 +19,8 @@ export function SettingsPage() {
   const [previewName, setPreviewName] = useState<string | null>(null);
 
   let profile;
-  if (me.isError) {
+  // Com os dados na tela, uma nova busca que falha não apaga o que foi digitado.
+  if (me.isError && !me.data) {
     profile = (
       <Stack gap="sm" align="flex-start">
         <Text role="alert">
