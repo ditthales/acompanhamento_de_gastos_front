@@ -1,0 +1,61 @@
+name: E2E
+
+# Teste de ponta a ponta (FE-105): o build do app contra a API e o banco de verdade.
+on:
+  pull_request:
+    branches: [dev, main]
+
+concurrency:
+  group: e2e-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - uses: actions/checkout@v4
+
+      # O backend é privado, e o GITHUB_TOKEN daqui não o lê: usa uma deploy key só de leitura.
+      # O PR do marco (para a main) roda contra a main do backend; os outros, contra a dev.
+      - uses: actions/checkout@v4
+        with:
+          repository: ditthales/acompanhamento_de_gastos_back
+          ref: ${{ github.base_ref == 'main' && 'main' || 'dev' }}
+          ssh-key: ${{ secrets.BACKEND_DEPLOY_KEY }}
+          path: backend
+          persist-credentials: false
+
+      - name: Subir a API e o banco
+        working-directory: backend
+        run: docker compose up --build --detach --wait --wait-timeout 180
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run e2e
+
+      - name: Guardar o log da API
+        if: failure()
+        working-directory: backend
+        run: docker compose logs --no-color > ../api.log
+
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: e2e
+          path: |
+            playwright-report/
+            test-results/
+            api.log
+          retention-days: 7
+          if-no-files-found: ignore

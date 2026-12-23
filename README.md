@@ -65,7 +65,33 @@ mensagem lista todos os problemas.
 | `npm run typecheck`  | `tsc -b --noEmit`                                                     |
 | `npm test`           | Vitest (`npm test -- --run` roda uma vez, como no CI)                 |
 | `npm run test:watch` | Vitest em modo watch                                                  |
+| `npm run e2e`        | Teste de ponta a ponta contra a API real (ver abaixo)                 |
 | `npm run api:types`  | Gera `src/api/types.ts` a partir do `openapi.json` (não editar à mão) |
+
+## Teste de ponta a ponta
+
+`npm run e2e` percorre o fluxo principal com o build de produção, a API e o banco de verdade
+(FE-105): cadastro, primeiro acesso, despesa dividida, valor combinado, acerto, fechamento, ciclo
+seguinte e novo login. Roda no Chromium, no tamanho de computador e de celular.
+
+```sh
+# no repositório do backend
+docker compose up --build --detach --wait
+
+# aqui
+npx playwright install chromium   # só na primeira vez
+npm run e2e
+```
+
+- A API é procurada em `http://localhost:3000`; para outra, use `API_PROXY_TARGET`.
+- A porta 4173 é do app. Fora do CI, um `vite preview` já aberto nela é reaproveitado, com o build
+  que ele estiver servindo.
+- Cada execução cria contas novas, então serve qualquer banco de desenvolvimento.
+- A API aceita 10 cadastros por minuto por IP. Para repetir muitas vezes, use `--workers=1`.
+
+No CI, o `e2e.yml` roda em todo PR: contra a `dev` do backend e, no PR do marco, contra a `main`. O
+backend é privado, então o job usa uma deploy key só de leitura, guardada no segredo
+`BACKEND_DEPLOY_KEY`. Quando falha, guarda vídeo, imagem e log da API por 7 dias.
 
 ## Contrato da API
 
