@@ -2,12 +2,16 @@ import { Link } from 'react-router';
 import type { CycleStatus } from '@/features/cycles/types';
 import { t } from '@/i18n/pt-BR';
 import { formatMonth } from '@/lib/dates';
+import { formatMoney } from '@/lib/money';
+import { amountOf, type PlanAmounts } from '../lib/plan-math';
 import type { PlanInstallment } from '../types';
 import classes from './InstallmentTimeline.module.css';
 
 export interface InstallmentTimelineProps {
   name: string;
   installments: PlanInstallment[];
+  /** Valores do plano, para o valor de cada parcela. */
+  amounts: PlanAmounts;
   /** Mês da "foto" (`status.reference_month`): a parcela desse mês fica marcada. */
   referenceMonth: string;
   /** Situação dos ciclos conhecidos, para marcar as parcelas que a edição não muda. */
@@ -35,17 +39,23 @@ function Stub({
   label,
   current,
   closed,
+  amountCents,
 }: {
   item: PlanInstallment;
   label: StubLabel;
   current: boolean;
   closed: boolean;
+  /** `null` quando o lançamento pode ter outro valor: o de ciclo fechado não muda com o plano. */
+  amountCents: number | null;
 }) {
   const settled = item.state === 'generated' ? (item.is_settled ?? false) : undefined;
+  // O `aria-label` esconde o texto de dentro, então o valor vai junto.
+  const spoken = amountCents === null ? '' : `, ${formatMoney(amountCents)}`;
   const body = (
     <>
       <span className={classes.number}>{item.number}</span>
       <span className={classes.month}>{formatMonth(item.reference_month)}</span>
+      {amountCents !== null && <span className={classes.amount}>{formatMoney(amountCents)}</span>}
       <span className={classes.state}>
         {t(`installments.timeline.${label}`)}
         {settled !== undefined && (
@@ -80,7 +90,7 @@ function Stub({
           className={classes.inner}
           aria-label={`${t('installments.timeline.open', { number: item.number })}: ${formatMonth(
             item.reference_month,
-          )}, ${t(settled ? 'installments.timeline.settled' : 'installments.timeline.pending')}`}
+          )}${spoken}, ${t(settled ? 'installments.timeline.settled' : 'installments.timeline.pending')}`}
         >
           {body}
         </Link>
@@ -89,7 +99,7 @@ function Stub({
           className={classes.inner}
           aria-label={`${t('installments.timeline.number', { number: item.number })}: ${formatMonth(
             item.reference_month,
-          )}, ${t(`installments.timeline.${label}`)}`}
+          )}${spoken}, ${t(`installments.timeline.${label}`)}`}
         >
           {body}
         </div>
@@ -107,6 +117,7 @@ function Stub({
 export function InstallmentTimeline({
   name,
   installments,
+  amounts,
   referenceMonth,
   cycleStatus,
   cycleOfMonth,
@@ -118,6 +129,11 @@ export function InstallmentTimeline({
     if (cycleOfMonth(item.reference_month)?.status === 'closed') return 'closed';
     const afterApp = firstCycleMonth !== undefined && item.reference_month >= firstCycleMonth;
     return cancelled && afterApp ? 'cancelled' : 'not_generated';
+  };
+  const mayDiffer = (item: PlanInstallment) => {
+    if (item.state !== 'generated' || item.cycle_id === null) return false;
+    const status = cycleStatus(item.cycle_id);
+    return status !== 'open' && status !== 'planned';
   };
   return (
     <section className={classes.section} aria-labelledby="installment-timeline-title">
@@ -140,6 +156,7 @@ export function InstallmentTimeline({
             item={item}
             label={labelOf(item)}
             current={item.reference_month === referenceMonth}
+            amountCents={mayDiffer(item) ? null : amountOf(amounts, item.number)}
             closed={
               item.state === 'generated' &&
               item.cycle_id !== null &&

@@ -1,5 +1,6 @@
 import type { DataTableSort } from '@/components/DataTable';
 import type { InstallmentPlan } from '../types';
+import { amountOf } from './plan-math';
 
 const RESPONSIBILITY_ORDER = { mine: 0, shared: 1, others: 2 } as const;
 
@@ -8,7 +9,7 @@ const SORT_VALUES: Record<string, (plan: InstallmentPlan) => number | string> = 
   description: (p) => p.description.toLocaleLowerCase('pt-BR'),
   account: (p) => p.account_name.toLocaleLowerCase('pt-BR'),
   current: (p) => p.status.current_number ?? -1,
-  amount: (p) => p.installment_amount_cents,
+  amount: (p) => amountOf(p, p.status.current_number),
   mine: (p) => p.status.my_installment_cents,
   remaining: (p) => p.status.remaining,
   outstanding: (p) => p.status.outstanding_cents,

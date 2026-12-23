@@ -75,7 +75,7 @@ async function payingAt(user: User, dialog: HTMLElement, current: string, month:
 const nbsp = (s: string | null | undefined) => s?.replace(/\u00a0/g, ' ');
 
 describe('Nova compra parcelada (FE-061)', () => {
-  it('"Valor total" 3.367,51 em 12 mostra a parcela R$ 280,63 e a sobra de centavos', async () => {
+  it('"Valor total" 3.367,51 em 12 mostra a 1ª com a diferença, somando o total', async () => {
     const { user, dialog } = await openFromInstallments();
     await user.click(within(dialog).getByRole('radio', { name: 'Valor total' }));
     await user.type(text(dialog, /Valor total da compra/), '3367,51');
@@ -84,7 +84,8 @@ describe('Nova compra parcelada (FE-061)', () => {
       expect(
         within(dialog).getByText(
           (_, el) =>
-            nbsp(el?.textContent) === '12 × R$ 280,63 = R$ 3.367,56 (total informado R$ 3.367,51)',
+            el?.tagName === 'P' &&
+            nbsp(el.textContent) === '1ª de R$ 280,69 + 11 de R$ 280,62 = R$ 3.367,51',
         ),
       ).toBeVisible(),
     );
@@ -136,11 +137,99 @@ describe('Nova compra parcelada (FE-061)', () => {
     const parcel = db.transactions.find(
       (t) => t.description === 'Notebook Dell' && t.cycle_id === SEED.cycles.open,
     );
-    expect(parcel).toMatchObject({ installment_number: 6, amount_cents: 28063 });
+    expect(parcel).toMatchObject({ installment_number: 6, amount_cents: 28062 });
     const inter = cycleStatements(SEED_WS, SEED.cycles.open).find(
       (s) => s.account_id === SEED.accounts.inter,
     );
-    expect(inter!.amount_cents).toBeGreaterThanOrEqual(28063);
+    expect(inter!.amount_cents).toBeGreaterThanOrEqual(28062);
+  });
+
+  it('R$ 100,00 em 3x: resumo e plano salvo têm os mesmos números', async () => {
+    const { user, dialog } = await openFromInstallments();
+    await fillBasics(user, dialog, 'Mochila');
+    await user.click(within(dialog).getByRole('radio', { name: 'Valor total' }));
+    await user.type(text(dialog, /Valor total da compra/), '100');
+    await user.type(text(dialog, /Número de parcelas/), '3');
+    expect(nbsp(dialog.textContent)).toContain('1ª de R$ 33,34 + 2 de R$ 33,33 = R$ 100,00');
+    expect(nbsp(within(dialog).getByRole('region', { name: 'Resumo' }).textContent)).toContain(
+      'Saldo devedor depois dela: R$ 66,66.',
+    );
+    await user.click(within(dialog).getByRole('button', { name: 'Salvar compra' }));
+
+    const link = await screen.findByRole('link', { name: 'Mochila' });
+    const row = nbsp(screen.getAllByRole('row').find((r) => r.contains(link))!.textContent);
+    // A tabela mostra a parcela do mês, que é a 1ª.
+    expect(row).toContain('R$ 33,34');
+    expect(row).toContain('R$ 66,66');
+    const amounts = db.transactions
+      .filter((t) => t.description === 'Mochila')
+      .map((t) => t.amount_cents);
+    expect(amounts).toEqual([3334, 3333]);
+  });
+
+  it('divisão exata: "3x de R$ 40,00"', async () => {
+    const { user, dialog } = await openFromInstallments();
+    await user.click(within(dialog).getByRole('radio', { name: 'Valor total' }));
+    await user.type(text(dialog, /Valor total da compra/), '120');
+    await user.type(text(dialog, /Número de parcelas/), '3');
+    expect(nbsp(dialog.textContent)).toContain('3x de R$ 40,00 = R$ 120,00');
+  });
+
+  it('"A primeira parcela é diferente": as outras dividem o resto, e a sugestão corrige o que não fecha', async () => {
+    const bodies = spyCreate();
+    const { user, dialog } = await openFromInstallments();
+    await fillBasics(user, dialog, 'Mesa');
+    await user.click(within(dialog).getByRole('radio', { name: 'Valor total' }));
+    await user.type(text(dialog, /Valor total da compra/), '100');
+    await user.type(text(dialog, /Número de parcelas/), '4');
+    await user.click(
+      within(dialog).getByRole('checkbox', { name: 'A primeira parcela é diferente' }),
+    );
+    await user.type(text(dialog, /Valor da 1ª parcela/), '30');
+    expect(nbsp(dialog.textContent)).toContain(
+      'O mais perto é R$ 30,01 na 1ª e R$ 23,33 nas outras.',
+    );
+    await user.click(within(dialog).getByRole('button', { name: 'Salvar compra' }));
+    expect(bodies).toHaveLength(0);
+
+    await user.click(within(dialog).getByRole('button', { name: /Usar R\$\s30,01 na 1ª/ }));
+    expect(text(dialog, /Valor da 1ª parcela/)).toHaveValue('30,01');
+    expect(nbsp(dialog.textContent)).toContain('1ª de R$ 30,01 + 3 de R$ 23,33 = R$ 100,00');
+    expect(await axe(within(dialog).getByRole('form'))).toHaveNoViolations();
+    await user.click(within(dialog).getByRole('button', { name: 'Salvar compra' }));
+    await waitFor(() => expect(bodies).toHaveLength(1));
+    expect(bodies[0]).toMatchObject({
+      total_amount_cents: 10000,
+      first_installment_amount_cents: 3001,
+    });
+  });
+
+  it('primeira diferente sem valor bloqueia; com o valor da parcela, o total é a soma', async () => {
+    const bodies = spyCreate();
+    const { user, dialog } = await openFromInstallments();
+    await fillBasics(user, dialog, 'Curso');
+    await user.type(text(dialog, /Valor da parcela/), '30');
+    await user.type(text(dialog, /Número de parcelas/), '3');
+    await user.click(
+      within(dialog).getByRole('checkbox', { name: 'A primeira parcela é diferente' }),
+    );
+    expect(text(dialog, /Valor das outras parcelas/)).toHaveValue('30');
+    await user.click(within(dialog).getByRole('button', { name: 'Salvar compra' }));
+    expect(await within(dialog).findByText('Informe um valor maior que zero.')).toBeVisible();
+    expect(bodies).toHaveLength(0);
+    await user.type(text(dialog, /Valor da 1ª parcela/), '40');
+    expect(nbsp(dialog.textContent)).toContain('1ª de R$ 40,00 + 2 de R$ 30,00 = R$ 100,00');
+  });
+
+  it('compra antiga que começa no meio: o saldo não conta a diferença da 1ª', async () => {
+    const { user, dialog } = await openFromInstallments();
+    await user.click(within(dialog).getByRole('radio', { name: 'Valor total' }));
+    await user.type(text(dialog, /Valor total da compra/), '100');
+    await user.type(text(dialog, /Número de parcelas/), '3');
+    await payingAt(user, dialog, '2', '2026-12');
+    expect(nbsp(within(dialog).getByRole('region', { name: 'Resumo' }).textContent)).toContain(
+      'Saldo devedor depois dela: R$ 33,33.',
+    );
   });
 
   it('"Começa agora" envia o mês do ciclo atual', async () => {

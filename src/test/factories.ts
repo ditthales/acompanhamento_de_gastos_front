@@ -178,6 +178,7 @@ export function makePlan(overrides: Partial<InstallmentPlan> = {}): InstallmentP
     category_id: mockId('category', 4),
     split_rule_id: null,
     installment_amount_cents: 28063,
+    first_installment_amount_cents: null,
     installments_count: 12,
     first_reference_month: '2026-07-01',
     last_reference_month: '2027-06-01',

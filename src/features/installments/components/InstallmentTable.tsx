@@ -9,6 +9,7 @@ import { formatMonth } from '@/lib/dates';
 import { installmentLabel } from '@/lib/installments';
 import { formatMoney } from '@/lib/money';
 import { isLastInstallment, SORTABLE_COLUMNS } from '../lib/sort';
+import { amountOf } from '../lib/plan-math';
 import type { InstallmentPlan } from '../types';
 import classes from './InstallmentTable.module.css';
 
@@ -97,7 +98,7 @@ export function InstallmentTable({
       key: 'amount',
       header: t('installments.columns.amount'),
       align: 'right',
-      render: (plan) => money(plan.installment_amount_cents),
+      render: (plan) => money(amountOf(plan, plan.status.current_number)),
     },
     {
       key: 'mine',

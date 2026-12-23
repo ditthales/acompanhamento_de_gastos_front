@@ -2223,7 +2223,7 @@ export interface paths {
     };
     /**
      * Orçamentos do ciclo
-     * @description Para cada categoria com limite, quanto foi gasto no ciclo e quanto resta. O gasto é a **minha parte**, a mesma de `category-totals?share=mine`; o limite da categoria principal soma as subcategorias. Pai e filha podem ter limite ao mesmo tempo, e aí só o pai entra em `totals`. Sem limites, `items` vem vazio e os totais, 0. O orçamento só avisa: não bloqueia lançamento nem entra no saldo projetado. Ciclo que não existe no workspace dá `404 NOT_FOUND`.
+     * @description Para cada categoria com limite, quanto foi gasto no ciclo e quanto resta. O gasto é a **minha parte**, a mesma de `category-totals?share=mine`; o limite da categoria principal soma as subcategorias. Pai e filha podem ter limite ao mesmo tempo, e aí só o pai entra em `totals`. Sem limites, `items` vem vazio e os totais, 0. Ciclo fechado só mostra os limites guardados nele ao fechar: limite padrão criado depois não entra. O orçamento só avisa: não bloqueia lançamento nem entra no saldo projetado. Ciclo que não existe no workspace dá `404 NOT_FOUND`.
      */
     get: {
       parameters: {
@@ -2713,7 +2713,7 @@ export interface paths {
     };
     /**
      * Pré-visualizar divisão
-     * @description Mostra como `amount_cents` seria dividido pela regra, com o mesmo cálculo usado ao gravar lançamentos, parcelas e recorrentes. A parte de cada pessoa que não é "eu" é `valor × proporção` arredondado "meio para longe do zero" (vale igual para estornos negativos); "eu" fica com o resto, então a soma sempre bate ao centavo. Lista todas as pessoas da regra, inclusive as de parte 0. `amount_cents` ausente, 0 ou não inteiro dá `400`; regra inexistente ou de outro workspace, `404 NOT_FOUND`.
+     * @description Mostra como `amount_cents` seria dividido pela regra, com o mesmo cálculo usado ao gravar lançamentos, parcelas e recorrentes. A parte de cada pessoa que não é "eu" é `valor × proporção` arredondado "meio para longe do zero" (vale igual para estornos negativos); "eu" fica com o resto, então a soma sempre bate ao centavo. Se "eu" tem 0% ou o resto teria o sinal oposto ao do valor, "eu" fica com 0 e a diferença vai para as outras pessoas, 1 centavo de cada, da maior parte para a menor. Lista todas as pessoas da regra, inclusive as de parte 0. `amount_cents` ausente, 0 ou não inteiro dá `400`; regra inexistente ou de outro workspace, `404 NOT_FOUND`.
      */
     get: {
       parameters: {
@@ -5095,7 +5095,7 @@ export interface paths {
     put?: never;
     /**
      * Registrar parcelamento ou empréstimo
-     * @description Registra uma compra parcelada ou um empréstimo, nova ou antiga. **Valor:** `installment_amount_cents` ou `total_amount_cents` (só o total: parcela = `round(total / installments_count)`, sem distribuir a diferença de centavos). **Início:** `first_reference_month`, ou `current_installment` + `current_reference_month` para compra antiga ("estou na 6ª em dez/26" → 1ª em jul/26). Gera na hora as parcelas que caem nos ciclos abertos ou planejados que já existem (`generated_transactions`); ciclo fechado não recebe parcela, e as demais nascem quando o ciclo for criado. `status` é a situação no mês do ciclo aberto. A descrição não leva o `X/Y` (`400`). Erros de negócio em `422 BUSINESS_RULE`: `amount_required`, `start_required`, `current_out_of_range`, `account_archived`, `archived_reference` (categoria ou regra), `category_scope_mismatch`.
+     * @description Registra uma compra parcelada ou um empréstimo, nova ou antiga. **Valor:** `installment_amount_cents` ou `total_amount_cents`. A soma das parcelas é sempre igual ao total: a primeira leva a diferença de centavos (R$ 100,00 em 3x = 33,34 + 33,33 + 33,33), ou o valor de `first_installment_amount_cents`. **Início:** `first_reference_month`, ou `current_installment` + `current_reference_month` para compra antiga ("estou na 6ª em dez/26" → 1ª em jul/26). Gera na hora as parcelas que caem nos ciclos abertos ou planejados que já existem (`generated_transactions`); ciclo fechado não recebe parcela, e as demais nascem quando o ciclo for criado. `status` é a situação no mês do ciclo aberto. A descrição não leva o `X/Y` (`400`). Erros de negócio em `422 BUSINESS_RULE`: `amount_required`, `total_too_small` (menos de 1 centavo por parcela), `installments_do_not_match_total` (vem com `suggestion`: `first_installment_amount_cents` e `installment_amount_cents` que somam o total), `start_required`, `current_out_of_range`, `account_archived`, `archived_reference` (categoria ou regra), `category_scope_mismatch`.
      */
     post: {
       parameters: {
@@ -5139,9 +5139,11 @@ export interface paths {
             split_rule_id?: string | null;
             /** @description Número de parcelas, 1 a 480. */
             installments_count: number;
-            /** @description Valor de cada parcela. Este ou `total_amount_cents`. */
+            /** @description Valor de cada parcela. Este ou `total_amount_cents`; os dois precisam bater. */
             installment_amount_cents?: number;
-            /** @description Valor da compra. Sozinho, a parcela é `round(total / installments_count)`; a diferença de centavos não é distribuída. */
+            /** @description Valor da primeira parcela, se a loja cobra um diferente. Com o total, as outras dividem o resto em partes iguais; com `installment_amount_cents`, o total é calculado. */
+            first_installment_amount_cents?: number;
+            /** @description Valor da compra. Sozinho, a parcela é o total ÷ `installments_count` para baixo, e a primeira leva a diferença: R$ 100,00 em 3x = 33,34 + 33,33 + 33,33. */
             total_amount_cents?: number;
             /** @description Mês da parcela 1 (dia 1). Este ou `current_installment` + `current_reference_month`. */
             first_reference_month?: string;
@@ -5315,7 +5317,7 @@ export interface paths {
     head?: never;
     /**
      * Corrigir parcelamento
-     * @description Corrige o plano; só os campos enviados mudam. Depois sincroniza as parcelas dos ciclos abertos e planejados: as que continuam no intervalo recebem descrição, conta, categoria, valor e partes novos (`updated`); as que saíram, por exemplo ao reduzir de 12 para 10, são excluídas (`deleted`); as que entraram são criadas (`created`). Mudar `first_reference_month` renumera as parcelas (recriadas, contam em `updated`). Ciclo fechado não muda. O `occurred_on` que o usuário editou numa parcela é mantido. `total_amount_cents` sem `installment_amount_cents` recalcula a parcela. Erros de negócio em `422 BUSINESS_RULE`: `plan_cancelled`, `account_archived`, `installment_number_in_closed_cycle` (o novo mês inicial daria a uma parcela de ciclo aberto o número de uma parcela que já está num ciclo fechado; vem com `installment_number`), `archived_reference` (categoria ou regra novas), `category_scope_mismatch`.
+     * @description Corrige o plano; só os campos enviados mudam. Depois sincroniza as parcelas dos ciclos abertos e planejados: as que continuam no intervalo recebem descrição, conta, categoria, valor e partes novos (`updated`); as que saíram, por exemplo ao reduzir de 12 para 10, são excluídas (`deleted`); as que entraram são criadas (`created`). Mudar `first_reference_month` renumera as parcelas (recriadas, contam em `updated`). Ciclo fechado não muda. O `occurred_on` que o usuário editou numa parcela é mantido. `total_amount_cents` divide de novo, como no `POST`; mudar só a parcela ou só a quantidade ajusta o total do plano para a soma. Erros de negócio em `422 BUSINESS_RULE`: `plan_cancelled`, `account_archived`, `total_too_small`, `installments_do_not_match_total` (com `suggestion`), `installment_number_in_closed_cycle` (o novo mês inicial daria a uma parcela de ciclo aberto o número de uma parcela que já está num ciclo fechado; vem com `installment_number`), `archived_reference` (categoria ou regra novas), `category_scope_mismatch`.
      */
     patch: {
       parameters: {
@@ -5343,9 +5345,11 @@ export interface paths {
             split_rule_id?: string | null;
             /** @description Número de parcelas, 1 a 480. */
             installments_count?: number;
-            /** @description Valor de cada parcela. */
+            /** @description Valor de cada parcela. Sem `first_installment_amount_cents`, todas ficam iguais. */
             installment_amount_cents?: number;
-            /** @description Valor da compra (informativo). Sem `installment_amount_cents` no mesmo corpo, a parcela é recalculada: `round(total / installments_count)`. `null` apaga. */
+            /** @description Valor da primeira parcela. Sozinho, as outras dividem o resto do total do plano. */
+            first_installment_amount_cents?: number;
+            /** @description Valor da compra. Recalcula as parcelas como no `POST`. Sem ele, mudar a parcela ou a quantidade ajusta o total do plano para a soma. `null` apaga. */
             total_amount_cents?: number | null;
             /** @description Mês da parcela 1 (dia 1). Mudar renumera as parcelas dos ciclos abertos e planejados. */
             first_reference_month?: string;
@@ -9013,11 +9017,11 @@ export interface components {
       current_number: number | null;
       /** @description Parcelas que faltam depois da atual (todas, em `not_started`). */
       remaining: number;
-      /** @description Saldo devedor: `remaining × installment_amount_cents`. */
+      /** @description Saldo devedor: a soma das parcelas que faltam depois da atual (todas, em `not_started`). */
       outstanding_cents: number;
       /** @description Minha proporção pela regra: 1 sem regra, 0 numa regra sem "eu" ("100% Mãe"). */
       my_ratio: number;
-      /** @description `round(installment_amount_cents × my_ratio)`. */
+      /** @description Minha parte da parcela do mês: `round(parcela × my_ratio)`. Fora do intervalo, usa `installment_amount_cents`. */
       my_installment_cents: number;
       /** @description `round(outstanding_cents × my_ratio)`. */
       my_outstanding_cents: number;
@@ -9036,7 +9040,8 @@ export interface components {
      *       "account_name": "Inter",
      *       "category_id": "d3000000-0000-4000-8000-000000000004",
      *       "split_rule_id": null,
-     *       "installment_amount_cents": 28063,
+     *       "installment_amount_cents": 28062,
+     *       "first_installment_amount_cents": 28069,
      *       "installments_count": 12,
      *       "first_reference_month": "2026-07-01",
      *       "last_reference_month": "2027-06-01",
@@ -9048,10 +9053,10 @@ export interface components {
      *         "state": "active",
      *         "current_number": 6,
      *         "remaining": 6,
-     *         "outstanding_cents": 168378,
+     *         "outstanding_cents": 168372,
      *         "my_ratio": 1,
-     *         "my_installment_cents": 28063,
-     *         "my_outstanding_cents": 168378,
+     *         "my_installment_cents": 28062,
+     *         "my_outstanding_cents": 168372,
      *         "responsibility": "mine"
      *       }
      *     }
@@ -9069,13 +9074,15 @@ export interface components {
       split_rule_id: string | null;
       /** @description Valor de cada parcela, em centavos. */
       installment_amount_cents: number;
+      /** @description Valor da primeira parcela, quando ela é diferente das outras; `null` = igual. */
+      first_installment_amount_cents: number | null;
       /** @description Total de parcelas (1 a 480). */
       installments_count: number;
       /** @description Mês da parcela 1 (dia 1). */
       first_reference_month: string;
       /** @description Mês da última parcela (dia 1). */
       last_reference_month: string;
-      /** @description Valor da compra, informativo. */
+      /** @description Valor da compra: a soma das parcelas. `null` se só a parcela foi informada. */
       total_amount_cents: number | null;
       purchase_date: string | null;
       /** @description Quitado antecipadamente ou cancelado. */
@@ -9183,6 +9190,7 @@ export interface components {
      *       "category_id": "d3000000-0000-4000-8000-000000000004",
      *       "split_rule_id": null,
      *       "installment_amount_cents": 28063,
+     *       "first_installment_amount_cents": null,
      *       "installments_count": 4,
      *       "first_reference_month": "2026-11-01",
      *       "last_reference_month": "2027-02-01",
@@ -9247,13 +9255,15 @@ export interface components {
       split_rule_id: string | null;
       /** @description Valor de cada parcela, em centavos. */
       installment_amount_cents: number;
+      /** @description Valor da primeira parcela, quando ela é diferente das outras; `null` = igual. */
+      first_installment_amount_cents: number | null;
       /** @description Total de parcelas (1 a 480). */
       installments_count: number;
       /** @description Mês da parcela 1 (dia 1). */
       first_reference_month: string;
       /** @description Mês da última parcela (dia 1). */
       last_reference_month: string;
-      /** @description Valor da compra, informativo. */
+      /** @description Valor da compra: a soma das parcelas. `null` se só a parcela foi informada. */
       total_amount_cents: number | null;
       purchase_date: string | null;
       /** @description Quitado antecipadamente ou cancelado. */
@@ -10415,8 +10425,6 @@ export interface components {
      *         "income_cents": 900000,
      *         "my_expense_cents": 65000,
      *         "my_income_cents": 900000,
-     *         "amount_cents": 965000,
-     *         "my_amount_cents": 965000,
      *         "by_account": [
      *           {
      *             "account_id": "c2000000-0000-4000-8000-000000000001",
@@ -10424,9 +10432,7 @@ export interface components {
      *             "expense_cents": 65000,
      *             "income_cents": 900000,
      *             "my_expense_cents": 65000,
-     *             "my_income_cents": 900000,
-     *             "amount_cents": 965000,
-     *             "my_amount_cents": 965000
+     *             "my_income_cents": 900000
      *           }
      *         ]
      *       }
@@ -10447,16 +10453,6 @@ export interface components {
         my_expense_cents: number;
         /** @description Receitas, minha parte. */
         my_income_cents: number;
-        /**
-         * @deprecated
-         * @description Soma do valor cheio, misturando despesa e receita. Use `expense_cents` e `income_cents`.
-         */
-        amount_cents: number;
-        /**
-         * @deprecated
-         * @description Soma da minha parte, misturando despesa e receita. Use `my_expense_cents` e `my_income_cents`.
-         */
-        my_amount_cents: number;
         /** @description Os mesmos totais por conta, sobre o filtro inteiro. */
         by_account: {
           count: number;
@@ -10468,16 +10464,6 @@ export interface components {
           my_expense_cents: number;
           /** @description Receitas, minha parte. */
           my_income_cents: number;
-          /**
-           * @deprecated
-           * @description Soma do valor cheio, misturando despesa e receita. Use `expense_cents` e `income_cents`.
-           */
-          amount_cents: number;
-          /**
-           * @deprecated
-           * @description Soma da minha parte, misturando despesa e receita. Use `my_expense_cents` e `my_income_cents`.
-           */
-          my_amount_cents: number;
           /** @description `null` = sem conta. */
           account_id: string | null;
         }[];
@@ -12629,11 +12615,11 @@ export interface components {
       current_number: number | null;
       /** @description Parcelas que faltam depois da atual (todas, em `not_started`). */
       remaining: number;
-      /** @description Saldo devedor: `remaining × installment_amount_cents`. */
+      /** @description Saldo devedor: a soma das parcelas que faltam depois da atual (todas, em `not_started`). */
       outstanding_cents: number;
       /** @description Minha proporção pela regra: 1 sem regra, 0 numa regra sem "eu" ("100% Mãe"). */
       my_ratio: number;
-      /** @description `round(installment_amount_cents × my_ratio)`. */
+      /** @description Minha parte da parcela do mês: `round(parcela × my_ratio)`. Fora do intervalo, usa `installment_amount_cents`. */
       my_installment_cents: number;
       /** @description `round(outstanding_cents × my_ratio)`. */
       my_outstanding_cents: number;
@@ -12652,7 +12638,8 @@ export interface components {
      *       "account_name": "Inter",
      *       "category_id": "d3000000-0000-4000-8000-000000000004",
      *       "split_rule_id": null,
-     *       "installment_amount_cents": 28063,
+     *       "installment_amount_cents": 28062,
+     *       "first_installment_amount_cents": 28069,
      *       "installments_count": 12,
      *       "first_reference_month": "2026-07-01",
      *       "last_reference_month": "2027-06-01",
@@ -12664,10 +12651,10 @@ export interface components {
      *         "state": "active",
      *         "current_number": 6,
      *         "remaining": 6,
-     *         "outstanding_cents": 168378,
+     *         "outstanding_cents": 168372,
      *         "my_ratio": 1,
-     *         "my_installment_cents": 28063,
-     *         "my_outstanding_cents": 168378,
+     *         "my_installment_cents": 28062,
+     *         "my_outstanding_cents": 168372,
      *         "responsibility": "mine"
      *       }
      *     }
@@ -12685,13 +12672,15 @@ export interface components {
       split_rule_id: string | null;
       /** @description Valor de cada parcela, em centavos. */
       installment_amount_cents: number;
+      /** @description Valor da primeira parcela, quando ela é diferente das outras; `null` = igual. */
+      first_installment_amount_cents: number | null;
       /** @description Total de parcelas (1 a 480). */
       installments_count: number;
       /** @description Mês da parcela 1 (dia 1). */
       first_reference_month: string;
       /** @description Mês da última parcela (dia 1). */
       last_reference_month: string;
-      /** @description Valor da compra, informativo. */
+      /** @description Valor da compra: a soma das parcelas. `null` se só a parcela foi informada. */
       total_amount_cents: number | null;
       purchase_date: string | null;
       /** @description Quitado antecipadamente ou cancelado. */
@@ -12799,6 +12788,7 @@ export interface components {
      *       "category_id": "d3000000-0000-4000-8000-000000000004",
      *       "split_rule_id": null,
      *       "installment_amount_cents": 28063,
+     *       "first_installment_amount_cents": null,
      *       "installments_count": 4,
      *       "first_reference_month": "2026-11-01",
      *       "last_reference_month": "2027-02-01",
@@ -12863,13 +12853,15 @@ export interface components {
       split_rule_id: string | null;
       /** @description Valor de cada parcela, em centavos. */
       installment_amount_cents: number;
+      /** @description Valor da primeira parcela, quando ela é diferente das outras; `null` = igual. */
+      first_installment_amount_cents: number | null;
       /** @description Total de parcelas (1 a 480). */
       installments_count: number;
       /** @description Mês da parcela 1 (dia 1). */
       first_reference_month: string;
       /** @description Mês da última parcela (dia 1). */
       last_reference_month: string;
-      /** @description Valor da compra, informativo. */
+      /** @description Valor da compra: a soma das parcelas. `null` se só a parcela foi informada. */
       total_amount_cents: number | null;
       purchase_date: string | null;
       /** @description Quitado antecipadamente ou cancelado. */
@@ -14031,8 +14023,6 @@ export interface components {
      *         "income_cents": 900000,
      *         "my_expense_cents": 65000,
      *         "my_income_cents": 900000,
-     *         "amount_cents": 965000,
-     *         "my_amount_cents": 965000,
      *         "by_account": [
      *           {
      *             "account_id": "c2000000-0000-4000-8000-000000000001",
@@ -14040,9 +14030,7 @@ export interface components {
      *             "expense_cents": 65000,
      *             "income_cents": 900000,
      *             "my_expense_cents": 65000,
-     *             "my_income_cents": 900000,
-     *             "amount_cents": 965000,
-     *             "my_amount_cents": 965000
+     *             "my_income_cents": 900000
      *           }
      *         ]
      *       }
@@ -14063,16 +14051,6 @@ export interface components {
         my_expense_cents: number;
         /** @description Receitas, minha parte. */
         my_income_cents: number;
-        /**
-         * @deprecated
-         * @description Soma do valor cheio, misturando despesa e receita. Use `expense_cents` e `income_cents`.
-         */
-        amount_cents: number;
-        /**
-         * @deprecated
-         * @description Soma da minha parte, misturando despesa e receita. Use `my_expense_cents` e `my_income_cents`.
-         */
-        my_amount_cents: number;
         /** @description Os mesmos totais por conta, sobre o filtro inteiro. */
         by_account: {
           count: number;
@@ -14084,16 +14062,6 @@ export interface components {
           my_expense_cents: number;
           /** @description Receitas, minha parte. */
           my_income_cents: number;
-          /**
-           * @deprecated
-           * @description Soma do valor cheio, misturando despesa e receita. Use `expense_cents` e `income_cents`.
-           */
-          amount_cents: number;
-          /**
-           * @deprecated
-           * @description Soma da minha parte, misturando despesa e receita. Use `my_expense_cents` e `my_income_cents`.
-           */
-          my_amount_cents: number;
           /** @description `null` = sem conta. */
           account_id: string | null;
         }[];
