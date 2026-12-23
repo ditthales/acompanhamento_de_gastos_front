@@ -1689,6 +1689,8 @@ export const ptBR = {
       retryIn: 'O botão Entrar volta a funcionar em {time}.',
       noAccount: 'Ainda não tem conta?',
       signUpLink: 'Criar conta',
+      pendingLogout:
+        'Você saiu neste aparelho. Falta avisar o servidor; faremos isso quando a internet voltar.',
     },
     /** `/cadastro` (FE-010). */
     signUp: {

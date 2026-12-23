@@ -35,4 +35,6 @@ export interface SessionState {
    * usuário anterior. Ausente no boot anônimo, quando a sessão venceu e quando outra aba saiu.
    */
   signedOutBy?: 'logout';
+  /** Saíram neste aparelho, mas o servidor ainda não sabe (FE-102). Só no estado anônimo. */
+  pendingLogout?: true;
 }
