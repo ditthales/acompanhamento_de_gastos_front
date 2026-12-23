@@ -1,9 +1,9 @@
 import { http, HttpResponse, type RequestHandler } from 'msw';
 import type { MeResponse } from '@/features/auth/types';
-import { updateMeSchema } from '@/features/auth/schemas';
+import { deleteMeSchema, updateMeSchema } from '@/features/auth/schemas';
 import { db, defaultWorkspaceOf, workspacesOf } from '../db';
 import { toSessionUser } from './auth';
-import { apiUrl, errorResponse, parseBody, userFromRequest } from './shared';
+import { apiUrl, errorResponse, noContent, parseBody, userFromRequest } from './shared';
 
 /** `GET /v1/me` e `PATCH /v1/me` (BE-015, BE-016). */
 export const meHandlers: RequestHandler[] = [
@@ -16,6 +16,27 @@ export const meHandlers: RequestHandler[] = [
       default_workspace_id: defaultWorkspaceOf(user.id),
     };
     return HttpResponse.json(body);
+  }),
+
+  // BE-150: no servidor a conta some em 30 dias; aqui, na hora.
+  http.delete(apiUrl('/v1/me'), async ({ request }) => {
+    const user = userFromRequest(request);
+    if (!user) return errorResponse(401, 'UNAUTHENTICATED');
+    const body = await parseBody(request, deleteMeSchema);
+    if ('error' in body) return body.error;
+    if (body.data.password !== user.password) return errorResponse(401, 'INVALID_CREDENTIALS');
+    db.users = db.users.filter((u) => u.id !== user.id);
+    db.members = db.members.filter((m) => m.user_id !== user.id);
+    db.auth.signedIn = false;
+    return noContent();
+  }),
+
+  // O link iria por e-mail: nos mocks, o token fica em `db.emailVerifications`.
+  http.post(apiUrl('/v1/me/email/resend'), ({ request }) => {
+    const user = userFromRequest(request);
+    if (!user) return errorResponse(401, 'UNAUTHENTICATED');
+    if (!user.email_verified_at) db.emailVerifications = { [`confirma-${user.id}`]: user.id };
+    return noContent();
   }),
 
   http.patch(apiUrl('/v1/me'), async ({ request }) => {

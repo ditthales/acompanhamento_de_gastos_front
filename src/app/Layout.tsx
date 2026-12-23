@@ -22,6 +22,7 @@ import {
   useNavigation,
   useSearchParams,
 } from 'react-router';
+import { VerifyEmailBanner } from '@/features/auth/components/VerifyEmailBanner';
 import { Can } from '@/features/auth/guards';
 import { useCycle } from '@/features/cycles/api';
 import { CycleSelector } from '@/features/cycles/CycleSelector';
@@ -190,6 +191,7 @@ export function Layout() {
         </AppShell.Navbar>
 
         <AppShell.Main aria-busy={loadingRoute || undefined}>
+          <VerifyEmailBanner />
           <Outlet />
         </AppShell.Main>
 

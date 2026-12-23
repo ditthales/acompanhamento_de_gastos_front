@@ -38,4 +38,18 @@ export const workspaceHandlers: RequestHandler[] = [
     ws.name = body.data.name;
     return HttpResponse.json({ id: ws.id, name: ws.name, currency: ws.currency, role: auth.role });
   }),
+
+  // BE-149: o conteúdo é só um exemplo; o nome do arquivo é o do contrato.
+  http.get(wsUrl('/export'), ({ request, params }) => {
+    const auth = access(request, params.ws, 'owner');
+    if ('error' in auth) return auth.error;
+    const csv = new URL(request.url).searchParams.get('format') === 'csv';
+    const body = csv ? '\uFEFFData;Descrição;Valor\r\n' : JSON.stringify({ schema_version: 1 });
+    return new HttpResponse(body, {
+      headers: {
+        'Content-Type': csv ? 'text/csv; charset=utf-8' : 'application/json; charset=utf-8',
+        'Content-Disposition': `attachment; filename="gastos-casa-2026-12-22.${csv ? 'csv' : 'json'}"`,
+      },
+    });
+  }),
 ];

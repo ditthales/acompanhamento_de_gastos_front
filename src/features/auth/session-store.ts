@@ -1,5 +1,6 @@
 import { api, registerSession } from '@/api/client';
 import { isApiError } from '@/api/errors';
+import { clearAppStorage } from '@/lib/storage';
 import { createSessionChannel, type SessionChannel, type SessionMessage } from './channel';
 import {
   flushPendingLogout,
@@ -219,8 +220,9 @@ export function createSessionStore(options: SessionStoreOptions = {}) {
       if (expiresAt === null || Date.now() >= expiresAt) await refresh();
       const me = await loadMe();
       if (current !== generation) return;
-      const { id, email, display_name, locale, timezone } = me;
-      authenticate(me, { id, email, display_name, locale, timezone }, me.default_workspace_id);
+      const { id, email, display_name, locale, timezone, email_verified_at } = me;
+      const user = { id, email, display_name, locale, timezone, email_verified_at };
+      authenticate(me, user, me.default_workspace_id);
     } catch (error) {
       if (current !== generation) return;
       if (isUnauthorized(error)) return clearLocal(reason);
@@ -348,6 +350,16 @@ export function createSessionStore(options: SessionStoreOptions = {}) {
      */
     logout: async ({ allSessions = false }: LogoutOptions = {}): Promise<void> => {
       await signOut(allSessions);
+      clearLocal('logout');
+      channel?.post({ type: 'logout' });
+    },
+
+    /**
+     * A conta foi excluída (FE-114): a mesma limpeza do Sair, sem chamar a API, que já encerrou todas
+     * as sessões.
+     */
+    forget: (): void => {
+      clearAppStorage();
       clearLocal('logout');
       channel?.post({ type: 'logout' });
     },

@@ -1,5 +1,5 @@
 import type { Account } from '@/features/accounts/types';
-import type { MeWorkspace, Role, SessionUser } from '@/features/auth/types';
+import type { MeWorkspace, Registration, Role, SessionUser } from '@/features/auth/types';
 import type { Category } from '@/features/categories/types';
 import type { Cycle, Statement } from '@/features/cycles/types';
 import type { Goal, GoalMovement } from '@/features/goals/types';
@@ -94,6 +94,12 @@ export interface Db {
    * Começa logado, para o app abrir direto com os mocks.
    */
   auth: { signedIn: boolean; userId: string };
+  /** Quem pode criar conta e os convites que ainda valem, com o e-mail se for preso a um (BE-145). */
+  registration: { mode: Registration['mode']; invites: Record<string, string | null> };
+  /** Links de troca de senha que ainda valem: token → usuário (BE-147). */
+  passwordResets: Record<string, string>;
+  /** Links de confirmação do e-mail: token → usuário (FE-113). */
+  emailVerifications: Record<string, string>;
   /** Falhas seguidas de login por e-mail (BE-010): a 6ª tentativa depois de 5 falhas é `429`. */
   loginFailures: Record<string, number>;
   users: DbUser[];
@@ -122,6 +128,9 @@ export interface Db {
 function empty(): Db {
   return {
     auth: { signedIn: true, userId: '' },
+    registration: { mode: 'open', invites: {} },
+    passwordResets: {},
+    emailVerifications: {},
     loginFailures: {},
     users: [],
     workspaces: [],

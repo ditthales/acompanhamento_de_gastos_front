@@ -6,6 +6,8 @@ import type { QueryClient } from '@tanstack/react-query';
  */
 export const keys = {
   me: ['me'] as const,
+  /** Modo do cadastro (BE-145), lido sem sessão. */
+  registration: ['registration'] as const,
   workspace: (ws: string) => ['ws', ws] as const,
   cycles: (ws: string) => ['ws', ws, 'cycles'] as const,
   cycle: (ws: string, id: string) => ['ws', ws, 'cycles', id] as const,

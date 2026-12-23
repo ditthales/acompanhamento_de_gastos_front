@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import { z } from '@/lib/zod';
 import { t } from '@/i18n/pt-BR';
 import { formatMoney } from '@/lib/money';
 import type { Goal } from './types';

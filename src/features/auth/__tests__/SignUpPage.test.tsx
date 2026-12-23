@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -25,6 +25,7 @@ async function renderSignUp(path = '/cadastro') {
   const user = userEvent.setup();
   const utils = render(<App sessionStore={store} />);
   await screen.findByRole('heading', { name: 'Criar conta' });
+  await waitFor(() => expect(screen.queryByRole('status')).not.toBeInTheDocument());
   return { user, ...utils };
 }
 
@@ -227,5 +228,113 @@ describe('/cadastro (FE-010)', () => {
   it('sem violações de acessibilidade', async () => {
     const { container } = await renderSignUp();
     expect(await axe(container)).toHaveNoViolations();
+  });
+});
+
+describe('/cadastro por convite (FE-111)', () => {
+  const REFUSED = /^Este convite não vale mais\. Peça um novo a quem te convidou\./;
+  const codeField = () => screen.getByLabelText(/^Código do convite/, { selector: 'input' });
+
+  beforeEach(() => {
+    db.registration = { mode: 'invite', invites: { 'codigo-bom': null } };
+  });
+  afterEach(() => server.events.removeAllListeners());
+
+  it('o link abre o formulário e o código sai do endereço sem criar histórico', async () => {
+    const bodies = spyRegister();
+    const entries = window.history.length;
+    const { user } = await renderSignUp('/cadastro#convite=codigo-bom');
+    expect(field('Nome')).toBeVisible();
+    expect(screen.queryByLabelText(/^Código do convite/)).not.toBeInTheDocument();
+    expect(window.location.href).not.toContain('codigo-bom');
+    expect(window.location.hash).toBe('');
+    expect(window.history.length).toBe(entries);
+
+    await fill(user);
+    await user.click(submit());
+    await waitFor(() => expect(window.location.pathname).toBe('/bem-vindo'));
+    expect(bodies).toEqual([
+      expect.objectContaining({ email: 'bruno@exemplo.com', invite_code: 'codigo-bom' }),
+    ]);
+  });
+
+  it.each(['codigo-bom', ' https://app.exemplo.com/cadastro#convite=codigo-bom '])(
+    'sem link, pede o convite e aceita "%s"',
+    async (pasted) => {
+      const { user, container } = await renderSignUp();
+      expect(screen.getByText('O cadastro é por convite.')).toBeVisible();
+      expect(screen.getByRole('link', { name: 'Já tenho conta' })).toHaveAttribute(
+        'href',
+        '/entrar',
+      );
+      expect(screen.queryByLabelText(/^Senha/)).not.toBeInTheDocument();
+      expect(await axe(container)).toHaveNoViolations();
+
+      await user.click(screen.getByRole('button', { name: 'Usar convite' }));
+      expect(await screen.findByText('Cole o código do convite.')).toBeVisible();
+
+      await user.click(codeField());
+      await user.paste(pasted);
+      await user.click(screen.getByRole('button', { name: 'Usar convite' }));
+      await screen.findByRole('form', { name: 'Criar conta' });
+      await fill(user);
+      await user.click(submit());
+      await waitFor(() => expect(window.location.pathname).toBe('/bem-vindo'));
+    },
+  );
+
+  it('recusado: explica, mantém o que foi digitado e aceita outro código', async () => {
+    const { user, container } = await renderSignUp('/cadastro#convite=vencido');
+    await fill(user);
+    await user.click(submit());
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(REFUSED);
+    await waitFor(() => expect(codeField()).toHaveFocus());
+    expect(field('Nome')).toHaveValue('Bruno');
+    expect(field('E-mail')).toHaveValue('bruno@exemplo.com');
+    expect(field('Senha')).toHaveValue(PASSWORD);
+    expect(await axe(container)).toHaveNoViolations();
+
+    await user.click(submit());
+    expect(await screen.findByText('Cole o código do convite.')).toBeVisible();
+
+    await user.type(codeField(), 'codigo-bom');
+    await user.click(submit());
+    await waitFor(() => expect(window.location.pathname).toBe('/bem-vindo'));
+  });
+
+  it('modo closed: só a mensagem, mesmo com convite', async () => {
+    db.registration.mode = 'closed';
+    await renderSignUp('/cadastro#convite=codigo-bom');
+    expect(await screen.findByText('O cadastro está fechado no momento.')).toBeVisible();
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Já tenho conta' })).toBeVisible();
+    expect(window.location.hash).toBe('');
+  });
+
+  it('falha ao ler o modo: mostra o formulário, e o servidor decide', async () => {
+    server.use(http.get(apiUrl('/v1/auth/registration'), () => errorResponse(500, 'INTERNAL')));
+    const { user } = await renderSignUp();
+    await fill(user);
+    await user.click(submit());
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'O cadastro é por convite. Cole o código abaixo para continuar.',
+    );
+    await user.type(codeField(), 'codigo-bom');
+    await user.click(submit());
+    await waitFor(() => expect(window.location.pathname).toBe('/bem-vindo'));
+  });
+
+  it('abrir outro link de convite na mesma aba troca o código', async () => {
+    const bodies = spyRegister();
+    const { user } = await renderSignUp('/cadastro#convite=vencido');
+    act(() => {
+      window.location.hash = '#convite=codigo-bom';
+    });
+    await waitFor(() => expect(window.location.hash).toBe(''));
+    await fill(user);
+    await user.click(submit());
+    await waitFor(() => expect(window.location.pathname).toBe('/bem-vindo'));
+    expect(bodies).toEqual([expect.objectContaining({ invite_code: 'codigo-bom' })]);
   });
 });

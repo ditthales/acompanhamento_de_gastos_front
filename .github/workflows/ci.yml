@@ -1,7 +1,9 @@
 name: CI
 
+# Cada mudança roda uma vez, no PR, para não gastar a cota de minutos repetindo o mesmo código (FE-116).
 on:
   push:
+    branches: [main]
   pull_request:
 
 concurrency:
@@ -35,3 +37,5 @@ jobs:
       - run: npm run build
         env:
           VITE_API_URL: https://api.exemplo.com
+      - name: Build sem a API simulada
+        run: test ! -e dist/mockServiceWorker.js

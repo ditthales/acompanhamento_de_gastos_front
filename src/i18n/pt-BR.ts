@@ -37,6 +37,9 @@ export const ptBR = {
       name: 'Nome',
       email: 'E-mail',
       emailHint: 'O e-mail não pode ser trocado por enquanto.',
+      verified: 'E-mail confirmado.',
+      unverified: 'E-mail não confirmado.',
+      resend: 'Reenviar o link',
       timezone: 'Fuso horário',
       timezoneSearch: 'Busque por cidade, como Sao_Paulo',
       timezoneEmpty: 'Nenhum fuso com esse nome.',
@@ -81,6 +84,41 @@ export const ptBR = {
       confirmTitle: 'Sair de todos os dispositivos?',
       confirmMessage: 'Você vai precisar entrar de novo em todos os aparelhos, inclusive neste.',
       confirm: 'Sair de todos',
+    },
+    /** FE-114. */
+    export: {
+      title: 'Seus dados',
+      description: 'Baixe uma cópia do que está neste espaço. Senhas e e-mails não vão no arquivo.',
+      csv: 'Planilha (CSV)',
+      csvHint: 'Só os lançamentos, para abrir no Excel ou no Google Sheets.',
+      json: 'Tudo (JSON)',
+      jsonHint:
+        'Todos os registros, com arquivados e excluídos, para guardar ou levar a outro sistema.',
+      progress: 'Baixando…',
+      saved: 'Pronto: {name}',
+      failed: 'O download não terminou',
+      rateLimited: 'O limite é de 5 downloads por hora.',
+    },
+    delete: {
+      title: 'Excluir a conta',
+      description: 'Encerra a sua conta e apaga os espaços em que só você é dono.',
+      action: 'Excluir minha conta',
+      confirmTitle: 'Excluir a conta?',
+      now: 'Agora, você sai de todos os aparelhos e não consegue mais entrar.',
+      later:
+        'Em 30 dias, os dados são apagados de vez. Até lá, quem administra o app consegue desfazer.',
+      exportFirst: 'Se quiser guardar os dados, baixe antes:',
+      password: 'Sua senha',
+      wrongPassword: 'Senha incorreta.',
+      lastOwner:
+        'Outras pessoas usam um espaço em que só você é dono: {names}. Passe a posse a alguém antes de excluir a conta.',
+      rateLimited: 'Muitas tentativas de senha.',
+    },
+    deleted: {
+      title: 'Conta excluída',
+      until:
+        'Os dados são apagados de vez depois de {date}. Se mudar de ideia até lá, peça a restauração a quem administra o app.',
+      signIn: 'Ir para a tela de entrada',
     },
   },
   /** Padrão das telas de cadastro (FE-020 a FE-024). */
@@ -1669,6 +1707,7 @@ export const ptBR = {
       self: '{name} (eu)',
     },
     toast: {
+      close: 'Fechar aviso',
       success: 'Pronto',
       error: 'Não deu certo',
     },
@@ -1686,6 +1725,8 @@ export const ptBR = {
       email: 'E-mail',
       password: 'Senha',
       showPassword: 'Mostrar senha',
+      forgot: 'Esqueci a senha',
+      passwordReset: 'Senha trocada. Entre com a nova. Os outros aparelhos saíram da conta.',
       submit: 'Entrar',
       invalidCredentials: 'E-mail ou senha incorretos.',
       rateLimited: 'Muitas tentativas. Tente de novo em alguns minutos.',
@@ -1694,6 +1735,49 @@ export const ptBR = {
       signUpLink: 'Criar conta',
       pendingLogout:
         'Você saiu neste aparelho. Falta avisar o servidor; faremos isso quando a internet voltar.',
+    },
+    /** `/esqueci-a-senha` (FE-112). */
+    forgot: {
+      title: 'Esqueci a senha',
+      subtitle: 'Mandamos um link para você criar outra.',
+      submit: 'Enviar link',
+      sentTitle: 'Confira seu e-mail',
+      sent: 'Se houver uma conta com este e-mail, o link chega em alguns minutos. Olhe também o spam.',
+      resend: 'Enviar de novo',
+      resendIn: 'Enviar de novo em {time}',
+      rateLimited: 'Muitos pedidos. Espere um pouco.',
+      retryIn: 'Tente de novo em {time}.',
+      back: 'Voltar para entrar',
+    },
+    /** `/redefinir-senha` (FE-112). */
+    reset: {
+      title: 'Criar senha nova',
+      subtitle: 'Ao trocar, todos os aparelhos saem da conta.',
+      password: 'Senha nova',
+      submit: 'Trocar senha',
+      invalidTitle: 'Este link não vale mais',
+      invalid: 'Ele venceu, já foi usado ou há um mais novo no seu e-mail.',
+      missingTitle: 'Abra o link do e-mail',
+      missing: 'Esta tela só funciona pelo link que mandamos. Se ele já foi usado, peça outro.',
+      askAnother: 'Pedir outro link',
+    },
+    /** `/confirmar-email` e o aviso no topo do app (FE-113). */
+    verify: {
+      pendingTitle: 'Confirmando seu e-mail…',
+      doneTitle: 'E-mail confirmado',
+      done: 'Se você esquecer a senha, é por ele que vai criar outra.',
+      invalid: 'Ele venceu ou há um mais novo no seu e-mail.',
+      missing: 'Esta tela só funciona pelo link que mandamos no cadastro.',
+      errorTitle: 'Não deu para confirmar agora',
+      open: 'Abrir o app',
+      signInToResend: 'Entrar para pedir outro link',
+      bannerLabel: 'Confirmação do e-mail',
+      banner: 'Confirme seu e-mail ({email}).',
+      dismiss: 'Dispensar por 7 dias',
+      resend: 'Reenviar',
+      resendIn: 'Reenviar em {time}',
+      retryIn: 'Dá para reenviar em {time}.',
+      sent: 'Link enviado para {email}. Olhe também o spam.',
     },
     /** Servidor fora do ar (FE-103). */
     unavailable: {
@@ -1718,6 +1802,18 @@ export const ptBR = {
       emailTaken: 'Este e-mail já tem conta.',
       signInLink: 'Entrar',
       rateLimited: 'Muitas tentativas. Tente de novo em {seconds} s.',
+    },
+    /** Cadastro por convite (FE-111). */
+    invite: {
+      subtitle: 'O cadastro é por convite.',
+      code: 'Código do convite',
+      codeHint: 'Cole o código ou o link que você recebeu.',
+      codeRequired: 'Cole o código do convite.',
+      submit: 'Usar convite',
+      needed: 'O cadastro é por convite. Cole o código abaixo para continuar.',
+      refused: 'Este convite não vale mais. Peça um novo a quem te convidou.',
+      refusedEmail: 'Se você o recebeu por e-mail, use aqui o mesmo endereço.',
+      closed: 'O cadastro está fechado no momento.',
     },
   },
   errors: {
@@ -1785,6 +1881,8 @@ export const ptBR = {
   /** Mensagens dos erros da API (FE-002). `errorMessage()` procura o `issue`, depois o `code`. */
   apiErrors: {
     codes: {
+      INVALID_TOKEN: 'Este link não vale mais. Peça outro.',
+      REGISTRATION_NOT_ALLOWED: 'O cadastro é só por convite, e este não vale.',
       CYCLE_CLOSED: 'Este ciclo está fechado. Reabra o ciclo para editar.',
       DUPLICATE_NAME: 'Já existe um item com esse nome.',
       DUPLICATE_CODE: 'Já existe um item com esse código.',

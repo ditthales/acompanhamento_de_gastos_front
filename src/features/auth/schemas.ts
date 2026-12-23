@@ -1,4 +1,5 @@
-import { z } from 'zod';
+import { z } from '@/lib/zod';
+import { parseHashSecret } from '@/lib/hash-secret';
 import { t } from '@/i18n/pt-BR';
 
 /**
@@ -35,6 +36,7 @@ export const registerSchema = z.object({
   email,
   password,
   display_name: displayName,
+  invite_code: z.string().trim().max(200).optional(),
 });
 export type RegisterBody = z.infer<typeof registerSchema>;
 
@@ -48,11 +50,25 @@ export const signUpSchema = z
     email,
     password,
     confirm: z.string(),
+    /** Só aparece quando o servidor recusa o cadastro sem convite ou com um que não vale (FE-111). */
+    invite_code: z.string(),
   })
   .refine((v) => v.confirm === v.password, {
     message: t('validation.passwordConfirm'),
     path: ['confirm'],
   });
+/** Código do convite, colado sozinho ou dentro do link (`…/cadastro#convite=…`). */
+export function readInvite(text: string): string {
+  const hash = text.indexOf('#');
+  return (hash >= 0 && parseHashSecret(text.slice(hash), 'convite')) || text.trim();
+}
+
+/** Passo do convite, antes do formulário (FE-111). */
+export const inviteSchema = z.object({
+  code: z.string().trim().min(1, t('auth.invite.codeRequired')),
+});
+export type InviteValues = z.infer<typeof inviteSchema>;
+
 export type SignUpValues = z.input<typeof signUpSchema>;
 export type SignUpData = z.output<typeof signUpSchema>;
 
@@ -62,6 +78,35 @@ export const loginSchema = z.object({
   password: z.string().min(1, t('validation.required')),
 });
 export type LoginBody = z.infer<typeof loginSchema>;
+
+/** `POST /v1/auth/password/forgot` (BE-147). */
+export const forgotPasswordSchema = z.object({ email });
+export type ForgotPasswordBody = z.infer<typeof forgotPasswordSchema>;
+
+/** `POST /v1/auth/password/reset` (BE-147). `token` é o que veio no link do e-mail. */
+export const resetPasswordSchema = z.object({
+  token: z.string().trim().min(1).max(200),
+  new_password: password,
+});
+export type ResetPasswordBody = z.infer<typeof resetPasswordSchema>;
+
+/** `POST /v1/auth/email/verify` (BE-148). */
+export const verifyEmailSchema = z.object({ token: z.string().trim().min(1).max(200) });
+export type VerifyEmailBody = z.infer<typeof verifyEmailSchema>;
+
+/** Formulário de `/redefinir-senha` (FE-112). */
+export const resetFormSchema = z
+  .object({ new_password: password, confirm: z.string() })
+  .refine((v) => v.confirm === v.new_password, {
+    message: t('validation.passwordConfirm'),
+    path: ['confirm'],
+  });
+export type ResetFormValues = z.infer<typeof resetFormSchema>;
+
+/** Aviso que outra tela manda para `/entrar` pelo estado da navegação. */
+export interface SignInNotice {
+  notice: 'password-reset';
+}
 
 /** `PATCH /v1/me` (BE-016). Tudo opcional; as duas senhas vêm juntas. E-mail não muda por aqui. */
 export const updateMeSchema = z
@@ -77,6 +122,12 @@ export const updateMeSchema = z
     path: ['current_password'],
   });
 export type UpdateMeBody = z.infer<typeof updateMeSchema>;
+
+/** `DELETE /v1/me` (BE-150). */
+export const deleteMeSchema = z.object({
+  password: z.string().min(1, t('validation.required')).max(128, t('validation.password')),
+});
+export type DeleteMeBody = z.infer<typeof deleteMeSchema>;
 
 /** `POST /v1/auth/logout` (BE-014): corpo opcional. */
 export const logoutSchema = z.strictObject({ all_sessions: z.boolean().optional() });

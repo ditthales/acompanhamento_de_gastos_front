@@ -1,9 +1,10 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Alert, Button, Select, Stack, TextInput } from '@mantine/core';
+import { Alert, Button, Group, Select, Stack, Text, TextInput } from '@mantine/core';
 import { useMemo, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { applyFieldErrors, errorMessage } from '@/api/errors';
 import { toast } from '@/components/Toast';
+import { ResendVerificationButton } from '@/features/auth/components/ResendVerificationButton';
 import type { UpdateMeBody } from '@/features/auth/schemas';
 import type { MeResponse } from '@/features/auth/types';
 import { t } from '@/i18n/pt-BR';
@@ -91,13 +92,31 @@ export function ProfileForm({
           error={errors.display_name?.message}
           {...nameField}
         />
-        <TextInput
-          label={t('settings.profile.email')}
-          description={t('settings.profile.emailHint')}
-          value={me.email}
-          readOnly
-          variant="filled"
-        />
+        <Stack gap={6}>
+          <TextInput
+            label={t('settings.profile.email')}
+            description={t('settings.profile.emailHint')}
+            value={me.email}
+            readOnly
+            variant="filled"
+          />
+          {/* Altura fixa: confirmar em outra aba não empurra o resto do formulário. */}
+          <Group gap="xs" mih={26}>
+            <Text size="sm" c="dimmed">
+              {t(
+                me.email_verified_at ? 'settings.profile.verified' : 'settings.profile.unverified',
+              )}
+            </Text>
+            {!me.email_verified_at && (
+              <ResendVerificationButton
+                email={me.email}
+                label={t('settings.profile.resend')}
+                variant="subtle"
+                size="compact-sm"
+              />
+            )}
+          </Group>
+        </Stack>
         <Controller
           control={control}
           name="timezone"

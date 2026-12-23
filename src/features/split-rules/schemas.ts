@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import { z } from '@/lib/zod';
 import { t } from '@/i18n/pt-BR';
 import { percentSum, type SplitMethodName } from '@/lib/split';
 import type { SplitRule } from './types';

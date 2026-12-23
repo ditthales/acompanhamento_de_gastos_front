@@ -1,8 +1,11 @@
 import { Badge, Button, Group, Skeleton, Stack, Text, Title } from '@mantine/core';
 import { useState } from 'react';
 import { errorMessage } from '@/api/errors';
+import { Can } from '@/features/auth/guards';
 import { t } from '@/i18n/pt-BR';
 import { ChangePasswordForm } from '../components/ChangePasswordForm';
+import { DeleteAccount } from '../components/DeleteAccount';
+import { ExportData } from '../components/ExportData';
 import { ProfileForm } from '../components/ProfileForm';
 import { SettingsSection } from '../components/SettingsSection';
 import { SignOutEverywhere } from '../components/SignOutEverywhere';
@@ -12,14 +15,15 @@ import { useWorkspace } from '@/features/workspace/api';
 
 /**
  * `/configuracoes`: Perfil (nome e fuso, FE-013), Espaço (nome e moeda do workspace, FE-025),
- * Senha e Sessões (FE-013).
+ * Senha e Sessões (FE-013), Seus dados e Excluir a conta (FE-114).
  */
 export function SettingsPage() {
   const me = useMe();
   const [previewName, setPreviewName] = useState<string | null>(null);
 
   let profile;
-  if (me.isError) {
+  // Com os dados na tela, uma nova busca que falha não apaga o que foi digitado.
+  if (me.isError && !me.data) {
     profile = (
       <Stack gap="sm" align="flex-start">
         <Text role="alert">
@@ -137,6 +141,22 @@ export function SettingsPage() {
         description={t('settings.sessions.description')}
       >
         <SignOutEverywhere />
+      </SettingsSection>
+
+      <Can role="owner">
+        <SettingsSection
+          title={t('settings.export.title')}
+          description={t('settings.export.description')}
+        >
+          <ExportData />
+        </SettingsSection>
+      </Can>
+
+      <SettingsSection
+        title={t('settings.delete.title')}
+        description={t('settings.delete.description')}
+      >
+        <DeleteAccount />
       </SettingsSection>
     </Stack>
   );

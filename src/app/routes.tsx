@@ -3,6 +3,7 @@ import { Navigate, type RouteObject } from 'react-router';
 import { RegistersLayout } from '@/components/registry/RegistersLayout';
 import { RequireAnonymous, RequireAuth } from '@/features/auth/guards';
 import { CycleOutlet } from '@/features/cycles/CycleOutlet';
+import { AccountDeletedPage } from '@/features/settings/pages/AccountDeletedPage';
 import { AppErrorBoundary, PageErrorBoundary } from './ErrorBoundary';
 import { Layout } from './Layout';
 import { HomeRedirect, NotFoundPage, RouteFallback } from './pages';
@@ -42,6 +43,30 @@ export const routes: RouteObject[] = [
           },
         ],
       },
+      // Links do e-mail, fora do `RequireAnonymous`: servem a quem está logado também (FE-112, FE-113).
+      {
+        path: 'confirmar-email',
+        lazy: page(
+          () => import('@/features/auth/pages/VerifyEmailPage'),
+          (m) => m.VerifyEmailPage,
+        ),
+      },
+      {
+        path: 'esqueci-a-senha',
+        lazy: page(
+          () => import('@/features/auth/pages/ForgotPasswordPage'),
+          (m) => m.ForgotPasswordPage,
+        ),
+      },
+      {
+        path: 'redefinir-senha',
+        lazy: page(
+          () => import('@/features/auth/pages/ResetPasswordPage'),
+          (m) => m.ResetPasswordPage,
+        ),
+      },
+      // Sem `lazy`: a conta já foi excluída, e a despedida não pode depender de mais um download.
+      { path: 'conta-excluida', element: <AccountDeletedPage /> },
       {
         element: <RequireAuth />,
         hydrateFallbackElement: <RouteFallback />,

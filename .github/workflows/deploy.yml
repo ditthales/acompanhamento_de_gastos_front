@@ -1,0 +1,92 @@
+# FE-110: publica o app quando o CI passa na main. À mão (workflow_dispatch), publica de novo um commit
+# que já esteve na main. O servidor e a chave estão no deploy/README.md do backend.
+name: Deploy
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      sha:
+        description: Commit da main a publicar (40 caracteres)
+        required: true
+
+# Um deploy por vez, sem interromper o que está rodando.
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  SHA: ${{ inputs.sha || github.event.workflow_run.head_sha }}
+
+jobs:
+  deploy:
+    # `event == 'push'`: um PR de um fork com branch chamada main não publica nada.
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_branch == 'main')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Conferir que o commit está na main
+        run: |
+          [[ $SHA =~ ^[0-9a-f]{40}$ ]]
+          git merge-base --is-ancestor "$SHA" origin/main
+          git checkout -q "$SHA"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - run: npm ci
+      - name: Gerar o build
+        run: |
+          APP_VERSION=$SHA npm run build
+          test ! -e dist/mockServiceWorker.js
+          mkdir maps
+          find dist -name '*.map' -exec mv -t maps {} +
+        env:
+          VITE_API_URL: https://api.tudoacertado.com.br
+
+      # Para ler a pilha de um erro que veio do navegador (FE-115). Não vão para o servidor.
+      - uses: actions/upload-artifact@v4
+        with:
+          name: source-maps-${{ env.SHA }}
+          path: maps
+          retention-days: 90
+          if-no-files-found: error
+          overwrite: true
+
+      # O servidor confere o version.json e volta sozinho para a versão anterior se algo falhar.
+      - name: Publicar no servidor
+        env:
+          SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+          HOST: ${{ secrets.DEPLOY_HOST }}
+          PORT: ${{ secrets.DEPLOY_PORT }}
+        run: |
+          umask 077
+          printf '%s\n' "$SSH_KEY" >"$RUNNER_TEMP/key"
+          printf '%s\n' "$KNOWN_HOSTS" >"$RUNNER_TEMP/known_hosts"
+          tar cz -C dist . | ssh -i "$RUNNER_TEMP/key" -p "${PORT:-22}" -o BatchMode=yes -o IdentitiesOnly=yes \
+            -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$RUNNER_TEMP/known_hosts" \
+            -o ServerAliveInterval=15 "deploy@$HOST" "publish $SHA"
+
+      - name: Conferir de fora
+        run: |
+          curl -sS --fail --retry 5 --retry-all-errors --retry-delay 3 \
+            https://app.tudoacertado.com.br/version.json | tee /dev/stderr | grep -qF "\"$SHA\""

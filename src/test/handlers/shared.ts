@@ -2,7 +2,7 @@ import type { SplitRule } from '@/features/split-rules/types';
 import type { TransactionShare } from '@/features/transactions/types';
 import { splitAmount, weightsFromRule } from '@/lib/split';
 import { HttpResponse } from 'msw';
-import type { z } from 'zod';
+import type { z } from '@/lib/zod';
 import type { ApiErrorDetail } from '@/api/errors';
 import { config } from '@/config';
 import type { Role } from '@/features/auth/types';
@@ -28,6 +28,8 @@ const MESSAGES: Record<string, string> = {
   DUPLICATE_ID: 'Esse id já existe.',
   DUPLICATE_NAME: 'Já existe um item com esse nome.',
   DUPLICATE_CODE: 'Já existe um item com esse código.',
+  INVALID_TOKEN: 'Este link não vale mais. Peça outro.',
+  REGISTRATION_NOT_ALLOWED: 'O cadastro é só por convite, e este não vale.',
   EMAIL_TAKEN: 'Este e-mail já tem conta.',
   OPEN_CYCLE_EXISTS: 'Já existe um ciclo atual.',
   CYCLE_OVERLAP: 'As datas se sobrepõem a outro ciclo.',
@@ -37,6 +39,7 @@ const MESSAGES: Record<string, string> = {
   INVALID_REFERENCE: 'Referência inválida.',
   BUSINESS_RULE: 'Regra de negócio.',
   RATE_LIMITED: 'Muitas tentativas.',
+  LAST_OWNER: 'Um espaço compartilhado ficaria sem dono.',
   INTERNAL: 'Erro interno.',
   TIMEOUT: 'Tempo esgotado.',
 };

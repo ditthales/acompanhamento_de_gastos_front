@@ -44,11 +44,12 @@ produção, app e API precisam estar no mesmo site (por exemplo `app.tudoacertad
 
 ## Variáveis
 
-| Variável           | Onde      | O que faz                                                                                            |
-| ------------------ | --------- | ---------------------------------------------------------------------------------------------------- |
-| `VITE_API_URL`     | bundle    | Base da API: URL absoluta ou `/` (mesma origem). Obrigatória quando os mocks estão desligados.       |
-| `VITE_USE_MOCKS`   | bundle    | `true` liga o MSW no navegador.                                                                      |
-| `API_PROXY_TARGET` | só no dev | Para onde o `npm run dev` repassa `/v1` e `/health`. Não vai para o bundle (não começa com `VITE_`). |
+| Variável           | Onde        | O que faz                                                                                            |
+| ------------------ | ----------- | ---------------------------------------------------------------------------------------------------- |
+| `VITE_API_URL`     | bundle      | Base da API: URL absoluta ou `/` (mesma origem). Obrigatória quando os mocks estão desligados.       |
+| `VITE_USE_MOCKS`   | bundle      | `true` liga o MSW no navegador.                                                                      |
+| `APP_VERSION`      | só no build | Commit gravado no `version.json`. Sem ela, `dev`.                                                    |
+| `API_PROXY_TARGET` | só no dev   | Para onde o `npm run dev` repassa `/v1` e `/health`. Não vai para o bundle (não começa com `VITE_`). |
 
 O app valida as variáveis `VITE_*` no boot (`src/config.ts`) e não renderiza se faltar alguma: a
 mensagem lista todos os problemas.
@@ -89,9 +90,36 @@ npm run e2e
 - Cada execução cria contas novas, então serve qualquer banco de desenvolvimento.
 - A API aceita 10 cadastros por minuto por IP. Para repetir muitas vezes, use `--workers=1`.
 
-No CI, o `e2e.yml` roda em todo PR: contra a `dev` do backend e, no PR do marco, contra a `main`. O
-backend é privado, então o job usa uma deploy key só de leitura, guardada no segredo
-`BACKEND_DEPLOY_KEY`. Quando falha, guarda vídeo, imagem e log da API por 7 dias.
+No CI, o `e2e.yml` roda em todo PR: contra a `dev` do backend e, no PR do marco, contra a `main`. Lá o
+app fica atrás do proxy com a configuração de produção (o `Caddyfile` e o `publish-front.sh` do
+backend, com certificado de teste), e `E2E_BASE_URL` aponta para ele. Assim o teste também confere
+rotas, sessão e a Content-Security-Policy em todas as telas. Quando falha, guarda vídeo, imagem e os
+logs da API e do proxy por 7 dias.
+
+## Produção
+
+O app fica em `https://app.tudoacertado.com.br`, no mesmo servidor da API (FE-110). Cada merge na
+`main` publica sozinho, depois que o CI passa ([`deploy.yml`](.github/workflows/deploy.yml)): gera o
+build, envia por SSH e o servidor troca a versão de uma vez. Se a versão nova não aparecer, ele volta
+para a anterior e o job fica vermelho.
+
+- **Mudou o contrato da API?** Publique o backend antes.
+- **Ver a versão no ar:** `https://app.tudoacertado.com.br/version.json` mostra o commit.
+- **Voltar uma versão:** Actions → Deploy → Run workflow, com os 40 caracteres de um commit da `main`.
+- **Erro no navegador de alguém** (FE-115): o app publicado avisa a API, que escreve `erro no app` no log
+  com a mensagem, a pilha, a tela e o commit (`release`). Para ler a pilha, baixe `source-maps-<commit>`
+  na execução do Deploy, em Actions (90 dias), e rode, para cada `arquivo.js:linha:coluna`,
+  `npx source-map-cli@1.0.1 resolve arquivo.js.map <linha> <coluna>`. Mensagem e rota saem sem textos,
+  números, e-mails e ids; rede fora do ar, `4xx` e extensões do navegador não são enviados.
+- **Quem está com o app aberto** continua navegando: os arquivos das 3 versões anteriores ficam no
+  servidor.
+- **Segredos do repositório:** `DEPLOY_SSH_KEY`, `DEPLOY_HOST`, `DEPLOY_PORT` e `DEPLOY_KNOWN_HOSTS`.
+  Como criar a chave está no
+  [`deploy/README.md`](https://github.com/ditthales/acompanhamento_de_gastos_back/blob/main/deploy/README.md)
+  do backend.
+- **CSP:** só carrega o que vem do próprio app e só fala com a API. Os schemas importam o `z` de
+  `@/lib/zod`, que desliga o `new Function` do Zod. Os estilos usam `'unsafe-inline'`: o Mantine cria
+  `<style>` na tela, e um nonce exigiria gerar o `index.html` a cada acesso.
 
 ## Contrato da API
 
@@ -104,7 +132,7 @@ Os `types.ts` de cada feature só dão nomes aos schemas gerados
 workspaces, pessoas, contas, categorias, regras de divisão, ciclos (com resumo, checklist, totais
 por categoria e faturas), lançamentos, parcelamentos (com projeção e saldo por credor),
 recorrentes, acertos e saldos (extrato da pessoa e saldos do ciclo), orçamentos, reservas e o corpo
-de erro com o catálogo de códigos (`openapi.json` do fim do M9 do backend). Nenhuma resposta da API tem tipo escrito à mão
+de erro com o catálogo de códigos (`openapi.json` do fim do M10 do backend). Nenhuma resposta da API tem tipo escrito à mão
 (#43); as listas também usam o schema gerado (`AccountList`, `PersonList`…).
 
 ## Estrutura
@@ -176,6 +204,21 @@ Alias `@/` aponta para `src/`.
   do passo 5 já nasce com eles; num mês anterior ao corrente, o passo avisa que ficam de fora.
   "Alinhar ao fechamento" usa o primeiro cartão com dia de fechamento (`alignedToClosing`).
   "Configurar depois" leva a `/ciclos`, cujo estado vazio tem o link para continuar.
+- **Cadastro por convite** (FE-111): `GET /v1/auth/registration` diz o modo. Em `invite`, `/cadastro`
+  pede o código (ou o link inteiro colado); em `closed`, só avisa; se a leitura falhar, mostra o
+  formulário e o servidor decide. `/entrar` só mostra "Criar conta" no modo `open`. Segredo que chega
+  por link vem no fragmento (`#convite=…`) e é lido com `useHashSecret` (`src/lib/hash-secret.ts`),
+  que o tira do endereço e do histórico.
+- **Esqueci a senha** (FE-112): `/esqueci-a-senha` pede o link e nunca diz se o e-mail tem conta;
+  `/redefinir-senha#token=…` troca a senha. As duas ficam fora do `RequireAnonymous`, para servir a
+  quem está logado, que sai ao concluir. As telas sem menu usam `AuthFrame`, e a senha nova com
+  confirmação, `NewPasswordFields`.
+- **Confirmar o e-mail** (FE-113): `/confirmar-email#token=…` confirma ao abrir, com ou sem login.
+  Quem não confirmou vê um aviso no topo (`VerifyEmailBanner`), que dá para dispensar por 7 dias, e o
+  estado em Configurações. Enquanto falta confirmar, o `useMe` busca de novo ao voltar para a janela.
+- **Seus dados e excluir a conta** (FE-114), em Configurações: o download passa pela memória
+  (`api.download` e `saveFile`), porque exige o `Authorization`, e só vira arquivo se chegar inteiro.
+  Excluir pede a senha, leva a `/conta-excluida` e faz a mesma limpeza do Sair (`session.forget()`).
 - **Contas e cartões** (`/cadastros/contas`, FE-020): a lista lê `GET {ws}/accounts?include_archived=true`
   (`keys.accountsAll`, abaixo de `keys.accounts`, então os seletores e a tela invalidam juntos).
   Reordenar é por arrastar, com [`@dnd-kit/sortable`](https://dndkit.com) (alça com teclado:

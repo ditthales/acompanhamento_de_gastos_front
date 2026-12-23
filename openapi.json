@@ -28,13 +28,16 @@
                   "TOKEN_EXPIRED",
                   "INVALID_CREDENTIALS",
                   "INVALID_REFRESH_TOKEN",
+                  "INVALID_TOKEN",
                   "FORBIDDEN",
+                  "REGISTRATION_NOT_ALLOWED",
                   "WORKSPACE_NOT_FOUND",
                   "NOT_FOUND",
                   "DUPLICATE_ID",
                   "DUPLICATE_NAME",
                   "DUPLICATE_CODE",
                   "EMAIL_TAKEN",
+                  "LAST_OWNER",
                   "OPEN_CYCLE_EXISTS",
                   "CYCLE_OVERLAP",
                   "REFERENCE_MONTH_TAKEN",
@@ -482,6 +485,22 @@
           }
         ]
       },
+      "RegistrationInput": {
+        "type": "object",
+        "properties": {
+          "mode": {
+            "type": "string",
+            "enum": ["open", "invite", "closed"],
+            "description": "`open`: qualquer pessoa. `invite`: só com convite. `closed`: ninguém."
+          }
+        },
+        "required": ["mode"],
+        "examples": [
+          {
+            "mode": "invite"
+          }
+        ]
+      },
       "UserInput": {
         "type": "object",
         "properties": {
@@ -501,9 +520,22 @@
           },
           "timezone": {
             "type": "string"
+          },
+          "email_verified_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Quando o e-mail foi confirmado. `null` se ainda não foi."
           }
         },
-        "required": ["id", "email", "display_name", "locale", "timezone"],
+        "required": ["id", "email", "display_name", "locale", "timezone", "email_verified_at"],
         "description": "Usuário logado.",
         "examples": [
           {
@@ -511,7 +543,8 @@
             "email": "ana@exemplo.com",
             "display_name": "Ana",
             "locale": "pt-BR",
-            "timezone": "America/Sao_Paulo"
+            "timezone": "America/Sao_Paulo",
+            "email_verified_at": "2026-12-23T15:04:05.000Z"
           }
         ]
       },
@@ -560,7 +593,8 @@
               "email": "ana@exemplo.com",
               "display_name": "Ana",
               "locale": "pt-BR",
-              "timezone": "America/Sao_Paulo"
+              "timezone": "America/Sao_Paulo",
+              "email_verified_at": "2026-12-23T15:04:05.000Z"
             },
             "default_workspace_id": "4c1d2e3f-5a6b-4c7d-8e9f-0a1b2c3d4e5f"
           }
@@ -3213,6 +3247,244 @@
           }
         ]
       },
+      "WorkspaceExportInput": {
+        "type": "object",
+        "properties": {
+          "schema_version": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Versão do formato deste arquivo."
+          },
+          "exported_at": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+          },
+          "workspace": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {}
+          },
+          "workspace_members": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "propertyNames": {
+                "type": "string"
+              },
+              "additionalProperties": {}
+            }
+          },
+          "people": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "propertyNames": {
+                "type": "string"
+              },
+              "additionalProperties": {}
+            }
+          },
+          "accounts": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "propertyNames": {
+                "type": "string"
+              },
+              "additionalProperties": {}
+            }
+          },
+          "categories": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "propertyNames": {
+                "type": "string"
+              },
+              "additionalProperties": {}
+            }
+          },
+          "cycles": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "propertyNames": {
+                "type": "string"
+              },
+              "additionalProperties": {}
+            }
+          },
+          "account_statements": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "propertyNames": {
+                "type": "string"
+              },
+              "additionalProperties": {}
+            }
+          },
+          "split_rules": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "propertyNames": {
+                "type": "string"
+              },
+              "additionalProperties": {}
+            }
+          },
+          "split_rule_participants": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "propertyNames": {
+                "type": "string"
+              },
+              "additionalProperties": {}
+            }
+          },
+          "installment_plans": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "propertyNames": {
+                "type": "string"
+              },
+              "additionalProperties": {}
+            }
+          },
+          "recurring_templates": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "propertyNames": {
+                "type": "string"
+              },
+              "additionalProperties": {}
+            }
+          },
+          "transactions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "propertyNames": {
+                "type": "string"
+              },
+              "additionalProperties": {}
+            }
+          },
+          "transaction_shares": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "propertyNames": {
+                "type": "string"
+              },
+              "additionalProperties": {}
+            }
+          },
+          "settlements": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "propertyNames": {
+                "type": "string"
+              },
+              "additionalProperties": {}
+            }
+          },
+          "balance_carryovers": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "propertyNames": {
+                "type": "string"
+              },
+              "additionalProperties": {}
+            }
+          },
+          "person_cycle_agreements": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "propertyNames": {
+                "type": "string"
+              },
+              "additionalProperties": {}
+            }
+          },
+          "budgets": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "propertyNames": {
+                "type": "string"
+              },
+              "additionalProperties": {}
+            }
+          },
+          "goals": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "propertyNames": {
+                "type": "string"
+              },
+              "additionalProperties": {}
+            }
+          },
+          "goal_cycle_plans": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "propertyNames": {
+                "type": "string"
+              },
+              "additionalProperties": {}
+            }
+          },
+          "goal_movements": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "propertyNames": {
+                "type": "string"
+              },
+              "additionalProperties": {}
+            }
+          }
+        },
+        "required": [
+          "schema_version",
+          "exported_at",
+          "workspace",
+          "workspace_members",
+          "people",
+          "accounts",
+          "categories",
+          "cycles",
+          "account_statements",
+          "split_rules",
+          "split_rule_participants",
+          "installment_plans",
+          "recurring_templates",
+          "transactions",
+          "transaction_shares",
+          "settlements",
+          "balance_carryovers",
+          "person_cycle_agreements",
+          "budgets",
+          "goals",
+          "goal_cycle_plans",
+          "goal_movements"
+        ],
+        "description": "Todos os registros do espaço, um array por tabela, com os nomes das colunas do banco. Inclui arquivados (`archived_at`) e excluídos (`deleted_at`). Valores em centavos."
+      },
       "GoalInput": {
         "type": "object",
         "properties": {
@@ -4730,6 +5002,19 @@
           "timezone": {
             "type": "string"
           },
+          "email_verified_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Quando o e-mail foi confirmado. `null` se ainda não foi."
+          },
           "workspaces": {
             "type": "array",
             "items": {
@@ -4757,6 +5042,7 @@
           "display_name",
           "locale",
           "timezone",
+          "email_verified_at",
           "workspaces",
           "default_workspace_id"
         ],
@@ -4768,6 +5054,7 @@
             "display_name": "Ana",
             "locale": "pt-BR",
             "timezone": "America/Sao_Paulo",
+            "email_verified_at": null,
             "workspaces": [
               {
                 "id": "4c1d2e3f-5a6b-4c7d-8e9f-0a1b2c3d4e5f",
@@ -7603,13 +7890,16 @@
                   "TOKEN_EXPIRED",
                   "INVALID_CREDENTIALS",
                   "INVALID_REFRESH_TOKEN",
+                  "INVALID_TOKEN",
                   "FORBIDDEN",
+                  "REGISTRATION_NOT_ALLOWED",
                   "WORKSPACE_NOT_FOUND",
                   "NOT_FOUND",
                   "DUPLICATE_ID",
                   "DUPLICATE_NAME",
                   "DUPLICATE_CODE",
                   "EMAIL_TAKEN",
+                  "LAST_OWNER",
                   "OPEN_CYCLE_EXISTS",
                   "CYCLE_OVERLAP",
                   "REFERENCE_MONTH_TAKEN",
@@ -8061,6 +8351,23 @@
           }
         ]
       },
+      "Registration": {
+        "type": "object",
+        "properties": {
+          "mode": {
+            "type": "string",
+            "enum": ["open", "invite", "closed"],
+            "description": "`open`: qualquer pessoa. `invite`: só com convite. `closed`: ninguém."
+          }
+        },
+        "required": ["mode"],
+        "additionalProperties": false,
+        "examples": [
+          {
+            "mode": "invite"
+          }
+        ]
+      },
       "User": {
         "type": "object",
         "properties": {
@@ -8080,9 +8387,22 @@
           },
           "timezone": {
             "type": "string"
+          },
+          "email_verified_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Quando o e-mail foi confirmado. `null` se ainda não foi."
           }
         },
-        "required": ["id", "email", "display_name", "locale", "timezone"],
+        "required": ["id", "email", "display_name", "locale", "timezone", "email_verified_at"],
         "additionalProperties": false,
         "description": "Usuário logado.",
         "examples": [
@@ -8091,7 +8411,8 @@
             "email": "ana@exemplo.com",
             "display_name": "Ana",
             "locale": "pt-BR",
-            "timezone": "America/Sao_Paulo"
+            "timezone": "America/Sao_Paulo",
+            "email_verified_at": "2026-12-23T15:04:05.000Z"
           }
         ]
       },
@@ -8141,7 +8462,8 @@
               "email": "ana@exemplo.com",
               "display_name": "Ana",
               "locale": "pt-BR",
-              "timezone": "America/Sao_Paulo"
+              "timezone": "America/Sao_Paulo",
+              "email_verified_at": "2026-12-23T15:04:05.000Z"
             },
             "default_workspace_id": "4c1d2e3f-5a6b-4c7d-8e9f-0a1b2c3d4e5f"
           }
@@ -10857,6 +11179,245 @@
           }
         ]
       },
+      "WorkspaceExport": {
+        "type": "object",
+        "properties": {
+          "schema_version": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Versão do formato deste arquivo."
+          },
+          "exported_at": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+          },
+          "workspace": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {}
+          },
+          "workspace_members": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "propertyNames": {
+                "type": "string"
+              },
+              "additionalProperties": {}
+            }
+          },
+          "people": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "propertyNames": {
+                "type": "string"
+              },
+              "additionalProperties": {}
+            }
+          },
+          "accounts": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "propertyNames": {
+                "type": "string"
+              },
+              "additionalProperties": {}
+            }
+          },
+          "categories": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "propertyNames": {
+                "type": "string"
+              },
+              "additionalProperties": {}
+            }
+          },
+          "cycles": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "propertyNames": {
+                "type": "string"
+              },
+              "additionalProperties": {}
+            }
+          },
+          "account_statements": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "propertyNames": {
+                "type": "string"
+              },
+              "additionalProperties": {}
+            }
+          },
+          "split_rules": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "propertyNames": {
+                "type": "string"
+              },
+              "additionalProperties": {}
+            }
+          },
+          "split_rule_participants": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "propertyNames": {
+                "type": "string"
+              },
+              "additionalProperties": {}
+            }
+          },
+          "installment_plans": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "propertyNames": {
+                "type": "string"
+              },
+              "additionalProperties": {}
+            }
+          },
+          "recurring_templates": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "propertyNames": {
+                "type": "string"
+              },
+              "additionalProperties": {}
+            }
+          },
+          "transactions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "propertyNames": {
+                "type": "string"
+              },
+              "additionalProperties": {}
+            }
+          },
+          "transaction_shares": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "propertyNames": {
+                "type": "string"
+              },
+              "additionalProperties": {}
+            }
+          },
+          "settlements": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "propertyNames": {
+                "type": "string"
+              },
+              "additionalProperties": {}
+            }
+          },
+          "balance_carryovers": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "propertyNames": {
+                "type": "string"
+              },
+              "additionalProperties": {}
+            }
+          },
+          "person_cycle_agreements": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "propertyNames": {
+                "type": "string"
+              },
+              "additionalProperties": {}
+            }
+          },
+          "budgets": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "propertyNames": {
+                "type": "string"
+              },
+              "additionalProperties": {}
+            }
+          },
+          "goals": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "propertyNames": {
+                "type": "string"
+              },
+              "additionalProperties": {}
+            }
+          },
+          "goal_cycle_plans": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "propertyNames": {
+                "type": "string"
+              },
+              "additionalProperties": {}
+            }
+          },
+          "goal_movements": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "propertyNames": {
+                "type": "string"
+              },
+              "additionalProperties": {}
+            }
+          }
+        },
+        "required": [
+          "schema_version",
+          "exported_at",
+          "workspace",
+          "workspace_members",
+          "people",
+          "accounts",
+          "categories",
+          "cycles",
+          "account_statements",
+          "split_rules",
+          "split_rule_participants",
+          "installment_plans",
+          "recurring_templates",
+          "transactions",
+          "transaction_shares",
+          "settlements",
+          "balance_carryovers",
+          "person_cycle_agreements",
+          "budgets",
+          "goals",
+          "goal_cycle_plans",
+          "goal_movements"
+        ],
+        "additionalProperties": false,
+        "description": "Todos os registros do espaço, um array por tabela, com os nomes das colunas do banco. Inclui arquivados (`archived_at`) e excluídos (`deleted_at`). Valores em centavos."
+      },
       "Goal": {
         "type": "object",
         "properties": {
@@ -12405,6 +12966,19 @@
           "timezone": {
             "type": "string"
           },
+          "email_verified_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Quando o e-mail foi confirmado. `null` se ainda não foi."
+          },
           "workspaces": {
             "type": "array",
             "items": {
@@ -12432,6 +13006,7 @@
           "display_name",
           "locale",
           "timezone",
+          "email_verified_at",
           "workspaces",
           "default_workspace_id"
         ],
@@ -12444,6 +13019,7 @@
             "display_name": "Ana",
             "locale": "pt-BR",
             "timezone": "America/Sao_Paulo",
+            "email_verified_at": null,
             "workspaces": [
               {
                 "id": "4c1d2e3f-5a6b-4c7d-8e9f-0a1b2c3d4e5f",
@@ -15340,7 +15916,7 @@
                 "example": {
                   "status": "ok",
                   "db": "ok",
-                  "version": "0.1.0"
+                  "version": "0.1.0+3f48a2bb616c"
                 }
               }
             }
@@ -15371,7 +15947,103 @@
                 "example": {
                   "status": "degraded",
                   "db": "error",
-                  "version": "0.1.0"
+                  "version": "0.1.0+3f48a2bb616c"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/client-errors": {
+      "post": {
+        "summary": "Registrar erro do navegador",
+        "tags": ["client-errors"],
+        "description": "Vai só para o log. Responde sempre `204`, mesmo quando descarta: corpo acima de 8 KB, corpo inválido ou mais de 10 por minuto por IP. O front deve cortar a pilha para caber.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "message": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "`error.message`."
+                  },
+                  "stack": {
+                    "description": "`error.stack`.",
+                    "type": "string"
+                  },
+                  "route": {
+                    "description": "Tela em que aconteceu, com os ids trocados por `:id` e sem query string.",
+                    "type": "string"
+                  },
+                  "release": {
+                    "description": "Versão do front.",
+                    "type": "string",
+                    "maxLength": 64
+                  },
+                  "request_id": {
+                    "description": "`X-Request-Id` da resposta que causou o erro, se houver.",
+                    "type": "string",
+                    "pattern": "^[\\w-]{1,64}$"
+                  }
+                },
+                "required": ["message"]
+              },
+              "example": {
+                "message": "Cannot read properties of undefined (reading 'name')",
+                "stack": "TypeError: Cannot read…\n    at Checklist (/assets/index-3f48a2bb.js:1:2345)",
+                "route": "/ciclos/:id",
+                "release": "3f48a2bb616c",
+                "request_id": "01JF3Q9X2B7Y8Z"
+              }
+            }
+          }
+        },
+        "security": [],
+        "responses": {
+          "204": {
+            "description": "Recebido."
+          },
+          "500": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/auth/registration": {
+      "get": {
+        "summary": "Quem pode criar conta",
+        "tags": ["auth"],
+        "description": "Para o front decidir o que mostrar na tela de cadastro (`REGISTRATION_MODE`).",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Registration"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -15383,7 +16055,7 @@
       "post": {
         "summary": "Criar conta",
         "tags": ["auth"],
-        "description": "Cria o usuário com workspace pessoal, a pessoa \"eu\" e as 14 categorias padrão, e já abre a sessão: devolve o access token e grava o refresh token no cookie `refresh_token`. Limite de 10 cadastros por minuto por IP.",
+        "description": "Cria o usuário com workspace pessoal, a pessoa \"eu\" e as 14 categorias padrão, e já abre a sessão: devolve o access token e grava o refresh token no cookie `refresh_token`. Limite de 10 cadastros por minuto por IP. No modo `invite`, exige `invite_code`: ausente, usado, vencido ou de outro e-mail dá `403 REGISTRATION_NOT_ALLOWED`, sem dizer o motivo. No modo `closed`, sempre `403`. Manda um link para confirmar o e-mail, a não ser que o convite seja preso a ele: aí já sai confirmado.",
         "requestBody": {
           "required": true,
           "content": {
@@ -15407,6 +16079,11 @@
                     "minLength": 1,
                     "maxLength": 80,
                     "example": "Ana"
+                  },
+                  "invite_code": {
+                    "description": "Código do convite. Obrigatório no modo `invite`; no `open`, é ignorado.",
+                    "type": "string",
+                    "maxLength": 200
                   }
                 },
                 "required": ["email", "password", "display_name"],
@@ -15415,7 +16092,8 @@
               "example": {
                 "email": "ana@exemplo.com",
                 "password": "uma-senha-longa",
-                "display_name": "Ana"
+                "display_name": "Ana",
+                "invite_code": "nT3v0m1Q2k8bW5yR7cXzL9pHs4fJ6gDaE0uVtYiOqMw"
               }
             }
           }
@@ -15433,6 +16111,16 @@
             }
           },
           "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
             "description": "Default Response",
             "content": {
               "application/json": {
@@ -15678,6 +16366,180 @@
         }
       }
     },
+    "/v1/auth/password/forgot": {
+      "post": {
+        "summary": "Pedir a troca da senha",
+        "tags": ["auth"],
+        "description": "Manda ao e-mail um link para criar outra senha, válido por 1 hora e de uso único; pedir outro cancela o anterior. Sempre `202`, no mesmo tempo, exista ou não a conta. Limites: 10 pedidos por hora por IP (`429`) e 3 por hora por conta, acima dos quais a resposta continua `202`, sem envio.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "email": {
+                    "type": "string",
+                    "maxLength": 254,
+                    "example": "ana@exemplo.com"
+                  }
+                },
+                "required": ["email"],
+                "additionalProperties": false
+              },
+              "example": {
+                "email": "ana@exemplo.com"
+              }
+            }
+          }
+        },
+        "security": [],
+        "responses": {
+          "202": {
+            "description": "Pedido recebido. Se houver conta, o e-mail sai em segundos."
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/auth/password/reset": {
+      "post": {
+        "summary": "Trocar a senha pelo link",
+        "tags": ["auth"],
+        "description": "Grava a senha nova, encerra **todas** as sessões, zera o bloqueio por falhas de login, confirma o e-mail e avisa por ele. Não abre sessão: a pessoa entra com a senha nova. Link desconhecido, usado, vencido ou trocado por um mais novo dá `400 INVALID_TOKEN`, sem dizer o motivo. Access tokens já emitidos continuam válidos até vencer (até 15 minutos). Limite de 10 tentativas por minuto por IP.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "token": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200,
+                    "description": "O que vem depois de `#token=` no link do e-mail."
+                  },
+                  "new_password": {
+                    "type": "string",
+                    "minLength": 10,
+                    "maxLength": 128,
+                    "example": "uma-senha-longa"
+                  }
+                },
+                "required": ["token", "new_password"],
+                "additionalProperties": false
+              },
+              "example": {
+                "token": "nT3v0m1Q2k8bW5yR7cXzL9pHs4fJ6gDaE0uVtYiOqMw",
+                "new_password": "uma-senha-longa-nova"
+              }
+            }
+          }
+        },
+        "security": [],
+        "responses": {
+          "204": {
+            "description": "Senha trocada."
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/auth/email/verify": {
+      "post": {
+        "summary": "Confirmar o e-mail",
+        "tags": ["auth"],
+        "description": "Confirma o e-mail pelo link que chegou nele, sem precisar entrar. Repetir o link depois de confirmado também dá `204`. Link desconhecido, vencido (3 dias) ou trocado por um mais novo dá `400 INVALID_TOKEN`. Limite de 10 tentativas por minuto por IP.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "token": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200,
+                    "description": "O que vem depois de `#token=` no link do e-mail."
+                  }
+                },
+                "required": ["token"],
+                "additionalProperties": false
+              },
+              "example": {
+                "token": "nT3v0m1Q2k8bW5yR7cXzL9pHs4fJ6gDaE0uVtYiOqMw"
+              }
+            }
+          }
+        },
+        "security": [],
+        "responses": {
+          "204": {
+            "description": "E-mail confirmado."
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/me": {
       "get": {
         "summary": "Usuário logado",
@@ -15796,6 +16658,111 @@
             }
           },
           "409": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Excluir a própria conta",
+        "tags": ["me"],
+        "description": "Pede a senha atual. Na hora, encerra todas as sessões (os access tokens já emitidos também param), arquiva os espaços em que a pessoa é a única dona e avisa por e-mail. Durante 30 dias, quem administra o servidor consegue desfazer, e o e-mail continua ocupado; depois, os dados são apagados de vez. Senha errada dá `401 INVALID_CREDENTIALS` e conta para o bloqueio do login (`429`). Espaço com outros membros e sem outro dono dá `409 LAST_OWNER`, com o `workspace_id` e o `name` de cada um em `details`.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "password": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128,
+                    "description": "Senha atual."
+                  }
+                },
+                "required": ["password"],
+                "additionalProperties": false
+              },
+              "example": {
+                "password": "uma-senha-longa"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Conta excluída. `Set-Cookie` apaga o `refresh_token`."
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/me/email/resend": {
+      "post": {
+        "summary": "Reenviar a confirmação do e-mail",
+        "tags": ["me"],
+        "description": "Manda outro link de confirmação e cancela o anterior. Limite de 1 por minuto (contando o do cadastro) e 5 reenvios em 24 horas: acima disso, `429 RATE_LIMITED`, com `Retry-After`. E-mail já confirmado: `204`, sem enviar.",
+        "responses": {
+          "204": {
+            "description": "Link a caminho, ou e-mail já confirmado."
+          },
+          "401": {
             "description": "Default Response",
             "content": {
               "application/json": {
@@ -15960,6 +16927,103 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/WorkspaceMembership"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/workspaces/{workspaceId}/export": {
+      "get": {
+        "summary": "Exportar os dados do espaço",
+        "tags": ["workspaces"],
+        "description": "Baixa um arquivo, com o nome no `Content-Disposition`. `json`: todos os registros do espaço, inclusive arquivados e excluídos. `csv`: os lançamentos não excluídos, com nomes no lugar de ids, `;` como separador e vírgula decimal, para abrir em planilha. Só o owner pode. Não leva senhas nem e-mails. Se algo falha no meio, a conexão é cortada: o download termina com erro, nunca com um arquivo incompleto. Limite de 5 por hora por usuário.",
+        "parameters": [
+          {
+            "schema": {
+              "default": "json",
+              "type": "string",
+              "enum": ["json", "csv"]
+            },
+            "in": "query",
+            "name": "format",
+            "required": false,
+            "description": "`json`: tudo do espaço. `csv`: só os lançamentos, para abrir em planilha."
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "workspaceId",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "O arquivo.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkspaceExport"
+                }
+              },
+              "text/csv": {
+                "schema": {
+                  "type": "string"
                 }
               }
             }
@@ -23748,6 +24812,10 @@
     {
       "name": "health",
       "description": "Saúde da API"
+    },
+    {
+      "name": "client-errors",
+      "description": "Erros do navegador"
     },
     {
       "name": "auth",
