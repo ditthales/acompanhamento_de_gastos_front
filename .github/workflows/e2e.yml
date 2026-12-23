@@ -31,6 +31,7 @@ jobs:
           persist-credentials: false
 
       - name: Subir a API e o banco
+        id: api
         working-directory: backend
         run: docker compose up --build --detach --wait --wait-timeout 180
 
@@ -45,7 +46,7 @@ jobs:
       - run: npm run e2e
 
       - name: Guardar o log da API
-        if: failure()
+        if: failure() && steps.api.outcome != 'skipped'
         working-directory: backend
         run: docker compose logs --no-color > ../api.log
 
