@@ -1,20 +1,10 @@
 import { Button, Container, Stack, Text, ThemeIcon, Title } from '@mantine/core';
 import { IconPlugConnectedX, IconWifiOff } from '@tabler/icons-react';
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { t } from '@/i18n/pt-BR';
+import { useOffline } from '@/lib/useOffline';
 import { useSession } from '../session';
 import classes from './ServerUnavailable.module.css';
-
-function subscribeOnline(listener: () => void) {
-  window.addEventListener('online', listener);
-  window.addEventListener('offline', listener);
-  return () => {
-    window.removeEventListener('online', listener);
-    window.removeEventListener('offline', listener);
-  };
-}
-/** `navigator.onLine` só garante o `false`: com `true`, a culpa pode ser do servidor ou da rede. */
-const useOffline = () => useSyncExternalStore(subscribeOnline, () => !navigator.onLine);
 
 function RetryButton({ compact = false }: { compact?: boolean }) {
   const session = useSession();

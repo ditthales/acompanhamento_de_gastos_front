@@ -438,6 +438,11 @@ Alias `@/` aponta para `src/`.
   do ar liga `serverDown`: aparece a faixa no topo, a sessão e os formulários abertos continuam, e
   na volta as consultas com erro são refeitas.
   Nos mocks, o usuário começa logado; o logout mockado desliga o refresh até recarregar a página.
+- **Telas de erro** (`src/app/ErrorBoundary.tsx`, FE-104): `errorElement` em dois níveis, nos filhos
+  do `Layout` (o menu continua) e na raiz (tela inteira). Todo erro que chega lá passa por
+  `reportError()`. Chunk que não carrega (versão antiga depois de um deploy) recarrega a página
+  sozinho, no máximo uma vez a cada 30 s (`chunk-reload.ts`); depois disso mostra "Há uma versão
+  nova do app". Sem internet, espera a conexão voltar.
 - **Moldura** (`src/app/Layout.tsx`, FE-004): menu lateral no computador e barra inferior no
   celular (Painel, Lançamentos, Prestações, Pessoas e "Mais"). O ciclo selecionado vem da URL
   (`/ciclos/:cycleId/…`); nas telas sem ciclo fica o último aberto, ou o atual. Trocar de ciclo
