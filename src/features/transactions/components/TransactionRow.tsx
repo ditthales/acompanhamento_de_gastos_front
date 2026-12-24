@@ -24,6 +24,8 @@ export interface TransactionRowProps {
   accountName?: string;
   /** Nome de quem pagou, quando não fui eu (FE-081). */
   payerName?: string;
+  /** Nome de quem me paga a receita ou recebe a despesa (FE-127). */
+  counterpartyName?: string;
   /** Abre a edição (FE-053). */
   editHref: string;
   /**
@@ -43,6 +45,7 @@ export function TransactionRow({
   category,
   accountName,
   payerName,
+  counterpartyName,
   editHref,
   settle,
 }: TransactionRowProps) {
@@ -51,6 +54,14 @@ export function TransactionRow({
       ? installmentLabel(tx.installment_number, tx.installments_count)
       : null;
   const shared = tx.shares.length > 0;
+  const person =
+    payerName !== undefined
+      ? t('transactions.list.paidBy', { name: payerName })
+      : counterpartyName !== undefined
+        ? t(tx.type === 'income' ? 'transactions.list.from' : 'transactions.list.to', {
+            name: counterpartyName,
+          })
+        : undefined;
 
   return (
     <li className={classes.row} data-settle={settle !== undefined || undefined}>
@@ -60,7 +71,7 @@ export function TransactionRow({
         data-list={accountName !== undefined || undefined}
       >
         <span className={classes.date}>{formatDate(tx.occurred_on).slice(0, 5)}</span>
-        <span className={classes.description} data-payer={payerName !== undefined || undefined}>
+        <span className={classes.description} data-payer={person !== undefined || undefined}>
           <span className={classes.descriptionText}>{tx.description}</span>
           {installment && (
             <span className={classes.installment}>
@@ -76,11 +87,7 @@ export function TransactionRow({
               </span>
             </Tooltip>
           )}
-          {payerName !== undefined && (
-            <span className={classes.payer}>
-              {t('transactions.list.paidBy', { name: payerName })}
-            </span>
-          )}
+          {person !== undefined && <span className={classes.payer}>{person}</span>}
         </span>
         <span className={classes.meta}>
           {accountName !== undefined && <span className={classes.account}>{accountName}</span>}

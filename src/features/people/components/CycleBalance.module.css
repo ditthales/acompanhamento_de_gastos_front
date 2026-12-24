@@ -1,6 +1,7 @@
 /*
  * Extrato da pessoa (FE-070). O saldo total é uma frase, com o valor no tamanho de destaque; cada
- * ciclo é uma linha de conta (devido, pago, o que sobrou) que se abre nos itens que a formam.
+ * ciclo é uma linha de conta (o que ela paga, o que eu pago, o que sobrou) que se abre nos itens de
+ * cada lado e termina na conta que dá o saldo (FE-127).
  */
 .total {
   --tone: var(--mantine-color-dimmed);
@@ -149,6 +150,113 @@
   border-bottom: 1px dashed var(--mantine-color-default-border);
 }
 
+/* Os dois lados da conta: colunas no computador, uma abaixo da outra no celular. */
+.ledger {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--mantine-spacing-xl);
+  font-size: var(--mantine-font-size-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.side {
+  display: flex;
+  flex-direction: column;
+}
+
+.sideEmpty {
+  margin: 0;
+  padding-block: 8px;
+  color: var(--mantine-color-dimmed);
+}
+
+.items {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+
+  & li {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: var(--mantine-spacing-sm);
+    padding-block: 8px;
+  }
+
+  & li + li {
+    border-top: 1px solid var(--mantine-color-default-border);
+  }
+}
+
+.item {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.origin {
+  display: block;
+  font-size: var(--mantine-font-size-xs);
+  color: var(--mantine-color-dimmed);
+}
+
+/* Os totais das duas colunas ficam na mesma altura, mesmo com listas de tamanhos diferentes. */
+.sideTotal {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--mantine-spacing-sm);
+  margin: auto 0 0;
+  padding-top: 8px;
+  border-top: 2px solid var(--mantine-color-default-border);
+  font-weight: 600;
+}
+
+.reckoning {
+  --tone: var(--mantine-color-text);
+  max-width: 420px;
+  margin: 0;
+  font-size: var(--mantine-font-size-sm);
+  font-variant-numeric: tabular-nums;
+
+  & > div {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: var(--mantine-spacing-sm);
+    padding-block: 4px;
+  }
+
+  & dd {
+    margin: 0;
+    white-space: nowrap;
+  }
+
+  & .result {
+    margin-top: 4px;
+    padding-top: 8px;
+    border-top: 2px solid var(--mantine-color-default-border);
+    font-size: var(--mantine-font-size-md);
+    font-weight: 700;
+
+    &[data-direction='owes_me'] {
+      --tone: var(--mantine-color-teal-8);
+    }
+
+    &[data-direction='i_owe'] {
+      --tone: var(--mantine-color-red-8);
+    }
+
+    & dd {
+      color: var(--tone);
+    }
+  }
+
+  /* Previsto ainda não é saldo: mesmo tratamento da linha do ciclo. */
+  & .forecast {
+    font-style: italic;
+    color: var(--mantine-color-dimmed);
+  }
+}
+
 .carryovers {
   list-style: none;
   margin: 0;
@@ -195,6 +303,11 @@
 
   .figure:nth-of-type(2) {
     grid-column: 2;
+  }
+
+  .ledger {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--mantine-spacing-lg);
   }
 
   .detail {

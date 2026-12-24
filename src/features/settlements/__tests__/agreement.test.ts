@@ -3,7 +3,7 @@ import { agreementEffect, agreementTotal } from '../lib/agreement';
 
 const person = (balance: number, settled = 0, forecast = 0) => ({
   balance_cents: balance,
-  settled_cents: settled,
+  received_cents: settled,
   forecast_in_cents: forecast,
 });
 

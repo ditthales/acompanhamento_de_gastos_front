@@ -125,7 +125,7 @@ function AgreementForm({
   const [cents, setCents] = useState<number | null>(person.agreed_cents);
   /** "Tudo": salvar remove o combinado, em vez de gravar um valor igual ao saldo. */
   const [all, setAll] = useState(false);
-  const { name, settled_cents: settled } = person;
+  const { name, received_cents: settled } = person;
   const total = agreementTotal(person);
   const tooBig = cents !== null && cents > MAX_CENTS;
 

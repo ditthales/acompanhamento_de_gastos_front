@@ -62,7 +62,7 @@ test('do cadastro ao ciclo seguinte, com a API de verdade', async ({ page, conte
   const summary = page.getByRole('region', { name: 'Resumo do mês' });
   const checklist = page.getByRole('region', { name: 'Checklist' });
   const mother = page
-    .getByRole('region', { name: 'A receber por pessoa' })
+    .getByRole('region', { name: 'Contas por pessoa' })
     .getByRole('listitem')
     .filter({ has: page.getByRole('heading', { name: 'Mãe' }) });
 

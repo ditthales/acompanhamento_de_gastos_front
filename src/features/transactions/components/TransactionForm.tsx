@@ -67,6 +67,7 @@ import {
   transactionFormSchema,
   type TransactionFormValues,
 } from '../schemas';
+import { settledWithPerson } from '../lib/settled';
 import type { TransactionDetail } from '../types';
 import { CycleSuggestionField } from './CycleSuggestionField';
 import { DebtSentence } from './DebtSentence';
@@ -224,6 +225,8 @@ export function TransactionForm({
 
   const changeType = (next: 'expense' | 'income') => {
     setValue('type', next);
+    // "Quem paga" e "Para quem" são o mesmo campo, em sentidos opostos.
+    setValue('counterparty_person_id', null);
     if (next === 'income') {
       changePayer(null);
       const chosen = accounts.find((a) => a.id === form.getValues('account_id'));
@@ -592,13 +595,23 @@ export function TransactionForm({
                   error={errors.due_date?.message}
                   {...register('due_date')}
                 />
-                {isIncome && (
+                {(isIncome || (!isCard && !payer && !locked)) && (
                   <Controller
                     control={control}
                     name="counterparty_person_id"
                     render={({ field }) => (
                       <PersonPicker
-                        label={t('transactions.form.counterparty')}
+                        label={t(
+                          isIncome
+                            ? 'transactions.form.counterparty'
+                            : 'transactions.form.beneficiary',
+                        )}
+                        description={t(
+                          isIncome
+                            ? 'transactions.form.counterpartyHint'
+                            : 'transactions.form.beneficiaryHint',
+                        )}
+                        inputWrapperOrder={['label', 'input', 'description', 'error']}
                         disabled={locked}
                         excludeSelf
                         clearable
@@ -611,6 +624,12 @@ export function TransactionForm({
               </SimpleGrid>
               {!isCard && !locked && !payer && (
                 <Checkbox
+                  disabled={tx !== undefined && tx !== null && settledWithPerson(tx)}
+                  description={
+                    tx && settledWithPerson(tx)
+                      ? t('transactions.form.settledWithPerson')
+                      : undefined
+                  }
                   label={t(
                     isIncome ? 'transactions.form.settledIncome' : 'transactions.form.settled',
                   )}

@@ -245,6 +245,10 @@ Alias `@/` aponta para `src/`.
   (`BudgetChecklistItem`), porque não se paga. `useCloseBudget` fecha e reabre só naquele ciclo, pelo
   checklist ou pela lista de orçamentos. Na pizza, a reserva é uma fatia pontilhada fora do total. Por
   isso `invalidateBudgets` refaz também resumo, checklist e gráficos de todos os ciclos.
+- **Contas por pessoa** (FE-127, D-020 do backend): receita com "Quem paga" e despesa fora do cartão com
+  "Para quem" (`counterparty_person_id`) entram na conta da pessoa no ciclo, e não soltas no checklist.
+  Na lista de lançamentos a linha diz "De Pai" ou "Para Pai". Quitado por um acerto
+  (`settledWithPerson`), o selo é só leitura: o que se desfaz é o acerto, no extrato.
 - **Categorias** (`/cadastros/categorias`, FE-021): a lista lê
   `GET {ws}/categories?include_archived=true` (`keys.categoriesAll`, abaixo de `keys.categories`)
   e monta a árvore pai › filhas com `categoryTree` (`features/categories/tree.ts`). O código é
@@ -299,16 +303,17 @@ Alias `@/` aponta para `src/`.
   `GET {ws}` (`people_count`) e `split-rules` (nomes dos participantes). O nome abre o extrato
   (FE-070), inclusive das arquivadas; "Você" não tem.
 - **Extrato da pessoa** (`/pessoas/:personId`, FE-070): o saldo total numa frase ("Parceira te deve
-  R$ 682,10") e, por ciclo, devido, pago e o que sobrou, tudo de `GET …/people/{id}/balances`
+  R$ 682,10") e, por ciclo, "Te paga", "Você paga" e o que sobrou, tudo de `GET …/people/{id}/balances`
   (`usePersonBalances`, `keys.personBalances`, abaixo de `keys.people`, então qualquer escrita que
   invalida as pessoas atualiza o extrato). "Mostrar ciclos zerados" fica na URL (`?zerados=1`).
-  Abrir um ciclo busca `?cycle_id=` (chave própria) e lista as partes, que somam o devido, e os
-  acertos, que somam o pago. A parte abre o lançamento (`?dialog=editar&id=…`); o acerto pode ser
+  Abrir um ciclo busca `?cycle_id=` (chave própria) e mostra os dois lados da conta (`PersonLedger`,
+  FE-127): o que ela te paga (partes e receitas) e o que você paga a ela (a sua parte no que ela pagou
+  e as despesas para ela), cada um com o total igual ao da linha. Depois vêm os acertos, as
+  transferências e, no fim, o resumo que faz a conta (`PersonCycleSummary`). Um item abre o lançamento (`?dialog=editar&id=…`); o acerto pode ser
   excluído com confirmação, menos em ciclo fechado. "Ver lançamentos" abre o ciclo com
   `?person_id=`. A linha do ciclo diz de onde o saldo veio e para onde passou (FE-084): "Veio de",
-  "Previsto de" (em itálico, ainda pode mudar e fica fora do saldo), "Você deve a" e "Passou para".
-  O detalhe também lista "Pago por" (o que ela pagou, com a minha parte) e "Transferências", cujo
-  link abre o outro ciclo ali mesmo (`?ciclo=<id>`). Cada bloco só aparece com itens.
+  "Previsto de" (em itálico, ainda pode mudar e fica fora do saldo), "já pagou" e "Passou para".
+  O link de uma transferência abre o outro ciclo ali mesmo (`?ciclo=<id>`). Cada bloco só aparece com itens.
 - **Registrar acerto** (`?dialog=acerto&person=…&cycle=…&direction=…&amount=…`, FE-071, `features/settlements/`):
   montado no `Layout` e aberto com `settlementDialogParams`. O seletor de ciclo junta os que têm
   saldo da pessoa (`usePersonBalances`) e os abertos ou planejados sem saldo (`useRecentCycles`);
@@ -432,7 +437,7 @@ Alias `@/` aponta para `src/`.
   (chip, valor, %, total no rodapé) é a alternativa acessível ao gráfico, e cada categoria leva a
   `/ciclos/:id/lancamentos?category_id=…` (`none` para "Sem categoria"). Categoria negativa por
   estorno fica só na tabela.
-- **A receber por pessoa** (FE-043, `features/dashboard/components/PeopleReceivables.tsx`): lê
+- **Contas por pessoa, no painel** (FE-043, `features/dashboard/components/PeopleReceivables.tsx`): lê
   `GET …/people-balances` (`useCyclePeopleBalances`) e mostra um cartão por pessoa com movimento no
   ciclo ou saldo anterior, na ordem do servidor. O saldo do ciclo e o "De ciclos anteriores" (só
   quando ≠ 0) ficam separados; negativo vira "Você deve", com o botão "Pagar" (FE-080).

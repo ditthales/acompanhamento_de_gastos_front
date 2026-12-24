@@ -97,7 +97,7 @@ export function PersonReceivableCard({
                 total: formatMoney(agreementTotal(person)),
               })}
             </strong>
-            {person.settled_cents > 0 && person.pending_cents > 0 && (
+            {person.received_cents > 0 && person.pending_cents > 0 && (
               <span className={classes.missing}>
                 {t('dashboard.people.agreedMissing', {
                   amount: formatMoney(person.pending_cents),
@@ -166,7 +166,7 @@ export function PersonReceivableCard({
         )}
         <Button
           component={Link}
-          to={`/pessoas/${encodeURIComponent(person.person_id)}`}
+          to={`/pessoas/${encodeURIComponent(person.person_id)}?ciclo=${encodeURIComponent(cycleId)}`}
           size="xs"
           variant="subtle"
           aria-label={t('dashboard.people.statementOf', { name })}

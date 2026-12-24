@@ -106,7 +106,9 @@ export function useSettleItem(cycleId: string) {
         await qc.cancelQueries({ queryKey: transactionsKey });
         previousTransactions = qc.getQueriesData({ queryKey: transactionsKey });
         const patchTx = <T extends Transaction>(tx: T): T =>
-          tx.id === item.item_id ? { ...tx, is_settled: settled } : tx;
+          tx.id === item.item_id
+            ? { ...tx, is_settled: settled, settled_at: settled ? new Date().toISOString() : null }
+            : tx;
         qc.setQueriesData<InfiniteData<TransactionList> | Transaction>(
           { queryKey: transactionsKey },
           (data) => {

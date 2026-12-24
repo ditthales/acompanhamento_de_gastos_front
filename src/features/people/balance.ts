@@ -24,7 +24,8 @@ export type BalanceAmounts = Pick<
   StatementCycle,
   | 'owed_cents'
   | 'i_owe_cents'
-  | 'settled_cents'
+  | 'received_cents'
+  | 'paid_cents'
   | 'carried_in_cents'
   | 'carried_out_cents'
   | 'forecast_in_cents'
@@ -49,7 +50,8 @@ export function balanceLines(b: BalanceAmounts): BalanceLine[] {
     { kind: 'carriedIn', cents: b.carried_in_cents },
     { kind: 'forecast', cents: b.forecast_in_cents },
     { kind: 'iOwe', cents: -b.i_owe_cents },
-    { kind: b.settled_cents < 0 ? 'paidByMe' : 'settled', cents: -b.settled_cents },
+    { kind: 'settled', cents: -b.received_cents },
+    { kind: 'paidByMe', cents: b.paid_cents },
     { kind: 'carriedOut', cents: -b.carried_out_cents },
   ];
   return lines.filter((line) => line.cents !== 0);

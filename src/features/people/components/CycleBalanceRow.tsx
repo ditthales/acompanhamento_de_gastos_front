@@ -31,11 +31,17 @@ export interface CycleBalanceRowProps {
   onUnfocus: () => void;
 }
 
-/** "Devido" e "Pago" já têm coluna; as outras parcelas aparecem abaixo do nome do ciclo. */
-const NOTE_KINDS: BalanceLineKind[] = ['carriedIn', 'forecast', 'iOwe', 'carriedOut'];
+/** O que cada lado paga já tem coluna; as outras parcelas aparecem abaixo do nome do ciclo. */
+const NOTE_KINDS: BalanceLineKind[] = [
+  'settled',
+  'paidByMe',
+  'carriedIn',
+  'forecast',
+  'carriedOut',
+];
 
 /**
- * Um ciclo do extrato (FE-070): devido, pago e o que sobrou, na ordem da conta. A linha inteira
+ * Um ciclo do extrato (FE-070): o que ela paga, o que eu pago (FE-127) e o que sobrou. A linha inteira
  * abre o detalhe, que só é buscado aí. Saldo em aberto ganha o filete na cor de quem deve. O que veio
  * de outro ciclo ou passou para ele fica escrito na própria linha (FE-084).
  */
@@ -92,8 +98,8 @@ export function CycleBalanceRow({
             <MoneyText cents={cycle.owed_cents} />
           </span>{' '}
           <span className={classes.figure}>
-            <span className={classes.figureLabel}>{t('people.statement.settled')} </span>
-            <MoneyText cents={cycle.settled_cents} />
+            <span className={classes.figureLabel}>{t('people.statement.iPay')} </span>
+            <MoneyText cents={cycle.i_owe_cents} />
           </span>{' '}
           <span className={classes.figure} data-balance>
             <span className={classes.figureLabel}>
@@ -119,7 +125,7 @@ export function CycleBalanceRow({
       </h2>
       {open && (
         <div id={detailId} className={classes.detail}>
-          <CycleBalanceDetail person={person} cycle={cycle} canEdit={canEdit} />
+          <CycleBalanceDetail person={person} cycle={cycle} canEdit={canEdit} linked={linked} />
         </div>
       )}
     </li>

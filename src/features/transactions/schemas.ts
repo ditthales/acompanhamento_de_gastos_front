@@ -74,6 +74,7 @@ export const transactionFormSchema = z.object({
   due_date: z.union([isoDate, z.literal('')]),
   /** `null`: o servidor decide (sem vencimento nasce pago; com vencimento, pendente). */
   settled: z.boolean().nullable(),
+  /** Quem me paga a receita ou recebe a despesa (FE-127). No cartão, quem recebe é a fatura. */
   counterparty_person_id: z.string().nullable(),
   /** Quem pagou a despesa (FE-081); `null` = eu. A conta escolhida fica guardada, mas não vai. */
   paid_by_person_id: z.string().nullable(),
@@ -105,7 +106,7 @@ export function toCreateTransactionBody(
     cycle_id: values.cycle_id,
     ...(values.due_date ? { due_date: values.due_date } : {}),
     ...(!isCard && !payer && values.settled !== null ? { settled: values.settled } : {}),
-    ...(income && values.counterparty_person_id
+    ...(!isCard && !payer && values.counterparty_person_id
       ? { counterparty_person_id: values.counterparty_person_id }
       : {}),
     ...(values.notes.trim() ? { notes: values.notes.trim() } : {}),
@@ -150,7 +151,7 @@ function patchFields(values: TransactionFormValues) {
     amount_cents: values.type === 'expense' && values.refund ? -amount : amount,
     cycle_id: values.cycle_id,
     due_date: values.due_date || null,
-    counterparty_person_id: values.type === 'income' ? values.counterparty_person_id : null,
+    counterparty_person_id: payerOf(values) ? null : values.counterparty_person_id,
     notes: values.notes.trim() || null,
   };
 }

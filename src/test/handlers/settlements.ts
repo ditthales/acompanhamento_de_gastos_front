@@ -1,14 +1,17 @@
 import { http, HttpResponse, type PathParams, type RequestHandler } from 'msw';
 import { createSettlementSchema, putAgreementSchema } from '@/features/settlements/schemas';
 import type { Agreement, PersonBalances, Settlement } from '@/features/settlements/types';
+import type { Transaction } from '@/features/transactions/types';
 import { db, inWorkspace, type DbAgreement } from '../db';
 import {
   deferredCents,
+  isPersonEntry,
   newestSettlement,
   personCycleAmounts,
   personCycleBalances,
   personName,
   personTotal,
+  settledByPerson,
 } from '../person-balances';
 import {
   access,
@@ -68,6 +71,7 @@ export const settlementHandlers: RequestHandler[] = [
         .filter(
           (b) =>
             query.get('include_zero') === 'true' ||
+            cycles.some((c) => c.id === b.cycle_id && c.status === 'open') ||
             // Zerado por transferência ou só com previsão continua visível (BE-115).
             [b.balance_cents, b.carried_in_cents, b.carried_out_cents, b.forecast_in_cents].some(
               (cents) => cents !== 0,
@@ -98,6 +102,24 @@ export const settlementHandlers: RequestHandler[] = [
           amount_cents: k.amount_cents,
         };
       };
+      const entries = (type: Transaction['type']) =>
+        inWorkspace(db.transactions, auth.ws)
+          .filter(
+            (t) =>
+              t.cycle_id === cycleId &&
+              t.type === type &&
+              t.counterparty_person_id === person.id &&
+              isPersonEntry(auth.ws, t),
+          )
+          .map((t) => ({
+            transaction_id: t.id,
+            description: t.description,
+            occurred_on: t.occurred_on,
+            due_date: t.due_date,
+            amount_cents: t.amount_cents,
+            is_settled: t.settled_at !== null || settledByPerson(auth.ws, t),
+          }))
+          .sort((a, b) => a.occurred_on.localeCompare(b.occurred_on));
       body.detail = {
         cycle_id: cycleId,
         shares: inWorkspace(db.transactions, auth.ws)
@@ -128,6 +150,8 @@ export const settlementHandlers: RequestHandler[] = [
             my_amount_cents: t.my_amount_cents,
           }))
           .sort((a, b) => a.occurred_on.localeCompare(b.occurred_on)),
+        incomes: entries('income'),
+        expenses: entries('expense'),
         carryovers: [
           ...carried.filter((k) => k.to_cycle_id === cycleId).map((k) => transfer(k, 'in')),
           ...carried.filter((k) => k.from_cycle_id === cycleId).map((k) => transfer(k, 'out')),

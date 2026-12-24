@@ -38,7 +38,7 @@ function renderDashboard(cycleId: string = open) {
   };
 }
 
-const section = () => screen.findByRole('region', { name: 'A receber por pessoa' });
+const section = () => screen.findByRole('region', { name: 'Contas por pessoa' });
 
 /** Cartão de uma pessoa, já carregado. */
 async function card(name: string) {
@@ -60,16 +60,16 @@ function settle(person: string, cycle: string, amount: number) {
   });
 }
 
-describe('Painel: A receber por pessoa (FE-043)', () => {
+describe('Painel: Contas por pessoa (FE-043)', () => {
   it('mostra o saldo do ciclo separado do que ficou de ciclos anteriores', async () => {
     const { container } = renderDashboard();
     const li = await card('Parceira');
     expect(li).toHaveTextContent(`Deve neste ciclo ${money(9600)}`);
-    expect(lines(li)).toEqual([`Compras deste ciclo ${money(9600)}`]);
+    expect(lines(li)).toEqual([`Parceira te paga ${money(9600)}`]);
     expect(li).toHaveTextContent(`De ciclos anteriores ${money(58610)}`);
     expect(within(li).getByRole('link', { name: 'Ver extrato de Parceira' })).toHaveAttribute(
       'href',
-      `/pessoas/${partner}`,
+      `/pessoas/${partner}?ciclo=${open}`,
     );
     expect(await axe(container)).toHaveNoViolations();
   });
@@ -135,7 +135,7 @@ describe('Painel: A receber por pessoa (FE-043)', () => {
     renderDashboard();
     await screen.findByRole('region', { name: 'Checklist' });
     await waitFor(() =>
-      expect(screen.queryByRole('region', { name: 'A receber por pessoa' })).toBeNull(),
+      expect(screen.queryByRole('region', { name: 'Contas por pessoa' })).toBeNull(),
     );
   });
 
@@ -201,7 +201,7 @@ describe('Painel: de onde veio cada valor (FE-084)', () => {
     expect(li).toHaveTextContent(`Deve neste ciclo ${money(140000)}`);
     await waitFor(() =>
       expect(lines(li)).toEqual([
-        `Compras deste ciclo ${money(50000)}`,
+        `Laís te paga ${money(50000)}`,
         `Veio de nov-dez-26 ${money(90000)}`,
       ]),
     );
@@ -216,8 +216,8 @@ describe('Painel: de onde veio cada valor (FE-084)', () => {
     expect(li).toHaveTextContent(`Saldo deste ciclo ${money(0)}`);
     await waitFor(() =>
       expect(lines(li)).toEqual([
-        `Compras deste ciclo ${money(230000)}`,
-        `Já pagou ${money(-140000)}`,
+        `Laís te paga ${money(230000)}`,
+        `Laís já pagou ${money(-140000)}`,
         `Passou para dez-26-jan-27 ${money(-90000)}`,
       ]),
     );
@@ -239,9 +239,9 @@ describe('Painel: de onde veio cada valor (FE-084)', () => {
     const li = await card('Parceira');
     expect(li).toHaveTextContent(`Deve neste ciclo ${money(6100)}`);
     expect(lines(li)).toEqual([
-      `Compras deste ciclo ${money(9600)}`,
-      `Você deve a Parceira ${money(-1500)}`,
-      `Já pagou ${money(-2000)}`,
+      `Parceira te paga ${money(9600)}`,
+      `Você paga a Parceira ${money(-1500)}`,
+      `Parceira já pagou ${money(-2000)}`,
     ]);
   });
 
