@@ -15,7 +15,15 @@ export interface AccountPickerProps extends Omit<SelectProps, 'data' | 'value' |
   onChange: (id: string | null, account: Account | null) => void;
   /** Só estes tipos (ex.: `['credit_card', 'loan']` no parcelamento). */
   kinds?: AccountKind[];
+  /**
+   * Menos estes tipos (ex.: `NOT_FOR_INCOME` numa receita, FE-125). A conta já escolhida continua na
+   * lista: um lançamento antigo mostra onde está.
+   */
+  excludeKinds?: readonly AccountKind[];
 }
+
+/** Receita não fica em cartão (D-018): sumiria do ciclo. */
+export const NOT_FOR_INCOME: readonly AccountKind[] = ['credit_card'];
 
 const GROUPS: { label: MessageKey; kinds: AccountKind[] }[] = [
   { label: 'components.accountPicker.groups.cards', kinds: ['credit_card'] },
@@ -29,6 +37,7 @@ export function AccountPicker({
   value,
   onChange,
   kinds,
+  excludeKinds,
   label = t('components.accountPicker.label'),
   placeholder = t('components.accountPicker.placeholder'),
   error,
@@ -38,9 +47,12 @@ export function AccountPicker({
   const accounts = useMemo(
     () =>
       (query.data ?? []).filter(
-        (a) => a.archived_at === null && (!kinds || kinds.includes(a.kind)),
+        (a) =>
+          a.archived_at === null &&
+          (!kinds || kinds.includes(a.kind)) &&
+          (!excludeKinds?.includes(a.kind) || a.id === value),
       ),
-    [query.data, kinds],
+    [query.data, kinds, excludeKinds, value],
   );
   const data = useMemo<ComboboxItemGroup<ComboboxItem>[]>(
     () =>

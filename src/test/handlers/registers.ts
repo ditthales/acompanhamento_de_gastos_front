@@ -143,6 +143,14 @@ const accountHandlers: RequestHandler[] = [
     if (cardChanged && db.transactions.some((t) => t.account_id === row.id)) {
       return businessRule('account_has_transactions');
     }
+    if (cardChanged && fields.kind === 'credit_card') {
+      const ids = db.recurring
+        .filter((r) => r.account_id === row.id && r.type === 'income' && r.archived_at === null)
+        .map((r) => r.id);
+      if (ids.length > 0) {
+        return businessRule('account_has_recurring_income', { recurring_template_ids: ids });
+      }
+    }
     const name = fields.name ?? row.name;
     const willBeActive = archived === false || row.archived_at === null;
     if (willBeActive && (fields.name !== undefined || archived === false)) {

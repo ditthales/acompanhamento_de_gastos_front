@@ -124,6 +124,13 @@ const incomeSplit = (t: { type?: string; split_rule_id?: string | null }) =>
     ? businessRule('income_cannot_be_split', { field: 'split_rule_id' })
     : null;
 
+/** Receita não fica em cartão (`422 income_on_credit_card`, BE-159). */
+const incomeOnCard = (ws: string, t: { type?: string; account_id?: string | null }) =>
+  t.type === 'income' &&
+  inWorkspace(db.accounts, ws).some((a) => a.id === t.account_id && a.kind === 'credit_card')
+    ? businessRule('income_on_credit_card', { field: 'account_id' })
+    : null;
+
 /** Modelos recorrentes (BE-090 a BE-094). */
 export const recurringHandlers: RequestHandler[] = [
   http.get(wsUrl('/recurring-templates'), ({ request, params }) => {
@@ -159,7 +166,7 @@ export const recurringHandlers: RequestHandler[] = [
     if (body.id && db.recurring.some((r) => r.id === body.id)) {
       return errorResponse(409, 'DUPLICATE_ID');
     }
-    const refused = incomeSplit(body);
+    const refused = incomeSplit(body) ?? incomeOnCard(auth.ws, body);
     if (refused) return refused;
     const { apply_to_open_cycles = true, ...fields } = body;
     const row: Scoped<RecurringTemplate> = {
@@ -202,7 +209,7 @@ export const recurringHandlers: RequestHandler[] = [
         { field: 'ends_on_month', issue: 'must not be before starts_on_month' },
       ]);
     }
-    const refused = incomeSplit(next);
+    const refused = incomeSplit(next) ?? incomeOnCard(auth.ws, next);
     if (refused) return refused;
     Object.assign(row, changes, archived === false ? { archived_at: null } : {});
 

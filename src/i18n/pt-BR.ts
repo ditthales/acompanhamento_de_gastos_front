@@ -223,6 +223,8 @@ export const ptBR = {
     },
     kindChangeBlocked:
       'Esta conta já tem lançamentos, então não pode virar cartão nem deixar de ser cartão. Crie uma conta nova e arquive esta.',
+    kindIncomeBlocked:
+      'Esta conta recebe uma receita recorrente, então não pode virar cartão. Troque a conta da receita em Itens recorrentes.',
     blocked: {
       title: 'Não dá para arquivar {name}',
       body: 'Ainda há coisas futuras que dependem desta conta. Termine, cancele ou troque a conta delas e tente de novo.',
@@ -1083,6 +1085,7 @@ export const ptBR = {
         income: 'Dia em que cai, de 1 a 31.',
       },
       account: 'Conta',
+      accountIncomeHint: 'Onde o dinheiro cai. Cartão de crédito não recebe receita.',
       category: 'Categoria',
       payer: 'Quem paga',
       payerHint: 'Ex.: Pai, para a mesada.',
@@ -1108,6 +1111,7 @@ export const ptBR = {
     },
     errors: {
       income_cannot_be_split: 'Receitas não podem ser divididas.',
+      income_on_credit_card: 'Cartão de crédito não recebe receita. Escolha outra conta.',
       archived_reference: 'Este item aponta para um cadastro arquivado. Escolha outro.',
       category_scope_mismatch: 'Esta categoria não serve para este tipo.',
     },
@@ -1639,6 +1643,7 @@ export const ptBR = {
       dueDate: 'Vencimento',
       settled: 'Já pago',
       settledIncome: 'Já recebido',
+      accountIncomeHint: 'Cartão de crédito não recebe receita.',
       autoSettled: 'Será marcado como pago.',
       counterparty: 'Pessoa pagadora',
       paidBy: 'Quem pagou',
@@ -1954,6 +1959,9 @@ export const ptBR = {
       account_has_active_recurring: 'Esta conta tem itens recorrentes ativos.',
       person_archived: 'Esta pessoa está arquivada.',
       income_cannot_be_split: 'Receitas não podem ser divididas.',
+      income_on_credit_card: 'Cartão de crédito não recebe receita. Escolha outra conta.',
+      account_has_recurring_income:
+        'Esta conta recebe uma receita recorrente, então não pode virar cartão. Troque a conta da receita em Itens recorrentes.',
     },
     /** Erros por campo (`details[].field`), pelo `issue` da validação. */
     fields: {
