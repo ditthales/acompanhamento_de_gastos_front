@@ -140,6 +140,32 @@ describe('Extrato da pessoa (FE-070)', () => {
     expect(await axe(container)).toHaveNoViolations();
   });
 
+  it('parcela dividida mostra o número e o total (FE-133); compra à vista, não', async () => {
+    db.transactions.push({
+      ...makeTransaction({
+        description: 'Geladeira',
+        cycle_id: SEED.cycles.open,
+        amount_cents: 30000,
+        shares: [{ person_id: partner, person_name: 'Parceira', amount_cents: 15000 }],
+        installment_plan_id: mockId('plan', 1),
+        installment_number: 3,
+        installments_count: 12,
+      }),
+      workspace_id: SEED_WS,
+    });
+    const { user, container } = await openStatement();
+    await user.click(await cycleButton('dez-26-jan-27'));
+    const shares = await screen.findByRole('list', { name: 'Parceira te paga' });
+    const items = within(shares).getAllByRole('listitem');
+    const parcel = items.find((li) => within(li).queryByRole('link', { name: 'Geladeira' }))!;
+    expect(within(parcel).getByText('3 de 12')).toBeVisible();
+    expect(text(parcel)).toContain('Geladeira parcela 3 de 12');
+    for (const other of items.filter((li) => li !== parcel)) {
+      expect(text(other)).not.toMatch(/parcela|\d de \d/);
+    }
+    expect(await axe(container)).toHaveNoViolations();
+  });
+
   it('clicar numa parte abre o lançamento', async () => {
     const { user } = await openStatement();
     await user.click(await cycleButton('dez-26-jan-27'));

@@ -1,4 +1,4 @@
-import { Anchor, Title } from '@mantine/core';
+import { Anchor, Title, VisuallyHidden } from '@mantine/core';
 import { useId } from 'react';
 import { Link } from 'react-router';
 import { MoneyText } from '@/components/MoneyText';
@@ -21,6 +21,8 @@ type Entry = Detail['incomes'][number];
 interface LedgerItem {
   id: string;
   description: string;
+  /** "3 de 12", quando o item é uma parcela (FE-133). */
+  installment?: string;
   /** De onde vem o valor: a parte de uma compra, o vencimento, ou se já foi pago. */
   origin: string;
   occurredOn: string;
@@ -52,6 +54,13 @@ function theyPayItems({ shares, incomes }: Detail): LedgerItem[] {
     ...shares.map((s) => ({
       id: s.transaction_id,
       description: s.description,
+      ...(s.installment_number !== null &&
+        s.installments_count !== null && {
+          installment: t('people.statement.ledger.installment', {
+            number: s.installment_number,
+            total: s.installments_count,
+          }),
+        }),
       origin: t('people.statement.ledger.share', {
         total: formatMoney(s.amount_cents),
         date: shortDate(s.occurred_on),
@@ -108,6 +117,14 @@ function LedgerSide({ title, empty, items, transactionHref }: LedgerSideProps) {
                   <Anchor component={Link} to={transactionHref(item.id)} inherit>
                     {item.description}
                   </Anchor>{' '}
+                  {item.installment && (
+                    <span className={classes.installment}>
+                      <VisuallyHidden>
+                        {t('people.statement.ledger.installmentPrefix')}{' '}
+                      </VisuallyHidden>
+                      {item.installment}
+                    </span>
+                  )}{' '}
                   <span className={classes.origin}>{item.origin}</span>
                 </span>{' '}
                 <MoneyText cents={item.cents} />

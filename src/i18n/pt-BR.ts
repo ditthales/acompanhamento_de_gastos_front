@@ -424,6 +424,8 @@ export const ptBR = {
         iPayNothing: 'Nada para pagar neste ciclo.',
         total: 'Total',
         share: 'Parte de {total}, {date}',
+        installment: '{number} de {total}',
+        installmentPrefix: 'parcela',
         paidByPerson: 'Sua parte de {total} que {name} pagou, {date}',
         due: 'Vence {date}',
         received: 'Recebido',
