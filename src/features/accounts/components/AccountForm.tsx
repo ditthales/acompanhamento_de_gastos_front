@@ -119,6 +119,10 @@ export function AccountForm({
         setError('kind', { type: 'server', message: t('accounts.kindChangeBlocked') });
         return;
       }
+      if (isApiError(error) && error.details[0]?.issue === 'account_has_recurring_income') {
+        setError('kind', { type: 'server', message: t('accounts.kindIncomeBlocked') });
+        return;
+      }
       if (applyFieldErrors<keyof AccountFormValues>(error, setError) === 0) {
         setFormError(errorMessage(error));
       }

@@ -14,11 +14,12 @@ import {
 import { useMemo, useState } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import { applyFieldErrors, errorMessage, type ErrorMessageOverrides } from '@/api/errors';
-import { AccountPicker } from '@/components/AccountPicker';
+import { AccountPicker, NOT_FOR_INCOME } from '@/components/AccountPicker';
 import { CategoryPicker } from '@/components/CategoryPicker';
 import { MoneyInput } from '@/components/MoneyInput';
 import { PersonPicker } from '@/components/PersonPicker';
 import { toast } from '@/components/Toast';
+import { useAccounts } from '@/features/accounts/api';
 import { useCategories } from '@/features/categories/api';
 import { useSplitRuleList } from '@/features/split-rules/hooks/useSplitRules';
 import { t } from '@/i18n/pt-BR';
@@ -38,6 +39,7 @@ import type { RecurringTemplate } from '../types';
 export const recurringErrors: ErrorMessageOverrides = {
   issues: {
     income_cannot_be_split: t('recurring.errors.income_cannot_be_split'),
+    income_on_credit_card: t('recurring.errors.income_on_credit_card'),
     archived_reference: t('recurring.errors.archived_reference'),
     category_scope_mismatch: t('recurring.errors.category_scope_mismatch'),
   },
@@ -90,6 +92,7 @@ export function RecurringForm({
 }: RecurringFormProps) {
   const create = useCreateRecurring();
   const update = useUpdateRecurring();
+  const accounts = useAccounts().data;
   const categories = useCategories().data;
   const rules = useSplitRuleList().data;
   const [formError, setFormError] = useState<string | null>(null);
@@ -123,7 +126,7 @@ export function RecurringForm({
     [rules, template?.split_rule_id],
   );
 
-  /** Trocar o tipo limpa a categoria que não serve mais e a regra (receita não divide). */
+  /** Trocar o tipo limpa o que não serve mais: categoria, regra e cartão (receita não os usa). */
   const onTypeChange = (next: 'expense' | 'income') => {
     setValue('type', next, { shouldDirty: true });
     const categoryId = getValues('category_id');
@@ -131,7 +134,13 @@ export function RecurringForm({
     if (category && category.scope !== 'both' && category.scope !== next) {
       setValue('category_id', null, { shouldDirty: true });
     }
-    if (next === 'income') setValue('split_rule_id', null, { shouldDirty: true });
+    if (next === 'income') {
+      setValue('split_rule_id', null, { shouldDirty: true });
+      const account = accounts?.find((a) => a.id === getValues('account_id'));
+      if (account && NOT_FOR_INCOME.includes(account.kind)) {
+        setValue('account_id', null, { shouldDirty: true });
+      }
+    }
   };
 
   /** No primeiro acesso a lista logo acima já mostra o que foi salvo: sem aviso. */
@@ -255,6 +264,8 @@ export function RecurringForm({
           render={({ field }) => (
             <AccountPicker
               label={t('recurring.fields.account')}
+              description={isIncome ? t('recurring.fields.accountIncomeHint') : undefined}
+              excludeKinds={isIncome ? NOT_FOR_INCOME : undefined}
               clearable
               value={field.value}
               onChange={(id) => field.onChange(id)}

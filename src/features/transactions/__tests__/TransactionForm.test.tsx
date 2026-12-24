@@ -6,7 +6,7 @@ import { axe } from 'vitest-axe';
 import { App } from '@/app/App';
 import { createQueryClient } from '@/api/query-client';
 import { createSessionStore, type SessionStore } from '@/features/auth/session-store';
-import { clearAppStorage, readPreference } from '@/lib/storage';
+import { clearAppStorage, readPreference, writePreference } from '@/lib/storage';
 import { db } from '@/test/db';
 import { mockId } from '@/test/factories';
 import { wsUrl } from '@/test/handlers';
@@ -18,6 +18,7 @@ let store: SessionStore;
 afterEach(() => {
   store.stop();
   server.events.removeAllListeners();
+  clearAppStorage();
 });
 
 async function openForm(cycleId: string = SEED.cycles.open) {
@@ -159,6 +160,31 @@ describe('Novo lançamento (FE-051)', () => {
 
     expect(within(dialog).queryByRole('button', { name: 'Dividir' })).not.toBeInTheDocument();
     expect(within(dialog).queryByRole('checkbox', { name: 'É estorno' })).not.toBeInTheDocument();
+  });
+
+  it('receita não oferece cartão, e a última conta usada continua lembrada (FE-125)', async () => {
+    const bodies = spyCreate();
+    const last = `last-account:${db.users[0]!.id}`;
+    writePreference(last, SEED.accounts.nubank);
+    const { user, dialog } = await openForm();
+    const account = within(dialog).getByRole('combobox', { name: 'Conta' });
+    await waitFor(() => expect(account).toHaveValue('Nubank'));
+
+    await user.click(within(dialog).getByText('Receita'));
+    expect(account).toHaveValue('');
+    expect(within(dialog).getByText('Cartão de crédito não recebe receita.')).toBeVisible();
+    await user.click(account);
+    expect(await screen.findByRole('option', { name: 'Conta corrente' })).toBeInTheDocument();
+    expect(screen.queryByRole('option', { name: 'Nubank' })).not.toBeInTheDocument();
+
+    await user.type(field(dialog, 'Descrição'), 'Bônus');
+    await user.type(field(dialog, 'Valor'), '50');
+    await user.click(within(dialog).getByRole('button', { name: 'Salvar' }));
+    await waitFor(() => expect(bodies).toHaveLength(1));
+    expect(bodies[0]).toMatchObject({ type: 'income' });
+    expect(bodies[0]!.account_id ?? null).toBeNull();
+    await waitFor(() => expect(dialog).not.toBeInTheDocument());
+    expect(readPreference(last)).toBe(SEED.accounts.nubank);
   });
 
   it('"É estorno" envia valor negativo', async () => {

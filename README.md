@@ -237,6 +237,9 @@ Alias `@/` aponta para `src/`.
   sem ele, a do mês de hoje. Se a segunda chamada falha, o formulário fica aberto e tentar de novo
   parte da conta já criada, com o mesmo id de parcelamento. Empréstimo sem nenhum parcelamento
   (`loanWithoutPlans`) mostra "Sem parcelas: não entra nas despesas" e o botão "Informar parcelas".
+- **Receita não fica em cartão** (FE-125, D-018 do backend): com o tipo Receita, os formulários de
+  recorrente e de lançamento não listam cartões (`excludeKinds={NOT_FOR_INCOME}` no `AccountPicker`),
+  e trocar de Despesa para Receita limpa o cartão escolhido. Um cartão já gravado continua visível.
 - **Categorias** (`/cadastros/categorias`, FE-021): a lista lê
   `GET {ws}/categories?include_archived=true` (`keys.categoriesAll`, abaixo de `keys.categories`)
   e monta a árvore pai › filhas com `categoryTree` (`features/categories/tree.ts`). O código é

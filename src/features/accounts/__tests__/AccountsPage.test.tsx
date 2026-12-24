@@ -12,7 +12,7 @@ import { http, HttpResponse } from 'msw';
 import { apiUrl } from '@/test/handlers';
 import { db, workspacesOf } from '@/test/db';
 import { errorOnce } from '@/test/errors';
-import { makeAccount, makePlan, mockId } from '@/test/factories';
+import { makeAccount, makePlan, mockId, makeRecurring } from '@/test/factories';
 import { mockMe, SEED, SEED_WS } from '@/test/seed';
 import { server } from '@/test/server';
 import { createChannelHub } from '@/test/session';
@@ -168,6 +168,24 @@ describe('Contas e cartões (FE-020)', () => {
     await user.selectOptions(within(form).getByLabelText(/^Tipo/), 'Conta corrente');
     await user.click(within(form).getByRole('button', { name: 'Salvar' }));
     expect(await within(form).findByText(/Crie uma conta nova e arquive esta\./)).toBeVisible();
+  });
+
+  it('conta de uma receita recorrente não vira cartão (FE-125)', async () => {
+    const account = makeAccount({ id: mockId('account', 9), name: 'Banco', kind: 'checking' });
+    db.accounts.push({ ...account, workspace_id: SEED_WS });
+    db.recurring.push({
+      ...makeRecurring({ type: 'income', account_id: account.id }),
+      workspace_id: SEED_WS,
+    });
+    const { user } = await renderAccounts();
+    await user.click(screen.getByRole('button', { name: 'Editar Banco' }));
+    const form = await screen.findByRole('form', { name: 'Editar Banco' });
+    await user.selectOptions(within(form).getByLabelText(/^Tipo/), 'Cartão de crédito');
+    const due = within(form).getByLabelText(/Dia de vencimento/);
+    await user.clear(due);
+    await user.type(due, '10');
+    await user.click(within(form).getByRole('button', { name: 'Salvar' }));
+    expect(await within(form).findByText(/recebe uma receita recorrente/)).toBeVisible();
   });
 
   it('arrastar chama PATCH com o novo sort_order dos itens afetados', async () => {
