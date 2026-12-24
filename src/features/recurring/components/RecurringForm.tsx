@@ -6,12 +6,11 @@ import {
   Group,
   Input,
   SegmentedControl,
-  Select,
   SimpleGrid,
   Stack,
   TextInput,
 } from '@mantine/core';
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import { applyFieldErrors, errorMessage, type ErrorMessageOverrides } from '@/api/errors';
 import { AccountPicker, NOT_FOR_INCOME } from '@/components/AccountPicker';
@@ -21,7 +20,17 @@ import { PersonPicker } from '@/components/PersonPicker';
 import { toast } from '@/components/Toast';
 import { useAccounts } from '@/features/accounts/api';
 import { useCategories } from '@/features/categories/api';
+import { usePeople } from '@/features/people/api';
+import { SplitEditor } from '@/features/split-rules/components/SplitEditor';
 import { useSplitRuleList } from '@/features/split-rules/hooks/useSplitRules';
+import {
+  MINE,
+  splitChange,
+  splitError,
+  splitStateFrom,
+  toSplitBody,
+  type SplitState,
+} from '@/features/split-rules/lib/split-editor';
 import { t } from '@/i18n/pt-BR';
 import { useCreateRecurring, useUpdateRecurring } from '../hooks/useRecurring';
 import {
@@ -60,7 +69,6 @@ const TRANSACTION_FIELDS = [
   'account_id',
   'category_id',
   'counterparty_person_id',
-  'split_rule_id',
 ] as const;
 
 export interface RecurringFormProps {
@@ -79,7 +87,8 @@ export interface RecurringFormProps {
 }
 
 /**
- * Formulário de item recorrente (FE-024). Receita não tem regra de divisão. Criar oferece "Lançar
+ * Formulário de item recorrente (FE-024), com a divisão do lançamento (FE-128). Receita não se
+ * divide. Criar oferece "Lançar
  * também no ciclo atual e nos planejados" (marcado); editar oferece "Atualizar também os
  * lançamentos pendentes" quando muda algo que vai para o lançamento.
  */
@@ -94,7 +103,12 @@ export function RecurringForm({
   const update = useUpdateRecurring();
   const accounts = useAccounts().data;
   const categories = useCategories().data;
-  const rules = useSplitRuleList().data;
+  const rules = useSplitRuleList().data ?? [];
+  const people = usePeople().data ?? [];
+  const [initialSplit] = useState<SplitState>(() =>
+    template ? splitStateFrom(template, template.amount_cents) : MINE,
+  );
+  const [split, setSplit] = useState(initialSplit);
   const [formError, setFormError] = useState<string | null>(null);
   const editing = Boolean(template);
 
@@ -114,19 +128,23 @@ export function RecurringForm({
       ...(compact ? { apply: false } : {}),
     },
   });
-  const type = useWatch({ control, name: 'type' });
+  const [type, amount] = useWatch({ control, name: ['type', 'amount_cents'] });
   const isIncome = type === 'income';
-  const touchesTransactions = TRANSACTION_FIELDS.some((key) => dirtyFields[key]);
+  // Receita não se divide; voltar para Despesa traz a divisão que estava escolhida.
+  const chosenSplit = isIncome ? MINE : split;
+  const splitProblem = splitError(chosenSplit, amount);
+  const splitPatch = template
+    ? splitChange(
+        { state: initialSplit, amountCents: template.amount_cents },
+        { state: chosenSplit, amountCents: amount ?? 0 },
+      )
+    : {};
+  const touchesTransactions =
+    TRANSACTION_FIELDS.some((key) => dirtyFields[key]) || Object.keys(splitPatch).length > 0;
+  // No primeiro acesso, sem pessoas nem regras não há com quem dividir.
+  const canSplit = !compact || rules.length > 0 || people.some((p) => !p.is_self);
 
-  const ruleOptions = useMemo(
-    () =>
-      (rules ?? [])
-        .filter((r) => r.archived_at === null || r.id === template?.split_rule_id)
-        .map((r) => ({ value: r.id, label: r.name })),
-    [rules, template?.split_rule_id],
-  );
-
-  /** Trocar o tipo limpa o que não serve mais: categoria, regra e cartão (receita não os usa). */
+  /** Trocar o tipo limpa o que não serve mais: categoria e cartão (receita não os usa). */
   const onTypeChange = (next: 'expense' | 'income') => {
     setValue('type', next, { shouldDirty: true });
     const categoryId = getValues('category_id');
@@ -135,7 +153,6 @@ export function RecurringForm({
       setValue('category_id', null, { shouldDirty: true });
     }
     if (next === 'income') {
-      setValue('split_rule_id', null, { shouldDirty: true });
       const account = accounts?.find((a) => a.id === getValues('account_id'));
       if (account && NOT_FOR_INCOME.includes(account.kind)) {
         setValue('account_id', null, { shouldDirty: true });
@@ -150,9 +167,10 @@ export function RecurringForm({
 
   const onSubmit = handleSubmit(async (values) => {
     setFormError(null);
+    if (splitProblem) return;
     try {
       if (template) {
-        const changes = recurringChanges(template, values);
+        const changes = recurringChanges(template, values, splitPatch);
         if (Object.keys(changes).length === 0) {
           notify(t('recurring.saved', { name: values.description }));
         } else {
@@ -173,6 +191,7 @@ export function RecurringForm({
       } else {
         const result = await create.mutateAsync({
           ...toRecurringFields(values),
+          ...toSplitBody(chosenSplit, values.amount_cents, 'create'),
           apply_to_open_cycles: values.apply,
         });
         notify(
@@ -188,7 +207,11 @@ export function RecurringForm({
     } catch (error) {
       const applied = applyFieldErrors<string>(
         error,
-        (name, err) => setError(FIELD_OF[name] ?? (name as keyof RecurringFormValues), err),
+        (name, err) => {
+          // A divisão não é um campo do formulário: o motivo vai no aviso do topo.
+          if (/^(shares|split_rule_id)/.test(name)) setFormError(err.message);
+          else setError(FIELD_OF[name] ?? (name as keyof RecurringFormValues), err);
+        },
         recurringErrors,
       );
       if (applied === 0) setFormError(errorMessage(error, recurringErrors));
@@ -307,24 +330,8 @@ export function RecurringForm({
             )}
           />
         )}
-        {!isIncome && !(compact && ruleOptions.length === 0) && (
-          <Controller
-            control={control}
-            name="split_rule_id"
-            render={({ field }) => (
-              <Select
-                label={t('recurring.fields.splitRule')}
-                description={t('recurring.fields.splitRuleHint')}
-                placeholder={t('recurring.fields.splitRulePlaceholder')}
-                data={ruleOptions}
-                clearable
-                searchable
-                value={field.value}
-                onChange={(id) => field.onChange(id)}
-                error={errors.split_rule_id?.message}
-              />
-            )}
-          />
+        {!isIncome && canSplit && (
+          <SplitEditor amountCents={amount} value={split} onChange={setSplit} />
         )}
 
         {!compact && (
@@ -365,7 +372,11 @@ export function RecurringForm({
           <Button variant="default" onClick={onDone}>
             {t('actions.cancel')}
           </Button>
-          <Button type="submit" loading={create.isPending || update.isPending}>
+          <Button
+            type="submit"
+            loading={create.isPending || update.isPending}
+            disabled={splitProblem !== null}
+          >
             {t('registry.save')}
           </Button>
         </Group>

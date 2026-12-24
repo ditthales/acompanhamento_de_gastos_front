@@ -248,6 +248,44 @@ describe('Nova compra parcelada (FE-061)', () => {
     expect(bodies[0]).not.toHaveProperty('current_installment');
   });
 
+  it('divisão manual: as partes são de cada parcela, e a primeira diferente segue a proporção (FE-128)', async () => {
+    const bodies = spyCreate();
+    const { user, dialog } = await openFromInstallments();
+    await fillBasics(user, dialog, 'Geladeira');
+    await user.type(text(dialog, /Valor da parcela/), '300');
+    await user.type(text(dialog, /Número de parcelas/), '10');
+    await user.click(within(dialog).getByRole('radio', { name: 'Manual' }));
+    expect(
+      within(dialog).getByText('Informe a parte de cada pessoa em cada parcela.'),
+    ).toBeVisible();
+    await user.click(within(dialog).getByRole('button', { name: 'Adicionar pessoa' }));
+    await user.click(within(dialog).getByRole('combobox', { name: 'Pessoa' }));
+    await user.click(await screen.findByRole('option', { name: 'Parceira' }));
+    await user.type(text(dialog, 'Valor de Parceira'), '120');
+
+    await user.click(
+      within(dialog).getByRole('checkbox', { name: 'A primeira parcela é diferente' }),
+    );
+    expect(within(dialog).getByText(/dividida na mesma proporção/)).toBeVisible();
+    await user.type(text(dialog, /Valor da 1ª parcela/), '400');
+    await user.click(within(dialog).getByRole('button', { name: 'Salvar compra' }));
+
+    await waitFor(() => expect(bodies).toHaveLength(1));
+    expect(bodies[0]).toMatchObject({
+      installment_amount_cents: 30000,
+      first_installment_amount_cents: 40000,
+      shares: [{ person_id: SEED.people.partner, amount_cents: 12000 }],
+    });
+    expect(bodies[0]).not.toHaveProperty('split_rule_id');
+    await waitFor(() =>
+      expect(db.transactions.find((x) => x.description === 'Geladeira')).toMatchObject({
+        installment_number: 1,
+        shares: [{ person_name: 'Parceira', amount_cents: 16000 }],
+        my_amount_cents: 24000,
+      }),
+    );
+  });
+
   it('parcela atual maior que o total bloqueia', async () => {
     const bodies = spyCreate();
     const { user, dialog } = await openFromInstallments();

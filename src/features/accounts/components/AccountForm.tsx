@@ -134,7 +134,7 @@ export function AccountForm({
       try {
         await createPlan.mutateAsync({
           id: planId,
-          ...toPlanBody(plan, { currentMonth, splitRuleId: null }),
+          ...toPlanBody(plan, { currentMonth, split: {} }),
         });
       } catch (error) {
         // `DUPLICATE_ID`: a tentativa anterior gravou e só a resposta se perdeu.

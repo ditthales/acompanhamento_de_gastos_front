@@ -97,6 +97,8 @@ export function checklistItems(ws: string, cycleId: string): ChecklistItem[] {
       account_id: t.account_id,
       category_id: t.category_id,
       custom_dates: t.custom_dates,
+      recurring_template_id: t.recurring_template_id,
+      custom_amount: t.custom_amount,
     }));
 
   // O saldo com cada pessoa mais o que já foi acertado no mesmo sentido (BE-168): dinheiro nos dois

@@ -1,14 +1,11 @@
 import { Button, Menu, SegmentedControl, Select, Stack, Text } from '@mantine/core';
 import { IconChevronDown } from '@tabler/icons-react';
-import { useId, useRef } from 'react';
-import { errorMessage } from '@/api/errors';
-import { toast } from '@/components/Toast';
+import { useId } from 'react';
 import { usePeople } from '@/features/people/api';
 import { t } from '@/i18n/pt-BR';
 import { useSplitParts } from '../hooks/useSplitParts';
-import { useCreateSplitRule, useSplitRuleList } from '../hooks/useSplitRules';
+import { useSplitRuleList } from '../hooks/useSplitRules';
 import {
-  isAllOf,
   newRow,
   splitError,
   thirdParties,
@@ -24,8 +21,8 @@ export interface SplitEditorProps {
   amountCents: number | null;
   value: SplitState;
   onChange: (value: SplitState) => void;
-  /** `false` na compra parcelada: só regra, e "Tudo de…" cria ou escolhe a regra "100% pessoa". */
-  allowManual?: boolean;
+  /** A que valor as partes manuais se referem, quando não é óbvio (a parcela, FE-128). */
+  manualHint?: string;
   /** Quem pagou, se não fui eu: só essa pessoa e "eu" podem ter parte (FE-081). */
   payer?: { id: string; name: string };
 }
@@ -36,13 +33,7 @@ export interface SplitEditorProps {
  * valores ou %, "eu" com o resto). A pré-visualização fica sempre à vista e a soma bate com o
  * valor. O corpo do lançamento sai de `toSplitBody`; a validação, de `splitError`.
  */
-export function SplitEditor({
-  amountCents,
-  value,
-  onChange,
-  allowManual = true,
-  payer,
-}: SplitEditorProps) {
+export function SplitEditor({ amountCents, value, onChange, manualHint, payer }: SplitEditorProps) {
   const labelId = useId();
   const amount = amountCents ?? 0;
   const rules = useSplitRuleList().data ?? [];
@@ -58,37 +49,14 @@ export function SplitEditor({
   const set = (patch: Partial<SplitState>) => onChange({ ...value, ...patch, touched: true });
   const error = splitError(value, amountCents);
 
-  // "Tudo de [pessoa]" na compra parcelada: reaproveita ou cria a regra, uma vez só.
-  const createRule = useCreateSplitRule();
-  const creating = useRef(false);
-  const allOfRule = async (person: { id: string; name: string }) => {
-    const existing = rules.find((r) => isAllOf(r, person.id));
-    if (existing) return set({ mode: 'rule', ruleId: existing.id });
-    if (creating.current) return;
-    creating.current = true;
-    try {
-      const created = await createRule.mutateAsync({
-        name: t('splitRules.editor.allOfRuleName', { name: person.name }),
-        method: 'percent',
-        participants: [{ person_id: person.id, percent: 100 }],
-      });
-      set({ mode: 'rule', ruleId: created.id });
-    } catch (e) {
-      toast.error(errorMessage(e));
-    } finally {
-      creating.current = false;
-    }
-  };
-  const allOfManual = (person: { id: string; name: string }) =>
-    set({
-      mode: 'manual',
-      rows: [{ ...newRow(person), amount_cents: Math.abs(amount) }],
-    });
+  // Em %, para continuar sendo tudo da pessoa se o valor mudar depois.
+  const allOf = (person: { id: string; name: string }) =>
+    set({ mode: 'manual', rows: [{ ...newRow(person), unit: 'percent', percent: 100 }] });
 
   const modes = [
     { value: 'mine', label: t('splitRules.editor.modes.mine') },
     { value: 'rule', label: t('splitRules.editor.modes.rule') },
-    ...(allowManual ? [{ value: 'manual', label: t('splitRules.editor.modes.manual') }] : []),
+    { value: 'manual', label: t('splitRules.editor.modes.manual') },
   ];
   const ruleOptions = rules
     .filter((r) => r.archived_at === null || r.id === value.ruleId)
@@ -97,33 +65,27 @@ export function SplitEditor({
       label: r.archived_at ? t('splitRules.editor.archived', { name: r.name }) : r.name,
     }));
 
-  const allOfMenu = others.length > 0 &&
-    (value.mode === 'manual' || (!allowManual && value.mode === 'rule')) && (
-      <Menu position="bottom-start" withinPortal>
-        <Menu.Target>
-          <Button
-            variant="subtle"
-            size="compact-sm"
-            rightSection={<IconChevronDown size={14} aria-hidden="true" />}
-            loading={createRule.isPending}
-          >
-            {t('splitRules.editor.allOf')}
-          </Button>
-        </Menu.Target>
-        <Menu.Dropdown>
-          {others.map((p) => (
-            <Menu.Item
-              key={p.id}
-              onClick={() =>
-                allowManual ? allOfManual(p) : void allOfRule({ id: p.id, name: p.name })
-              }
-            >
-              {t('splitRules.editor.allOfPerson', { name: p.name })}
-            </Menu.Item>
-          ))}
-        </Menu.Dropdown>
-      </Menu>
-    );
+  const allOfMenu = value.mode === 'manual' && others.length > 0 && (
+    <Menu position="bottom-start" withinPortal>
+      <Menu.Target>
+        <Button
+          variant="subtle"
+          size="compact-sm"
+          style={{ alignSelf: 'flex-start' }}
+          rightSection={<IconChevronDown size={14} aria-hidden="true" />}
+        >
+          {t('splitRules.editor.allOf')}
+        </Button>
+      </Menu.Target>
+      <Menu.Dropdown>
+        {others.map((p) => (
+          <Menu.Item key={p.id} onClick={() => allOf(p)}>
+            {t('splitRules.editor.allOfPerson', { name: p.name })}
+          </Menu.Item>
+        ))}
+      </Menu.Dropdown>
+    </Menu>
+  );
 
   return (
     <Stack gap="xs" className={classes.editor} role="group" aria-labelledby={labelId}>
@@ -152,7 +114,14 @@ export function SplitEditor({
         />
       )}
       {value.mode === 'manual' && (
-        <ManualSharesField rows={value.rows} payer={payer} onChange={(rows) => set({ rows })} />
+        <>
+          {manualHint && (
+            <Text size="sm" c="dimmed">
+              {manualHint}
+            </Text>
+          )}
+          <ManualSharesField rows={value.rows} payer={payer} onChange={(rows) => set({ rows })} />
+        </>
       )}
       {allOfMenu}
 

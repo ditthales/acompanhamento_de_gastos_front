@@ -31,7 +31,8 @@ import {
   now,
   parseBody,
   wsUrl,
-  ruleShares,
+  generatedShares,
+  templateSplit,
 } from './shared';
 
 /** Mês de referência padrão (BE-080): o do ciclo `open`, ou o mês corrente. */
@@ -40,10 +41,16 @@ export function currentReferenceMonth(ws: string): string {
   return open?.reference_month ?? `${new Date().toISOString().slice(0, 7)}-01`;
 }
 
-/** `self_ratio(split_rule_id)`: 1 sem regra; a proporção do "eu" na regra (0 se não participa). */
-export function selfRatio(ws: string, splitRuleId: string | null): number {
-  if (!splitRuleId) return 1;
-  const rule = inWorkspace(db.splitRules, ws).find((r) => r.id === splitRuleId);
+/** Minha proporção no plano (BE-169): pela regra (0 se não participo), pelas partes manuais, ou 1. */
+export function selfRatio(
+  ws: string,
+  plan: Pick<InstallmentPlan, 'split_rule_id' | 'shares' | 'installment_amount_cents'>,
+): number {
+  if (!plan.split_rule_id) {
+    const others = plan.shares.reduce((sum, s) => sum + s.amount_cents, 0);
+    return 1 - others / plan.installment_amount_cents;
+  }
+  const rule = inWorkspace(db.splitRules, ws).find((r) => r.id === plan.split_rule_id);
   return rule?.participants.find((p) => p.is_self)?.ratio ?? 0;
 }
 
@@ -99,7 +106,7 @@ export function planView(row: Scoped<InstallmentPlan>, month: string): Installme
   return {
     ...plan,
     account_name: account?.name ?? plan.account_name,
-    status: planStatus(plan, month, selfRatio(row.workspace_id, plan.split_rule_id)),
+    status: planStatus(plan, month, selfRatio(row.workspace_id, plan)),
   };
 }
 
@@ -192,9 +199,6 @@ function dayInCycle(cycle: Cycle, day: number): string {
  */
 export function generateInstallments(ws: string, plan: InstallmentPlan, userId: string): number {
   const account = db.accounts.find((a) => a.id === plan.account_id);
-  const rule = plan.split_rule_id
-    ? inWorkspace(db.splitRules, ws).find((r) => r.id === plan.split_rule_id)
-    : undefined;
   let count = 0;
   for (const cycle of inWorkspace(db.cycles, ws)) {
     if (cycle.status === 'closed') continue;
@@ -204,7 +208,7 @@ export function generateInstallments(ws: string, plan: InstallmentPlan, userId: 
       continue;
     }
     const amount = amountOf(plan, n);
-    const shares = ruleShares(rule, amount);
+    const shares = generatedShares(ws, plan, plan.installment_amount_cents, amount);
     const purchaseInCycle =
       plan.purchase_date !== null &&
       plan.purchase_date >= cycle.start_date &&
@@ -399,7 +403,7 @@ export const installmentHandlers: RequestHandler[] = [
         plan: p,
         first: p.first_reference_month,
         last: addMonths(p.first_reference_month, p.installments_count - 1),
-        ratio: selfRatio(auth.ws, p.split_rule_id),
+        ratio: selfRatio(auth.ws, p),
       }));
     const body: InstallmentProjection = {
       from,
@@ -460,6 +464,8 @@ export const installmentHandlers: RequestHandler[] = [
     const count = body.installments_count ?? row.installments_count;
     const amounts = patchedAmounts(row, body, count);
     if ('error' in amounts) return amounts.error;
+    const split = templateSplit(auth.ws, body, amounts.installment_amount_cents, row);
+    if (split instanceof Response) return split;
     const first = body.first_reference_month ?? row.first_reference_month;
 
     // D-002 do backend: o novo início não pode repetir o número de uma parcela de ciclo fechado.
@@ -491,7 +497,7 @@ export const installmentHandlers: RequestHandler[] = [
       ...(body.description !== undefined ? { description: body.description } : {}),
       ...(body.account_id !== undefined ? { account_id: body.account_id } : {}),
       ...(body.category_id !== undefined ? { category_id: body.category_id } : {}),
-      ...(body.split_rule_id !== undefined ? { split_rule_id: body.split_rule_id } : {}),
+      ...split,
       ...(body.purchase_date !== undefined ? { purchase_date: body.purchase_date } : {}),
       installments_count: count,
       ...amounts,
@@ -501,9 +507,6 @@ export const installmentHandlers: RequestHandler[] = [
     const account = db.accounts.find((a) => a.id === row.account_id);
     if (account) row.account_name = account.name;
 
-    const rule = row.split_rule_id
-      ? inWorkspace(db.splitRules, auth.ws).find((r) => r.id === row.split_rule_id)
-      : undefined;
     let updated = 0;
     let deleted = 0;
     for (const { tx, cycle } of writableInstallments(auth.ws, row.id)) {
@@ -515,7 +518,7 @@ export const installmentHandlers: RequestHandler[] = [
         continue;
       }
       const amount = amountOf(row, n);
-      const shares = ruleShares(rule, amount);
+      const shares = generatedShares(auth.ws, row, row.installment_amount_cents, amount);
       Object.assign(tx, {
         description: row.description,
         account_id: row.account_id,
@@ -571,6 +574,8 @@ export const installmentHandlers: RequestHandler[] = [
     }
     const amounts = newAmounts(body, body.installments_count);
     if ('error' in amounts) return amounts.error;
+    const split = templateSplit(auth.ws, body, amounts.installment_amount_cents);
+    if (split instanceof Response) return split;
     if (
       body.current_installment !== undefined &&
       body.current_installment > body.installments_count
@@ -596,7 +601,7 @@ export const installmentHandlers: RequestHandler[] = [
         account_id: account.id,
         account_name: account.name,
         category_id: body.category_id ?? null,
-        split_rule_id: body.split_rule_id ?? null,
+        ...split,
         ...amounts,
         installments_count: body.installments_count,
         first_reference_month: first,

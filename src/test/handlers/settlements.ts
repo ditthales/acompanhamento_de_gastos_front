@@ -133,6 +133,8 @@ export const settlementHandlers: RequestHandler[] = [
                 occurred_on: t.occurred_on,
                 amount_cents: t.amount_cents,
                 share_cents: s.amount_cents,
+                installment_number: t.installment_number,
+                installments_count: t.installments_count,
               })),
           )
           .sort((a, b) => a.occurred_on.localeCompare(b.occurred_on)),

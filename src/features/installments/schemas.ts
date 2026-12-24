@@ -2,6 +2,7 @@ import { z } from '@/lib/zod';
 import { t } from '@/i18n/pt-BR';
 import { addMonths } from '@/lib/dates';
 import { formatMoney } from '@/lib/money';
+import type { SplitBody } from '@/features/split-rules/lib/split-editor';
 import {
   fromInstallment,
   resolveTotal,
@@ -17,6 +18,9 @@ import {
 /** `X/Y` na descrição ("Notebook 6/12"): o servidor recusa, porque a parcela é calculada. */
 export const COUNTER = /\b\d{1,3}\s*\/\s*\d{1,3}\b/;
 
+/** Parte de uma pessoa em cada parcela (BE-169). */
+const share = z.strictObject({ person_id: z.uuid(), amount_cents: z.number().int().positive() });
+
 const month = z.iso.date().refine((v) => v.endsWith('-01'), 'must be the first day of a month');
 
 /** Corpo de `POST {ws}/installment-plans` (BE-081). */
@@ -31,6 +35,7 @@ export const createPlanSchema = z.strictObject({
   account_id: z.uuid(),
   category_id: z.uuid().nullable().optional(),
   split_rule_id: z.uuid().nullable().optional(),
+  shares: z.array(share).optional(),
   installments_count: z.number().int().min(1).max(480),
   installment_amount_cents: z.number().int().positive().optional(),
   first_installment_amount_cents: z.number().int().positive().optional(),
@@ -196,7 +201,7 @@ const sameAmounts = (a: PlanAmounts, b: PlanAmounts) =>
 /** Formulário (já validado) → corpo do `POST`. "Começa agora" usa o mês do ciclo atual. */
 export function toPlanBody(
   v: PlanFormValues,
-  { currentMonth, splitRuleId }: { currentMonth: string; splitRuleId: string | null },
+  { currentMonth, split }: { currentMonth: string; split: SplitBody },
 ): CreatePlanBody {
   const count = Number(v.installments_count);
   const amount = v.amount_cents!;
@@ -214,7 +219,7 @@ export function toPlanBody(
     description: v.description.trim(),
     account_id: v.account_id!,
     category_id: v.category_id,
-    ...(splitRuleId ? { split_rule_id: splitRuleId } : {}),
+    ...split,
     installments_count: count,
     ...(v.amount_mode === 'installment'
       ? { installment_amount_cents: amount }
@@ -231,6 +236,7 @@ export const updatePlanSchema = z.strictObject({
   account_id: z.uuid().optional(),
   category_id: z.uuid().nullable().optional(),
   split_rule_id: z.uuid().nullable().optional(),
+  shares: z.array(share).optional(),
   installments_count: z.number().int().min(1).max(480).optional(),
   installment_amount_cents: z.number().int().positive().optional(),
   first_installment_amount_cents: z.number().int().positive().optional(),
@@ -246,6 +252,7 @@ export interface EditablePlan {
   account_id: string;
   category_id: string | null;
   split_rule_id: string | null;
+  shares: { person_id: string; person_name: string; amount_cents: number }[];
   installment_amount_cents: number;
   first_installment_amount_cents?: number | null;
   installments_count: number;
@@ -279,23 +286,22 @@ export function planFormFromPlan(plan: EditablePlan, currentMonth: string): Plan
 /**
  * Formulário (já validado) → `PATCH` só com o que mudou. O `PATCH` não aceita a parcela atual:
  * "Já estou pagando" vira `first_reference_month = mês − (parcela − 1)` ("na 6ª em dez/26" →
- * jul/26). "Valor total" manda o total, e o servidor recalcula as parcelas
+ * jul/26). `split` já vem só com o que mudou (`splitChange`). "Valor total" manda o total, e o servidor recalcula as parcelas
  * (BE-130).
  */
 export function toPlanChanges(
   v: PlanFormValues,
   plan: EditablePlan,
-  { currentMonth, splitRuleId }: { currentMonth: string; splitRuleId: string | null },
+  { currentMonth, split }: { currentMonth: string; split: SplitBody },
 ): UpdatePlanBody {
-  const body = toPlanBody(v, { currentMonth, splitRuleId });
+  const body = toPlanBody(v, { currentMonth, split: {} });
   const first =
     body.first_reference_month ??
     addMonths(body.current_reference_month!, -(body.current_installment! - 1));
-  const changes: UpdatePlanBody = {};
+  const changes: UpdatePlanBody = { ...split };
   if (body.description !== plan.description) changes.description = body.description;
   if (body.account_id !== plan.account_id) changes.account_id = body.account_id;
   if ((body.category_id ?? null) !== plan.category_id) changes.category_id = body.category_id;
-  if (splitRuleId !== plan.split_rule_id) changes.split_rule_id = splitRuleId;
   if (body.installments_count !== plan.installments_count) {
     changes.installments_count = body.installments_count;
   }

@@ -6,7 +6,7 @@ import type { z } from '@/lib/zod';
 import type { ApiErrorDetail } from '@/api/errors';
 import { config } from '@/config';
 import type { Role } from '@/features/auth/types';
-import { db, type DbUser } from '../db';
+import { db, inWorkspace, type DbUser } from '../db';
 import { MOCK_ACCESS_TOKEN, SEED } from '../seed';
 
 /** URL completa de um caminho da API, como o cliente (FE-002) monta. */
@@ -146,4 +146,74 @@ export function ruleShares(
           },
         ],
   );
+}
+
+type ShareInput = { person_id: string; amount_cents: number };
+
+/** Partes manuais conferidas (BE-071), com o nome de cada pessoa, ou a resposta de erro. */
+export function manualShares(
+  ws: string,
+  input: readonly ShareInput[],
+  amountCents: number,
+): TransactionShare[] | Response {
+  const people = inWorkspace(db.people, ws);
+  const shares: TransactionShare[] = [];
+  for (const share of input) {
+    const person = people.find((p) => p.id === share.person_id);
+    if (!person)
+      return errorResponse(422, 'INVALID_REFERENCE', [{ field: 'shares', issue: 'not_found' }]);
+    if (person.archived_at) return businessRule('person_archived');
+    if (person.is_self) return businessRule('self_in_shares');
+    if (Math.sign(share.amount_cents) !== Math.sign(amountCents)) return businessRule('share_sign');
+    shares.push({ ...share, person_name: person.name });
+  }
+  const sum = shares.reduce((acc, s) => acc + s.amount_cents, 0);
+  if (Math.abs(sum) > Math.abs(amountCents)) return businessRule('shares_exceed_amount');
+  return shares;
+}
+
+interface TemplateSplit {
+  split_rule_id: string | null;
+  shares: TransactionShare[];
+}
+
+/**
+ * A divisão de um parcelamento ou recorrente depois do `POST` (sem `current`) ou do `PATCH`
+ * (BE-169): partes substituem a regra, uma regra apaga as partes.
+ */
+export function templateSplit(
+  ws: string,
+  input: { split_rule_id?: string | null | undefined; shares?: ShareInput[] | undefined },
+  amountCents: number,
+  current: TemplateSplit = { split_rule_id: null, shares: [] },
+): TemplateSplit | Response {
+  if (input.split_rule_id && input.shares?.length) return businessRule('split_and_shares');
+  const kept = input.shares === undefined ? current.split_rule_id : null;
+  const ruleId = input.split_rule_id === undefined ? kept : input.split_rule_id;
+  if (ruleId) return { split_rule_id: ruleId, shares: [] };
+  const shares = manualShares(ws, input.shares ?? current.shares.map(stripName), amountCents);
+  return shares instanceof Response ? shares : { split_rule_id: null, shares };
+}
+const stripName = ({ person_id, amount_cents }: TransactionShare) => ({ person_id, amount_cents });
+
+/**
+ * Partes de um lançamento gerado: pela regra ou pelas partes manuais. `baseCents` é o valor a que
+ * elas se referem; com outro valor (a primeira parcela diferente), a mesma proporção.
+ */
+export function generatedShares(
+  ws: string,
+  split: TemplateSplit,
+  baseCents: number,
+  amountCents: number = baseCents,
+): TransactionShare[] {
+  if (split.split_rule_id) {
+    return ruleShares(
+      inWorkspace(db.splitRules, ws).find((r) => r.id === split.split_rule_id),
+      amountCents,
+    );
+  }
+  return split.shares.map((s) => ({
+    ...s,
+    amount_cents: Math.round((s.amount_cents * amountCents) / baseCents),
+  }));
 }

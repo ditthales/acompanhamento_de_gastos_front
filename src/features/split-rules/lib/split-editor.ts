@@ -1,5 +1,6 @@
 import { readPreference, writePreference } from '@/lib/storage';
-import { roundHalfAwayFromZero } from '@/lib/money';
+import { t } from '@/i18n/pt-BR';
+import { formatMoney, roundHalfAwayFromZero } from '@/lib/money';
 import { splitAmount, weightsFromRule } from '@/lib/split';
 import type { SplitRule } from '../types';
 
@@ -48,11 +49,17 @@ export const newRow = (person: { id: string; name: string } | null = null): Manu
   percent: null,
 });
 
-/** Estado a partir de um lançamento existente (edição). */
-export function splitStateFrom(tx: {
-  split_rule_id: string | null;
-  shares: { person_id: string; person_name: string; amount_cents: number }[];
-}): SplitState {
+/**
+ * Estado a partir de um lançamento existente (edição). Num parcelamento ou recorrente, `totalCents`
+ * deixa a parte que é o valor inteiro em 100%: se o valor mudar, continua tudo dessa pessoa.
+ */
+export function splitStateFrom(
+  tx: {
+    split_rule_id: string | null;
+    shares: { person_id: string; person_name: string; amount_cents: number }[];
+  },
+  totalCents?: number,
+): SplitState {
   if (tx.split_rule_id) return { ...MINE, mode: 'rule', ruleId: tx.split_rule_id, touched: true };
   if (tx.shares.length > 0) {
     return {
@@ -62,6 +69,7 @@ export function splitStateFrom(tx: {
       rows: tx.shares.map((s) => ({
         ...newRow({ id: s.person_id, name: s.person_name }),
         amount_cents: Math.abs(s.amount_cents),
+        ...(s.amount_cents === totalCents && { unit: 'percent' as const, percent: 100 }),
       })),
     };
   }
@@ -193,13 +201,28 @@ export function toSplitBody(
   return mine;
 }
 
-/** A regra "100% [pessoa]": `percent`, um participante só, essa pessoa a 100%. */
-export const isAllOf = (rule: SplitRule, personId: string) =>
-  rule.archived_at === null &&
-  rule.method === 'percent' &&
-  rule.participants.length === 1 &&
-  rule.participants[0]!.person_id === personId &&
-  rule.participants[0]!.percent === 100;
+/**
+ * A divisão no `PATCH` de um parcelamento ou recorrente (FE-128): só vai se mudou. `before` e `now`
+ * são o estado e o valor de antes e de agora.
+ */
+export function splitChange(
+  before: { state: SplitState; amountCents: number },
+  now: { state: SplitState; amountCents: number },
+): SplitBody {
+  const body = toSplitBody(now.state, now.amountCents, 'edit');
+  const old = toSplitBody(before.state, before.amountCents, 'edit');
+  return JSON.stringify(body) === JSON.stringify(old) ? {} : body;
+}
+
+/** "Laís paga R$ 80,00, Mãe paga R$ 20,00": a divisão manual de um cadastro, por extenso. */
+export const manualSharesText = (
+  shares: readonly { person_name: string; amount_cents: number }[],
+) =>
+  shares
+    .map((s) =>
+      t('splitRules.manualShare', { name: s.person_name, amount: formatMoney(s.amount_cents) }),
+    )
+    .join(', ');
 
 /** Preferência "última regra por categoria" (`gastos:split-by-category`; o logout apaga). */
 const PREFERENCE = 'split-by-category';

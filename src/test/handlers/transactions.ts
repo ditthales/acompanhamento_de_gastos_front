@@ -20,6 +20,7 @@ import {
   errorResponse,
   notFound,
   now,
+  manualShares,
   parseBody,
   wsUrl,
   ruleShares,
@@ -135,7 +136,6 @@ function matches(t: Transaction, q: URLSearchParams, ws: string): boolean {
 
 /** Partes das outras pessoas: manuais, ou pela regra de divisão. */
 function sharesOf(body: CreateTransactionBody, ws: string): TransactionShare[] | Response {
-  const people = inWorkspace(db.people, ws);
   if (body.split_rule_id) {
     const rule = inWorkspace(db.splitRules, ws).find((r) => r.id === body.split_rule_id);
     if (!rule)
@@ -144,20 +144,7 @@ function sharesOf(body: CreateTransactionBody, ws: string): TransactionShare[] |
       ]);
     return ruleShares(rule, body.amount_cents);
   }
-  const shares: TransactionShare[] = [];
-  for (const share of body.shares ?? []) {
-    const person = people.find((p) => p.id === share.person_id);
-    if (!person)
-      return errorResponse(422, 'INVALID_REFERENCE', [{ field: 'shares', issue: 'not_found' }]);
-    if (person.archived_at) return businessRule('person_archived');
-    if (person.is_self) return businessRule('self_in_shares');
-    if (Math.sign(share.amount_cents) !== Math.sign(body.amount_cents))
-      return businessRule('share_sign');
-    shares.push({ ...share, person_name: person.name });
-  }
-  const sum = shares.reduce((acc, s) => acc + s.amount_cents, 0);
-  if (Math.abs(sum) > Math.abs(body.amount_cents)) return businessRule('shares_exceed_amount');
-  return shares;
+  return manualShares(ws, body.shares ?? [], body.amount_cents);
 }
 
 function create(body: CreateTransactionBody, ws: string, userId: string): Transaction | Response {
