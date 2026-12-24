@@ -241,6 +241,7 @@ export function makeStatement(overrides: Partial<Statement> = {}): Statement {
     account_name: 'Inter',
     closing_date: '2027-01-03',
     due_date: '2027-01-10',
+    custom_dates: false,
     amount_cents: 0,
     transactions_count: 0,
     settled_at: null,

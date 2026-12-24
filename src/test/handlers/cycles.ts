@@ -20,7 +20,7 @@ import {
 } from '../carryovers';
 import { makeCycle, nextId } from '../factories';
 import { planNewCycle } from '../goal-plans';
-import { addMonths } from '@/lib/dates';
+import { addMonths, dayInCycle } from '@/lib/dates';
 import {
   categoryTotals,
   cyclePeopleBalances,
@@ -29,7 +29,7 @@ import {
   cycleStatements,
   cycleSummary,
 } from './cycle-views';
-import { createStatements } from './registers';
+import { createStatements, statementDates } from './registers';
 import {
   access,
   businessRule,
@@ -49,6 +49,47 @@ const newestFirst = (ws: string) =>
 
 /** Os intervalos `[a1, a2]` e `[b1, b2]` (datas ISO, inclusivas) se cruzam. */
 const overlaps = (a1: string, a2: string, b1: string, b2: string) => a1 <= b2 && b1 <= a2;
+
+/**
+ * Vencimentos pendentes do ciclo com as datas novas (BE-156), simplificado: faturas não pagas e sem
+ * data ajustada, e recorrentes com dia que ainda estavam na data gerada. Devolve quantos mudaram.
+ */
+function realignDueDates(
+  ws: string,
+  before: { id: string; start_date: string; end_date: string },
+  after: { start_date: string; end_date: string },
+): number {
+  if (before.start_date === after.start_date && before.end_date === after.end_date) return 0;
+  let changed = 0;
+  // As linhas do `db`, não as cópias de `inWorkspace`: aqui elas mudam.
+  for (const s of db.statements) {
+    if (
+      s.workspace_id !== ws ||
+      s.cycle_id !== before.id ||
+      s.settled_at !== null ||
+      s.custom_dates
+    )
+      continue;
+    const card = inWorkspace(db.accounts, ws).find((a) => a.id === s.account_id);
+    if (!card?.due_day) continue;
+    const { closing_date, due_date } = statementDates(after, card);
+    if (due_date !== s.due_date) changed++;
+    Object.assign(s, { closing_date, due_date });
+  }
+  for (const item of db.transactions) {
+    if (item.workspace_id !== ws || item.cycle_id !== before.id || item.settled_at !== null)
+      continue;
+    const day = inWorkspace(db.recurring, ws).find(
+      (r) => r.id === item.recurring_template_id,
+    )?.day_of_month;
+    if (!day || item.due_date !== dayInCycle(before, day)) continue;
+    const due = dayInCycle(after, day);
+    if (due === item.due_date) continue;
+    item.due_date = due;
+    changed++;
+  }
+  return changed;
+}
 
 /**
  * Rotas de ciclo: lista (com `to` e `limit`), detalhe com vizinhos, edição, resumo e reabrir
@@ -237,6 +278,7 @@ export const cycleHandlers: RequestHandler[] = [
     }
     if (body.label !== undefined) cycle.label = body.label;
     if (body.notes !== undefined) cycle.notes = body.notes;
+    const dues = realignDueDates(auth.ws, cycle, { start_date: start, end_date: end });
     cycle.start_date = start;
     cycle.end_date = end;
     const outside = datesChange
@@ -244,7 +286,11 @@ export const cycleHandlers: RequestHandler[] = [
           (t) => t.cycle_id === cycle.id && (t.occurred_on < start || t.occurred_on > end),
         ).length
       : 0;
-    const response: UpdatedCycle = { ...unscoped(cycle), transactions_outside_range: outside };
+    const response: UpdatedCycle = {
+      ...unscoped(cycle),
+      transactions_outside_range: outside,
+      due_dates_updated: dues,
+    };
     return HttpResponse.json(response);
   }),
 

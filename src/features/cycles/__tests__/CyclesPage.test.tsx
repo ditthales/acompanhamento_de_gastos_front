@@ -215,13 +215,76 @@ describe('Lista de ciclos (FE-030)', () => {
     expect(outside).toBeGreaterThan(1);
     expect(
       screen.getByText(
-        `${outside} lançamentos ficaram fora do novo período de dez-26-jan-27. Eles continuam no ciclo; mude a data deles se quiser.`,
+        `${outside} lançamentos ficaram fora do novo período de dez-26. Eles continuam no ciclo; mude a data deles se quiser.`,
       ),
     ).toBeVisible();
     expect(screen.getByRole('link', { name: 'Ver lançamentos' })).toHaveAttribute(
       'href',
       `/ciclos/${SEED.cycles.open}/lancamentos`,
     );
+  });
+
+  describe('trocar o período pelo dia do salário (FE-118)', () => {
+    /** Só um ciclo, no mês cheio, com as faturas do seed vencendo como o backend geraria. */
+    const fullMonth = (label = 'dez-26') => {
+      setCycles([
+        makeCycle({
+          id: SEED.cycles.open,
+          label,
+          reference_month: '2026-12-01',
+          start_date: '2026-12-01',
+          end_date: '2026-12-31',
+          status: 'open',
+        }),
+      ]);
+      for (const s of db.statements) s.due_date = '2026-12-12';
+    };
+    const NOTICE = /passa a vencer dentro do novo período/;
+
+    async function openEdit(label: string) {
+      const utils = await renderCycles();
+      await openRowAction(utils.user, label, 'Editar');
+      const dialog = await screen.findByRole('dialog', { name: `Editar ${label}` });
+      const change = async (name: RegExp, value: string) => {
+        const input = within(dialog).getByLabelText(name);
+        await utils.user.clear(input);
+        await utils.user.type(input, value);
+      };
+      return { ...utils, dialog, change };
+    }
+
+    it('trocar o início leva o fim e o nome, avisa e conta os vencimentos que mudaram', async () => {
+      fullMonth();
+      const calls = spyCycles();
+      const { user, dialog, change, queryClient } = await openEdit('dez-26');
+      const invalidate = vi.spyOn(queryClient, 'invalidateQueries');
+      expect(within(dialog).queryByText(NOTICE)).not.toBeInTheDocument();
+      await change(/Início/, '2026-12-28');
+      expect(within(dialog).getByLabelText(/Fim/)).toHaveValue('2027-01-27');
+      expect(within(dialog).getByLabelText(/Nome/)).toHaveValue('dez-26-jan-27');
+      expect(within(dialog).getByText(NOTICE)).toBeVisible();
+      expect(await axe(within(dialog).getByRole('form'))).toHaveNoViolations();
+      await user.click(within(dialog).getByRole('button', { name: 'Salvar' }));
+      expect(
+        await screen.findByText(/^Ciclo dez-26-jan-27 salvo\. \d+ vencimentos mudaram\.$/),
+      ).toBeVisible();
+      expect(calls.find((c) => c.method === 'PATCH')!.body).toEqual({
+        label: 'dez-26-jan-27',
+        start_date: '2026-12-28',
+        end_date: '2027-01-27',
+      });
+      expect(invalidate).toHaveBeenCalledWith({ queryKey: keys.cycles(SEED_WS) });
+      expect(invalidate).toHaveBeenCalledWith({ queryKey: ['ws', SEED_WS, 'transactions'] });
+    });
+
+    it('fim escolhido e nome próprio ficam como o usuário deixou', async () => {
+      fullMonth('férias');
+      const { dialog, change } = await openEdit('férias');
+      await change(/Fim/, '2027-01-20');
+      await change(/Início/, '2026-12-28');
+      expect(within(dialog).getByLabelText(/Fim/)).toHaveValue('2027-01-20');
+      expect(within(dialog).getByLabelText(/Nome/)).toHaveValue('férias');
+    });
   });
 
   it('ciclo fechado: datas travadas e o PATCH nunca leva datas', async () => {

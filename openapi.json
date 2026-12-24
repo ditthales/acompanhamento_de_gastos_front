@@ -1364,7 +1364,7 @@
           "reason": {
             "type": "string",
             "enum": ["date_in_cycle", "after_card_closing", "no_cycle_for_date"],
-            "description": "`date_in_cycle`: o ciclo que contém a data. `after_card_closing`: compra no cartão depois do fechamento da fatura, vai para o ciclo seguinte (`cycle` pode ser `null` se ele ainda não existe). `no_cycle_for_date`: nenhum ciclo contém a data."
+            "description": "`date_in_cycle`: o ciclo que contém a data. `after_card_closing`: compra no cartão cuja fatura vence em outro ciclo, em geral o seguinte (`cycle` pode ser `null` se ele ainda não existe). `no_cycle_for_date`: nenhum ciclo contém a data."
           }
         },
         "required": ["cycle", "reference_month", "reason"],
@@ -1730,6 +1730,12 @@
             "minimum": -9007199254740991,
             "maximum": 9007199254740991,
             "description": "Lançamentos do ciclo cuja data ficou fora do novo intervalo. Eles **não** são movidos; o frontend avisa. 0 quando as datas não mudaram."
+          },
+          "due_dates_updated": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Faturas e lançamentos pendentes que mudaram de vencimento com as novas datas. 0 quando as datas não mudaram."
           }
         },
         "required": [
@@ -1742,7 +1748,8 @@
           "notes",
           "created_at",
           "closed_at",
-          "transactions_outside_range"
+          "transactions_outside_range",
+          "due_dates_updated"
         ],
         "description": "Ciclo editado, com quantos lançamentos ficaram fora das novas datas.",
         "examples": [
@@ -1756,7 +1763,8 @@
             "notes": null,
             "created_at": "2026-12-05T10:00:00Z",
             "closed_at": null,
-            "transactions_outside_range": 2
+            "transactions_outside_range": 2,
+            "due_dates_updated": 5
           }
         ]
       },
@@ -2858,12 +2866,16 @@
             "description": "Nome do cartão."
           },
           "closing_date": {
-            "description": "Fechamento da fatura.",
+            "description": "Fechamento da fatura; `null` se o cartão não tem dia de fechamento.",
             "type": ["string", "null"]
           },
           "due_date": {
-            "description": "Vencimento da fatura.",
+            "description": "Vencimento da fatura, dentro do ciclo.",
             "type": ["string", "null"]
+          },
+          "custom_dates": {
+            "type": "boolean",
+            "description": "As datas foram ajustadas à mão neste ciclo: nenhum recálculo mexe nelas."
           },
           "amount_cents": {
             "type": "integer",
@@ -2933,6 +2945,7 @@
           "account_name",
           "closing_date",
           "due_date",
+          "custom_dates",
           "amount_cents",
           "transactions_count",
           "settled_at",
@@ -2950,6 +2963,7 @@
             "account_name": "Inter",
             "closing_date": "2027-01-03",
             "due_date": "2027-01-10",
+            "custom_dates": false,
             "amount_cents": 412350,
             "transactions_count": 38,
             "settled_at": null,
@@ -2965,6 +2979,7 @@
             "account_name": "Nubank",
             "closing_date": "2026-12-03",
             "due_date": "2026-12-10",
+            "custom_dates": false,
             "amount_cents": 15000,
             "transactions_count": 2,
             "settled_at": "2026-12-10T12:00:00Z",
@@ -3020,6 +3035,34 @@
           },
           {
             "type": "null"
+          }
+        ]
+      },
+      "UpdateStatementInput": {
+        "type": "object",
+        "properties": {
+          "closing_date": {
+            "description": "Fechamento desta fatura.",
+            "type": "string"
+          },
+          "due_date": {
+            "description": "Vencimento desta fatura, depois do fechamento. Pode passar do fim do ciclo.",
+            "type": "string"
+          },
+          "custom_dates": {
+            "description": "`false`, sozinho: descarta o ajuste e volta às datas do cartão.",
+            "type": "boolean",
+            "const": false
+          }
+        },
+        "additionalProperties": false,
+        "description": "Datas de uma fatura só neste ciclo. Os dias do cartão não mudam.",
+        "examples": [
+          {
+            "due_date": "2027-01-11"
+          },
+          {
+            "custom_dates": false
           }
         ]
       },
@@ -9269,7 +9312,7 @@
           "reason": {
             "type": "string",
             "enum": ["date_in_cycle", "after_card_closing", "no_cycle_for_date"],
-            "description": "`date_in_cycle`: o ciclo que contém a data. `after_card_closing`: compra no cartão depois do fechamento da fatura, vai para o ciclo seguinte (`cycle` pode ser `null` se ele ainda não existe). `no_cycle_for_date`: nenhum ciclo contém a data."
+            "description": "`date_in_cycle`: o ciclo que contém a data. `after_card_closing`: compra no cartão cuja fatura vence em outro ciclo, em geral o seguinte (`cycle` pode ser `null` se ele ainda não existe). `no_cycle_for_date`: nenhum ciclo contém a data."
           }
         },
         "required": ["cycle", "reference_month", "reason"],
@@ -9639,6 +9682,12 @@
             "minimum": -9007199254740991,
             "maximum": 9007199254740991,
             "description": "Lançamentos do ciclo cuja data ficou fora do novo intervalo. Eles **não** são movidos; o frontend avisa. 0 quando as datas não mudaram."
+          },
+          "due_dates_updated": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Faturas e lançamentos pendentes que mudaram de vencimento com as novas datas. 0 quando as datas não mudaram."
           }
         },
         "required": [
@@ -9651,7 +9700,8 @@
           "notes",
           "created_at",
           "closed_at",
-          "transactions_outside_range"
+          "transactions_outside_range",
+          "due_dates_updated"
         ],
         "additionalProperties": false,
         "description": "Ciclo editado, com quantos lançamentos ficaram fora das novas datas.",
@@ -9666,7 +9716,8 @@
             "notes": null,
             "created_at": "2026-12-05T10:00:00Z",
             "closed_at": null,
-            "transactions_outside_range": 2
+            "transactions_outside_range": 2,
+            "due_dates_updated": 5
           }
         ]
       },
@@ -10785,12 +10836,16 @@
             "description": "Nome do cartão."
           },
           "closing_date": {
-            "description": "Fechamento da fatura.",
+            "description": "Fechamento da fatura; `null` se o cartão não tem dia de fechamento.",
             "type": ["string", "null"]
           },
           "due_date": {
-            "description": "Vencimento da fatura.",
+            "description": "Vencimento da fatura, dentro do ciclo.",
             "type": ["string", "null"]
+          },
+          "custom_dates": {
+            "type": "boolean",
+            "description": "As datas foram ajustadas à mão neste ciclo: nenhum recálculo mexe nelas."
           },
           "amount_cents": {
             "type": "integer",
@@ -10860,6 +10915,7 @@
           "account_name",
           "closing_date",
           "due_date",
+          "custom_dates",
           "amount_cents",
           "transactions_count",
           "settled_at",
@@ -10878,6 +10934,7 @@
             "account_name": "Inter",
             "closing_date": "2027-01-03",
             "due_date": "2027-01-10",
+            "custom_dates": false,
             "amount_cents": 412350,
             "transactions_count": 38,
             "settled_at": null,
@@ -10893,6 +10950,7 @@
             "account_name": "Nubank",
             "closing_date": "2026-12-03",
             "due_date": "2026-12-10",
+            "custom_dates": false,
             "amount_cents": 15000,
             "transactions_count": 2,
             "settled_at": "2026-12-10T12:00:00Z",
@@ -10949,6 +11007,34 @@
           },
           {
             "type": "null"
+          }
+        ]
+      },
+      "UpdateStatement": {
+        "type": "object",
+        "properties": {
+          "closing_date": {
+            "description": "Fechamento desta fatura.",
+            "type": "string"
+          },
+          "due_date": {
+            "description": "Vencimento desta fatura, depois do fechamento. Pode passar do fim do ciclo.",
+            "type": "string"
+          },
+          "custom_dates": {
+            "description": "`false`, sozinho: descarta o ajuste e volta às datas do cartão.",
+            "type": "boolean",
+            "const": false
+          }
+        },
+        "additionalProperties": false,
+        "description": "Datas de uma fatura só neste ciclo. Os dias do cartão não mudam.",
+        "examples": [
+          {
+            "due_date": "2027-01-11"
+          },
+          {
+            "custom_dates": false
           }
         ]
       },
@@ -17683,7 +17769,7 @@
       "post": {
         "summary": "Cadastrar conta",
         "tags": ["accounts"],
-        "description": "Cadastra um cartão, conta ou credor. O nome é único entre as contas não arquivadas, sem diferenciar maiúsculas (`409 DUPLICATE_NAME`). Cartão (`credit_card`) exige `due_day` (`400 VALIDATION_ERROR`). Se for cartão e houver ciclo `open` ou `planned`, cria a fatura dele em cada um (fechamento pelo `closing_day`, vencimento pelo `due_day`), para que o cartão já apareça no checklist do ciclo com valor 0. Devolve `201` com o cabeçalho `Location`.",
+        "description": "Cadastra um cartão, conta ou credor. O nome é único entre as contas não arquivadas, sem diferenciar maiúsculas (`409 DUPLICATE_NAME`). Cartão (`credit_card`) exige `due_day` (`400 VALIDATION_ERROR`). Se for cartão e houver ciclo `open` ou `planned`, cria a fatura dele em cada um (o vencimento cai dentro do ciclo, pelo `due_day`), para que o cartão já apareça no checklist do ciclo com valor 0. Devolve `201` com o cabeçalho `Location`.",
         "requestBody": {
           "required": true,
           "content": {
@@ -19654,7 +19740,7 @@
       "get": {
         "summary": "Sugerir ciclo de um lançamento",
         "tags": ["cycles"],
-        "description": "Diz em qual ciclo cai um lançamento, pela data e pela conta, para o formulário pré-selecionar (o usuário pode trocar). O ciclo base é o que contém `date`. Se a conta é cartão de crédito e `date` é depois do fechamento da fatura no ciclo base, a compra vai para o ciclo seguinte (`after_card_closing`). Se o ciclo calculado não existe, `cycle` é `null` e `reference_month` diz o mês esperado, para o frontend oferecer \"criar ciclo\". Sem ciclo que contenha a data (`no_cycle_for_date`), `reference_month` é uma aproximação: o dia 1 do mês da data. Conta de outro workspace dá `422 INVALID_REFERENCE`.",
+        "description": "Diz em qual ciclo cai um lançamento, pela data e pela conta, para o formulário pré-selecionar (o usuário pode trocar). Fora do cartão, é o ciclo que contém `date`. No cartão de crédito, é o ciclo em que **vence** a fatura da compra: o primeiro cuja fatura fecha em `date` ou depois. Quando não é o que contém a data, o motivo é `after_card_closing`. Se o ciclo calculado não existe, `cycle` é `null` e `reference_month` diz o mês esperado, para o frontend oferecer \"criar ciclo\". Sem ciclo que contenha a data (`no_cycle_for_date`), `reference_month` é uma aproximação: o dia 1 do mês da data. Conta de outro workspace dá `422 INVALID_REFERENCE`.",
         "parameters": [
           {
             "schema": {
@@ -19674,7 +19760,7 @@
             "in": "query",
             "name": "account_id",
             "required": false,
-            "description": "Conta do lançamento (opcional). Se for cartão de crédito, uma compra depois do fechamento da fatura cai no ciclo seguinte. Conta de outro workspace dá `422 INVALID_REFERENCE`."
+            "description": "Conta do lançamento (opcional). Se for cartão de crédito, a compra vai para o ciclo em que a fatura dela vence. Conta de outro workspace dá `422 INVALID_REFERENCE`."
           },
           {
             "schema": {
@@ -19834,7 +19920,7 @@
       "patch": {
         "summary": "Editar ciclo",
         "tags": ["cycles"],
-        "description": "Edita `label`, `notes` (`null` apaga) e as datas. Só os campos enviados mudam; `{}` devolve o ciclo como está. `reference_month` e `status` não mudam por aqui (`400`). Ciclo fechado aceita só `label` e `notes`: datas dão `409 CYCLE_CLOSED`. Datas que cruzam outro ciclo dão `409 CYCLE_OVERLAP`. Mudar datas recalcula fechamento e vencimento das faturas não pagas; lançamentos que ficam fora do novo intervalo não são movidos, e `transactions_outside_range` diz quantos são.",
+        "description": "Edita `label`, `notes` (`null` apaga) e as datas. Só os campos enviados mudam; `{}` devolve o ciclo como está. `reference_month` e `status` não mudam por aqui (`400`). Ciclo fechado aceita só `label` e `notes`: datas dão `409 CYCLE_CLOSED`. Datas que cruzam outro ciclo dão `409 CYCLE_OVERLAP`. Mudar datas recalcula fechamento e vencimento das faturas não pagas e dos lançamentos pendentes que vieram de recorrente ou de parcelamento (`due_dates_updated` diz quantos). O que já foi pago, o que foi lançado à mão e as datas ajustadas pelo usuário não mudam. Lançamentos que ficam fora do novo intervalo não são movidos, e `transactions_outside_range` diz quantos são.",
         "requestBody": {
           "required": true,
           "content": {
@@ -20934,6 +21020,117 @@
         }
       }
     },
+    "/v1/workspaces/{workspaceId}/statements/{id}": {
+      "patch": {
+        "summary": "Ajustar as datas da fatura",
+        "tags": ["statements"],
+        "description": "Ajusta o fechamento e o vencimento da fatura **só neste ciclo**, para quando o banco muda a data (domingo, feriado). Os dias do cartão e as outras faturas não mudam. Mandar uma das datas liga `custom_dates`, e a partir daí nenhum recálculo mexe nela; a data que não veio fica como está. `custom_dates: false`, sozinho, volta às datas calculadas pelos dias do cartão. O vencimento tem que ser depois do fechamento (`400 VALIDATION_ERROR`) e pode passar do fim do ciclo. Lançamentos que já existem não mudam de ciclo. Fatura de ciclo fechado dá `409 CYCLE_CLOSED`. Resposta no formato de `GET {ws}/cycles/{id}/statements`.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateStatementInput"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "workspaceId",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Statement"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/workspaces/{workspaceId}/statements/{id}/settle": {
       "post": {
         "summary": "Marcar fatura como paga",
@@ -21362,7 +21559,7 @@
       "post": {
         "summary": "Lançar despesa, receita ou estorno",
         "tags": ["transactions"],
-        "description": "Lança um item. Sem `cycle_id`, vai para o ciclo sugerido pela data e pela conta (compra no cartão depois do fechamento cai no ciclo seguinte); sem ciclo para a data dá `422 no_cycle_for_date`. **Pagamento:** no cartão, quem é paga é a fatura (`settled: true` dá `422 settle_statement_instead`); fora dele, sem `due_date` nasce pago (débito, Pix) e com `due_date` nasce pendente; `settled` informado é respeitado. **Divisão:** `split_rule_id` (partes pela regra) ou `shares` (partes manuais das outras pessoas, mesmo sinal do valor, soma em módulo até o valor), nunca os dois; receita não se divide. **Pago por outra pessoa:** `paid_by_person_id` numa despesa sem conta, com partes só de quem pagou; nasce pago, não entra no checklist e a minha parte (`my_amount_cents`) vira dívida minha no saldo da pessoa. Ciclo fechado dá `409 CYCLE_CLOSED`. Erros de negócio em `422 BUSINESS_RULE`: `no_cycle_for_date`, `settle_statement_instead`, `category_scope_mismatch`, `archived_reference`, `split_and_shares`, `income_cannot_be_split`, `person_archived`, `self_in_shares`, `share_sign`, `shares_exceed_amount`, `paid_by_requires_expense`, `paid_by_with_account`, `paid_by_always_settled`, `third_party_share`.",
+        "description": "Lança um item. Sem `cycle_id`, vai para o ciclo sugerido pela data e pela conta (compra no cartão vai para o ciclo em que a fatura vence); sem ciclo para a data dá `422 no_cycle_for_date`. **Pagamento:** no cartão, quem é paga é a fatura (`settled: true` dá `422 settle_statement_instead`); fora dele, sem `due_date` nasce pago (débito, Pix) e com `due_date` nasce pendente; `settled` informado é respeitado. **Divisão:** `split_rule_id` (partes pela regra) ou `shares` (partes manuais das outras pessoas, mesmo sinal do valor, soma em módulo até o valor), nunca os dois; receita não se divide. **Pago por outra pessoa:** `paid_by_person_id` numa despesa sem conta, com partes só de quem pagou; nasce pago, não entra no checklist e a minha parte (`my_amount_cents`) vira dívida minha no saldo da pessoa. Ciclo fechado dá `409 CYCLE_CLOSED`. Erros de negócio em `422 BUSINESS_RULE`: `no_cycle_for_date`, `settle_statement_instead`, `category_scope_mismatch`, `archived_reference`, `split_and_shares`, `income_cannot_be_split`, `person_archived`, `self_in_shares`, `share_sign`, `shares_exceed_amount`, `paid_by_requires_expense`, `paid_by_with_account`, `paid_by_always_settled`, `third_party_share`.",
         "requestBody": {
           "required": true,
           "content": {

@@ -70,6 +70,9 @@ describe('Novo ciclo (FE-031)', () => {
         'O ciclo já nasce com as faturas de 2 cartões, os recorrentes do mês e as parcelas que caem nele.',
       ),
     ).toBeVisible();
+    expect(
+      within(dialog).getByText('O ciclo vai do dia do salário até a véspera do próximo.'),
+    ).toBeVisible();
     expect(field(dialog, /Tornar este o ciclo atual/)).not.toBeChecked();
     expect(await axe(within(dialog).getByRole('form'))).toHaveNoViolations();
 
@@ -137,6 +140,19 @@ describe('Novo ciclo (FE-031)', () => {
     await user.clear(end);
     await user.type(end, '2027-03-10');
     expect(name).toHaveValue('férias');
+  });
+
+  it('trocar o início leva o fim junto, até o usuário escolher o fim (FE-118)', async () => {
+    const { user, dialog } = await openDialog();
+    const start = field(dialog, /Início/);
+    await user.clear(start);
+    await user.type(start, '2027-02-10');
+    expect(field(dialog, /Fim/)).toHaveValue('2027-03-09');
+    await user.clear(field(dialog, /Fim/));
+    await user.type(field(dialog, /Fim/), '2027-03-20');
+    await user.clear(start);
+    await user.type(start, '2027-02-12');
+    expect(field(dialog, /Fim/)).toHaveValue('2027-03-20');
   });
 
   it('"Tornar atual" com ciclo aberto avisa e envia close_current: true', async () => {

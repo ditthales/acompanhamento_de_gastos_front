@@ -1246,6 +1246,8 @@ export const ptBR = {
       empty: 'Nenhum ciclo',
     },
     closedBanner: 'Ciclo fechado, somente leitura',
+    /** A regra do período (D-016 do backend), nos diálogos "Editar" e "Novo ciclo". */
+    salaryPeriod: 'O ciclo vai do dia do salário até a véspera do próximo.',
     reopen: {
       action: 'Reabrir',
       title: 'Reabrir ciclo?',
@@ -1345,6 +1347,12 @@ export const ptBR = {
       notes: 'Notas',
       save: 'Salvar',
       saved: 'Ciclo {label} salvo.',
+      recalculates:
+        'Ao salvar, o que está pendente passa a vencer dentro do novo período. O que já foi pago não muda.',
+      dueDatesUpdated: {
+        one: '1 vencimento mudou.',
+        other: '{count} vencimentos mudaram.',
+      },
       errors: {
         CYCLE_OVERLAP: 'Esse período se sobrepõe a outro ciclo.',
         CYCLE_CLOSED: 'O ciclo foi fechado: só o nome e as notas podem mudar.',
