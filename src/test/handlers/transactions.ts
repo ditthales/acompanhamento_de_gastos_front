@@ -18,6 +18,7 @@ import {
   businessRule,
   created,
   errorResponse,
+  generatedShares,
   notFound,
   now,
   manualShares,
@@ -355,7 +356,35 @@ export const transactionHandlers: RequestHandler[] = [
     if (closed(tx.cycle_id) || (body.cycle_id && closed(body.cycle_id))) {
       return errorResponse(409, 'CYCLE_CLOSED');
     }
-    const { shares: shareInput, settled, custom_dates: customDates, ...rest } = body;
+    const {
+      shares: bodyShares,
+      settled,
+      custom_dates: customDates,
+      custom_amount: customAmount,
+      ...rest
+    } = body;
+    let shareInput = bodyShares;
+    // Valor só neste ciclo (BE-173): `false` volta ao valor e à divisão do cadastro.
+    const template = db.recurring.find((r) => r.id === tx.recurring_template_id);
+    let adjusted = tx.custom_amount;
+    if (template && customAmount === false) {
+      rest.amount_cents = template.amount_cents;
+      rest.split_rule_id = template.split_rule_id;
+      shareInput = template.split_rule_id
+        ? undefined
+        : generatedShares(auth.ws, template, template.amount_cents).map((s) => ({
+            person_id: s.person_id,
+            amount_cents: s.amount_cents,
+          }));
+      adjusted = false;
+    } else if (
+      template &&
+      ((rest.amount_cents !== undefined && rest.amount_cents !== tx.amount_cents) ||
+        rest.split_rule_id !== undefined ||
+        bodyShares !== undefined)
+    ) {
+      adjusted = true;
+    }
     if (tx.installment_plan_id || tx.recurring_template_id) {
       if (customDates === false) {
         const day = tx.recurring_template_id
@@ -417,6 +446,7 @@ export const transactionHandlers: RequestHandler[] = [
       tx.shares = shares;
       tx.my_amount_cents = tx.amount_cents - shares.reduce((sum, s) => sum + s.amount_cents, 0);
     }
+    tx.custom_amount = adjusted;
     tx.updated_at = now();
     return HttpResponse.json(unscoped(tx));
   }),

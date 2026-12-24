@@ -1,5 +1,5 @@
 import { ActionIcon, Anchor, Checkbox, Menu } from '@mantine/core';
-import { IconCalendarEvent, IconCash, IconDots } from '@tabler/icons-react';
+import { IconCalendarEvent, IconCash, IconDots, IconPencil } from '@tabler/icons-react';
 import { Link } from 'react-router';
 import type { ChecklistItem as Item } from '@/features/cycles/types';
 import { t } from '@/i18n/pt-BR';
@@ -7,8 +7,10 @@ import { formatDate } from '@/lib/dates';
 import { formatMoney } from '@/lib/money';
 import {
   isPersonItem,
+  isRecurringItem,
   isSettleable,
   type PersonItem,
+  type RecurringItem,
   type SettleableItem,
   type StatementItem,
 } from '../hooks/useChecklist';
@@ -25,13 +27,16 @@ export interface ChecklistItemProps {
   onPayOther: (item: StatementItem) => void;
   /** Mudar a data só neste ciclo (FE-119). */
   onAdjustDates: (item: SettleableItem) => void;
+  /** Mudar o valor de um recorrente só neste ciclo (FE-132). */
+  onAdjustAmount: (item: RecurringItem) => void;
   /** O saldo com uma pessoa não se marca direto: a caixa abre "Registrar acerto" (FE-071, FE-080). */
   onSettlePerson: (item: PersonItem) => void;
 }
 
 /**
  * Uma linha do checklist: caixa, nome, vencimento (com "vencido") e valor. Pago em parte, o valor em
- * destaque é o que falta. O menu ajusta a data só neste ciclo e, na fatura, paga outro valor (FE-119). Um `item_kind` que o app ainda não conhece vira uma linha só de leitura.
+ * destaque é o que falta. O menu ajusta a data só
+ * neste ciclo, muda o valor de um recorrente (FE-132) e, na fatura, paga outro valor (FE-119). Um `item_kind` que o app ainda não conhece vira uma linha só de leitura.
  */
 export function ChecklistItem({
   item,
@@ -41,6 +46,7 @@ export function ChecklistItem({
   onToggle,
   onPayOther,
   onAdjustDates,
+  onAdjustAmount,
   onSettlePerson,
 }: ChecklistItemProps) {
   const overdue = !item.is_settled && item.due_date !== null && item.due_date < today;
@@ -59,6 +65,10 @@ export function ChecklistItem({
       ? `${t('dashboard.checklist.dueOverdue', { date: formatDate(item.due_date) })} · ${t('dashboard.checklist.overdue')}`
       : t('dashboard.checklist.due', { date: formatDate(item.due_date) });
     if (isSettleable(item) && item.custom_dates) meta += ` · ${t('dashboard.checklist.adjusted')}`;
+  }
+  if (isRecurringItem(item) && item.custom_amount) {
+    const adjusted = t('dashboard.checklist.amountAdjusted');
+    meta = meta ? `${meta} · ${adjusted}` : adjusted;
   }
   if (item.item_kind === 'statement' && item.is_settled && item.settled_amount_cents !== null) {
     meta = t('dashboard.checklist.paidOther', { value: formatMoney(item.settled_amount_cents) });
@@ -178,6 +188,14 @@ export function ChecklistItem({
                   : 'dashboard.checklist.adjustDate',
               )}
             </Menu.Item>
+            {isRecurringItem(item) && (
+              <Menu.Item
+                leftSection={<IconPencil size={16} aria-hidden="true" />}
+                onClick={() => onAdjustAmount(item)}
+              >
+                {t('dashboard.checklist.adjustAmount')}
+              </Menu.Item>
+            )}
             {item.item_kind === 'statement' && (
               <Menu.Item
                 leftSection={<IconCash size={16} aria-hidden="true" />}

@@ -411,6 +411,9 @@ Alias `@/` aponta para `src/`.
   neste ciclo (FE-119, `AdjustDatesDialog` e `useAdjustDates`): `PATCH statements/{id}`, com
   fechamento e vencimento (BE-157), ou `PATCH transactions/{id}` (BE-158). A linha mostra "data
   ajustada" (`custom_dates`), e o diálogo volta à data do cadastro com `custom_dates: false`.
+  "Mudar valor neste ciclo", no menu de um recorrente pendente (FE-132, `AdjustAmountDialog`), muda o
+  valor e, se for dividido, as partes. A linha mostra "valor ajustado" (`custom_amount`), editar o
+  cadastro não apaga o ajuste (D-022), e `custom_amount: false` volta ao cadastro.
   Vencido usa a data de hoje no fuso do usuário (`todayIn`) e escreve "vencido". No `receivable`
   (valor a receber de uma pessoa) o nome abre o extrato e a caixa abre "Registrar acerto" (FE-071)
   com pessoa e ciclo; já acertado, ela fica marcada e desabilitada (o acerto se exclui no extrato).

@@ -228,7 +228,17 @@ export const recurringHandlers: RequestHandler[] = [
         if (tx.recurring_template_id !== row.id || tx.is_settled) continue;
         const cycle = db.cycles.find((c) => c.id === tx.cycle_id);
         if (!cycle || cycle.status === 'closed') continue;
-        Object.assign(tx, transactionFields(auth.ws, view(row), cycle), { updated_at: now() });
+        const generated = transactionFields(auth.ws, view(row), cycle);
+        // O valor ajustado no ciclo fica (D-022).
+        const kept = tx.custom_amount
+          ? {
+              amount_cents: tx.amount_cents,
+              split_rule_id: tx.split_rule_id,
+              shares: tx.shares,
+              my_amount_cents: tx.my_amount_cents,
+            }
+          : {};
+        Object.assign(tx, generated, kept, { updated_at: now() });
         updated += 1;
       }
     }
