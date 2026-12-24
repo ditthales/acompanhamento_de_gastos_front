@@ -228,6 +228,13 @@ Alias `@/` aponta para `src/`.
   atualização otimista. Conta nova entra no fim (`sort_order` = maior + 1). Arquivar recusado por
   parcelamento ou recorrente abre um diálogo com os bloqueios e links, com os nomes buscados em
   `GET {ws}/installment-plans?state=all` e `GET {ws}/recurring-templates` só nessa hora.
+- **Empréstimo nas contas** (FE-124, D-017): a conta do tipo Empréstimo diz com quem é a dívida; a
+  despesa vem do parcelamento registrado nela. Por isso o `AccountForm` pede as parcelas ali mesmo
+  (`LoanFields`), no cadastro e no primeiro acesso, e salvar faz `POST {ws}/accounts` e depois
+  `POST {ws}/installment-plans`. "Próxima parcela a pagar" é a do ciclo atual (`useCurrentMonth`) ou,
+  sem ele, a do mês de hoje. Se a segunda chamada falha, o formulário fica aberto e tentar de novo
+  parte da conta já criada, com o mesmo id de parcelamento. Empréstimo sem nenhum parcelamento
+  (`loanWithoutPlans`) mostra "Sem parcelas: não entra nas despesas" e o botão "Informar parcelas".
 - **Categorias** (`/cadastros/categorias`, FE-021): a lista lê
   `GET {ws}/categories?include_archived=true` (`keys.categoriesAll`, abaixo de `keys.categories`)
   e monta a árvore pai › filhas com `categoryTree` (`features/categories/tree.ts`). O código é

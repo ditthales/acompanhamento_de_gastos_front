@@ -7,6 +7,7 @@ import { RegistryPage } from '@/components/registry/RegistryPage';
 import { SidePanelForm } from '@/components/registry/SidePanelForm';
 import { toast } from '@/components/Toast';
 import { useCan } from '@/features/auth/guards';
+import { useInstallmentPlans } from '@/features/installments/hooks/useInstallmentPlans';
 import { t } from '@/i18n/pt-BR';
 import { normalizeSearch as foldText } from '@/lib/text';
 import { AccountForm } from '../components/AccountForm';
@@ -21,7 +22,7 @@ import {
 import { nextSortOrder, reorderAccounts } from '../order';
 import type { Account } from '../types';
 
-type Panel = { mode: 'new' } | { mode: 'edit'; account: Account } | null;
+type Panel = { mode: 'new' } | { mode: 'edit'; account: Account; fillLoan?: boolean } | null;
 
 const ids = (value: unknown): string[] =>
   Array.isArray(value) ? value.filter((v): v is string => typeof v === 'string') : [];
@@ -43,6 +44,7 @@ function blockersOf(error: unknown, account: Account): ArchiveBlockers | null {
 /** `/cadastros/contas` (FE-020): cartões, contas e credores, os blocos da planilha. */
 export function AccountsPage() {
   const query = useAccountList();
+  const plans = useInstallmentPlans({ state: 'all' }).data?.items;
   const update = useUpdateAccount();
   const archive = useArchiveAccount();
   const reorder = useReorderAccounts();
@@ -141,9 +143,11 @@ export function AccountsPage() {
         )}
         <AccountList
           accounts={shown}
+          plans={plans}
           canEdit={canEdit}
           sortable={search.trim() === ''}
           onEdit={(account) => setPanel({ mode: 'edit', account })}
+          onFillLoan={(account) => setPanel({ mode: 'edit', account, fillLoan: true })}
           onArchive={onArchive}
           onRestore={onRestore}
           onMove={onMove}
@@ -180,6 +184,7 @@ export function AccountsPage() {
           <AccountForm
             key={panel.mode === 'edit' ? panel.account.id : 'new'}
             account={panel.mode === 'edit' ? panel.account : null}
+            fillLoan={panel.mode === 'new' || panel.fillLoan === true}
             sortOrder={nextSortOrder(all)}
             onDone={() => setPanel(null)}
           />

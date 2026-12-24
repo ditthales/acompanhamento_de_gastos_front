@@ -113,6 +113,29 @@ describe('Primeiro acesso (FE-014)', () => {
     expect(screen.queryByRole('button', { name: /Continuar|Pular/ })).not.toBeInTheDocument();
   });
 
+  it('empréstimo cadastrado aqui vira despesa do primeiro ciclo (FE-124)', async () => {
+    const posts = spyPosts();
+    const { user } = renderAt();
+    await click(user, 'Empréstimo');
+    await user.type(await input(/^Valor da parcela/), '350');
+    await user.type(await input(/^Número de parcelas/), '12');
+    await user.type(await input(/^Próxima parcela/), '6');
+    await click(user, 'Salvar');
+    const list = await screen.findByRole('list', { name: 'Contas cadastradas' });
+    expect(await within(list).findByText(/Parcela 6 de 12, R\$\s350,00 por mês/)).toBeVisible();
+    expect(posts.map((p) => p.resource)).toEqual(['accounts', 'installment-plans']);
+    await click(user, 'Continuar');
+    await click(user, 'Pular este passo');
+    await click(user, 'Pular este passo');
+    await click(user, 'Criar ciclo');
+    await waitFor(() => expect(db.cycles).toHaveLength(1));
+    // A parcela informada é a do mês do ciclo criado, então o servidor a lança nele (BE-052).
+    expect(posts[1]!.body).toMatchObject({
+      current_installment: 6,
+      current_reference_month: posts[2]!.body.reference_month,
+    });
+  });
+
   it('o passo Divisão só aparece se houver pessoa cadastrada', async () => {
     const { user, unmount } = renderAt();
     await skipTo(user, 'recurring');
