@@ -10,6 +10,7 @@ import type { Transaction } from '@/features/transactions/types';
 import { db, inWorkspace } from '../db';
 import { goalChecklistItems } from '../goal-plans';
 import { personCycleAmounts, personCycleBalances, personName } from '../person-balances';
+import { cycleBudgets } from './budgets';
 
 /**
  * As views do backend (`cycle_checklist`, `cycle_summary` e `cycle_category_totals`, BE-058 a
@@ -110,7 +111,23 @@ export function checklistItems(ws: string, cycleId: string): ChecklistItem[] {
     forecast_in_cents: b.forecast_in_cents,
   }));
 
-  return [...statements, ...loose, ...people, ...goalChecklistItems(ws, cycleId)];
+  // O que falta gastar de cada orçamento aberto (BE-167).
+  const budgets: ChecklistItem[] = cycleBudgets(ws, cycleId)
+    .items.filter((b) => b.reserved_cents > 0)
+    .map((b) => ({
+      item_kind: 'budget',
+      item_id: b.category_id,
+      label: b.name,
+      type: 'expense',
+      due_date: null,
+      amount_cents: b.reserved_cents,
+      pending_cents: b.reserved_cents,
+      is_settled: false,
+      limit_cents: b.limit_cents,
+      spent_cents: b.spent_cents,
+    }));
+
+  return [...statements, ...loose, ...people, ...goalChecklistItems(ws, cycleId), ...budgets];
 }
 
 /**
@@ -156,6 +173,7 @@ export function cycleSummary(ws: string, cycleId: string): CycleSummary {
     projected_balance_cents: pendingIncome - pendingExpense,
     total_income_cents: sum('income', 'amount_cents'),
     total_expense_cents: sum('expense', 'amount_cents'),
+    budget_reserved_cents: cycleBudgets(ws, cycleId).totals.reserved_cents,
     pending_count: items.filter((i) => !i.is_settled).length,
     items_count: items.length,
   };
@@ -214,6 +232,7 @@ export function categoryTotals(
     items,
     total_cents: total,
     positive_balance_cents: Math.max(cycleSummary(ws, cycleId).projected_balance_cents, 0),
+    budget_reserved_cents: cycleBudgets(ws, cycleId).totals.reserved_cents,
   };
 }
 

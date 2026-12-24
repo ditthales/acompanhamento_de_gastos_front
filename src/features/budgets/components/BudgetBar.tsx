@@ -3,8 +3,9 @@ import { formatMoney } from '@/lib/money';
 import type { CycleBudget } from '../types';
 import classes from './CycleBudgets.module.css';
 
-/** O que falta ou passou, por extenso: "restam R$ 80,00", "passou R$ 40,00". */
-export function remainingText({ remaining_cents, spent_cents }: CycleBudget): string {
+/** O que falta ou passou, por extenso: "restam R$ 80,00", "passou R$ 40,00" ou "fechado". */
+export function remainingText({ remaining_cents, spent_cents, is_closed }: CycleBudget): string {
+  if (is_closed) return t('dashboard.budgets.closed');
   if (remaining_cents < 0) {
     return t('dashboard.budgets.over', { value: formatMoney(-remaining_cents) });
   }

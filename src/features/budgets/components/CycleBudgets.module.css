@@ -17,7 +17,7 @@
   --status: light-dark(var(--mantine-color-teal-8), var(--mantine-color-teal-6));
   position: relative;
   display: grid;
-  grid-template-columns: minmax(0, 13rem) minmax(0, 1fr) 13rem 9.5rem;
+  grid-template-columns: minmax(0, 13rem) minmax(0, 1fr) 13rem 9.5rem auto;
   align-items: center;
   gap: var(--mantine-spacing-md);
   padding: 12px var(--mantine-spacing-md);
@@ -28,6 +28,11 @@
 
   &[data-status='over'] {
     --status: light-dark(var(--mantine-color-red-9), var(--mantine-color-red-6));
+  }
+
+  /* Fechado: nada mais a acompanhar, então a cor de estado sai. */
+  &[data-closed] {
+    --status: light-dark(var(--mantine-color-gray-6), var(--mantine-color-dark-2));
   }
 
   &:hover {
@@ -106,6 +111,13 @@
   }
 }
 
+/* Acima do link, que cobre a linha toda. */
+.action {
+  position: relative;
+  z-index: 1;
+  min-width: 4.5rem;
+}
+
 .footer {
   display: flex;
   flex-wrap: wrap;
@@ -127,9 +139,17 @@
   }
 
   .usage {
-    grid-column: 1 / -1;
+    grid-column: 1;
     grid-row: 3;
     text-align: left;
+  }
+
+  .action {
+    grid-column: 2;
+    grid-row: 3;
+    justify-self: end;
+    margin-right: -8px;
+    min-width: 0;
   }
 
   .status {

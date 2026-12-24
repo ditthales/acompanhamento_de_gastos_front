@@ -80,6 +80,11 @@ export function SummaryCards({ cycleId }: { cycleId: string }) {
                 income: formatMoney(s.total_income_cents),
                 expense: formatMoney(s.total_expense_cents),
               })}
+          {s.budget_reserved_cents > 0 && (
+            <span className={classes.reserved}>
+              {t('dashboard.summary.reserved', { value: formatMoney(s.budget_reserved_cents) })}
+            </span>
+          )}
         </span>
         {s.items_count > 0 && (
           <span className={classes.progress}>
