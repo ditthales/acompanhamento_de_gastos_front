@@ -24,13 +24,19 @@ export function useBudgets(cycleId: string | null | undefined) {
   });
 }
 
-/** Os limites cadastrados e o gasto contra limite de todos os ciclos: o padrão vale em todos. */
+/** O que mostra a reserva dos orçamentos num ciclo (BE-167). */
+const RESERVED_VIEWS: unknown[] = ['budgets', 'summary', 'checklist', 'category-totals'];
+
+/**
+ * Os limites cadastrados e, em todos os ciclos, o que depende deles: o padrão vale em todos, e o que
+ * falta gastar entra nas despesas.
+ */
 export const invalidateBudgets = (qc: QueryClient, ws: string) =>
   Promise.all([
     qc.invalidateQueries({ queryKey: keys.budgetsAll(ws) }),
     qc.invalidateQueries({
       queryKey: keys.cycles(ws),
-      predicate: ({ queryKey }) => queryKey[4] === 'budgets',
+      predicate: ({ queryKey }) => RESERVED_VIEWS.includes(queryKey[4]),
     }),
   ]);
 

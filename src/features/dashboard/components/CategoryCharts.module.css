@@ -65,6 +65,25 @@
   );
 }
 
+/* "Reservado em orçamentos": mesmo cinza, pontilhado, para não se confundir com o saldo. */
+.dot {
+  fill: var(--mantine-color-gray-6);
+}
+
+.dotSwatch {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  margin-top: 3px;
+  border-radius: 3px;
+  background: radial-gradient(
+      circle,
+      var(--mantine-color-gray-6) 0 1.2px,
+      var(--mantine-color-gray-1) 1.5px
+    )
+    0 0 / 4.67px 4.67px;
+}
+
 .legend {
   min-width: 0;
   max-width: 32rem;

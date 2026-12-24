@@ -2573,7 +2573,7 @@ export interface paths {
     get?: never;
     /**
      * Definir o orçamento de uma categoria
-     * @description Cria ou troca o limite de gasto da categoria: o padrão ou, com `cycle_id`, o de um ciclo só. O limite da categoria principal conta também as subcategorias; o da subcategoria conta só ela. O orçamento só avisa: não bloqueia lançamento nem entra no saldo projetado. Mudar o padrão não altera ciclos já fechados: ao fechar, o ciclo guarda os limites que valiam. Categoria só de receita dá `422 category_scope_mismatch`; arquivada, `422 archived_reference`; ciclo que não existe, `422 INVALID_REFERENCE`; ciclo fechado, `409 CYCLE_CLOSED`.
+     * @description Cria ou troca o limite de gasto da categoria: o padrão ou, com `cycle_id`, o de um ciclo só. O limite da categoria principal conta também as subcategorias; o da subcategoria conta só ela. Não bloqueia lançamento. Nas despesas do ciclo conta o maior entre o limite e o gasto, até o orçamento ser fechado nele. Mudar o padrão não altera ciclos já fechados: ao fechar, o ciclo guarda os limites que valiam. Categoria só de receita dá `422 category_scope_mismatch`; arquivada, `422 archived_reference`; ciclo que não existe, `422 INVALID_REFERENCE`; ciclo fechado, `409 CYCLE_CLOSED`.
      */
     put: {
       parameters: {
@@ -2771,7 +2771,7 @@ export interface paths {
     };
     /**
      * Orçamentos do ciclo
-     * @description Para cada categoria com limite, quanto foi gasto no ciclo e quanto resta. O gasto é a **minha parte**, a mesma de `category-totals?share=mine`; o limite da categoria principal soma as subcategorias. Pai e filha podem ter limite ao mesmo tempo, e aí só o pai entra em `totals`. Sem limites, `items` vem vazio e os totais, 0. Ciclo fechado só mostra os limites guardados nele ao fechar: limite padrão criado depois não entra. O orçamento só avisa: não bloqueia lançamento nem entra no saldo projetado. Ciclo que não existe no workspace dá `404 NOT_FOUND`.
+     * @description Para cada categoria com limite, quanto foi gasto no ciclo e quanto resta. O gasto é a **minha parte**, a mesma de `category-totals?share=mine`; o limite da categoria principal soma as subcategorias. Pai e filha podem ter limite ao mesmo tempo, e aí só o pai entra em `totals`. Sem limites, `items` vem vazio e os totais, 0. Ciclo fechado só mostra os limites guardados nele ao fechar: limite padrão criado depois não entra. O que falta gastar de cada um (`reserved_cents`) entra nas despesas do ciclo, até o orçamento ser fechado. Ciclo que não existe no workspace dá `404 NOT_FOUND`.
      */
     get: {
       parameters: {
@@ -2834,6 +2834,200 @@ export interface paths {
     };
     put?: never;
     post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/workspaces/{workspaceId}/cycles/{id}/budgets/{categoryId}/close': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Fechar um orçamento no ciclo
+     * @description A partir daqui só o gasto real da categoria entra nas despesas deste ciclo, e o que sobrou do limite deixa de ser reservado. Os outros ciclos não mudam. Já fechado: nada muda. Devolve os orçamentos do ciclo. Ciclo que não existe ou categoria sem limite nele dá `404 NOT_FOUND`; ciclo fechado, `409 CYCLE_CLOSED`.
+     */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          workspaceId: string;
+          id: string;
+          categoryId: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Default Response */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['CycleBudgets'];
+          };
+        };
+        /** @description Default Response */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        429: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/workspaces/{workspaceId}/cycles/{id}/budgets/{categoryId}/reopen': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Reabrir um orçamento no ciclo
+     * @description Desfaz o fechamento: volta a valer o maior entre o limite e o gasto. Já aberto: nada muda. Devolve os orçamentos do ciclo. Erros iguais aos de fechar.
+     */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          workspaceId: string;
+          id: string;
+          categoryId: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Default Response */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['CycleBudgets'];
+          };
+        };
+        /** @description Default Response */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        429: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
     delete?: never;
     options?: never;
     head?: never;
@@ -3764,7 +3958,7 @@ export interface paths {
     };
     /**
      * Resumo do ciclo
-     * @description O Resumo do mês da planilha: quanto falta receber (`pending_income_cents`), quanto falta pagar (`pending_expense_cents`) e o saldo projetado, mais os totais e contagens do checklist (faturas, contas, valores a receber de pessoas e o que eu devo a elas). Marcar um item como pago reduz o `pending_*` pelo valor dele. Ciclo vazio devolve tudo 0. Ciclo que não existe no workspace dá `404 NOT_FOUND`.
+     * @description O Resumo do mês da planilha: quanto falta receber (`pending_income_cents`), quanto falta pagar (`pending_expense_cents`) e o saldo projetado, mais os totais e contagens do checklist (faturas, contas, valores a receber de pessoas, o que eu devo a elas e o que falta gastar dos orçamentos abertos, `budget_reserved_cents`). Marcar um item como pago reduz o `pending_*` pelo valor dele. Ciclo vazio devolve tudo 0. Ciclo que não existe no workspace dá `404 NOT_FOUND`.
      */
     get: {
       parameters: {
@@ -3920,7 +4114,7 @@ export interface paths {
     };
     /**
      * Checklist do ciclo
-     * @description O checklist de despesas e receitas da planilha (a coluna `pg`): faturas de cartão, lançamentos fora do cartão, valores a receber de pessoas, o que eu devo a elas e os aportes e retiradas das reservas, cada um com `is_settled` e `pending_cents` (quanto ainda falta). Cada item diz, por `item_kind`, como marcá-lo como pago: `statement` → `POST {ws}/statements/{id}/settle`; `transaction` → `POST {ws}/transactions/{id}/settle`; `goal_contribution` → `POST {ws}/goals/{id}/movements` com `fulfill_plan: true`; `receivable` e `payable` → `POST {ws}/settlements` com o que falta. Com valor combinado, só o combinado conta em `pending_cents`, e o resto aparece previsto (`forecast_in_cents`) no próximo ciclo não fechado. Pendentes primeiro, depois por vencimento e nome. Filtros `type` e `pending_only`. O total pendente bate com o resumo (`GET {ws}/cycles/{id}/summary`). Ciclo que não existe no workspace dá `404 NOT_FOUND`.
+     * @description O checklist de despesas e receitas da planilha (a coluna `pg`): faturas de cartão, lançamentos fora do cartão, valores a receber de pessoas, o que eu devo a elas e os aportes e retiradas das reservas, cada um com `is_settled` e `pending_cents` (quanto ainda falta). Cada item diz, por `item_kind`, como marcá-lo como pago: `statement` → `POST {ws}/statements/{id}/settle`; `transaction` → `POST {ws}/transactions/{id}/settle`; `goal_contribution` → `POST {ws}/goals/{id}/movements` com `fulfill_plan: true`; `receivable` e `payable` → `POST {ws}/settlements` com o que falta. O item `budget` é o que falta gastar de um orçamento aberto, e sai com `POST {ws}/cycles/{id}/budgets/{categoryId}/close`. Com valor combinado, só o combinado conta em `pending_cents`, e o resto aparece previsto (`forecast_in_cents`) no próximo ciclo não fechado. Pendentes primeiro, depois por vencimento e nome. Filtros `type` e `pending_only`. O total pendente bate com o resumo (`GET {ws}/cycles/{id}/summary`). Ciclo que não existe no workspace dá `404 NOT_FOUND`.
      */
     get: {
       parameters: {
@@ -4003,7 +4197,7 @@ export interface paths {
     };
     /**
      * Totais por categoria do ciclo
-     * @description Os totais de despesas por categoria e a pizza da planilha, com os lançamentos de todas as contas (receitas não entram). `group_by=parent` soma as subcategorias na categoria-pai. `amount_cents` é sempre o valor cheio e `my_amount_cents` a minha parte; `share` escolhe qual dos dois entra em `total_cents`, `percent` e na ordenação. Lançamentos sem categoria vêm como "Sem categoria" (`category_id: null`). `positive_balance_cents` é a fatia "Saldo positivo" (`max(saldo projetado, 0)`), que não é categoria. Estornos podem deixar uma linha negativa: a API devolve o valor real. Ciclo que não existe no workspace dá `404 NOT_FOUND`.
+     * @description Os totais de despesas por categoria e a pizza da planilha, com os lançamentos de todas as contas (receitas não entram). `group_by=parent` soma as subcategorias na categoria-pai. `amount_cents` é sempre o valor cheio e `my_amount_cents` a minha parte; `share` escolhe qual dos dois entra em `total_cents`, `percent` e na ordenação. Lançamentos sem categoria vêm como "Sem categoria" (`category_id: null`). `positive_balance_cents` é a fatia "Saldo positivo" (`max(saldo projetado, 0)`), que não é categoria; nem `budget_reserved_cents`, o que falta gastar dos orçamentos. Estornos podem deixar uma linha negativa: a API devolve o valor real. Ciclo que não existe no workspace dá `404 NOT_FOUND`.
      */
     get: {
       parameters: {
@@ -8188,6 +8382,8 @@ export interface components {
      *           "is_override": false,
      *           "spent_cents": 52000,
      *           "remaining_cents": 8000,
+     *           "reserved_cents": 8000,
+     *           "is_closed": false,
      *           "percent": 0.867,
      *           "status": "near"
      *         }
@@ -8195,7 +8391,8 @@ export interface components {
      *       "totals": {
      *         "limit_cents": 60000,
      *         "spent_cents": 52000,
-     *         "remaining_cents": 8000
+     *         "remaining_cents": 8000,
+     *         "reserved_cents": 8000
      *       }
      *     }
      */
@@ -8218,8 +8415,12 @@ export interface components {
         spent_cents: number;
         /** @description Limite − gasto. Negativo quando passou do limite. */
         remaining_cents: number;
+        /** @description Quanto ainda entra nas despesas do ciclo além do gasto: o que falta gastar do limite. 0 com o orçamento fechado, esgotado ou em ciclo fechado. No pai, já sem o reservado das filhas. */
+        reserved_cents: number;
         /** @description `true` se o limite é próprio deste ciclo. */
         is_override: boolean;
+        /** @description Orçamento fechado neste ciclo: só o gasto entra nas despesas. */
+        is_closed: boolean;
         /** @description Gasto ÷ limite, com 3 casas; passa de 1 acima do limite. Limite 0: 0 sem gasto e 1 com gasto. Gasto negativo: 0. */
         percent: number;
         /**
@@ -8228,7 +8429,7 @@ export interface components {
          */
         status: 'ok' | 'near' | 'over';
       }[];
-      /** @description Soma sem repetição: subcategoria cujo pai também tem limite não entra. */
+      /** @description Soma sem repetição: subcategoria cujo pai também tem limite não entra. `reserved_cents` soma todos, porque o do pai já desconta o das filhas. */
       totals: {
         /** @description Limite que vale no ciclo. */
         limit_cents: number;
@@ -8236,6 +8437,8 @@ export interface components {
         spent_cents: number;
         /** @description Limite − gasto. Negativo quando passou do limite. */
         remaining_cents: number;
+        /** @description Quanto ainda entra nas despesas do ciclo além do gasto: o que falta gastar do limite. 0 com o orçamento fechado, esgotado ou em ciclo fechado. No pai, já sem o reservado das filhas. */
+        reserved_cents: number;
       };
     };
     /**
@@ -8811,6 +9014,7 @@ export interface components {
      *       "projected_balance_cents": 270000,
      *       "total_income_cents": 1400000,
      *       "total_expense_cents": 1210000,
+     *       "budget_reserved_cents": 8000,
      *       "pending_count": 9,
      *       "items_count": 17
      *     }
@@ -8820,7 +9024,7 @@ export interface components {
       cycle_id: string;
       /** @description Receitas ainda não recebidas (inclui valores a receber de pessoas). */
       pending_income_cents: number;
-      /** @description Despesas ainda não pagas (faturas, contas e o que eu devo a pessoas). */
+      /** @description Despesas ainda não pagas (faturas, contas, o que eu devo a pessoas e o reservado nos orçamentos). */
       pending_expense_cents: number;
       /** @description `pending_income_cents − pending_expense_cents`. */
       projected_balance_cents: number;
@@ -8828,6 +9032,8 @@ export interface components {
       total_income_cents: number;
       /** @description Todas as despesas do ciclo, pagas ou não. */
       total_expense_cents: number;
+      /** @description O que falta gastar dos orçamentos abertos. Já está nas despesas acima. */
+      budget_reserved_cents: number;
       /** @description Itens do checklist ainda não quitados. */
       pending_count: number;
       /** @description Total de itens do checklist. */
@@ -8842,7 +9048,7 @@ export interface components {
        * @description Id da fatura (`account_statements.id`).
        */
       item_id: string;
-      /** @description Nome do cartão, da pessoa ou da reserva, ou descrição do lançamento. */
+      /** @description Nome do cartão, da pessoa, da reserva ou da categoria, ou descrição do lançamento. */
       label: string;
       /**
        * @description `expense` (a pagar) ou `income` (a receber).
@@ -8885,7 +9091,7 @@ export interface components {
        * @description Id do lançamento (`transactions.id`).
        */
       item_id: string;
-      /** @description Nome do cartão, da pessoa ou da reserva, ou descrição do lançamento. */
+      /** @description Nome do cartão, da pessoa, da reserva ou da categoria, ou descrição do lançamento. */
       label: string;
       /**
        * @description `expense` (a pagar) ou `income` (a receber).
@@ -8916,7 +9122,7 @@ export interface components {
        * @description Id da pessoa (`people.id`).
        */
       item_id: string;
-      /** @description Nome do cartão, da pessoa ou da reserva, ou descrição do lançamento. */
+      /** @description Nome do cartão, da pessoa, da reserva ou da categoria, ou descrição do lançamento. */
       label: string;
       /**
        * @description `expense` (a pagar) ou `income` (a receber).
@@ -8951,7 +9157,7 @@ export interface components {
        * @description Id da pessoa (`people.id`).
        */
       item_id: string;
-      /** @description Nome do cartão, da pessoa ou da reserva, ou descrição do lançamento. */
+      /** @description Nome do cartão, da pessoa, da reserva ou da categoria, ou descrição do lançamento. */
       label: string;
       /**
        * @description `expense` (a pagar) ou `income` (a receber).
@@ -8986,7 +9192,7 @@ export interface components {
        * @description Id da reserva (`goals.id`).
        */
       item_id: string;
-      /** @description Nome do cartão, da pessoa ou da reserva, ou descrição do lançamento. */
+      /** @description Nome do cartão, da pessoa, da reserva ou da categoria, ou descrição do lançamento. */
       label: string;
       /**
        * @description `expense` (a pagar) ou `income` (a receber).
@@ -9015,7 +9221,7 @@ export interface components {
        * @description Id da reserva (`goals.id`).
        */
       item_id: string;
-      /** @description Nome do cartão, da pessoa ou da reserva, ou descrição do lançamento. */
+      /** @description Nome do cartão, da pessoa, da reserva ou da categoria, ou descrição do lançamento. */
       label: string;
       /**
        * @description `expense` (a pagar) ou `income` (a receber).
@@ -9030,6 +9236,35 @@ export interface components {
       pending_cents: number;
       /** @description Já marcado como pago (a coluna `pg` da planilha). */
       is_settled: boolean;
+    };
+    /** @description Reserva de um orçamento aberto: `amount_cents` é o que falta gastar do limite. Não se marca como paga: diminui com os gastos e sai com `POST {ws}/cycles/{id}/budgets/{categoryId}/close`. */
+    ChecklistBudgetItemInput: {
+      /** @constant */
+      item_kind: 'budget';
+      /**
+       * Format: uuid
+       * @description Id da categoria (`categories.id`).
+       */
+      item_id: string;
+      /** @description Nome do cartão, da pessoa, da reserva ou da categoria, ou descrição do lançamento. */
+      label: string;
+      /**
+       * @description `expense` (a pagar) ou `income` (a receber).
+       * @enum {string}
+       */
+      type: 'expense' | 'income';
+      /** @description Vencimento, quando houver. */
+      due_date: string | null;
+      /** @description Valor em centavos. */
+      amount_cents: number;
+      /** @description Quanto ainda falta pagar ou receber, em centavos. Quitado: 0. */
+      pending_cents: number;
+      /** @description Já marcado como pago (a coluna `pg` da planilha). */
+      is_settled: boolean;
+      /** @description Limite que vale no ciclo. */
+      limit_cents: number;
+      /** @description A minha parte do que já foi gasto. Já está nos outros itens. */
+      spent_cents: number;
     };
     /**
      * @description Checklist de despesas e receitas do ciclo (a coluna `pg` da planilha). Cada item diz, por `item_kind`, como marcá-lo como pago.
@@ -9121,6 +9356,7 @@ export interface components {
         | components['schemas']['ChecklistPayableItemInput']
         | components['schemas']['ChecklistGoalContributionItemInput']
         | components['schemas']['ChecklistGoalWithdrawalItemInput']
+        | components['schemas']['ChecklistBudgetItemInput']
       )[];
       /** @description Receitas: pendentes primeiro, depois por vencimento e nome. */
       incomes: (
@@ -9130,6 +9366,7 @@ export interface components {
         | components['schemas']['ChecklistPayableItemInput']
         | components['schemas']['ChecklistGoalContributionItemInput']
         | components['schemas']['ChecklistGoalWithdrawalItemInput']
+        | components['schemas']['ChecklistBudgetItemInput']
       )[];
     };
     /** @description Total de despesas de uma categoria no ciclo. */
@@ -9182,7 +9419,8 @@ export interface components {
      *         }
      *       ],
      *       "total_cents": 788000,
-     *       "positive_balance_cents": 270000
+     *       "positive_balance_cents": 270000,
+     *       "budget_reserved_cents": 8000
      *     }
      */
     CategoryTotalsInput: {
@@ -9194,6 +9432,8 @@ export interface components {
       total_cents: number;
       /** @description A fatia "Saldo positivo" da pizza: `max(projected_balance_cents, 0)` do resumo. Não é categoria e não entra em `total_cents`. */
       positive_balance_cents: number;
+      /** @description O que falta gastar dos orçamentos abertos, o mesmo do resumo. Os itens são só gastos reais, então não entra em `total_cents`. */
+      budget_reserved_cents: number;
     };
     /**
      * @description Fatura de um cartão num ciclo, com valor e situação.
@@ -9464,6 +9704,9 @@ export interface components {
         [key: string]: unknown;
       }[];
       budgets: {
+        [key: string]: unknown;
+      }[];
+      budget_closures: {
         [key: string]: unknown;
       }[];
       goals: {
@@ -11896,6 +12139,8 @@ export interface components {
      *           "is_override": false,
      *           "spent_cents": 52000,
      *           "remaining_cents": 8000,
+     *           "reserved_cents": 8000,
+     *           "is_closed": false,
      *           "percent": 0.867,
      *           "status": "near"
      *         }
@@ -11903,7 +12148,8 @@ export interface components {
      *       "totals": {
      *         "limit_cents": 60000,
      *         "spent_cents": 52000,
-     *         "remaining_cents": 8000
+     *         "remaining_cents": 8000,
+     *         "reserved_cents": 8000
      *       }
      *     }
      */
@@ -11926,8 +12172,12 @@ export interface components {
         spent_cents: number;
         /** @description Limite − gasto. Negativo quando passou do limite. */
         remaining_cents: number;
+        /** @description Quanto ainda entra nas despesas do ciclo além do gasto: o que falta gastar do limite. 0 com o orçamento fechado, esgotado ou em ciclo fechado. No pai, já sem o reservado das filhas. */
+        reserved_cents: number;
         /** @description `true` se o limite é próprio deste ciclo. */
         is_override: boolean;
+        /** @description Orçamento fechado neste ciclo: só o gasto entra nas despesas. */
+        is_closed: boolean;
         /** @description Gasto ÷ limite, com 3 casas; passa de 1 acima do limite. Limite 0: 0 sem gasto e 1 com gasto. Gasto negativo: 0. */
         percent: number;
         /**
@@ -11936,7 +12186,7 @@ export interface components {
          */
         status: 'ok' | 'near' | 'over';
       }[];
-      /** @description Soma sem repetição: subcategoria cujo pai também tem limite não entra. */
+      /** @description Soma sem repetição: subcategoria cujo pai também tem limite não entra. `reserved_cents` soma todos, porque o do pai já desconta o das filhas. */
       totals: {
         /** @description Limite que vale no ciclo. */
         limit_cents: number;
@@ -11944,6 +12194,8 @@ export interface components {
         spent_cents: number;
         /** @description Limite − gasto. Negativo quando passou do limite. */
         remaining_cents: number;
+        /** @description Quanto ainda entra nas despesas do ciclo além do gasto: o que falta gastar do limite. 0 com o orçamento fechado, esgotado ou em ciclo fechado. No pai, já sem o reservado das filhas. */
+        reserved_cents: number;
       };
     };
     /**
@@ -12549,6 +12801,7 @@ export interface components {
      *       "projected_balance_cents": 270000,
      *       "total_income_cents": 1400000,
      *       "total_expense_cents": 1210000,
+     *       "budget_reserved_cents": 8000,
      *       "pending_count": 9,
      *       "items_count": 17
      *     }
@@ -12558,7 +12811,7 @@ export interface components {
       cycle_id: string;
       /** @description Receitas ainda não recebidas (inclui valores a receber de pessoas). */
       pending_income_cents: number;
-      /** @description Despesas ainda não pagas (faturas, contas e o que eu devo a pessoas). */
+      /** @description Despesas ainda não pagas (faturas, contas, o que eu devo a pessoas e o reservado nos orçamentos). */
       pending_expense_cents: number;
       /** @description `pending_income_cents − pending_expense_cents`. */
       projected_balance_cents: number;
@@ -12566,6 +12819,8 @@ export interface components {
       total_income_cents: number;
       /** @description Todas as despesas do ciclo, pagas ou não. */
       total_expense_cents: number;
+      /** @description O que falta gastar dos orçamentos abertos. Já está nas despesas acima. */
+      budget_reserved_cents: number;
       /** @description Itens do checklist ainda não quitados. */
       pending_count: number;
       /** @description Total de itens do checklist. */
@@ -12580,7 +12835,7 @@ export interface components {
        * @description Id da fatura (`account_statements.id`).
        */
       item_id: string;
-      /** @description Nome do cartão, da pessoa ou da reserva, ou descrição do lançamento. */
+      /** @description Nome do cartão, da pessoa, da reserva ou da categoria, ou descrição do lançamento. */
       label: string;
       /**
        * @description `expense` (a pagar) ou `income` (a receber).
@@ -12623,7 +12878,7 @@ export interface components {
        * @description Id do lançamento (`transactions.id`).
        */
       item_id: string;
-      /** @description Nome do cartão, da pessoa ou da reserva, ou descrição do lançamento. */
+      /** @description Nome do cartão, da pessoa, da reserva ou da categoria, ou descrição do lançamento. */
       label: string;
       /**
        * @description `expense` (a pagar) ou `income` (a receber).
@@ -12654,7 +12909,7 @@ export interface components {
        * @description Id da pessoa (`people.id`).
        */
       item_id: string;
-      /** @description Nome do cartão, da pessoa ou da reserva, ou descrição do lançamento. */
+      /** @description Nome do cartão, da pessoa, da reserva ou da categoria, ou descrição do lançamento. */
       label: string;
       /**
        * @description `expense` (a pagar) ou `income` (a receber).
@@ -12689,7 +12944,7 @@ export interface components {
        * @description Id da pessoa (`people.id`).
        */
       item_id: string;
-      /** @description Nome do cartão, da pessoa ou da reserva, ou descrição do lançamento. */
+      /** @description Nome do cartão, da pessoa, da reserva ou da categoria, ou descrição do lançamento. */
       label: string;
       /**
        * @description `expense` (a pagar) ou `income` (a receber).
@@ -12724,7 +12979,7 @@ export interface components {
        * @description Id da reserva (`goals.id`).
        */
       item_id: string;
-      /** @description Nome do cartão, da pessoa ou da reserva, ou descrição do lançamento. */
+      /** @description Nome do cartão, da pessoa, da reserva ou da categoria, ou descrição do lançamento. */
       label: string;
       /**
        * @description `expense` (a pagar) ou `income` (a receber).
@@ -12753,7 +13008,7 @@ export interface components {
        * @description Id da reserva (`goals.id`).
        */
       item_id: string;
-      /** @description Nome do cartão, da pessoa ou da reserva, ou descrição do lançamento. */
+      /** @description Nome do cartão, da pessoa, da reserva ou da categoria, ou descrição do lançamento. */
       label: string;
       /**
        * @description `expense` (a pagar) ou `income` (a receber).
@@ -12768,6 +13023,35 @@ export interface components {
       pending_cents: number;
       /** @description Já marcado como pago (a coluna `pg` da planilha). */
       is_settled: boolean;
+    };
+    /** @description Reserva de um orçamento aberto: `amount_cents` é o que falta gastar do limite. Não se marca como paga: diminui com os gastos e sai com `POST {ws}/cycles/{id}/budgets/{categoryId}/close`. */
+    ChecklistBudgetItem: {
+      /** @constant */
+      item_kind: 'budget';
+      /**
+       * Format: uuid
+       * @description Id da categoria (`categories.id`).
+       */
+      item_id: string;
+      /** @description Nome do cartão, da pessoa, da reserva ou da categoria, ou descrição do lançamento. */
+      label: string;
+      /**
+       * @description `expense` (a pagar) ou `income` (a receber).
+       * @enum {string}
+       */
+      type: 'expense' | 'income';
+      /** @description Vencimento, quando houver. */
+      due_date: string | null;
+      /** @description Valor em centavos. */
+      amount_cents: number;
+      /** @description Quanto ainda falta pagar ou receber, em centavos. Quitado: 0. */
+      pending_cents: number;
+      /** @description Já marcado como pago (a coluna `pg` da planilha). */
+      is_settled: boolean;
+      /** @description Limite que vale no ciclo. */
+      limit_cents: number;
+      /** @description A minha parte do que já foi gasto. Já está nos outros itens. */
+      spent_cents: number;
     };
     /**
      * @description Checklist de despesas e receitas do ciclo (a coluna `pg` da planilha). Cada item diz, por `item_kind`, como marcá-lo como pago.
@@ -12859,6 +13143,7 @@ export interface components {
         | components['schemas']['ChecklistPayableItem']
         | components['schemas']['ChecklistGoalContributionItem']
         | components['schemas']['ChecklistGoalWithdrawalItem']
+        | components['schemas']['ChecklistBudgetItem']
       )[];
       /** @description Receitas: pendentes primeiro, depois por vencimento e nome. */
       incomes: (
@@ -12868,6 +13153,7 @@ export interface components {
         | components['schemas']['ChecklistPayableItem']
         | components['schemas']['ChecklistGoalContributionItem']
         | components['schemas']['ChecklistGoalWithdrawalItem']
+        | components['schemas']['ChecklistBudgetItem']
       )[];
     };
     /** @description Total de despesas de uma categoria no ciclo. */
@@ -12920,7 +13206,8 @@ export interface components {
      *         }
      *       ],
      *       "total_cents": 788000,
-     *       "positive_balance_cents": 270000
+     *       "positive_balance_cents": 270000,
+     *       "budget_reserved_cents": 8000
      *     }
      */
     CategoryTotals: {
@@ -12932,6 +13219,8 @@ export interface components {
       total_cents: number;
       /** @description A fatia "Saldo positivo" da pizza: `max(projected_balance_cents, 0)` do resumo. Não é categoria e não entra em `total_cents`. */
       positive_balance_cents: number;
+      /** @description O que falta gastar dos orçamentos abertos, o mesmo do resumo. Os itens são só gastos reais, então não entra em `total_cents`. */
+      budget_reserved_cents: number;
     };
     /**
      * @description Fatura de um cartão num ciclo, com valor e situação.
@@ -13202,6 +13491,9 @@ export interface components {
         [key: string]: unknown;
       }[];
       budgets: {
+        [key: string]: unknown;
+      }[];
+      budget_closures: {
         [key: string]: unknown;
       }[];
       goals: {

@@ -274,7 +274,7 @@ describe('Orçamentos (FE-090)', () => {
     expect(await axe(container)).toHaveNoViolations();
     expect(cycleBudgets(SEED_WS, SEED.cycles.closed)).toEqual({
       items: [],
-      totals: { limit_cents: 0, spent_cents: 0, remaining_cents: 0 },
+      totals: { limit_cents: 0, spent_cents: 0, remaining_cents: 0, reserved_cents: 0 },
     });
 
     await user.click(screen.getByRole('radio', { name: 'Todos os ciclos' }));

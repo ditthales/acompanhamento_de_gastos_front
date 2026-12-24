@@ -240,6 +240,11 @@ Alias `@/` aponta para `src/`.
 - **Receita não fica em cartão** (FE-125, D-018 do backend): com o tipo Receita, os formulários de
   recorrente e de lançamento não listam cartões (`excludeKinds={NOT_FOR_INCOME}` no `AccountPicker`),
   e trocar de Despesa para Receita limpa o cartão escolhido. Um cartão já gravado continua visível.
+- **Orçamento nas despesas do ciclo** (FE-126, D-019 do backend): o que falta gastar de cada orçamento
+  aberto entra em "A pagar" e no saldo projetado. No checklist é uma linha sem caixa
+  (`BudgetChecklistItem`), porque não se paga. `useCloseBudget` fecha e reabre só naquele ciclo, pelo
+  checklist ou pela lista de orçamentos. Na pizza, a reserva é uma fatia pontilhada fora do total. Por
+  isso `invalidateBudgets` refaz também resumo, checklist e gráficos de todos os ciclos.
 - **Categorias** (`/cadastros/categorias`, FE-021): a lista lê
   `GET {ws}/categories?include_archived=true` (`keys.categoriesAll`, abaixo de `keys.categories`)
   e monta a árvore pai › filhas com `categoryTree` (`features/categories/tree.ts`). O código é

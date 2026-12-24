@@ -112,14 +112,15 @@ describe('Categorias (FE-021)', () => {
       body: { name: 'Pet', code: 'LK', scope: 'expense', parent_id: null, color: null },
     });
     await waitFor(() => expect(within(branch('Pet')).getByText('LK')).toBeVisible());
-    // Invalida categorias e os gráficos por categoria de todos os ciclos.
+    // Invalida categorias e, em todos os ciclos, os gráficos e o que depende dos orçamentos.
     expect(invalidate).toHaveBeenCalledWith({ queryKey: keys.categories(SEED_WS) });
     const predicate = invalidate.mock.calls
       .map(([filters]) => filters?.predicate)
       .find((p) => p !== undefined)!;
     const totals = keys.categoryTotals(SEED_WS, 'c1', {});
     expect(predicate({ queryKey: totals } as never)).toBe(true);
-    expect(predicate({ queryKey: keys.summary(SEED_WS, 'c1') } as never)).toBe(false);
+    expect(predicate({ queryKey: keys.summary(SEED_WS, 'c1') } as never)).toBe(true);
+    expect(predicate({ queryKey: keys.statements(SEED_WS, 'c1') } as never)).toBe(false);
   });
 
   it('DUPLICATE_CODE marca o campo Código', async () => {

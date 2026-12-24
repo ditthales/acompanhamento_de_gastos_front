@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tansta
 import { api } from '@/api/client';
 import { keys } from '@/api/keys';
 import { useSession } from '@/features/auth/session';
+import { invalidateBudgets } from '@/features/budgets/api';
 import { wsPath } from '@/features/workspace/api';
 import type { CreateCategoryBody, UpdateCategoryBody } from '../schemas';
 import type { Category, CategoryList } from '../types';
@@ -12,21 +13,12 @@ function useWs(): string {
 }
 
 /**
- * Toda escrita invalida as categorias (a tela e os seletores, pelo prefixo), os orçamentos
- * (arquivar apaga o limite padrão, FE-090) e, em todos os ciclos, os gráficos por categoria e os
- * orçamentos (`queryKey[4]`), que mostram nome, código e cor.
+ * Toda escrita invalida as categorias (a tela e os seletores, pelo prefixo) e o que depende dos
+ * orçamentos (`invalidateBudgets`): os gráficos mostram nome, código e cor, e arquivar apaga o limite
+ * padrão (FE-090), que entra nas despesas do ciclo (FE-126).
  */
 export const invalidateCategories = (qc: QueryClient, ws: string) =>
-  Promise.all([
-    qc.invalidateQueries({ queryKey: keys.categories(ws) }),
-    qc.invalidateQueries({ queryKey: keys.budgetsAll(ws) }),
-    qc.invalidateQueries({
-      predicate: (q) =>
-        q.queryKey[0] === 'ws' &&
-        q.queryKey[1] === ws &&
-        (q.queryKey[4] === 'category-totals' || q.queryKey[4] === 'budgets'),
-    }),
-  ]);
+  Promise.all([qc.invalidateQueries({ queryKey: keys.categories(ws) }), invalidateBudgets(qc, ws)]);
 
 /** Categorias do workspace, arquivadas inclusive (BE-035 com `include_archived=true`). */
 export function useCategoryList() {

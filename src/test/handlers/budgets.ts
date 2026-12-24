@@ -30,6 +30,9 @@ const byCategoryOrder = (ws: string) => {
 const budgetsOf = (ws: string, cycleId: string | null) =>
   db.budgets.filter((b) => b.workspace_id === ws && b.cycle_id === cycleId);
 
+const isBudgetClosed = (cycleId: string, categoryId: string) =>
+  db.budgetClosures.some((c) => c.cycle_id === cycleId && c.category_id === categoryId);
+
 /** Situação do gasto contra o limite, pelos centavos (BE-122). */
 function usage(limit: number, spent: number) {
   const remaining_cents = limit - spent;
@@ -57,23 +60,33 @@ export function cycleBudgets(ws: string, cycleId: string): CycleBudgets {
   const expenses = inWorkspace(db.transactions, ws).filter(
     (tx) => tx.cycle_id === cycleId && tx.type === 'expense',
   );
-  const items = limits
-    .map((b): CycleBudget => {
-      const spent = expenses
-        .filter(
-          (tx) =>
-            tx.category_id === b.category_id ||
-            categories.find((c) => c.id === tx.category_id)?.parent_id === b.category_id,
-        )
-        .reduce((sum, tx) => sum + tx.my_amount_cents, 0);
-      return {
-        category_id: b.category_id,
-        ...categoryFields(ws, b.category_id),
-        limit_cents: b.amount_cents,
-        is_override: b.cycle_id !== null,
-        spent_cents: spent,
-        ...usage(b.amount_cents, spent),
-      };
+  const rows = limits.map((b) => {
+    const spent = expenses
+      .filter(
+        (tx) =>
+          tx.category_id === b.category_id ||
+          categories.find((c) => c.id === tx.category_id)?.parent_id === b.category_id,
+      )
+      .reduce((sum, tx) => sum + tx.my_amount_cents, 0);
+    const isClosed = isBudgetClosed(cycleId, b.category_id);
+    return {
+      category_id: b.category_id,
+      ...categoryFields(ws, b.category_id),
+      limit_cents: b.amount_cents,
+      is_override: b.cycle_id !== null,
+      spent_cents: spent,
+      is_closed: isClosed,
+      reserved_cents: closed || isClosed ? 0 : Math.max(b.amount_cents - spent, 0),
+      ...usage(b.amount_cents, spent),
+    };
+  });
+  // O reservado das filhas sai do reservado do pai (D-019).
+  const items = rows
+    .map((row): CycleBudget => {
+      const children = rows
+        .filter((r) => r.parent_id === row.category_id)
+        .reduce((sum, r) => sum + r.reserved_cents, 0);
+      return { ...row, reserved_cents: Math.max(row.reserved_cents - children, 0) };
     })
     .sort((a, b) => STATUS_ORDER[a.status] - STATUS_ORDER[b.status] || b.percent - a.percent);
   const counted = items.filter(
@@ -87,6 +100,7 @@ export function cycleBudgets(ws: string, cycleId: string): CycleBudgets {
       limit_cents: sum('limit_cents'),
       spent_cents: sum('spent_cents'),
       remaining_cents: sum('remaining_cents'),
+      reserved_cents: items.reduce((total, i) => total + i.reserved_cents, 0),
     },
   };
 }
@@ -171,6 +185,13 @@ export const budgetHandlers: RequestHandler[] = [
     if (error) return error;
     const gone = budgetsOf(auth.ws, cycleId).find((b) => b.category_id === params.categoryId);
     db.budgets = db.budgets.filter((b) => b !== gone);
+    // Fechamento sem limite não sobra: um limite novo nasce aberto.
+    db.budgetClosures = db.budgetClosures.filter((c) =>
+      db.budgets.some(
+        (b) =>
+          b.category_id === c.category_id && (b.cycle_id === null || b.cycle_id === c.cycle_id),
+      ),
+    );
     return noContent();
   }),
 
@@ -181,5 +202,30 @@ export const budgetHandlers: RequestHandler[] = [
       return notFound();
     }
     return HttpResponse.json(cycleBudgets(auth.ws, String(params.id)));
+  }),
+
+  // Fechar e reabrir só no ciclo (BE-167). Repetir não muda nada.
+  http.post(wsUrl('/cycles/:id/budgets/:categoryId/:action'), ({ request, params }) => {
+    const auth = access(request, params.ws, 'editor');
+    if ('error' in auth) return auth.error;
+    const cycleId = String(params.id);
+    const categoryId = String(params.categoryId);
+    const cycle = db.cycles.find((c) => c.workspace_id === auth.ws && c.id === cycleId);
+    if (!cycle) return notFound();
+    if (cycle.status === 'closed') return errorResponse(409, 'CYCLE_CLOSED');
+    if (!cycleBudgets(auth.ws, cycleId).items.some((i) => i.category_id === categoryId)) {
+      return notFound();
+    }
+    db.budgetClosures = db.budgetClosures.filter(
+      (c) => c.cycle_id !== cycleId || c.category_id !== categoryId,
+    );
+    if (params.action === 'close') {
+      db.budgetClosures.push({
+        workspace_id: auth.ws,
+        cycle_id: cycleId,
+        category_id: categoryId,
+      });
+    }
+    return HttpResponse.json(cycleBudgets(auth.ws, cycleId));
   }),
 ];

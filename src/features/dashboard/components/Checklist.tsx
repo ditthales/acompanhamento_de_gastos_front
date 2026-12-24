@@ -5,6 +5,10 @@ import { errorMessage } from '@/api/errors';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { useCan } from '@/features/auth/guards';
 import { useSession } from '@/features/auth/session';
+import {
+  BudgetChecklistItem,
+  isBudgetItem,
+} from '@/features/budgets/components/BudgetChecklistItem';
 import type { ChecklistItem as Item } from '@/features/cycles/types';
 import { GoalChecklistItem } from '@/features/goals/components/GoalChecklistItem';
 import { isGoalItem } from '@/features/goals/hooks/useGoalMovement';
@@ -30,7 +34,8 @@ const pendingTotal = (items: Item[]) => items.reduce((sum, i) => sum + i.pending
  * "Desfazer" por 5 s. Fatura paga em parte: a caixa completa o pagamento (FE-085). No saldo com uma pessoa, a caixa abre "Registrar acerto" (FE-071); no que eu
  * devo a ela, já no sentido "Paguei a" e com o valor (FE-080).
  * "Ajustar data" muda o vencimento só neste ciclo (`AdjustDatesDialog`, FE-119).
- * As reservas têm a própria linha (`GoalChecklistItem`, FE-094).
+ * As reservas e os orçamentos têm a própria linha (`GoalChecklistItem`, FE-094, e
+ * `BudgetChecklistItem`, FE-126).
  * Ciclo fechado ou `viewer`: caixas desabilitadas.
  */
 export function Checklist({ cycleId, readOnly }: { cycleId: string; readOnly: boolean }) {
@@ -125,6 +130,13 @@ export function Checklist({ cycleId, readOnly }: { cycleId: string; readOnly: bo
                       item={item}
                       cycleId={cycleId}
                       canSettle={canSettle}
+                    />
+                  ) : isBudgetItem(item) ? (
+                    <BudgetChecklistItem
+                      key={`${item.item_kind}-${item.item_id}`}
+                      item={item}
+                      cycleId={cycleId}
+                      canClose={canSettle}
                     />
                   ) : (
                     <ChecklistItem
