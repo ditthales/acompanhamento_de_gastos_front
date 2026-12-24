@@ -21,7 +21,7 @@ test('do cadastro ao ciclo seguinte, com a API de verdade', async ({ page, conte
 
     await button(page, 'Nubank').click();
     await field(page, 'Dia de fechamento').fill('25');
-    await field(page, 'Dia de vencimento').fill('5');
+    await field(page, 'Dia de vencimento').fill('28');
     await button(page, 'Salvar').click();
     await button(page, 'Continuar').click();
 
@@ -42,7 +42,7 @@ test('do cadastro ao ciclo seguinte, com a API de verdade', async ({ page, conte
     await button(page, 'Novo lançamento').click();
     const dialog = page.getByRole('dialog', { name: 'Novo lançamento' });
     await pick(page, dialog, 'Conta', 'Nubank');
-    // Dia 1º: depois do fechamento do cartão (25), a compra iria para a fatura seguinte.
+    // Dia 1º: depois do fechamento do cartão (25), a compra iria para a fatura do ciclo seguinte.
     const today = await field(dialog, 'Data').inputValue();
     await field(dialog, 'Data').fill(`${today.slice(0, 8)}01`);
     await field(dialog, 'Descrição').fill('Compras do mês');

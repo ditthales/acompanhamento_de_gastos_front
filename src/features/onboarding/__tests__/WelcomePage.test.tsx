@@ -10,7 +10,7 @@ import { createSessionStore, type SessionStore } from '@/features/auth/session-s
 import { addMonths, todayIn } from '@/lib/dates';
 import { readPreference } from '@/lib/storage';
 import { db } from '@/test/db';
-import { makeAccount, makePerson } from '@/test/factories';
+import { makeAccount, makePerson, makeRecurring } from '@/test/factories';
 import { wsUrl } from '@/test/handlers';
 import { SEED, SEED_WS } from '@/test/seed';
 import { server } from '@/test/server';
@@ -174,6 +174,63 @@ describe('Primeiro acesso (FE-014)', () => {
     expect(await axe(container)).toHaveNoViolations();
   });
 
+  it('o período vem do dia do salário e mostra quando cada conta vence (FE-117)', async () => {
+    db.recurring.push(
+      {
+        ...makeRecurring({
+          type: 'income',
+          description: 'Salário',
+          amount_cents: 500000,
+          day_of_month: 28,
+          starts_on_month: '2026-01-01',
+        }),
+        workspace_id: SEED_WS,
+      },
+      {
+        ...makeRecurring({
+          type: 'expense',
+          description: 'Aluguel',
+          day_of_month: 10,
+          account_id: null,
+          starts_on_month: '2026-01-01',
+        }),
+        workspace_id: SEED_WS,
+      },
+    );
+    const { user, container } = renderAt();
+    await step('accounts');
+    await click(user, 'Pular este passo');
+    await step('people');
+    await click(user, 'Pular este passo');
+    await step('recurring');
+    await click(user, 'Continuar');
+    await step('cycle');
+
+    expect(await input(/Dia do salário/)).toHaveValue('28');
+    fireEvent.change(screen.getByLabelText(/Mês de referência/), { target: { value: '2026-12' } });
+    expect(screen.getByLabelText(/Início/)).toHaveValue('2026-12-28');
+    expect(screen.getByLabelText(/Fim/)).toHaveValue('2027-01-27');
+    expect(screen.getByText('dez-26-jan-27')).toBeVisible();
+    expect(
+      screen.getByText('O salário de 28/12/2026 paga o que vence até 27/01/2027.'),
+    ).toBeVisible();
+    expect(screen.getByText('Aluguel')).toBeVisible();
+    expect(screen.getByText('10/01')).toBeVisible();
+    expect(await axe(container)).toHaveNoViolations();
+  });
+
+  it('dia do salário inválido mostra o erro no campo e não cria', async () => {
+    const posts = spyPosts();
+    const { user } = renderAt();
+    await skipTo(user, 'cycle');
+    const payday = await input(/Dia do salário/);
+    await user.clear(payday);
+    await user.type(payday, '32');
+    await click(user, 'Criar ciclo');
+    expect(await screen.findByText('Use um dia de 1 a 31.')).toBeVisible();
+    expect(posts).toHaveLength(0);
+  });
+
   it('pular tudo cria um ciclo vazio com status open e abre o painel', async () => {
     const posts = spyPosts();
     const { user } = renderAt();
@@ -232,8 +289,14 @@ describe('Primeiro acesso (FE-014)', () => {
 
     await step('cycle');
     const month = todayIn('America/Sao_Paulo').slice(0, 7);
-    await click(user, 'Alinhar ao fechamento do Nubank (dia 4)');
+    const payday = await input(/Dia do salário/);
+    expect(payday).toHaveValue('1');
+    await user.clear(payday);
+    await user.type(payday, '5');
     expect(screen.getByLabelText(/Início/)).toHaveValue(`${month}-05`);
+    expect(screen.getByLabelText(/Fim/)).toHaveValue(
+      `${addMonths(`${month}-01`, 1).slice(0, 7)}-04`,
+    );
     await click(user, 'Criar ciclo');
 
     expect(await screen.findByText('Ciclo criado com 2 itens recorrentes.')).toBeVisible();

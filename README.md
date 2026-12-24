@@ -202,7 +202,9 @@ Alias `@/` aponta para `src/`.
   usam os formulários dos cadastros com `compact` e `initial` (sugestões em `suggestions.ts`), e
   cada item é salvo na hora. Os recorrentes vão com `apply_to_open_cycles: false`, porque o ciclo
   do passo 5 já nasce com eles; num mês anterior ao corrente, o passo avisa que ficam de fora.
-  "Alinhar ao fechamento" usa o primeiro cartão com dia de fechamento (`alignedToClosing`).
+  O período do ciclo sai do dia do salário (FE-117, D-016 do backend): `suggestedPayday` traz o dia da
+  maior receita recorrente, `fromPayday` calcula as datas e `upcomingDues` lista em que data cai cada
+  conta já cadastrada (`dayInCycle`, a mesma conta do backend).
   "Configurar depois" leva a `/ciclos`, cujo estado vazio tem o link para continuar.
 - **Cadastro por convite** (FE-111): `GET /v1/auth/registration` diz o modo. Em `invite`, `/cadastro`
   pede o código (ou o link inteiro colado); em `closed`, só avisa; se a leitura falhar, mostra o

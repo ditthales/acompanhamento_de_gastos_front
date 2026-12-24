@@ -83,6 +83,22 @@ export function addDays(iso: string, days: number): string {
   });
 }
 
+/** O dia `day` (limitado ao fim do mês) no mesmo mês de `iso`: `onDay('2027-02-10', 31)` → 28/02. */
+export function onDay(iso: string, day: number): string {
+  const { year, month } = parseIsoDate(iso);
+  return toIsoDate({ year, month, day: clampDay(year, month, day) });
+}
+
+/**
+ * Quando o dia `day` cai dentro do ciclo, a mesma conta do backend (BE-155): é por ela que vencem as
+ * contas e as faturas. Ciclo de 28/12 a 27/01: dia 5 → 05/01, dia 29 → 29/12.
+ */
+export function dayInCycle(cycle: { start_date: string; end_date: string }, day: number): string {
+  let date = onDay(cycle.start_date, day);
+  if (date < cycle.start_date) date = onDay(addMonths(onDay(cycle.start_date, 1), 1), day);
+  return date > cycle.end_date ? cycle.end_date : date;
+}
+
 /**
  * Hoje (`YYYY-MM-DD`) no fuso do usuário (`America/Sao_Paulo`); sem fuso, o do navegador.
  * `now` é para os testes.
