@@ -20,7 +20,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import { applyFieldErrors, errorMessage, isApiError } from '@/api/errors';
-import { AccountPicker } from '@/components/AccountPicker';
+import { AccountPicker, NOT_FOR_INCOME } from '@/components/AccountPicker';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { CategoryPicker } from '@/components/CategoryPicker';
 import { MoneyInput } from '@/components/MoneyInput';
@@ -224,7 +224,11 @@ export function TransactionForm({
 
   const changeType = (next: 'expense' | 'income') => {
     setValue('type', next);
-    if (next === 'income') changePayer(null);
+    if (next === 'income') {
+      changePayer(null);
+      const chosen = accounts.find((a) => a.id === form.getValues('account_id'));
+      if (chosen && NOT_FOR_INCOME.includes(chosen.kind)) setValue('account_id', null);
+    }
     const category = categories.find((c) => c.id === form.getValues('category_id'));
     if (category && category.scope !== 'both' && category.scope !== next) {
       setValue('category_id', null);
@@ -355,8 +359,10 @@ export function TransactionForm({
           await overBudget(),
         ),
       );
-      // Paga por outra pessoa não usa conta: a última usada continua a mesma.
-      if (!payerOf(values)) writePreference(lastAccountKey(user?.id), values.account_id);
+      // Paga por outra pessoa não usa conta, e a receita sem conta pode ter vindo de um cartão que ela
+      // não aceita: a última usada continua a mesma.
+      if (!payerOf(values) && (values.type === 'expense' || values.account_id !== null))
+        writePreference(lastAccountKey(user?.id), values.account_id);
       if (values.type === 'expense') rememberRule(values.category_id, split);
       if (!another) {
         onClose();
@@ -433,6 +439,9 @@ export function TransactionForm({
               render={({ field }) => (
                 <AccountPicker
                   label={t('transactions.form.account')}
+                  description={isIncome ? t('transactions.form.accountIncomeHint') : undefined}
+                  inputWrapperOrder={['label', 'input', 'description', 'error']}
+                  excludeKinds={isIncome ? NOT_FOR_INCOME : undefined}
                   disabled={locked}
                   value={field.value}
                   onChange={(id) => field.onChange(id)}

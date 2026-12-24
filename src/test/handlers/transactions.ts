@@ -189,6 +189,9 @@ function create(body: CreateTransactionBody, ws: string, userId: string): Transa
   if (body.account_id && !account) {
     return errorResponse(422, 'INVALID_REFERENCE', [{ field: 'account_id', issue: 'not_found' }]);
   }
+  if (body.type === 'income' && account?.kind === 'credit_card') {
+    return businessRule('income_on_credit_card', { field: 'account_id' });
+  }
 
   // Pagamento (BE-071): cartão nunca; sem vencimento e sem `settled`, nasce pago.
   const isCard = account?.kind === 'credit_card';
@@ -374,6 +377,11 @@ export const transactionHandlers: RequestHandler[] = [
       rest.paid_by_person_id = payerId(rest.paid_by_person_id, auth.ws);
     }
     const next = { ...tx, ...rest };
+    const onCard = db.accounts.find((a) => a.id === next.account_id)?.kind === 'credit_card';
+    const moved = next.type !== tx.type || next.account_id !== tx.account_id;
+    if (moved && next.type === 'income' && onCard) {
+      return businessRule('income_on_credit_card', { field: 'account_id' });
+    }
     if (next.paid_by_person_id) {
       const parts = sharesOf(
         {

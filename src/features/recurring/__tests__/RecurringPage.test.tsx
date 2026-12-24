@@ -110,6 +110,52 @@ describe('Itens recorrentes (FE-024)', () => {
     expect(within(form).getByText('Quem paga')).toBeVisible();
   });
 
+  it('receita não oferece cartão, e trocar o tipo limpa o cartão escolhido (FE-125)', async () => {
+    const calls = spyWrites();
+    const { user } = await renderRecurring();
+    const form = await openNew(user);
+    const account = within(form).getByRole('combobox', { name: 'Conta' });
+    await user.click(account);
+    await user.click(await screen.findByRole('option', { name: 'Nubank' }));
+    expect(account).toHaveValue('Nubank');
+
+    await user.click(within(form).getByRole('radio', { name: 'Receita' }));
+    expect(account).toHaveValue('');
+    expect(within(form).getByText(/Cartão de crédito não recebe receita/)).toBeVisible();
+    await user.click(account);
+    expect(await screen.findByRole('option', { name: 'Conta corrente' })).toBeInTheDocument();
+    expect(screen.queryByRole('option', { name: 'Nubank' })).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('option', { name: 'Conta corrente' }));
+    await user.type(within(form).getByRole('textbox', { name: /Descrição/ }), 'Mesada');
+    await user.type(within(form).getByRole('textbox', { name: /Valor por ciclo/ }), '100');
+    await user.click(within(form).getByRole('button', { name: 'Salvar' }));
+    await waitFor(() => expect(calls[0]?.body).toBeDefined());
+    expect(calls[0]!.body).toMatchObject({ type: 'income', account_id: SEED.accounts.checking });
+  });
+
+  it('receita antiga em cartão: mostra o cartão e o erro do servidor no campo (FE-125)', async () => {
+    addTemplate({
+      type: 'income',
+      description: 'Mesada',
+      account_id: SEED.accounts.nubank,
+      category_id: null,
+    });
+    const { user } = await renderRecurring();
+    await user.click(within(row('Mesada')).getByRole('button', { name: /Editar/ }));
+    const form = await screen.findByRole('form', { name: 'Editar Mesada' });
+    const account = within(form).getByRole('combobox', { name: 'Conta' });
+    await waitFor(() => expect(account).toHaveValue('Nubank'));
+    const amount = within(form).getByRole('textbox', { name: /Valor por ciclo/ });
+    await user.clear(amount);
+    await user.type(amount, '200');
+    await user.click(within(form).getByRole('button', { name: 'Salvar' }));
+    expect(
+      await within(form).findByText('Cartão de crédito não recebe receita. Escolha outra conta.'),
+    ).toBeVisible();
+    expect(account).toBeInvalid();
+  });
+
   it('fim antes do início bloqueia', async () => {
     const calls = spyWrites();
     const { user } = await renderRecurring();
