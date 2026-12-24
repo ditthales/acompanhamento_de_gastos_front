@@ -1,5 +1,6 @@
 import { z } from '@/lib/zod';
 import { t } from '@/i18n/pt-BR';
+import type { SplitBody } from '@/features/split-rules/lib/split-editor';
 import type { RecurringTemplate } from './types';
 
 /**
@@ -17,6 +18,9 @@ const fields = {
   category_id: z.uuid().nullable().optional(),
   counterparty_person_id: z.uuid().nullable().optional(),
   split_rule_id: z.uuid().nullable().optional(),
+  shares: z
+    .array(z.strictObject({ person_id: z.uuid(), amount_cents: z.number().int().positive() }))
+    .optional(),
   day_of_month: z.number().int().min(1).max(31).nullable().optional(),
   starts_on_month: month,
   ends_on_month: month.nullable().optional(),
@@ -85,7 +89,6 @@ export const recurringFormSchema = z
     account_id: z.string().nullable(),
     category_id: z.string().nullable(),
     counterparty_person_id: z.string().nullable(),
-    split_rule_id: z.string().nullable(),
     starts_on: z.string().regex(/^\d{4}-\d{2}$/, t('recurring.validation.month')),
     ends_on: z
       .string()
@@ -120,13 +123,18 @@ export function recurringFormDefaults(
     account_id: template?.account_id ?? null,
     category_id: template?.category_id ?? null,
     counterparty_person_id: template?.counterparty_person_id ?? null,
-    split_rule_id: template?.split_rule_id ?? null,
     starts_on: toMonthInput(template?.starts_on_month ?? currentMonth),
     ends_on: toMonthInput(template?.ends_on_month ?? null),
     // Criar: "lançar também nos ciclos abertos" vem marcado. Editar: "atualizar pendentes" não.
     apply: !template,
   };
 }
+
+/** Corpo do `PATCH` com o que mudou, inclusive a divisão. */
+export type RecurringChanges = Partial<RecurringFields> & {
+  split_rule_id?: string | null;
+  shares?: { person_id: string; amount_cents: number }[];
+};
 
 export interface RecurringFields {
   type: 'expense' | 'income';
@@ -136,12 +144,11 @@ export interface RecurringFields {
   account_id: string | null;
   category_id: string | null;
   counterparty_person_id: string | null;
-  split_rule_id: string | null;
   starts_on_month: string;
   ends_on_month: string | null;
 }
 
-/** Formulário → campos da API. Receita nunca leva regra de divisão. */
+/** Formulário → campos da API. A divisão fica no `SplitState`, fora daqui (FE-128). */
 export function toRecurringFields(v: RecurringFormData): RecurringFields {
   return {
     type: v.type,
@@ -151,30 +158,33 @@ export function toRecurringFields(v: RecurringFormData): RecurringFields {
     account_id: v.account_id,
     category_id: v.category_id,
     counterparty_person_id: v.counterparty_person_id,
-    split_rule_id: v.type === 'income' ? null : v.split_rule_id,
     starts_on_month: fromMonthInput(v.starts_on)!,
     ends_on_month: fromMonthInput(v.ends_on),
   };
 }
 
-/** Só o que mudou em relação ao modelo (corpo do `PATCH`, sem `apply_to_pending`). */
+/**
+ * Só o que mudou em relação ao modelo (corpo do `PATCH`, sem `apply_to_pending`). `split` já vem só
+ * com o que mudou (`splitChange`).
+ */
 export function recurringChanges(
   template: RecurringTemplate,
   v: RecurringFormData,
-): Partial<RecurringFields> {
+  split: SplitBody = {},
+): RecurringChanges {
   const next = toRecurringFields(v);
   const body: Partial<Record<keyof RecurringFields, unknown>> = {};
   for (const key of Object.keys(next) as (keyof RecurringFields)[]) {
     if (next[key] !== (template[key] ?? null)) body[key] = next[key];
   }
-  return body as Partial<RecurringFields>;
+  return { ...(body as Partial<RecurringFields>), ...split };
 }
 
 /**
  * Campos que mudam o lançamento gerado (BE-092 reescreve descrição, valor, referências, vencimento e
  * partes). Mudar só início ou fim não mexe nos lançamentos já gerados.
  */
-const TRANSACTION_FIELDS: (keyof RecurringFields)[] = [
+const TRANSACTION_FIELDS: (keyof RecurringChanges)[] = [
   'type',
   'description',
   'amount_cents',
@@ -183,9 +193,10 @@ const TRANSACTION_FIELDS: (keyof RecurringFields)[] = [
   'category_id',
   'counterparty_person_id',
   'split_rule_id',
+  'shares',
 ];
 
-export const changesTransactions = (changes: Partial<RecurringFields>) =>
+export const changesTransactions = (changes: RecurringChanges) =>
   TRANSACTION_FIELDS.some((key) => key in changes);
 
 export type RecurringPhase = 'active' | 'ended' | 'upcoming' | 'archived';

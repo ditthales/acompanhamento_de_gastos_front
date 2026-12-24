@@ -5461,7 +5461,7 @@ export interface paths {
     head?: never;
     /**
      * Corrigir lançamento
-     * @description Corrige um lançamento, inclusive o ciclo (`cycle_id`). O ciclo atual e o de destino precisam estar abertos ou planejados (`409 CYCLE_CLOSED`). Mudar valor, tipo ou regra recalcula as partes pela regra; partes manuais que ficam inválidas com o novo valor dão `422 shares_exceed_amount` (reenvie `shares`). `split_rule_id: null` com `shares: []` deixa o gasto 100% meu. **Parcela:** só `notes`, `occurred_on` e, fora do cartão, o vencimento; o resto é do parcelamento (`422 managed_by_installment_plan`). Mudar o `due_date` de um lançamento de recorrente ou de parcela vale só para ele (`custom_dates`): o cadastro e os outros ciclos não mudam, e nenhum recálculo apaga a data. `custom_dates: false` volta à data do cadastro. Referência já arquivada que não mudou não dá erro. `paid_by_person_id` num lançamento de recorrente dá `422 paid_by_with_recurring`. Demais erros como no `POST`.
+     * @description Corrige um lançamento, inclusive o ciclo (`cycle_id`). O ciclo atual e o de destino precisam estar abertos ou planejados (`409 CYCLE_CLOSED`). Mudar valor, tipo ou regra recalcula as partes pela regra; partes manuais que ficam inválidas com o novo valor dão `422 shares_exceed_amount` (reenvie `shares`). `split_rule_id: null` com `shares: []` deixa o gasto 100% meu. **Parcela:** só `notes`, `occurred_on` e, fora do cartão, o vencimento; o resto é do parcelamento (`422 managed_by_installment_plan`). Mudar o `due_date` de um lançamento de recorrente ou de parcela vale só para ele (`custom_dates`): o cadastro e os outros ciclos não mudam, e nenhum recálculo apaga a data. `custom_dates: false` volta à data do cadastro. Mudar o valor ou a divisão de um lançamento de recorrente também vale só para ele (`custom_amount`), e a edição do recorrente mantém o ajuste; `custom_amount: false` volta ao valor e à divisão do cadastro. Referência já arquivada que não mudou não dá erro. `paid_by_person_id` num lançamento de recorrente dá `422 paid_by_with_recurring`. Demais erros como no `POST`.
      */
     patch: {
       parameters: {
@@ -5977,8 +5977,15 @@ export interface paths {
             account_id: string;
             /** @description Categoria ativa de despesa. */
             category_id?: string | null;
-            /** @description Regra ativa. Sem regra = 100% meu. */
+            /** @description Regra ativa. Exclusivo com `shares`. */
             split_rule_id?: string | null;
+            /** @description Partes manuais das outras pessoas em **cada parcela** (o resto é meu). A primeira diferente é dividida na mesma proporção. Exclusivo com `split_rule_id`. No `PATCH`, substituem a regra e as partes atuais; `[]`: 100% meu. */
+            shares?: {
+              /** Format: uuid */
+              person_id: string;
+              /** @description Parte da pessoa, com o mesmo sinal do valor do lançamento. */
+              amount_cents: number;
+            }[];
             /** @description Número de parcelas, 1 a 480. */
             installments_count: number;
             /** @description Valor de cada parcela. Este ou `total_amount_cents`; os dois precisam bater. */
@@ -6159,7 +6166,7 @@ export interface paths {
     head?: never;
     /**
      * Corrigir parcelamento
-     * @description Corrige o plano; só os campos enviados mudam. Depois sincroniza as parcelas dos ciclos abertos e planejados: as que continuam no intervalo recebem descrição, conta, categoria, valor e partes novos (`updated`); as que saíram, por exemplo ao reduzir de 12 para 10, são excluídas (`deleted`); as que entraram são criadas (`created`). Mudar `first_reference_month` renumera as parcelas (recriadas, contam em `updated`). Ciclo fechado não muda. O `occurred_on` que o usuário editou numa parcela é mantido. `total_amount_cents` divide de novo, como no `POST`; mudar só a parcela ou só a quantidade ajusta o total do plano para a soma. Erros de negócio em `422 BUSINESS_RULE`: `plan_cancelled`, `account_archived`, `total_too_small`, `installments_do_not_match_total` (com `suggestion`), `installment_number_in_closed_cycle` (o novo mês inicial daria a uma parcela de ciclo aberto o número de uma parcela que já está num ciclo fechado; vem com `installment_number`), `archived_reference` (categoria ou regra novas), `category_scope_mismatch`.
+     * @description Corrige o plano; só os campos enviados mudam. Depois sincroniza as parcelas dos ciclos abertos e planejados: as que continuam no intervalo recebem descrição, conta, categoria, valor e partes novos (`updated`); as que saíram, por exemplo ao reduzir de 12 para 10, são excluídas (`deleted`); as que entraram são criadas (`created`). Mudar `first_reference_month` renumera as parcelas (recriadas, contam em `updated`). Ciclo fechado não muda. O `occurred_on` que o usuário editou numa parcela é mantido. Valor novo menor que as partes manuais dá `422 shares_exceed_amount` (reenvie `shares`). `total_amount_cents` divide de novo, como no `POST`; mudar só a parcela ou só a quantidade ajusta o total do plano para a soma. Erros de negócio em `422 BUSINESS_RULE`: `plan_cancelled`, `account_archived`, `total_too_small`, `installments_do_not_match_total` (com `suggestion`), `installment_number_in_closed_cycle` (o novo mês inicial daria a uma parcela de ciclo aberto o número de uma parcela que já está num ciclo fechado; vem com `installment_number`), `archived_reference` (categoria ou regra novas), `category_scope_mismatch`.
      */
     patch: {
       parameters: {
@@ -6183,8 +6190,15 @@ export interface paths {
             account_id?: string;
             /** @description Categoria ativa de despesa. */
             category_id?: string | null;
-            /** @description Regra ativa. Sem regra = 100% meu. */
+            /** @description Regra ativa. Exclusivo com `shares`. */
             split_rule_id?: string | null;
+            /** @description Partes manuais das outras pessoas em **cada parcela** (o resto é meu). A primeira diferente é dividida na mesma proporção. Exclusivo com `split_rule_id`. No `PATCH`, substituem a regra e as partes atuais; `[]`: 100% meu. */
+            shares?: {
+              /** Format: uuid */
+              person_id: string;
+              /** @description Parte da pessoa, com o mesmo sinal do valor do lançamento. */
+              amount_cents: number;
+            }[];
             /** @description Número de parcelas, 1 a 480. */
             installments_count?: number;
             /** @description Valor de cada parcela. Sem `first_installment_amount_cents`, todas ficam iguais. */
@@ -6600,7 +6614,7 @@ export interface paths {
     put?: never;
     /**
      * Criar modelo recorrente
-     * @description Salário, mesada, condomínio, assinatura: o que se repete todo ciclo. Com `apply_to_open_cycles` (padrão `true`), já cria o lançamento nos ciclos abertos e planejados cujo mês está entre `starts_on_month` e `ends_on_month` (`generated_transactions`); os próximos ciclos recebem o item ao serem criados. O lançamento nasce pendente, com vencimento no `day_of_month` (sem vencimento no cartão). Referências como em `POST {ws}/transactions`. `ends_on_month` antes do início dá `400`. Erros de negócio em `422 BUSINESS_RULE`: `income_cannot_be_split`, `archived_reference`, `category_scope_mismatch`, `income_on_credit_card` (receita não fica em cartão).
+     * @description Salário, mesada, condomínio, assinatura: o que se repete todo ciclo. Com `apply_to_open_cycles` (padrão `true`), já cria o lançamento nos ciclos abertos e planejados cujo mês está entre `starts_on_month` e `ends_on_month` (`generated_transactions`); os próximos ciclos recebem o item ao serem criados. O lançamento nasce pendente, com vencimento no `day_of_month` (sem vencimento no cartão). Referências como em `POST {ws}/transactions`. `ends_on_month` antes do início dá `400`. Erros de negócio em `422 BUSINESS_RULE`: `income_cannot_be_split`, `archived_reference`, `category_scope_mismatch`, `income_on_credit_card` (receita não fica em cartão) e os da divisão manual (`shares`), como no lançamento.
      */
     post: {
       parameters: {
@@ -6646,6 +6660,13 @@ export interface paths {
             counterparty_person_id?: string | null;
             /** @description Regra ativa. Receita não é dividida (`422 income_cannot_be_split`). */
             split_rule_id?: string | null;
+            /** @description Partes manuais das outras pessoas em cada lançamento (o resto é meu). Exclusivo com `split_rule_id`. No `PATCH`, substituem a regra e as partes atuais; `[]`: 100% meu. */
+            shares?: {
+              /** Format: uuid */
+              person_id: string;
+              /** @description Parte da pessoa, com o mesmo sinal do valor do lançamento. */
+              amount_cents: number;
+            }[];
             /** @description Dia de vencimento ou de recebimento. Mês curto usa o último dia. */
             day_of_month?: number | null;
             /** @description Primeiro mês (dia 1). */
@@ -6816,7 +6837,7 @@ export interface paths {
     head?: never;
     /**
      * Editar modelo recorrente
-     * @description O condomínio subiu, o salário mudou: edita-se o modelo. Só os campos enviados mudam. Por padrão a mudança vale só para os próximos ciclos. Com `apply_to_pending: true`, também reescreve os lançamentos deste modelo ainda pendentes em ciclos não fechados (descrição, valor, referências, vencimento e partes); os pagos não mudam (`updated_transactions`). `archived: false` desarquiva. Validações como na criação, sobre o resultado: `ends_on_month` antes do início dá `400`; erros de negócio em `422 BUSINESS_RULE`: `income_cannot_be_split`, `archived_reference` (só nas referências alteradas), `category_scope_mismatch`, `income_on_credit_card`.
+     * @description O condomínio subiu, o salário mudou: edita-se o modelo. Só os campos enviados mudam. Por padrão a mudança vale só para os próximos ciclos. Com `apply_to_pending: true`, também reescreve os lançamentos deste modelo ainda pendentes em ciclos não fechados (descrição, valor, referências, vencimento e partes); os pagos não mudam (`updated_transactions`). `archived: false` desarquiva. Validações como na criação, sobre o resultado: `ends_on_month` antes do início dá `400`; erros de negócio em `422 BUSINESS_RULE`: `income_cannot_be_split`, `archived_reference` (só nas referências alteradas), `category_scope_mismatch`, `income_on_credit_card` e `shares_exceed_amount` (valor novo menor que as partes: reenvie `shares`).
      */
     patch: {
       parameters: {
@@ -9112,6 +9133,10 @@ export interface components {
       category_id: string | null;
       /** @description A data foi ajustada à mão neste ciclo: nenhum recálculo mexe nela. */
       custom_dates: boolean;
+      /** @description O recorrente que gerou o lançamento, se houver. */
+      recurring_template_id: string | null;
+      /** @description O valor do recorrente foi ajustado à mão neste ciclo: a edição dele não o muda. */
+      custom_amount: boolean;
     };
     /** @description O que uma pessoa me paga no ciclo: o saldo dela, se positivo, mais o que ela já pagou. Receita com `counterparty_person_id` entra aqui, e não como `transaction`. `pending_cents` é o que falta (com combinado, só o que ainda conta no ciclo) e `due_date`, o primeiro vencimento pendente entre as receitas com ela. Quitar: `POST {ws}/settlements` com `amount_cents` = `pending_cents`. Se eu também paguei algo a ela, há um `payable` à parte. */
     ChecklistReceivableItemInput: {
@@ -9297,7 +9322,9 @@ export interface components {
      *           "is_settled": true,
      *           "account_id": "c2000000-0000-4000-8000-000000000003",
      *           "category_id": "d3000000-0000-4000-8000-000000000002",
-     *           "custom_dates": false
+     *           "custom_dates": false,
+     *           "recurring_template_id": "90000000-0000-4000-8000-000000000001",
+     *           "custom_amount": false
      *         },
      *         {
      *           "item_kind": "payable",
@@ -9327,7 +9354,9 @@ export interface components {
      *           "is_settled": true,
      *           "account_id": "c2000000-0000-4000-8000-000000000003",
      *           "category_id": "d3000000-0000-4000-8000-000000000013",
-     *           "custom_dates": false
+     *           "custom_dates": false,
+     *           "recurring_template_id": "90000000-0000-4000-8000-000000000001",
+     *           "custom_amount": false
      *         },
      *         {
      *           "item_kind": "receivable",
@@ -9693,7 +9722,13 @@ export interface components {
       installment_plans: {
         [key: string]: unknown;
       }[];
+      installment_plan_shares: {
+        [key: string]: unknown;
+      }[];
       recurring_templates: {
+        [key: string]: unknown;
+      }[];
+      recurring_template_shares: {
         [key: string]: unknown;
       }[];
       transactions: {
@@ -10023,6 +10058,449 @@ export interface components {
       /** @description O que falta do planejado. Já aportado: 0. */
       pending_cents: number;
     };
+    /** @description Parte de outra pessoa no lançamento. */
+    ShareInput: {
+      /** Format: uuid */
+      person_id: string;
+      person_name: string;
+      /** @description Parte da pessoa, em centavos. */
+      amount_cents: number;
+    };
+    /**
+     * @description Lançamento: uma linha de despesa ou receita da planilha.
+     * @example {
+     *       "id": "70000000-0000-4000-8000-000000000001",
+     *       "cycle_id": "e4000000-0000-4000-8000-000000000001",
+     *       "type": "expense",
+     *       "account_id": "c2000000-0000-4000-8000-000000000001",
+     *       "category_id": "d3000000-0000-4000-8000-000000000007",
+     *       "description": "Jantar aniversário",
+     *       "amount_cents": 24000,
+     *       "occurred_on": "2026-12-12",
+     *       "due_date": null,
+     *       "custom_dates": false,
+     *       "custom_amount": false,
+     *       "settled_at": null,
+     *       "is_settled": false,
+     *       "counterparty_person_id": null,
+     *       "paid_by_person_id": null,
+     *       "split_rule_id": "f5000000-0000-4000-8000-000000000001",
+     *       "shares": [
+     *         {
+     *           "person_id": "a1000000-0000-4000-8000-000000000002",
+     *           "person_name": "Parceira",
+     *           "amount_cents": 9600
+     *         }
+     *       ],
+     *       "my_amount_cents": 14400,
+     *       "installment_plan_id": null,
+     *       "installment_number": null,
+     *       "installments_count": null,
+     *       "recurring_template_id": null,
+     *       "notes": null,
+     *       "created_by": "9b2f6c1e-3a4d-4e5f-8a6b-7c8d9e0f1a2b",
+     *       "created_at": "2026-12-12T21:10:00Z",
+     *       "updated_at": "2026-12-12T21:10:00Z"
+     *     }
+     */
+    TransactionInput: {
+      /** Format: uuid */
+      id: string;
+      /** Format: uuid */
+      cycle_id: string;
+      /**
+       * @description `expense` (despesa) ou `income` (receita).
+       * @enum {string}
+       */
+      type: 'expense' | 'income';
+      account_id: string | null;
+      category_id: string | null;
+      description: string;
+      /** @description Diferente de 0. Negativo só em despesa: estorno ou crédito. */
+      amount_cents: number;
+      /** @description Data da compra ou do lançamento. */
+      occurred_on: string;
+      /** @description Vencimento (itens fora do cartão). */
+      due_date: string | null;
+      /** @description O vencimento de um lançamento gerado (recorrente ou parcela) foi ajustado à mão neste ciclo: nenhum recálculo mexe nele. */
+      custom_dates: boolean;
+      /** @description O valor ou a divisão de um lançamento de recorrente foi ajustado à mão neste ciclo: a edição do recorrente não mexe neles. */
+      custom_amount: boolean;
+      /** @description Quando foi marcado como pago (fora do cartão). */
+      settled_at: string | null;
+      /** @description Pago. Cartão de crédito: a fatura do ciclo está quitada (paga em parte não conta). Outras contas: `settled_at` preenchido. */
+      is_settled: boolean;
+      /** @description Quem me paga a receita ou recebe a despesa; o valor entra na conta dela. */
+      counterparty_person_id: string | null;
+      /** @description Quem pagou a despesa; `null` = eu. Se foi outra pessoa, devo a ela `my_amount_cents`. */
+      paid_by_person_id: string | null;
+      split_rule_id: string | null;
+      /** @description Partes das outras pessoas, por nome. */
+      shares: components['schemas']['ShareInput'][];
+      /** @description A minha parte: `amount_cents` menos as partes dos outros. */
+      my_amount_cents: number;
+      installment_plan_id: string | null;
+      installment_number: number | null;
+      /** @description Total de parcelas do plano, para mostrar `6/10`. */
+      installments_count: number | null;
+      recurring_template_id: string | null;
+      notes: string | null;
+      created_by: string | null;
+      /** Format: date-time */
+      created_at: string;
+      /** Format: date-time */
+      updated_at: string;
+    };
+    /** @description O plano da parcela, para mostrar "6/10 de Notebook" e levar à edição do plano. */
+    InstallmentPlanSummaryInput: {
+      /** Format: uuid */
+      id: string;
+      description: string;
+      /** @description Total de parcelas. */
+      installments_count: number;
+      /** @description Valor de cada parcela, em centavos. */
+      installment_amount_cents: number;
+    };
+    /**
+     * @description Lançamento com o resumo do parcelamento, quando é parcela.
+     * @example {
+     *       "id": "70000000-0000-4000-8000-000000000006",
+     *       "cycle_id": "e4000000-0000-4000-8000-000000000001",
+     *       "type": "expense",
+     *       "account_id": "c2000000-0000-4000-8000-000000000002",
+     *       "category_id": "d3000000-0000-4000-8000-000000000009",
+     *       "description": "Notebook",
+     *       "amount_cents": 28063,
+     *       "occurred_on": "2026-12-05",
+     *       "due_date": null,
+     *       "custom_dates": false,
+     *       "custom_amount": false,
+     *       "settled_at": null,
+     *       "is_settled": false,
+     *       "counterparty_person_id": null,
+     *       "paid_by_person_id": null,
+     *       "split_rule_id": null,
+     *       "shares": [],
+     *       "my_amount_cents": 28063,
+     *       "installment_plan_id": "90000000-0000-4000-8000-000000000001",
+     *       "installment_number": 6,
+     *       "installments_count": 10,
+     *       "recurring_template_id": null,
+     *       "notes": null,
+     *       "created_by": null,
+     *       "created_at": "2026-07-05T03:00:00Z",
+     *       "updated_at": "2026-07-05T03:00:00Z",
+     *       "installment_plan": {
+     *         "id": "90000000-0000-4000-8000-000000000001",
+     *         "description": "Notebook",
+     *         "installments_count": 10,
+     *         "installment_amount_cents": 28063
+     *       }
+     *     }
+     */
+    TransactionDetailInput: {
+      /** Format: uuid */
+      id: string;
+      /** Format: uuid */
+      cycle_id: string;
+      /**
+       * @description `expense` (despesa) ou `income` (receita).
+       * @enum {string}
+       */
+      type: 'expense' | 'income';
+      account_id: string | null;
+      category_id: string | null;
+      description: string;
+      /** @description Diferente de 0. Negativo só em despesa: estorno ou crédito. */
+      amount_cents: number;
+      /** @description Data da compra ou do lançamento. */
+      occurred_on: string;
+      /** @description Vencimento (itens fora do cartão). */
+      due_date: string | null;
+      /** @description O vencimento de um lançamento gerado (recorrente ou parcela) foi ajustado à mão neste ciclo: nenhum recálculo mexe nele. */
+      custom_dates: boolean;
+      /** @description O valor ou a divisão de um lançamento de recorrente foi ajustado à mão neste ciclo: a edição do recorrente não mexe neles. */
+      custom_amount: boolean;
+      /** @description Quando foi marcado como pago (fora do cartão). */
+      settled_at: string | null;
+      /** @description Pago. Cartão de crédito: a fatura do ciclo está quitada (paga em parte não conta). Outras contas: `settled_at` preenchido. */
+      is_settled: boolean;
+      /** @description Quem me paga a receita ou recebe a despesa; o valor entra na conta dela. */
+      counterparty_person_id: string | null;
+      /** @description Quem pagou a despesa; `null` = eu. Se foi outra pessoa, devo a ela `my_amount_cents`. */
+      paid_by_person_id: string | null;
+      split_rule_id: string | null;
+      /** @description Partes das outras pessoas, por nome. */
+      shares: components['schemas']['ShareInput'][];
+      /** @description A minha parte: `amount_cents` menos as partes dos outros. */
+      my_amount_cents: number;
+      installment_plan_id: string | null;
+      installment_number: number | null;
+      /** @description Total de parcelas do plano, para mostrar `6/10`. */
+      installments_count: number | null;
+      recurring_template_id: string | null;
+      notes: string | null;
+      created_by: string | null;
+      /** Format: date-time */
+      created_at: string;
+      /** Format: date-time */
+      updated_at: string;
+      /** @description Só nas parcelas: o resumo do parcelamento. */
+      installment_plan?: components['schemas']['InstallmentPlanSummaryInput'];
+    };
+    /**
+     * @description Uma página de lançamentos e os totais do filtro inteiro.
+     * @example {
+     *       "items": [],
+     *       "next_cursor": null,
+     *       "totals": {
+     *         "count": 2,
+     *         "expense_cents": 65000,
+     *         "income_cents": 900000,
+     *         "my_expense_cents": 65000,
+     *         "my_income_cents": 900000,
+     *         "by_account": [
+     *           {
+     *             "account_id": "c2000000-0000-4000-8000-000000000001",
+     *             "count": 2,
+     *             "expense_cents": 65000,
+     *             "income_cents": 900000,
+     *             "my_expense_cents": 65000,
+     *             "my_income_cents": 900000
+     *           }
+     *         ]
+     *       }
+     *     }
+     */
+    TransactionListInput: {
+      items: components['schemas']['TransactionInput'][];
+      /** @description Cursor da próxima página; `null` na última. */
+      next_cursor: string | null;
+      /** @description Totais do filtro inteiro (todas as páginas), para o rodapé de cada bloco. */
+      totals: {
+        count: number;
+        /** @description Despesas, valor cheio. Estorno (despesa negativa) reduz. */
+        expense_cents: number;
+        /** @description Receitas, valor cheio. */
+        income_cents: number;
+        /** @description Despesas, minha parte. */
+        my_expense_cents: number;
+        /** @description Receitas, minha parte. */
+        my_income_cents: number;
+        /** @description Os mesmos totais por conta, sobre o filtro inteiro. */
+        by_account: {
+          count: number;
+          /** @description Despesas, valor cheio. Estorno (despesa negativa) reduz. */
+          expense_cents: number;
+          /** @description Receitas, valor cheio. */
+          income_cents: number;
+          /** @description Despesas, minha parte. */
+          my_expense_cents: number;
+          /** @description Receitas, minha parte. */
+          my_income_cents: number;
+          /** @description `null` = sem conta. */
+          account_id: string | null;
+        }[];
+      };
+    };
+    /**
+     * @description Lança uma despesa, receita ou estorno. Parcelas e recorrentes não são criadas aqui: nascem do plano e do ciclo.
+     * @example {
+     *       "type": "expense",
+     *       "description": "Jantar aniversário",
+     *       "amount_cents": 24000,
+     *       "occurred_on": "2026-12-12",
+     *       "account_id": "c2000000-0000-4000-8000-000000000001",
+     *       "category_id": "d3000000-0000-4000-8000-000000000007",
+     *       "split_rule_id": "f5000000-0000-4000-8000-000000000001"
+     *     }
+     * @example {
+     *       "type": "expense",
+     *       "description": "Condomínio",
+     *       "amount_cents": 65000,
+     *       "occurred_on": "2026-12-05",
+     *       "due_date": "2026-12-10",
+     *       "account_id": "c2000000-0000-4000-8000-000000000003",
+     *       "category_id": "d3000000-0000-4000-8000-000000000002"
+     *     }
+     * @example {
+     *       "type": "expense",
+     *       "description": "Estorno passagem",
+     *       "amount_cents": -35000,
+     *       "occurred_on": "2026-12-14",
+     *       "account_id": "c2000000-0000-4000-8000-000000000002",
+     *       "category_id": "d3000000-0000-4000-8000-000000000005"
+     *     }
+     * @example {
+     *       "type": "expense",
+     *       "description": "Uber mãe",
+     *       "amount_cents": 2350,
+     *       "occurred_on": "2026-12-13",
+     *       "account_id": "c2000000-0000-4000-8000-000000000001",
+     *       "category_id": "d3000000-0000-4000-8000-000000000011",
+     *       "shares": [
+     *         {
+     *           "person_id": "a1000000-0000-4000-8000-000000000003",
+     *           "amount_cents": 2350
+     *         }
+     *       ]
+     *     }
+     * @example {
+     *       "type": "expense",
+     *       "description": "Jantar",
+     *       "amount_cents": 40000,
+     *       "occurred_on": "2026-12-12",
+     *       "category_id": "d3000000-0000-4000-8000-000000000007",
+     *       "paid_by_person_id": "a1000000-0000-4000-8000-000000000002",
+     *       "shares": [
+     *         {
+     *           "person_id": "a1000000-0000-4000-8000-000000000002",
+     *           "amount_cents": 20000
+     *         }
+     *       ]
+     *     }
+     * @example {
+     *       "type": "income",
+     *       "description": "Mesada",
+     *       "amount_cents": 50000,
+     *       "occurred_on": "2026-12-05",
+     *       "due_date": "2026-12-05",
+     *       "counterparty_person_id": "a1000000-0000-4000-8000-000000000004",
+     *       "category_id": "d3000000-0000-4000-8000-000000000014"
+     *     }
+     */
+    CreateTransactionInput: {
+      /**
+       * Format: uuid
+       * @description Gerado pelo cliente (opcional). Repetido dá `409 DUPLICATE_ID`.
+       */
+      id?: string;
+      /**
+       * @description `expense` (despesa ou estorno) ou `income` (receita).
+       * @enum {string}
+       */
+      type: 'expense' | 'income';
+      description: string;
+      /** @description Diferente de 0. Negativo só em despesa: estorno ou crédito. */
+      amount_cents: number;
+      /** @description Data da compra ou do lançamento. */
+      occurred_on: string;
+      /**
+       * Format: uuid
+       * @description Ciclo. Sem ele, usa a sugestão de `GET {ws}/cycles/suggest` pela data e conta.
+       */
+      cycle_id?: string;
+      /** @description Conta ativa. */
+      account_id?: string | null;
+      /** @description Categoria ativa, de `scope` compatível com `type`. */
+      category_id?: string | null;
+      /** @description Vencimento, para contas a vencer. */
+      due_date?: string | null;
+      /** @description Pago. Ausente: fora do cartão e sem `due_date` nasce pago; com `due_date`, pendente. No cartão, `true` dá `422 settle_statement_instead` (pague a fatura). */
+      settled?: boolean;
+      /** @description Quem paga a receita (ex.: a mesada do pai) ou recebe a despesa. O valor entra na conta da pessoa no ciclo (despesa no cartão, não: quem é pago é a fatura). */
+      counterparty_person_id?: string | null;
+      /** @description Quem pagou, se não fui eu (`null` ou o id de "eu"). Só em despesa sem conta; as partes só podem ser de quem pagou, e eu devo a ela `my_amount_cents`. Nasce sempre pago. */
+      paid_by_person_id?: string | null;
+      /** @description Regra de divisão. Exclusivo com `shares`. */
+      split_rule_id?: string | null;
+      /** @description Partes manuais das outras pessoas. Exclusivo com `split_rule_id`. */
+      shares?: {
+        /** Format: uuid */
+        person_id: string;
+        /** @description Parte da pessoa, com o mesmo sinal do valor do lançamento. */
+        amount_cents: number;
+      }[];
+      notes?: string | null;
+    };
+    /**
+     * @description Corrige um lançamento. Parcela: só `notes`, `occurred_on` e, fora do cartão, `due_date` e `custom_dates` (o resto é do parcelamento).
+     * @example {
+     *       "amount_cents": 26000
+     *     }
+     * @example {
+     *       "split_rule_id": null,
+     *       "shares": []
+     *     }
+     * @example {
+     *       "cycle_id": "e4000000-0000-4000-8000-000000000002"
+     *     }
+     * @example {
+     *       "notes": "Pago pela Parceira no Pix"
+     *     }
+     * @example {
+     *       "due_date": "2026-12-28"
+     *     }
+     * @example {
+     *       "custom_dates": false
+     *     }
+     * @example {
+     *       "custom_amount": false
+     *     }
+     */
+    UpdateTransactionInput: {
+      /**
+       * @description `expense` (despesa ou estorno) ou `income` (receita).
+       * @enum {string}
+       */
+      type?: 'expense' | 'income';
+      description?: string;
+      /** @description Diferente de 0. Negativo só em despesa: estorno ou crédito. */
+      amount_cents?: number;
+      /** @description Data da compra ou do lançamento. */
+      occurred_on?: string;
+      /**
+       * Format: uuid
+       * @description Move para outro ciclo. O atual e o de destino precisam aceitar escrita.
+       */
+      cycle_id?: string;
+      /** @description Conta ativa. */
+      account_id?: string | null;
+      /** @description Categoria ativa, de `scope` compatível com `type`. */
+      category_id?: string | null;
+      /** @description Vencimento, para contas a vencer. */
+      due_date?: string | null;
+      /** @description Pago. Ausente: mantém. No cartão, `true` dá `422 settle_statement_instead` (pague a fatura). */
+      settled?: boolean;
+      /** @description Quem paga a receita (ex.: a mesada do pai) ou recebe a despesa. O valor entra na conta da pessoa no ciclo (despesa no cartão, não: quem é pago é a fatura). */
+      counterparty_person_id?: string | null;
+      /** @description Quem pagou, se não fui eu (`null` ou o id de "eu"). Só em despesa sem conta; as partes só podem ser de quem pagou, e eu devo a ela `my_amount_cents`. Nasce sempre pago. */
+      paid_by_person_id?: string | null;
+      /** @description Regra de divisão: recalcula as partes. `null` com `shares: []`: 100% meu. */
+      split_rule_id?: string | null;
+      /** @description Partes manuais das outras pessoas (substituem as atuais). `[]`: sem partes. */
+      shares?: {
+        /** Format: uuid */
+        person_id: string;
+        /** @description Parte da pessoa, com o mesmo sinal do valor do lançamento. */
+        amount_cents: number;
+      }[];
+      notes?: string | null;
+      /**
+       * @description `false`, sem `due_date`: descarta o ajuste do vencimento e volta ao dia do cadastro (recorrente ou conta do parcelamento).
+       * @constant
+       */
+      custom_dates?: false;
+      /**
+       * @description `false`, sem valor nem divisão: descarta o ajuste e volta ao valor e à divisão atuais do recorrente.
+       * @constant
+       */
+      custom_amount?: false;
+    };
+    /**
+     * @description Dados do pagamento do lançamento. O corpo pode ser omitido.
+     * @example {}
+     * @example {
+     *       "settled_at": "2026-12-10T12:00:00Z"
+     *     }
+     */
+    SettleTransactionInput: {
+      /**
+       * Format: date-time
+       * @description Quando foi paga ou recebida. Padrão: agora.
+       */
+      settled_at?: string;
+    } | null;
     /** @description Parcela atual, restantes e saldo no mês. */
     InstallmentPlanStatusInput: {
       /** @description Mês de referência da "foto" (dia 1). */
@@ -10038,7 +10516,7 @@ export interface components {
       remaining: number;
       /** @description Saldo devedor: a soma das parcelas que faltam depois da atual (todas, em `not_started`). */
       outstanding_cents: number;
-      /** @description Minha proporção pela regra: 1 sem regra, 0 numa regra sem "eu" ("100% Mãe"). */
+      /** @description Minha proporção, pela regra ou pelas partes manuais: 1 sem divisão, 0 numa regra sem "eu" ("100% Mãe"). */
       my_ratio: number;
       /** @description Minha parte da parcela do mês: `round(parcela × my_ratio)`. Fora do intervalo, usa `installment_amount_cents`. */
       my_installment_cents: number;
@@ -10059,6 +10537,7 @@ export interface components {
      *       "account_name": "Inter",
      *       "category_id": "d3000000-0000-4000-8000-000000000004",
      *       "split_rule_id": null,
+     *       "shares": [],
      *       "installment_amount_cents": 28062,
      *       "first_installment_amount_cents": 28069,
      *       "installments_count": 12,
@@ -10089,8 +10568,10 @@ export interface components {
       account_id: string;
       account_name: string;
       category_id: string | null;
-      /** @description `null` = 100% meu. */
+      /** @description `null` = divisão manual (`shares`) ou 100% meu. */
       split_rule_id: string | null;
+      /** @description Partes manuais das outras pessoas em cada parcela, por nome. Vazio com regra ou 100% meu. */
+      shares: components['schemas']['ShareInput'][];
       /** @description Valor de cada parcela, em centavos. */
       installment_amount_cents: number;
       /** @description Valor da primeira parcela, quando ela é diferente das outras; `null` = igual. */
@@ -10208,6 +10689,7 @@ export interface components {
      *       "account_name": "Inter",
      *       "category_id": "d3000000-0000-4000-8000-000000000004",
      *       "split_rule_id": null,
+     *       "shares": [],
      *       "installment_amount_cents": 28063,
      *       "first_installment_amount_cents": null,
      *       "installments_count": 4,
@@ -10270,8 +10752,10 @@ export interface components {
       account_id: string;
       account_name: string;
       category_id: string | null;
-      /** @description `null` = 100% meu. */
+      /** @description `null` = divisão manual (`shares`) ou 100% meu. */
       split_rule_id: string | null;
+      /** @description Partes manuais das outras pessoas em cada parcela, por nome. Vazio com regra ou 100% meu. */
+      shares: components['schemas']['ShareInput'][];
       /** @description Valor de cada parcela, em centavos. */
       installment_amount_cents: number;
       /** @description Valor da primeira parcela, quando ela é diferente das outras; `null` = igual. */
@@ -10689,7 +11173,9 @@ export interface components {
      *             "description": "Jantar aniversário",
      *             "occurred_on": "2026-12-12",
      *             "amount_cents": 24000,
-     *             "share_cents": 9600
+     *             "share_cents": 9600,
+     *             "installment_number": null,
+     *             "installments_count": null
      *           }
      *         ],
      *         "settlements": [],
@@ -10756,6 +11242,10 @@ export interface components {
           amount_cents: number;
           /** @description A parte dela. */
           share_cents: number;
+          /** @description Número da parcela; `null` quando não é prestação. */
+          installment_number: number | null;
+          /** @description Total de parcelas do plano, para mostrar `3 de 12`. */
+          installments_count: number | null;
         }[];
         /** @description Os acertos dela no ciclo, do mais recente para o mais antigo. */
         settlements: components['schemas']['SettlementInput'][];
@@ -10821,6 +11311,7 @@ export interface components {
      *       "category_id": "d3000000-0000-4000-8000-000000000002",
      *       "counterparty_person_id": null,
      *       "split_rule_id": null,
+     *       "shares": [],
      *       "day_of_month": 10,
      *       "starts_on_month": "2026-01-01",
      *       "ends_on_month": null,
@@ -10844,6 +11335,8 @@ export interface components {
       /** @description Quem me paga a receita ou recebe a despesa; o valor entra na conta dela. */
       counterparty_person_id: string | null;
       split_rule_id: string | null;
+      /** @description Partes manuais das outras pessoas, por nome. Vazio com regra ou 100% meu. */
+      shares: components['schemas']['ShareInput'][];
       /** @description Dia de vencimento ou de recebimento (1 a 31). */
       day_of_month: number | null;
       /** @description Primeiro mês (dia 1). */
@@ -10891,6 +11384,14 @@ export interface components {
      *       "apply_to_pending": true
      *     }
      * @example {
+     *       "shares": [
+     *         {
+     *           "person_id": "a1000000-0000-4000-8000-000000000002",
+     *           "amount_cents": 8000
+     *         }
+     *       ]
+     *     }
+     * @example {
      *       "archived": false
      *     }
      */
@@ -10911,6 +11412,13 @@ export interface components {
       counterparty_person_id?: string | null;
       /** @description Regra ativa. Receita não é dividida (`422 income_cannot_be_split`). */
       split_rule_id?: string | null;
+      /** @description Partes manuais das outras pessoas em cada lançamento (o resto é meu). Exclusivo com `split_rule_id`. No `PATCH`, substituem a regra e as partes atuais; `[]`: 100% meu. */
+      shares?: {
+        /** Format: uuid */
+        person_id: string;
+        /** @description Parte da pessoa, com o mesmo sinal do valor do lançamento. */
+        amount_cents: number;
+      }[];
       /** @description Dia de vencimento ou de recebimento. Mês curto usa o último dia. */
       day_of_month?: number | null;
       /** @description Primeiro mês (dia 1). */
@@ -11290,435 +11798,6 @@ export interface components {
       /** @description Quantos lançamentos tiveram as partes recalculadas. Só vem com `reapply_to_open_cycles: true`. */
       reapplied_transactions?: number;
     };
-    /** @description Parte de outra pessoa no lançamento. */
-    ShareInput: {
-      /** Format: uuid */
-      person_id: string;
-      person_name: string;
-      /** @description Parte da pessoa, em centavos. */
-      amount_cents: number;
-    };
-    /**
-     * @description Lançamento: uma linha de despesa ou receita da planilha.
-     * @example {
-     *       "id": "70000000-0000-4000-8000-000000000001",
-     *       "cycle_id": "e4000000-0000-4000-8000-000000000001",
-     *       "type": "expense",
-     *       "account_id": "c2000000-0000-4000-8000-000000000001",
-     *       "category_id": "d3000000-0000-4000-8000-000000000007",
-     *       "description": "Jantar aniversário",
-     *       "amount_cents": 24000,
-     *       "occurred_on": "2026-12-12",
-     *       "due_date": null,
-     *       "custom_dates": false,
-     *       "settled_at": null,
-     *       "is_settled": false,
-     *       "counterparty_person_id": null,
-     *       "paid_by_person_id": null,
-     *       "split_rule_id": "f5000000-0000-4000-8000-000000000001",
-     *       "shares": [
-     *         {
-     *           "person_id": "a1000000-0000-4000-8000-000000000002",
-     *           "person_name": "Parceira",
-     *           "amount_cents": 9600
-     *         }
-     *       ],
-     *       "my_amount_cents": 14400,
-     *       "installment_plan_id": null,
-     *       "installment_number": null,
-     *       "installments_count": null,
-     *       "recurring_template_id": null,
-     *       "notes": null,
-     *       "created_by": "9b2f6c1e-3a4d-4e5f-8a6b-7c8d9e0f1a2b",
-     *       "created_at": "2026-12-12T21:10:00Z",
-     *       "updated_at": "2026-12-12T21:10:00Z"
-     *     }
-     */
-    TransactionInput: {
-      /** Format: uuid */
-      id: string;
-      /** Format: uuid */
-      cycle_id: string;
-      /**
-       * @description `expense` (despesa) ou `income` (receita).
-       * @enum {string}
-       */
-      type: 'expense' | 'income';
-      account_id: string | null;
-      category_id: string | null;
-      description: string;
-      /** @description Diferente de 0. Negativo só em despesa: estorno ou crédito. */
-      amount_cents: number;
-      /** @description Data da compra ou do lançamento. */
-      occurred_on: string;
-      /** @description Vencimento (itens fora do cartão). */
-      due_date: string | null;
-      /** @description O vencimento de um lançamento gerado (recorrente ou parcela) foi ajustado à mão neste ciclo: nenhum recálculo mexe nele. */
-      custom_dates: boolean;
-      /** @description Quando foi marcado como pago (fora do cartão). */
-      settled_at: string | null;
-      /** @description Pago. Cartão de crédito: a fatura do ciclo está quitada (paga em parte não conta). Outras contas: `settled_at` preenchido. */
-      is_settled: boolean;
-      /** @description Quem me paga a receita ou recebe a despesa; o valor entra na conta dela. */
-      counterparty_person_id: string | null;
-      /** @description Quem pagou a despesa; `null` = eu. Se foi outra pessoa, devo a ela `my_amount_cents`. */
-      paid_by_person_id: string | null;
-      split_rule_id: string | null;
-      /** @description Partes das outras pessoas, por nome. */
-      shares: components['schemas']['ShareInput'][];
-      /** @description A minha parte: `amount_cents` menos as partes dos outros. */
-      my_amount_cents: number;
-      installment_plan_id: string | null;
-      installment_number: number | null;
-      /** @description Total de parcelas do plano, para mostrar `6/10`. */
-      installments_count: number | null;
-      recurring_template_id: string | null;
-      notes: string | null;
-      created_by: string | null;
-      /** Format: date-time */
-      created_at: string;
-      /** Format: date-time */
-      updated_at: string;
-    };
-    /** @description O plano da parcela, para mostrar "6/10 de Notebook" e levar à edição do plano. */
-    InstallmentPlanSummaryInput: {
-      /** Format: uuid */
-      id: string;
-      description: string;
-      /** @description Total de parcelas. */
-      installments_count: number;
-      /** @description Valor de cada parcela, em centavos. */
-      installment_amount_cents: number;
-    };
-    /**
-     * @description Lançamento com o resumo do parcelamento, quando é parcela.
-     * @example {
-     *       "id": "70000000-0000-4000-8000-000000000006",
-     *       "cycle_id": "e4000000-0000-4000-8000-000000000001",
-     *       "type": "expense",
-     *       "account_id": "c2000000-0000-4000-8000-000000000002",
-     *       "category_id": "d3000000-0000-4000-8000-000000000009",
-     *       "description": "Notebook",
-     *       "amount_cents": 28063,
-     *       "occurred_on": "2026-12-05",
-     *       "due_date": null,
-     *       "custom_dates": false,
-     *       "settled_at": null,
-     *       "is_settled": false,
-     *       "counterparty_person_id": null,
-     *       "paid_by_person_id": null,
-     *       "split_rule_id": null,
-     *       "shares": [],
-     *       "my_amount_cents": 28063,
-     *       "installment_plan_id": "90000000-0000-4000-8000-000000000001",
-     *       "installment_number": 6,
-     *       "installments_count": 10,
-     *       "recurring_template_id": null,
-     *       "notes": null,
-     *       "created_by": null,
-     *       "created_at": "2026-07-05T03:00:00Z",
-     *       "updated_at": "2026-07-05T03:00:00Z",
-     *       "installment_plan": {
-     *         "id": "90000000-0000-4000-8000-000000000001",
-     *         "description": "Notebook",
-     *         "installments_count": 10,
-     *         "installment_amount_cents": 28063
-     *       }
-     *     }
-     */
-    TransactionDetailInput: {
-      /** Format: uuid */
-      id: string;
-      /** Format: uuid */
-      cycle_id: string;
-      /**
-       * @description `expense` (despesa) ou `income` (receita).
-       * @enum {string}
-       */
-      type: 'expense' | 'income';
-      account_id: string | null;
-      category_id: string | null;
-      description: string;
-      /** @description Diferente de 0. Negativo só em despesa: estorno ou crédito. */
-      amount_cents: number;
-      /** @description Data da compra ou do lançamento. */
-      occurred_on: string;
-      /** @description Vencimento (itens fora do cartão). */
-      due_date: string | null;
-      /** @description O vencimento de um lançamento gerado (recorrente ou parcela) foi ajustado à mão neste ciclo: nenhum recálculo mexe nele. */
-      custom_dates: boolean;
-      /** @description Quando foi marcado como pago (fora do cartão). */
-      settled_at: string | null;
-      /** @description Pago. Cartão de crédito: a fatura do ciclo está quitada (paga em parte não conta). Outras contas: `settled_at` preenchido. */
-      is_settled: boolean;
-      /** @description Quem me paga a receita ou recebe a despesa; o valor entra na conta dela. */
-      counterparty_person_id: string | null;
-      /** @description Quem pagou a despesa; `null` = eu. Se foi outra pessoa, devo a ela `my_amount_cents`. */
-      paid_by_person_id: string | null;
-      split_rule_id: string | null;
-      /** @description Partes das outras pessoas, por nome. */
-      shares: components['schemas']['ShareInput'][];
-      /** @description A minha parte: `amount_cents` menos as partes dos outros. */
-      my_amount_cents: number;
-      installment_plan_id: string | null;
-      installment_number: number | null;
-      /** @description Total de parcelas do plano, para mostrar `6/10`. */
-      installments_count: number | null;
-      recurring_template_id: string | null;
-      notes: string | null;
-      created_by: string | null;
-      /** Format: date-time */
-      created_at: string;
-      /** Format: date-time */
-      updated_at: string;
-      /** @description Só nas parcelas: o resumo do parcelamento. */
-      installment_plan?: components['schemas']['InstallmentPlanSummaryInput'];
-    };
-    /**
-     * @description Uma página de lançamentos e os totais do filtro inteiro.
-     * @example {
-     *       "items": [],
-     *       "next_cursor": null,
-     *       "totals": {
-     *         "count": 2,
-     *         "expense_cents": 65000,
-     *         "income_cents": 900000,
-     *         "my_expense_cents": 65000,
-     *         "my_income_cents": 900000,
-     *         "by_account": [
-     *           {
-     *             "account_id": "c2000000-0000-4000-8000-000000000001",
-     *             "count": 2,
-     *             "expense_cents": 65000,
-     *             "income_cents": 900000,
-     *             "my_expense_cents": 65000,
-     *             "my_income_cents": 900000
-     *           }
-     *         ]
-     *       }
-     *     }
-     */
-    TransactionListInput: {
-      items: components['schemas']['TransactionInput'][];
-      /** @description Cursor da próxima página; `null` na última. */
-      next_cursor: string | null;
-      /** @description Totais do filtro inteiro (todas as páginas), para o rodapé de cada bloco. */
-      totals: {
-        count: number;
-        /** @description Despesas, valor cheio. Estorno (despesa negativa) reduz. */
-        expense_cents: number;
-        /** @description Receitas, valor cheio. */
-        income_cents: number;
-        /** @description Despesas, minha parte. */
-        my_expense_cents: number;
-        /** @description Receitas, minha parte. */
-        my_income_cents: number;
-        /** @description Os mesmos totais por conta, sobre o filtro inteiro. */
-        by_account: {
-          count: number;
-          /** @description Despesas, valor cheio. Estorno (despesa negativa) reduz. */
-          expense_cents: number;
-          /** @description Receitas, valor cheio. */
-          income_cents: number;
-          /** @description Despesas, minha parte. */
-          my_expense_cents: number;
-          /** @description Receitas, minha parte. */
-          my_income_cents: number;
-          /** @description `null` = sem conta. */
-          account_id: string | null;
-        }[];
-      };
-    };
-    /**
-     * @description Lança uma despesa, receita ou estorno. Parcelas e recorrentes não são criadas aqui: nascem do plano e do ciclo.
-     * @example {
-     *       "type": "expense",
-     *       "description": "Jantar aniversário",
-     *       "amount_cents": 24000,
-     *       "occurred_on": "2026-12-12",
-     *       "account_id": "c2000000-0000-4000-8000-000000000001",
-     *       "category_id": "d3000000-0000-4000-8000-000000000007",
-     *       "split_rule_id": "f5000000-0000-4000-8000-000000000001"
-     *     }
-     * @example {
-     *       "type": "expense",
-     *       "description": "Condomínio",
-     *       "amount_cents": 65000,
-     *       "occurred_on": "2026-12-05",
-     *       "due_date": "2026-12-10",
-     *       "account_id": "c2000000-0000-4000-8000-000000000003",
-     *       "category_id": "d3000000-0000-4000-8000-000000000002"
-     *     }
-     * @example {
-     *       "type": "expense",
-     *       "description": "Estorno passagem",
-     *       "amount_cents": -35000,
-     *       "occurred_on": "2026-12-14",
-     *       "account_id": "c2000000-0000-4000-8000-000000000002",
-     *       "category_id": "d3000000-0000-4000-8000-000000000005"
-     *     }
-     * @example {
-     *       "type": "expense",
-     *       "description": "Uber mãe",
-     *       "amount_cents": 2350,
-     *       "occurred_on": "2026-12-13",
-     *       "account_id": "c2000000-0000-4000-8000-000000000001",
-     *       "category_id": "d3000000-0000-4000-8000-000000000011",
-     *       "shares": [
-     *         {
-     *           "person_id": "a1000000-0000-4000-8000-000000000003",
-     *           "amount_cents": 2350
-     *         }
-     *       ]
-     *     }
-     * @example {
-     *       "type": "expense",
-     *       "description": "Jantar",
-     *       "amount_cents": 40000,
-     *       "occurred_on": "2026-12-12",
-     *       "category_id": "d3000000-0000-4000-8000-000000000007",
-     *       "paid_by_person_id": "a1000000-0000-4000-8000-000000000002",
-     *       "shares": [
-     *         {
-     *           "person_id": "a1000000-0000-4000-8000-000000000002",
-     *           "amount_cents": 20000
-     *         }
-     *       ]
-     *     }
-     * @example {
-     *       "type": "income",
-     *       "description": "Mesada",
-     *       "amount_cents": 50000,
-     *       "occurred_on": "2026-12-05",
-     *       "due_date": "2026-12-05",
-     *       "counterparty_person_id": "a1000000-0000-4000-8000-000000000004",
-     *       "category_id": "d3000000-0000-4000-8000-000000000014"
-     *     }
-     */
-    CreateTransactionInput: {
-      /**
-       * Format: uuid
-       * @description Gerado pelo cliente (opcional). Repetido dá `409 DUPLICATE_ID`.
-       */
-      id?: string;
-      /**
-       * @description `expense` (despesa ou estorno) ou `income` (receita).
-       * @enum {string}
-       */
-      type: 'expense' | 'income';
-      description: string;
-      /** @description Diferente de 0. Negativo só em despesa: estorno ou crédito. */
-      amount_cents: number;
-      /** @description Data da compra ou do lançamento. */
-      occurred_on: string;
-      /**
-       * Format: uuid
-       * @description Ciclo. Sem ele, usa a sugestão de `GET {ws}/cycles/suggest` pela data e conta.
-       */
-      cycle_id?: string;
-      /** @description Conta ativa. */
-      account_id?: string | null;
-      /** @description Categoria ativa, de `scope` compatível com `type`. */
-      category_id?: string | null;
-      /** @description Vencimento, para contas a vencer. */
-      due_date?: string | null;
-      /** @description Pago. Ausente: fora do cartão e sem `due_date` nasce pago; com `due_date`, pendente. No cartão, `true` dá `422 settle_statement_instead` (pague a fatura). */
-      settled?: boolean;
-      /** @description Quem paga a receita (ex.: a mesada do pai) ou recebe a despesa. O valor entra na conta da pessoa no ciclo (despesa no cartão, não: quem é pago é a fatura). */
-      counterparty_person_id?: string | null;
-      /** @description Quem pagou, se não fui eu (`null` ou o id de "eu"). Só em despesa sem conta; as partes só podem ser de quem pagou, e eu devo a ela `my_amount_cents`. Nasce sempre pago. */
-      paid_by_person_id?: string | null;
-      /** @description Regra de divisão. Exclusivo com `shares`. */
-      split_rule_id?: string | null;
-      /** @description Partes manuais das outras pessoas. Exclusivo com `split_rule_id`. */
-      shares?: {
-        /** Format: uuid */
-        person_id: string;
-        /** @description Parte da pessoa, com o mesmo sinal do valor do lançamento. */
-        amount_cents: number;
-      }[];
-      notes?: string | null;
-    };
-    /**
-     * @description Corrige um lançamento. Parcela: só `notes`, `occurred_on` e, fora do cartão, `due_date` e `custom_dates` (o resto é do parcelamento).
-     * @example {
-     *       "amount_cents": 26000
-     *     }
-     * @example {
-     *       "split_rule_id": null,
-     *       "shares": []
-     *     }
-     * @example {
-     *       "cycle_id": "e4000000-0000-4000-8000-000000000002"
-     *     }
-     * @example {
-     *       "notes": "Pago pela Parceira no Pix"
-     *     }
-     * @example {
-     *       "due_date": "2026-12-28"
-     *     }
-     * @example {
-     *       "custom_dates": false
-     *     }
-     */
-    UpdateTransactionInput: {
-      /**
-       * @description `expense` (despesa ou estorno) ou `income` (receita).
-       * @enum {string}
-       */
-      type?: 'expense' | 'income';
-      description?: string;
-      /** @description Diferente de 0. Negativo só em despesa: estorno ou crédito. */
-      amount_cents?: number;
-      /** @description Data da compra ou do lançamento. */
-      occurred_on?: string;
-      /**
-       * Format: uuid
-       * @description Move para outro ciclo. O atual e o de destino precisam aceitar escrita.
-       */
-      cycle_id?: string;
-      /** @description Conta ativa. */
-      account_id?: string | null;
-      /** @description Categoria ativa, de `scope` compatível com `type`. */
-      category_id?: string | null;
-      /** @description Vencimento, para contas a vencer. */
-      due_date?: string | null;
-      /** @description Pago. Ausente: mantém. No cartão, `true` dá `422 settle_statement_instead` (pague a fatura). */
-      settled?: boolean;
-      /** @description Quem paga a receita (ex.: a mesada do pai) ou recebe a despesa. O valor entra na conta da pessoa no ciclo (despesa no cartão, não: quem é pago é a fatura). */
-      counterparty_person_id?: string | null;
-      /** @description Quem pagou, se não fui eu (`null` ou o id de "eu"). Só em despesa sem conta; as partes só podem ser de quem pagou, e eu devo a ela `my_amount_cents`. Nasce sempre pago. */
-      paid_by_person_id?: string | null;
-      /** @description Regra de divisão: recalcula as partes. `null` com `shares: []`: 100% meu. */
-      split_rule_id?: string | null;
-      /** @description Partes manuais das outras pessoas (substituem as atuais). `[]`: sem partes. */
-      shares?: {
-        /** Format: uuid */
-        person_id: string;
-        /** @description Parte da pessoa, com o mesmo sinal do valor do lançamento. */
-        amount_cents: number;
-      }[];
-      notes?: string | null;
-      /**
-       * @description `false`, sem `due_date`: descarta o ajuste do vencimento e volta ao dia do cadastro (recorrente ou conta do parcelamento).
-       * @constant
-       */
-      custom_dates?: false;
-    };
-    /**
-     * @description Dados do pagamento do lançamento. O corpo pode ser omitido.
-     * @example {}
-     * @example {
-     *       "settled_at": "2026-12-10T12:00:00Z"
-     *     }
-     */
-    SettleTransactionInput: {
-      /**
-       * Format: date-time
-       * @description Quando foi paga ou recebida. Padrão: agora.
-       */
-      settled_at?: string;
-    } | null;
     /**
      * @description Workspaces do usuário logado.
      * @example {
@@ -12939,6 +13018,10 @@ export interface components {
       category_id: string | null;
       /** @description A data foi ajustada à mão neste ciclo: nenhum recálculo mexe nela. */
       custom_dates: boolean;
+      /** @description O recorrente que gerou o lançamento, se houver. */
+      recurring_template_id: string | null;
+      /** @description O valor do recorrente foi ajustado à mão neste ciclo: a edição dele não o muda. */
+      custom_amount: boolean;
     };
     /** @description O que uma pessoa me paga no ciclo: o saldo dela, se positivo, mais o que ela já pagou. Receita com `counterparty_person_id` entra aqui, e não como `transaction`. `pending_cents` é o que falta (com combinado, só o que ainda conta no ciclo) e `due_date`, o primeiro vencimento pendente entre as receitas com ela. Quitar: `POST {ws}/settlements` com `amount_cents` = `pending_cents`. Se eu também paguei algo a ela, há um `payable` à parte. */
     ChecklistReceivableItem: {
@@ -13124,7 +13207,9 @@ export interface components {
      *           "is_settled": true,
      *           "account_id": "c2000000-0000-4000-8000-000000000003",
      *           "category_id": "d3000000-0000-4000-8000-000000000002",
-     *           "custom_dates": false
+     *           "custom_dates": false,
+     *           "recurring_template_id": "90000000-0000-4000-8000-000000000001",
+     *           "custom_amount": false
      *         },
      *         {
      *           "item_kind": "payable",
@@ -13154,7 +13239,9 @@ export interface components {
      *           "is_settled": true,
      *           "account_id": "c2000000-0000-4000-8000-000000000003",
      *           "category_id": "d3000000-0000-4000-8000-000000000013",
-     *           "custom_dates": false
+     *           "custom_dates": false,
+     *           "recurring_template_id": "90000000-0000-4000-8000-000000000001",
+     *           "custom_amount": false
      *         },
      *         {
      *           "item_kind": "receivable",
@@ -13520,7 +13607,13 @@ export interface components {
       installment_plans: {
         [key: string]: unknown;
       }[];
+      installment_plan_shares: {
+        [key: string]: unknown;
+      }[];
       recurring_templates: {
+        [key: string]: unknown;
+      }[];
+      recurring_template_shares: {
         [key: string]: unknown;
       }[];
       transactions: {
@@ -13850,6 +13943,449 @@ export interface components {
       /** @description O que falta do planejado. Já aportado: 0. */
       pending_cents: number;
     };
+    /** @description Parte de outra pessoa no lançamento. */
+    Share: {
+      /** Format: uuid */
+      person_id: string;
+      person_name: string;
+      /** @description Parte da pessoa, em centavos. */
+      amount_cents: number;
+    };
+    /**
+     * @description Lançamento: uma linha de despesa ou receita da planilha.
+     * @example {
+     *       "id": "70000000-0000-4000-8000-000000000001",
+     *       "cycle_id": "e4000000-0000-4000-8000-000000000001",
+     *       "type": "expense",
+     *       "account_id": "c2000000-0000-4000-8000-000000000001",
+     *       "category_id": "d3000000-0000-4000-8000-000000000007",
+     *       "description": "Jantar aniversário",
+     *       "amount_cents": 24000,
+     *       "occurred_on": "2026-12-12",
+     *       "due_date": null,
+     *       "custom_dates": false,
+     *       "custom_amount": false,
+     *       "settled_at": null,
+     *       "is_settled": false,
+     *       "counterparty_person_id": null,
+     *       "paid_by_person_id": null,
+     *       "split_rule_id": "f5000000-0000-4000-8000-000000000001",
+     *       "shares": [
+     *         {
+     *           "person_id": "a1000000-0000-4000-8000-000000000002",
+     *           "person_name": "Parceira",
+     *           "amount_cents": 9600
+     *         }
+     *       ],
+     *       "my_amount_cents": 14400,
+     *       "installment_plan_id": null,
+     *       "installment_number": null,
+     *       "installments_count": null,
+     *       "recurring_template_id": null,
+     *       "notes": null,
+     *       "created_by": "9b2f6c1e-3a4d-4e5f-8a6b-7c8d9e0f1a2b",
+     *       "created_at": "2026-12-12T21:10:00Z",
+     *       "updated_at": "2026-12-12T21:10:00Z"
+     *     }
+     */
+    Transaction: {
+      /** Format: uuid */
+      id: string;
+      /** Format: uuid */
+      cycle_id: string;
+      /**
+       * @description `expense` (despesa) ou `income` (receita).
+       * @enum {string}
+       */
+      type: 'expense' | 'income';
+      account_id: string | null;
+      category_id: string | null;
+      description: string;
+      /** @description Diferente de 0. Negativo só em despesa: estorno ou crédito. */
+      amount_cents: number;
+      /** @description Data da compra ou do lançamento. */
+      occurred_on: string;
+      /** @description Vencimento (itens fora do cartão). */
+      due_date: string | null;
+      /** @description O vencimento de um lançamento gerado (recorrente ou parcela) foi ajustado à mão neste ciclo: nenhum recálculo mexe nele. */
+      custom_dates: boolean;
+      /** @description O valor ou a divisão de um lançamento de recorrente foi ajustado à mão neste ciclo: a edição do recorrente não mexe neles. */
+      custom_amount: boolean;
+      /** @description Quando foi marcado como pago (fora do cartão). */
+      settled_at: string | null;
+      /** @description Pago. Cartão de crédito: a fatura do ciclo está quitada (paga em parte não conta). Outras contas: `settled_at` preenchido. */
+      is_settled: boolean;
+      /** @description Quem me paga a receita ou recebe a despesa; o valor entra na conta dela. */
+      counterparty_person_id: string | null;
+      /** @description Quem pagou a despesa; `null` = eu. Se foi outra pessoa, devo a ela `my_amount_cents`. */
+      paid_by_person_id: string | null;
+      split_rule_id: string | null;
+      /** @description Partes das outras pessoas, por nome. */
+      shares: components['schemas']['Share'][];
+      /** @description A minha parte: `amount_cents` menos as partes dos outros. */
+      my_amount_cents: number;
+      installment_plan_id: string | null;
+      installment_number: number | null;
+      /** @description Total de parcelas do plano, para mostrar `6/10`. */
+      installments_count: number | null;
+      recurring_template_id: string | null;
+      notes: string | null;
+      created_by: string | null;
+      /** Format: date-time */
+      created_at: string;
+      /** Format: date-time */
+      updated_at: string;
+    };
+    /** @description O plano da parcela, para mostrar "6/10 de Notebook" e levar à edição do plano. */
+    InstallmentPlanSummary: {
+      /** Format: uuid */
+      id: string;
+      description: string;
+      /** @description Total de parcelas. */
+      installments_count: number;
+      /** @description Valor de cada parcela, em centavos. */
+      installment_amount_cents: number;
+    };
+    /**
+     * @description Lançamento com o resumo do parcelamento, quando é parcela.
+     * @example {
+     *       "id": "70000000-0000-4000-8000-000000000006",
+     *       "cycle_id": "e4000000-0000-4000-8000-000000000001",
+     *       "type": "expense",
+     *       "account_id": "c2000000-0000-4000-8000-000000000002",
+     *       "category_id": "d3000000-0000-4000-8000-000000000009",
+     *       "description": "Notebook",
+     *       "amount_cents": 28063,
+     *       "occurred_on": "2026-12-05",
+     *       "due_date": null,
+     *       "custom_dates": false,
+     *       "custom_amount": false,
+     *       "settled_at": null,
+     *       "is_settled": false,
+     *       "counterparty_person_id": null,
+     *       "paid_by_person_id": null,
+     *       "split_rule_id": null,
+     *       "shares": [],
+     *       "my_amount_cents": 28063,
+     *       "installment_plan_id": "90000000-0000-4000-8000-000000000001",
+     *       "installment_number": 6,
+     *       "installments_count": 10,
+     *       "recurring_template_id": null,
+     *       "notes": null,
+     *       "created_by": null,
+     *       "created_at": "2026-07-05T03:00:00Z",
+     *       "updated_at": "2026-07-05T03:00:00Z",
+     *       "installment_plan": {
+     *         "id": "90000000-0000-4000-8000-000000000001",
+     *         "description": "Notebook",
+     *         "installments_count": 10,
+     *         "installment_amount_cents": 28063
+     *       }
+     *     }
+     */
+    TransactionDetail: {
+      /** Format: uuid */
+      id: string;
+      /** Format: uuid */
+      cycle_id: string;
+      /**
+       * @description `expense` (despesa) ou `income` (receita).
+       * @enum {string}
+       */
+      type: 'expense' | 'income';
+      account_id: string | null;
+      category_id: string | null;
+      description: string;
+      /** @description Diferente de 0. Negativo só em despesa: estorno ou crédito. */
+      amount_cents: number;
+      /** @description Data da compra ou do lançamento. */
+      occurred_on: string;
+      /** @description Vencimento (itens fora do cartão). */
+      due_date: string | null;
+      /** @description O vencimento de um lançamento gerado (recorrente ou parcela) foi ajustado à mão neste ciclo: nenhum recálculo mexe nele. */
+      custom_dates: boolean;
+      /** @description O valor ou a divisão de um lançamento de recorrente foi ajustado à mão neste ciclo: a edição do recorrente não mexe neles. */
+      custom_amount: boolean;
+      /** @description Quando foi marcado como pago (fora do cartão). */
+      settled_at: string | null;
+      /** @description Pago. Cartão de crédito: a fatura do ciclo está quitada (paga em parte não conta). Outras contas: `settled_at` preenchido. */
+      is_settled: boolean;
+      /** @description Quem me paga a receita ou recebe a despesa; o valor entra na conta dela. */
+      counterparty_person_id: string | null;
+      /** @description Quem pagou a despesa; `null` = eu. Se foi outra pessoa, devo a ela `my_amount_cents`. */
+      paid_by_person_id: string | null;
+      split_rule_id: string | null;
+      /** @description Partes das outras pessoas, por nome. */
+      shares: components['schemas']['Share'][];
+      /** @description A minha parte: `amount_cents` menos as partes dos outros. */
+      my_amount_cents: number;
+      installment_plan_id: string | null;
+      installment_number: number | null;
+      /** @description Total de parcelas do plano, para mostrar `6/10`. */
+      installments_count: number | null;
+      recurring_template_id: string | null;
+      notes: string | null;
+      created_by: string | null;
+      /** Format: date-time */
+      created_at: string;
+      /** Format: date-time */
+      updated_at: string;
+      /** @description Só nas parcelas: o resumo do parcelamento. */
+      installment_plan?: components['schemas']['InstallmentPlanSummary'];
+    };
+    /**
+     * @description Uma página de lançamentos e os totais do filtro inteiro.
+     * @example {
+     *       "items": [],
+     *       "next_cursor": null,
+     *       "totals": {
+     *         "count": 2,
+     *         "expense_cents": 65000,
+     *         "income_cents": 900000,
+     *         "my_expense_cents": 65000,
+     *         "my_income_cents": 900000,
+     *         "by_account": [
+     *           {
+     *             "account_id": "c2000000-0000-4000-8000-000000000001",
+     *             "count": 2,
+     *             "expense_cents": 65000,
+     *             "income_cents": 900000,
+     *             "my_expense_cents": 65000,
+     *             "my_income_cents": 900000
+     *           }
+     *         ]
+     *       }
+     *     }
+     */
+    TransactionList: {
+      items: components['schemas']['Transaction'][];
+      /** @description Cursor da próxima página; `null` na última. */
+      next_cursor: string | null;
+      /** @description Totais do filtro inteiro (todas as páginas), para o rodapé de cada bloco. */
+      totals: {
+        count: number;
+        /** @description Despesas, valor cheio. Estorno (despesa negativa) reduz. */
+        expense_cents: number;
+        /** @description Receitas, valor cheio. */
+        income_cents: number;
+        /** @description Despesas, minha parte. */
+        my_expense_cents: number;
+        /** @description Receitas, minha parte. */
+        my_income_cents: number;
+        /** @description Os mesmos totais por conta, sobre o filtro inteiro. */
+        by_account: {
+          count: number;
+          /** @description Despesas, valor cheio. Estorno (despesa negativa) reduz. */
+          expense_cents: number;
+          /** @description Receitas, valor cheio. */
+          income_cents: number;
+          /** @description Despesas, minha parte. */
+          my_expense_cents: number;
+          /** @description Receitas, minha parte. */
+          my_income_cents: number;
+          /** @description `null` = sem conta. */
+          account_id: string | null;
+        }[];
+      };
+    };
+    /**
+     * @description Lança uma despesa, receita ou estorno. Parcelas e recorrentes não são criadas aqui: nascem do plano e do ciclo.
+     * @example {
+     *       "type": "expense",
+     *       "description": "Jantar aniversário",
+     *       "amount_cents": 24000,
+     *       "occurred_on": "2026-12-12",
+     *       "account_id": "c2000000-0000-4000-8000-000000000001",
+     *       "category_id": "d3000000-0000-4000-8000-000000000007",
+     *       "split_rule_id": "f5000000-0000-4000-8000-000000000001"
+     *     }
+     * @example {
+     *       "type": "expense",
+     *       "description": "Condomínio",
+     *       "amount_cents": 65000,
+     *       "occurred_on": "2026-12-05",
+     *       "due_date": "2026-12-10",
+     *       "account_id": "c2000000-0000-4000-8000-000000000003",
+     *       "category_id": "d3000000-0000-4000-8000-000000000002"
+     *     }
+     * @example {
+     *       "type": "expense",
+     *       "description": "Estorno passagem",
+     *       "amount_cents": -35000,
+     *       "occurred_on": "2026-12-14",
+     *       "account_id": "c2000000-0000-4000-8000-000000000002",
+     *       "category_id": "d3000000-0000-4000-8000-000000000005"
+     *     }
+     * @example {
+     *       "type": "expense",
+     *       "description": "Uber mãe",
+     *       "amount_cents": 2350,
+     *       "occurred_on": "2026-12-13",
+     *       "account_id": "c2000000-0000-4000-8000-000000000001",
+     *       "category_id": "d3000000-0000-4000-8000-000000000011",
+     *       "shares": [
+     *         {
+     *           "person_id": "a1000000-0000-4000-8000-000000000003",
+     *           "amount_cents": 2350
+     *         }
+     *       ]
+     *     }
+     * @example {
+     *       "type": "expense",
+     *       "description": "Jantar",
+     *       "amount_cents": 40000,
+     *       "occurred_on": "2026-12-12",
+     *       "category_id": "d3000000-0000-4000-8000-000000000007",
+     *       "paid_by_person_id": "a1000000-0000-4000-8000-000000000002",
+     *       "shares": [
+     *         {
+     *           "person_id": "a1000000-0000-4000-8000-000000000002",
+     *           "amount_cents": 20000
+     *         }
+     *       ]
+     *     }
+     * @example {
+     *       "type": "income",
+     *       "description": "Mesada",
+     *       "amount_cents": 50000,
+     *       "occurred_on": "2026-12-05",
+     *       "due_date": "2026-12-05",
+     *       "counterparty_person_id": "a1000000-0000-4000-8000-000000000004",
+     *       "category_id": "d3000000-0000-4000-8000-000000000014"
+     *     }
+     */
+    CreateTransaction: {
+      /**
+       * Format: uuid
+       * @description Gerado pelo cliente (opcional). Repetido dá `409 DUPLICATE_ID`.
+       */
+      id?: string;
+      /**
+       * @description `expense` (despesa ou estorno) ou `income` (receita).
+       * @enum {string}
+       */
+      type: 'expense' | 'income';
+      description: string;
+      /** @description Diferente de 0. Negativo só em despesa: estorno ou crédito. */
+      amount_cents: number;
+      /** @description Data da compra ou do lançamento. */
+      occurred_on: string;
+      /**
+       * Format: uuid
+       * @description Ciclo. Sem ele, usa a sugestão de `GET {ws}/cycles/suggest` pela data e conta.
+       */
+      cycle_id?: string;
+      /** @description Conta ativa. */
+      account_id?: string | null;
+      /** @description Categoria ativa, de `scope` compatível com `type`. */
+      category_id?: string | null;
+      /** @description Vencimento, para contas a vencer. */
+      due_date?: string | null;
+      /** @description Pago. Ausente: fora do cartão e sem `due_date` nasce pago; com `due_date`, pendente. No cartão, `true` dá `422 settle_statement_instead` (pague a fatura). */
+      settled?: boolean;
+      /** @description Quem paga a receita (ex.: a mesada do pai) ou recebe a despesa. O valor entra na conta da pessoa no ciclo (despesa no cartão, não: quem é pago é a fatura). */
+      counterparty_person_id?: string | null;
+      /** @description Quem pagou, se não fui eu (`null` ou o id de "eu"). Só em despesa sem conta; as partes só podem ser de quem pagou, e eu devo a ela `my_amount_cents`. Nasce sempre pago. */
+      paid_by_person_id?: string | null;
+      /** @description Regra de divisão. Exclusivo com `shares`. */
+      split_rule_id?: string | null;
+      /** @description Partes manuais das outras pessoas. Exclusivo com `split_rule_id`. */
+      shares?: {
+        /** Format: uuid */
+        person_id: string;
+        /** @description Parte da pessoa, com o mesmo sinal do valor do lançamento. */
+        amount_cents: number;
+      }[];
+      notes?: string | null;
+    };
+    /**
+     * @description Corrige um lançamento. Parcela: só `notes`, `occurred_on` e, fora do cartão, `due_date` e `custom_dates` (o resto é do parcelamento).
+     * @example {
+     *       "amount_cents": 26000
+     *     }
+     * @example {
+     *       "split_rule_id": null,
+     *       "shares": []
+     *     }
+     * @example {
+     *       "cycle_id": "e4000000-0000-4000-8000-000000000002"
+     *     }
+     * @example {
+     *       "notes": "Pago pela Parceira no Pix"
+     *     }
+     * @example {
+     *       "due_date": "2026-12-28"
+     *     }
+     * @example {
+     *       "custom_dates": false
+     *     }
+     * @example {
+     *       "custom_amount": false
+     *     }
+     */
+    UpdateTransaction: {
+      /**
+       * @description `expense` (despesa ou estorno) ou `income` (receita).
+       * @enum {string}
+       */
+      type?: 'expense' | 'income';
+      description?: string;
+      /** @description Diferente de 0. Negativo só em despesa: estorno ou crédito. */
+      amount_cents?: number;
+      /** @description Data da compra ou do lançamento. */
+      occurred_on?: string;
+      /**
+       * Format: uuid
+       * @description Move para outro ciclo. O atual e o de destino precisam aceitar escrita.
+       */
+      cycle_id?: string;
+      /** @description Conta ativa. */
+      account_id?: string | null;
+      /** @description Categoria ativa, de `scope` compatível com `type`. */
+      category_id?: string | null;
+      /** @description Vencimento, para contas a vencer. */
+      due_date?: string | null;
+      /** @description Pago. Ausente: mantém. No cartão, `true` dá `422 settle_statement_instead` (pague a fatura). */
+      settled?: boolean;
+      /** @description Quem paga a receita (ex.: a mesada do pai) ou recebe a despesa. O valor entra na conta da pessoa no ciclo (despesa no cartão, não: quem é pago é a fatura). */
+      counterparty_person_id?: string | null;
+      /** @description Quem pagou, se não fui eu (`null` ou o id de "eu"). Só em despesa sem conta; as partes só podem ser de quem pagou, e eu devo a ela `my_amount_cents`. Nasce sempre pago. */
+      paid_by_person_id?: string | null;
+      /** @description Regra de divisão: recalcula as partes. `null` com `shares: []`: 100% meu. */
+      split_rule_id?: string | null;
+      /** @description Partes manuais das outras pessoas (substituem as atuais). `[]`: sem partes. */
+      shares?: {
+        /** Format: uuid */
+        person_id: string;
+        /** @description Parte da pessoa, com o mesmo sinal do valor do lançamento. */
+        amount_cents: number;
+      }[];
+      notes?: string | null;
+      /**
+       * @description `false`, sem `due_date`: descarta o ajuste do vencimento e volta ao dia do cadastro (recorrente ou conta do parcelamento).
+       * @constant
+       */
+      custom_dates?: false;
+      /**
+       * @description `false`, sem valor nem divisão: descarta o ajuste e volta ao valor e à divisão atuais do recorrente.
+       * @constant
+       */
+      custom_amount?: false;
+    };
+    /**
+     * @description Dados do pagamento do lançamento. O corpo pode ser omitido.
+     * @example {}
+     * @example {
+     *       "settled_at": "2026-12-10T12:00:00Z"
+     *     }
+     */
+    SettleTransaction: {
+      /**
+       * Format: date-time
+       * @description Quando foi paga ou recebida. Padrão: agora.
+       */
+      settled_at?: string;
+    } | null;
     /** @description Parcela atual, restantes e saldo no mês. */
     InstallmentPlanStatus: {
       /** @description Mês de referência da "foto" (dia 1). */
@@ -13865,7 +14401,7 @@ export interface components {
       remaining: number;
       /** @description Saldo devedor: a soma das parcelas que faltam depois da atual (todas, em `not_started`). */
       outstanding_cents: number;
-      /** @description Minha proporção pela regra: 1 sem regra, 0 numa regra sem "eu" ("100% Mãe"). */
+      /** @description Minha proporção, pela regra ou pelas partes manuais: 1 sem divisão, 0 numa regra sem "eu" ("100% Mãe"). */
       my_ratio: number;
       /** @description Minha parte da parcela do mês: `round(parcela × my_ratio)`. Fora do intervalo, usa `installment_amount_cents`. */
       my_installment_cents: number;
@@ -13886,6 +14422,7 @@ export interface components {
      *       "account_name": "Inter",
      *       "category_id": "d3000000-0000-4000-8000-000000000004",
      *       "split_rule_id": null,
+     *       "shares": [],
      *       "installment_amount_cents": 28062,
      *       "first_installment_amount_cents": 28069,
      *       "installments_count": 12,
@@ -13916,8 +14453,10 @@ export interface components {
       account_id: string;
       account_name: string;
       category_id: string | null;
-      /** @description `null` = 100% meu. */
+      /** @description `null` = divisão manual (`shares`) ou 100% meu. */
       split_rule_id: string | null;
+      /** @description Partes manuais das outras pessoas em cada parcela, por nome. Vazio com regra ou 100% meu. */
+      shares: components['schemas']['Share'][];
       /** @description Valor de cada parcela, em centavos. */
       installment_amount_cents: number;
       /** @description Valor da primeira parcela, quando ela é diferente das outras; `null` = igual. */
@@ -14035,6 +14574,7 @@ export interface components {
      *       "account_name": "Inter",
      *       "category_id": "d3000000-0000-4000-8000-000000000004",
      *       "split_rule_id": null,
+     *       "shares": [],
      *       "installment_amount_cents": 28063,
      *       "first_installment_amount_cents": null,
      *       "installments_count": 4,
@@ -14097,8 +14637,10 @@ export interface components {
       account_id: string;
       account_name: string;
       category_id: string | null;
-      /** @description `null` = 100% meu. */
+      /** @description `null` = divisão manual (`shares`) ou 100% meu. */
       split_rule_id: string | null;
+      /** @description Partes manuais das outras pessoas em cada parcela, por nome. Vazio com regra ou 100% meu. */
+      shares: components['schemas']['Share'][];
       /** @description Valor de cada parcela, em centavos. */
       installment_amount_cents: number;
       /** @description Valor da primeira parcela, quando ela é diferente das outras; `null` = igual. */
@@ -14516,7 +15058,9 @@ export interface components {
      *             "description": "Jantar aniversário",
      *             "occurred_on": "2026-12-12",
      *             "amount_cents": 24000,
-     *             "share_cents": 9600
+     *             "share_cents": 9600,
+     *             "installment_number": null,
+     *             "installments_count": null
      *           }
      *         ],
      *         "settlements": [],
@@ -14583,6 +15127,10 @@ export interface components {
           amount_cents: number;
           /** @description A parte dela. */
           share_cents: number;
+          /** @description Número da parcela; `null` quando não é prestação. */
+          installment_number: number | null;
+          /** @description Total de parcelas do plano, para mostrar `3 de 12`. */
+          installments_count: number | null;
         }[];
         /** @description Os acertos dela no ciclo, do mais recente para o mais antigo. */
         settlements: components['schemas']['Settlement'][];
@@ -14648,6 +15196,7 @@ export interface components {
      *       "category_id": "d3000000-0000-4000-8000-000000000002",
      *       "counterparty_person_id": null,
      *       "split_rule_id": null,
+     *       "shares": [],
      *       "day_of_month": 10,
      *       "starts_on_month": "2026-01-01",
      *       "ends_on_month": null,
@@ -14671,6 +15220,8 @@ export interface components {
       /** @description Quem me paga a receita ou recebe a despesa; o valor entra na conta dela. */
       counterparty_person_id: string | null;
       split_rule_id: string | null;
+      /** @description Partes manuais das outras pessoas, por nome. Vazio com regra ou 100% meu. */
+      shares: components['schemas']['Share'][];
       /** @description Dia de vencimento ou de recebimento (1 a 31). */
       day_of_month: number | null;
       /** @description Primeiro mês (dia 1). */
@@ -14718,6 +15269,14 @@ export interface components {
      *       "apply_to_pending": true
      *     }
      * @example {
+     *       "shares": [
+     *         {
+     *           "person_id": "a1000000-0000-4000-8000-000000000002",
+     *           "amount_cents": 8000
+     *         }
+     *       ]
+     *     }
+     * @example {
      *       "archived": false
      *     }
      */
@@ -14738,6 +15297,13 @@ export interface components {
       counterparty_person_id?: string | null;
       /** @description Regra ativa. Receita não é dividida (`422 income_cannot_be_split`). */
       split_rule_id?: string | null;
+      /** @description Partes manuais das outras pessoas em cada lançamento (o resto é meu). Exclusivo com `split_rule_id`. No `PATCH`, substituem a regra e as partes atuais; `[]`: 100% meu. */
+      shares?: {
+        /** Format: uuid */
+        person_id: string;
+        /** @description Parte da pessoa, com o mesmo sinal do valor do lançamento. */
+        amount_cents: number;
+      }[];
       /** @description Dia de vencimento ou de recebimento. Mês curto usa o último dia. */
       day_of_month?: number | null;
       /** @description Primeiro mês (dia 1). */
@@ -15117,435 +15683,6 @@ export interface components {
       /** @description Quantos lançamentos tiveram as partes recalculadas. Só vem com `reapply_to_open_cycles: true`. */
       reapplied_transactions?: number;
     };
-    /** @description Parte de outra pessoa no lançamento. */
-    Share: {
-      /** Format: uuid */
-      person_id: string;
-      person_name: string;
-      /** @description Parte da pessoa, em centavos. */
-      amount_cents: number;
-    };
-    /**
-     * @description Lançamento: uma linha de despesa ou receita da planilha.
-     * @example {
-     *       "id": "70000000-0000-4000-8000-000000000001",
-     *       "cycle_id": "e4000000-0000-4000-8000-000000000001",
-     *       "type": "expense",
-     *       "account_id": "c2000000-0000-4000-8000-000000000001",
-     *       "category_id": "d3000000-0000-4000-8000-000000000007",
-     *       "description": "Jantar aniversário",
-     *       "amount_cents": 24000,
-     *       "occurred_on": "2026-12-12",
-     *       "due_date": null,
-     *       "custom_dates": false,
-     *       "settled_at": null,
-     *       "is_settled": false,
-     *       "counterparty_person_id": null,
-     *       "paid_by_person_id": null,
-     *       "split_rule_id": "f5000000-0000-4000-8000-000000000001",
-     *       "shares": [
-     *         {
-     *           "person_id": "a1000000-0000-4000-8000-000000000002",
-     *           "person_name": "Parceira",
-     *           "amount_cents": 9600
-     *         }
-     *       ],
-     *       "my_amount_cents": 14400,
-     *       "installment_plan_id": null,
-     *       "installment_number": null,
-     *       "installments_count": null,
-     *       "recurring_template_id": null,
-     *       "notes": null,
-     *       "created_by": "9b2f6c1e-3a4d-4e5f-8a6b-7c8d9e0f1a2b",
-     *       "created_at": "2026-12-12T21:10:00Z",
-     *       "updated_at": "2026-12-12T21:10:00Z"
-     *     }
-     */
-    Transaction: {
-      /** Format: uuid */
-      id: string;
-      /** Format: uuid */
-      cycle_id: string;
-      /**
-       * @description `expense` (despesa) ou `income` (receita).
-       * @enum {string}
-       */
-      type: 'expense' | 'income';
-      account_id: string | null;
-      category_id: string | null;
-      description: string;
-      /** @description Diferente de 0. Negativo só em despesa: estorno ou crédito. */
-      amount_cents: number;
-      /** @description Data da compra ou do lançamento. */
-      occurred_on: string;
-      /** @description Vencimento (itens fora do cartão). */
-      due_date: string | null;
-      /** @description O vencimento de um lançamento gerado (recorrente ou parcela) foi ajustado à mão neste ciclo: nenhum recálculo mexe nele. */
-      custom_dates: boolean;
-      /** @description Quando foi marcado como pago (fora do cartão). */
-      settled_at: string | null;
-      /** @description Pago. Cartão de crédito: a fatura do ciclo está quitada (paga em parte não conta). Outras contas: `settled_at` preenchido. */
-      is_settled: boolean;
-      /** @description Quem me paga a receita ou recebe a despesa; o valor entra na conta dela. */
-      counterparty_person_id: string | null;
-      /** @description Quem pagou a despesa; `null` = eu. Se foi outra pessoa, devo a ela `my_amount_cents`. */
-      paid_by_person_id: string | null;
-      split_rule_id: string | null;
-      /** @description Partes das outras pessoas, por nome. */
-      shares: components['schemas']['Share'][];
-      /** @description A minha parte: `amount_cents` menos as partes dos outros. */
-      my_amount_cents: number;
-      installment_plan_id: string | null;
-      installment_number: number | null;
-      /** @description Total de parcelas do plano, para mostrar `6/10`. */
-      installments_count: number | null;
-      recurring_template_id: string | null;
-      notes: string | null;
-      created_by: string | null;
-      /** Format: date-time */
-      created_at: string;
-      /** Format: date-time */
-      updated_at: string;
-    };
-    /** @description O plano da parcela, para mostrar "6/10 de Notebook" e levar à edição do plano. */
-    InstallmentPlanSummary: {
-      /** Format: uuid */
-      id: string;
-      description: string;
-      /** @description Total de parcelas. */
-      installments_count: number;
-      /** @description Valor de cada parcela, em centavos. */
-      installment_amount_cents: number;
-    };
-    /**
-     * @description Lançamento com o resumo do parcelamento, quando é parcela.
-     * @example {
-     *       "id": "70000000-0000-4000-8000-000000000006",
-     *       "cycle_id": "e4000000-0000-4000-8000-000000000001",
-     *       "type": "expense",
-     *       "account_id": "c2000000-0000-4000-8000-000000000002",
-     *       "category_id": "d3000000-0000-4000-8000-000000000009",
-     *       "description": "Notebook",
-     *       "amount_cents": 28063,
-     *       "occurred_on": "2026-12-05",
-     *       "due_date": null,
-     *       "custom_dates": false,
-     *       "settled_at": null,
-     *       "is_settled": false,
-     *       "counterparty_person_id": null,
-     *       "paid_by_person_id": null,
-     *       "split_rule_id": null,
-     *       "shares": [],
-     *       "my_amount_cents": 28063,
-     *       "installment_plan_id": "90000000-0000-4000-8000-000000000001",
-     *       "installment_number": 6,
-     *       "installments_count": 10,
-     *       "recurring_template_id": null,
-     *       "notes": null,
-     *       "created_by": null,
-     *       "created_at": "2026-07-05T03:00:00Z",
-     *       "updated_at": "2026-07-05T03:00:00Z",
-     *       "installment_plan": {
-     *         "id": "90000000-0000-4000-8000-000000000001",
-     *         "description": "Notebook",
-     *         "installments_count": 10,
-     *         "installment_amount_cents": 28063
-     *       }
-     *     }
-     */
-    TransactionDetail: {
-      /** Format: uuid */
-      id: string;
-      /** Format: uuid */
-      cycle_id: string;
-      /**
-       * @description `expense` (despesa) ou `income` (receita).
-       * @enum {string}
-       */
-      type: 'expense' | 'income';
-      account_id: string | null;
-      category_id: string | null;
-      description: string;
-      /** @description Diferente de 0. Negativo só em despesa: estorno ou crédito. */
-      amount_cents: number;
-      /** @description Data da compra ou do lançamento. */
-      occurred_on: string;
-      /** @description Vencimento (itens fora do cartão). */
-      due_date: string | null;
-      /** @description O vencimento de um lançamento gerado (recorrente ou parcela) foi ajustado à mão neste ciclo: nenhum recálculo mexe nele. */
-      custom_dates: boolean;
-      /** @description Quando foi marcado como pago (fora do cartão). */
-      settled_at: string | null;
-      /** @description Pago. Cartão de crédito: a fatura do ciclo está quitada (paga em parte não conta). Outras contas: `settled_at` preenchido. */
-      is_settled: boolean;
-      /** @description Quem me paga a receita ou recebe a despesa; o valor entra na conta dela. */
-      counterparty_person_id: string | null;
-      /** @description Quem pagou a despesa; `null` = eu. Se foi outra pessoa, devo a ela `my_amount_cents`. */
-      paid_by_person_id: string | null;
-      split_rule_id: string | null;
-      /** @description Partes das outras pessoas, por nome. */
-      shares: components['schemas']['Share'][];
-      /** @description A minha parte: `amount_cents` menos as partes dos outros. */
-      my_amount_cents: number;
-      installment_plan_id: string | null;
-      installment_number: number | null;
-      /** @description Total de parcelas do plano, para mostrar `6/10`. */
-      installments_count: number | null;
-      recurring_template_id: string | null;
-      notes: string | null;
-      created_by: string | null;
-      /** Format: date-time */
-      created_at: string;
-      /** Format: date-time */
-      updated_at: string;
-      /** @description Só nas parcelas: o resumo do parcelamento. */
-      installment_plan?: components['schemas']['InstallmentPlanSummary'];
-    };
-    /**
-     * @description Uma página de lançamentos e os totais do filtro inteiro.
-     * @example {
-     *       "items": [],
-     *       "next_cursor": null,
-     *       "totals": {
-     *         "count": 2,
-     *         "expense_cents": 65000,
-     *         "income_cents": 900000,
-     *         "my_expense_cents": 65000,
-     *         "my_income_cents": 900000,
-     *         "by_account": [
-     *           {
-     *             "account_id": "c2000000-0000-4000-8000-000000000001",
-     *             "count": 2,
-     *             "expense_cents": 65000,
-     *             "income_cents": 900000,
-     *             "my_expense_cents": 65000,
-     *             "my_income_cents": 900000
-     *           }
-     *         ]
-     *       }
-     *     }
-     */
-    TransactionList: {
-      items: components['schemas']['Transaction'][];
-      /** @description Cursor da próxima página; `null` na última. */
-      next_cursor: string | null;
-      /** @description Totais do filtro inteiro (todas as páginas), para o rodapé de cada bloco. */
-      totals: {
-        count: number;
-        /** @description Despesas, valor cheio. Estorno (despesa negativa) reduz. */
-        expense_cents: number;
-        /** @description Receitas, valor cheio. */
-        income_cents: number;
-        /** @description Despesas, minha parte. */
-        my_expense_cents: number;
-        /** @description Receitas, minha parte. */
-        my_income_cents: number;
-        /** @description Os mesmos totais por conta, sobre o filtro inteiro. */
-        by_account: {
-          count: number;
-          /** @description Despesas, valor cheio. Estorno (despesa negativa) reduz. */
-          expense_cents: number;
-          /** @description Receitas, valor cheio. */
-          income_cents: number;
-          /** @description Despesas, minha parte. */
-          my_expense_cents: number;
-          /** @description Receitas, minha parte. */
-          my_income_cents: number;
-          /** @description `null` = sem conta. */
-          account_id: string | null;
-        }[];
-      };
-    };
-    /**
-     * @description Lança uma despesa, receita ou estorno. Parcelas e recorrentes não são criadas aqui: nascem do plano e do ciclo.
-     * @example {
-     *       "type": "expense",
-     *       "description": "Jantar aniversário",
-     *       "amount_cents": 24000,
-     *       "occurred_on": "2026-12-12",
-     *       "account_id": "c2000000-0000-4000-8000-000000000001",
-     *       "category_id": "d3000000-0000-4000-8000-000000000007",
-     *       "split_rule_id": "f5000000-0000-4000-8000-000000000001"
-     *     }
-     * @example {
-     *       "type": "expense",
-     *       "description": "Condomínio",
-     *       "amount_cents": 65000,
-     *       "occurred_on": "2026-12-05",
-     *       "due_date": "2026-12-10",
-     *       "account_id": "c2000000-0000-4000-8000-000000000003",
-     *       "category_id": "d3000000-0000-4000-8000-000000000002"
-     *     }
-     * @example {
-     *       "type": "expense",
-     *       "description": "Estorno passagem",
-     *       "amount_cents": -35000,
-     *       "occurred_on": "2026-12-14",
-     *       "account_id": "c2000000-0000-4000-8000-000000000002",
-     *       "category_id": "d3000000-0000-4000-8000-000000000005"
-     *     }
-     * @example {
-     *       "type": "expense",
-     *       "description": "Uber mãe",
-     *       "amount_cents": 2350,
-     *       "occurred_on": "2026-12-13",
-     *       "account_id": "c2000000-0000-4000-8000-000000000001",
-     *       "category_id": "d3000000-0000-4000-8000-000000000011",
-     *       "shares": [
-     *         {
-     *           "person_id": "a1000000-0000-4000-8000-000000000003",
-     *           "amount_cents": 2350
-     *         }
-     *       ]
-     *     }
-     * @example {
-     *       "type": "expense",
-     *       "description": "Jantar",
-     *       "amount_cents": 40000,
-     *       "occurred_on": "2026-12-12",
-     *       "category_id": "d3000000-0000-4000-8000-000000000007",
-     *       "paid_by_person_id": "a1000000-0000-4000-8000-000000000002",
-     *       "shares": [
-     *         {
-     *           "person_id": "a1000000-0000-4000-8000-000000000002",
-     *           "amount_cents": 20000
-     *         }
-     *       ]
-     *     }
-     * @example {
-     *       "type": "income",
-     *       "description": "Mesada",
-     *       "amount_cents": 50000,
-     *       "occurred_on": "2026-12-05",
-     *       "due_date": "2026-12-05",
-     *       "counterparty_person_id": "a1000000-0000-4000-8000-000000000004",
-     *       "category_id": "d3000000-0000-4000-8000-000000000014"
-     *     }
-     */
-    CreateTransaction: {
-      /**
-       * Format: uuid
-       * @description Gerado pelo cliente (opcional). Repetido dá `409 DUPLICATE_ID`.
-       */
-      id?: string;
-      /**
-       * @description `expense` (despesa ou estorno) ou `income` (receita).
-       * @enum {string}
-       */
-      type: 'expense' | 'income';
-      description: string;
-      /** @description Diferente de 0. Negativo só em despesa: estorno ou crédito. */
-      amount_cents: number;
-      /** @description Data da compra ou do lançamento. */
-      occurred_on: string;
-      /**
-       * Format: uuid
-       * @description Ciclo. Sem ele, usa a sugestão de `GET {ws}/cycles/suggest` pela data e conta.
-       */
-      cycle_id?: string;
-      /** @description Conta ativa. */
-      account_id?: string | null;
-      /** @description Categoria ativa, de `scope` compatível com `type`. */
-      category_id?: string | null;
-      /** @description Vencimento, para contas a vencer. */
-      due_date?: string | null;
-      /** @description Pago. Ausente: fora do cartão e sem `due_date` nasce pago; com `due_date`, pendente. No cartão, `true` dá `422 settle_statement_instead` (pague a fatura). */
-      settled?: boolean;
-      /** @description Quem paga a receita (ex.: a mesada do pai) ou recebe a despesa. O valor entra na conta da pessoa no ciclo (despesa no cartão, não: quem é pago é a fatura). */
-      counterparty_person_id?: string | null;
-      /** @description Quem pagou, se não fui eu (`null` ou o id de "eu"). Só em despesa sem conta; as partes só podem ser de quem pagou, e eu devo a ela `my_amount_cents`. Nasce sempre pago. */
-      paid_by_person_id?: string | null;
-      /** @description Regra de divisão. Exclusivo com `shares`. */
-      split_rule_id?: string | null;
-      /** @description Partes manuais das outras pessoas. Exclusivo com `split_rule_id`. */
-      shares?: {
-        /** Format: uuid */
-        person_id: string;
-        /** @description Parte da pessoa, com o mesmo sinal do valor do lançamento. */
-        amount_cents: number;
-      }[];
-      notes?: string | null;
-    };
-    /**
-     * @description Corrige um lançamento. Parcela: só `notes`, `occurred_on` e, fora do cartão, `due_date` e `custom_dates` (o resto é do parcelamento).
-     * @example {
-     *       "amount_cents": 26000
-     *     }
-     * @example {
-     *       "split_rule_id": null,
-     *       "shares": []
-     *     }
-     * @example {
-     *       "cycle_id": "e4000000-0000-4000-8000-000000000002"
-     *     }
-     * @example {
-     *       "notes": "Pago pela Parceira no Pix"
-     *     }
-     * @example {
-     *       "due_date": "2026-12-28"
-     *     }
-     * @example {
-     *       "custom_dates": false
-     *     }
-     */
-    UpdateTransaction: {
-      /**
-       * @description `expense` (despesa ou estorno) ou `income` (receita).
-       * @enum {string}
-       */
-      type?: 'expense' | 'income';
-      description?: string;
-      /** @description Diferente de 0. Negativo só em despesa: estorno ou crédito. */
-      amount_cents?: number;
-      /** @description Data da compra ou do lançamento. */
-      occurred_on?: string;
-      /**
-       * Format: uuid
-       * @description Move para outro ciclo. O atual e o de destino precisam aceitar escrita.
-       */
-      cycle_id?: string;
-      /** @description Conta ativa. */
-      account_id?: string | null;
-      /** @description Categoria ativa, de `scope` compatível com `type`. */
-      category_id?: string | null;
-      /** @description Vencimento, para contas a vencer. */
-      due_date?: string | null;
-      /** @description Pago. Ausente: mantém. No cartão, `true` dá `422 settle_statement_instead` (pague a fatura). */
-      settled?: boolean;
-      /** @description Quem paga a receita (ex.: a mesada do pai) ou recebe a despesa. O valor entra na conta da pessoa no ciclo (despesa no cartão, não: quem é pago é a fatura). */
-      counterparty_person_id?: string | null;
-      /** @description Quem pagou, se não fui eu (`null` ou o id de "eu"). Só em despesa sem conta; as partes só podem ser de quem pagou, e eu devo a ela `my_amount_cents`. Nasce sempre pago. */
-      paid_by_person_id?: string | null;
-      /** @description Regra de divisão: recalcula as partes. `null` com `shares: []`: 100% meu. */
-      split_rule_id?: string | null;
-      /** @description Partes manuais das outras pessoas (substituem as atuais). `[]`: sem partes. */
-      shares?: {
-        /** Format: uuid */
-        person_id: string;
-        /** @description Parte da pessoa, com o mesmo sinal do valor do lançamento. */
-        amount_cents: number;
-      }[];
-      notes?: string | null;
-      /**
-       * @description `false`, sem `due_date`: descarta o ajuste do vencimento e volta ao dia do cadastro (recorrente ou conta do parcelamento).
-       * @constant
-       */
-      custom_dates?: false;
-    };
-    /**
-     * @description Dados do pagamento do lançamento. O corpo pode ser omitido.
-     * @example {}
-     * @example {
-     *       "settled_at": "2026-12-10T12:00:00Z"
-     *     }
-     */
-    SettleTransaction: {
-      /**
-       * Format: date-time
-       * @description Quando foi paga ou recebida. Padrão: agora.
-       */
-      settled_at?: string;
-    } | null;
     /**
      * @description Workspaces do usuário logado.
      * @example {

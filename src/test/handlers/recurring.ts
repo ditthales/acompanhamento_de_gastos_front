@@ -6,7 +6,6 @@ import {
   type CreateRecurringBody,
 } from '@/features/recurring/schemas';
 import type { RecurringTemplate, RecurringTemplateList } from '@/features/recurring/types';
-import type { TransactionShare } from '@/features/transactions/types';
 import { dayInCycle } from '@/lib/dates';
 import { db, inWorkspace, unscoped, type Scoped } from '../db';
 import { makeTransaction } from '../factories';
@@ -20,7 +19,8 @@ import {
   now,
   parseBody,
   wsUrl,
-  ruleShares,
+  generatedShares,
+  templateSplit,
 } from './shared';
 
 /** Mês de referência do "agora" (BE-090): o do ciclo `open`, ou o mês corrente. */
@@ -49,14 +49,6 @@ function order(a: RecurringTemplate, b: RecurringTemplate): number {
   );
 }
 
-/** Partes pela regra do modelo (só despesa). */
-function sharesOf(ws: string, template: RecurringTemplate): TransactionShare[] {
-  const rule = template.split_rule_id
-    ? inWorkspace(db.splitRules, ws).find((r) => r.id === template.split_rule_id)
-    : undefined;
-  return ruleShares(rule, template.amount_cents);
-}
-
 /** Campos do lançamento que vêm do modelo (BE-094). */
 function transactionFields(ws: string, template: RecurringTemplate, cycle: Cycle) {
   const isCard = inWorkspace(db.accounts, ws).some(
@@ -64,7 +56,7 @@ function transactionFields(ws: string, template: RecurringTemplate, cycle: Cycle
   );
   const dueDate =
     template.day_of_month !== null && !isCard ? dayInCycle(cycle, template.day_of_month) : null;
-  const shares = sharesOf(ws, template);
+  const shares = generatedShares(ws, template, template.amount_cents);
   return {
     type: template.type,
     description: template.description,
@@ -119,8 +111,8 @@ function applyToOpenCycles(ws: string, template: RecurringTemplate, userId: stri
 }
 
 /** Receita não se divide (`422 income_cannot_be_split`, BE-091). */
-const incomeSplit = (t: { type?: string; split_rule_id?: string | null }) =>
-  t.type === 'income' && t.split_rule_id
+const incomeSplit = (t: { type?: string; split_rule_id?: string | null; shares?: unknown[] }) =>
+  t.type === 'income' && (t.split_rule_id || t.shares?.length)
     ? businessRule('income_cannot_be_split', { field: 'split_rule_id' })
     : null;
 
@@ -169,6 +161,8 @@ export const recurringHandlers: RequestHandler[] = [
     const refused = incomeSplit(body) ?? incomeOnCard(auth.ws, body);
     if (refused) return refused;
     const { apply_to_open_cycles = true, ...fields } = body;
+    const split = templateSplit(auth.ws, fields, fields.amount_cents);
+    if (split instanceof Response) return split;
     const row: Scoped<RecurringTemplate> = {
       id: fields.id ?? crypto.randomUUID(),
       type: fields.type,
@@ -177,7 +171,7 @@ export const recurringHandlers: RequestHandler[] = [
       account_id: fields.account_id ?? null,
       category_id: fields.category_id ?? null,
       counterparty_person_id: fields.counterparty_person_id ?? null,
-      split_rule_id: fields.split_rule_id ?? null,
+      ...split,
       day_of_month: fields.day_of_month ?? null,
       starts_on_month: fields.starts_on_month,
       ends_on_month: fields.ends_on_month ?? null,
@@ -202,7 +196,21 @@ export const recurringHandlers: RequestHandler[] = [
     if (!row) return notFound();
     const parsed = await parseBody(request, updateRecurringSchema);
     if ('error' in parsed) return parsed.error;
-    const { archived, apply_to_pending = false, ...changes } = parsed.data;
+    const {
+      archived,
+      apply_to_pending = false,
+      split_rule_id: ruleInput,
+      shares: sharesInput,
+      ...fields
+    } = parsed.data;
+    const split = templateSplit(
+      auth.ws,
+      { split_rule_id: ruleInput, shares: sharesInput },
+      fields.amount_cents ?? row.amount_cents,
+      row,
+    );
+    if (split instanceof Response) return split;
+    const changes = { ...fields, ...split };
     const next = { ...row, ...changes };
     if (next.ends_on_month && next.ends_on_month < next.starts_on_month) {
       return errorResponse(400, 'VALIDATION_ERROR', [

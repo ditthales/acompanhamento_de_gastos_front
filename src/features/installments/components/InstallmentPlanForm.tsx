@@ -26,8 +26,10 @@ import { toast } from '@/components/Toast';
 import { SplitEditor } from '@/features/split-rules/components/SplitEditor';
 import {
   MINE,
+  splitChange,
   splitError,
   splitStateFrom,
+  toSplitBody,
   type SplitState,
 } from '@/features/split-rules/lib/split-editor';
 import { t } from '@/i18n/pt-BR';
@@ -113,8 +115,8 @@ export interface InstallmentPlanFormProps {
 /**
  * Compra parcelada ou empréstimo, nova ou antiga (FE-061). O valor vai como parcela ou total; o
  * início como "Começa agora", "Já estou pagando" (parcela N em mês M) ou "Começa em". O resumo
- * mostra antes de salvar o que a tela de Prestações vai mostrar depois. A divisão é só por regra
- * (`allowManual={false}`): o plano não aceita partes manuais (BE-081).
+ * mostra antes de salvar o que a tela de Prestações vai mostrar depois. As partes da divisão manual
+ * são de cada parcela (BE-169).
  */
 export function InstallmentPlanForm({
   prefill = {},
@@ -126,9 +128,10 @@ export function InstallmentPlanForm({
   const create = useCreatePlan();
   const update = useUpdatePlan(plan?.id ?? '');
   const editing = plan !== undefined;
-  const [split, setSplit] = useState<SplitState>(() =>
-    plan ? splitStateFrom({ split_rule_id: plan.split_rule_id, shares: [] }) : MINE,
+  const [initialSplit] = useState<SplitState>(() =>
+    plan ? splitStateFrom(plan, plan.installment_amount_cents) : MINE,
   );
+  const [split, setSplit] = useState(initialSplit);
   const [formError, setFormError] = useState<string | null>(null);
 
   const {
@@ -186,10 +189,16 @@ export function InstallmentPlanForm({
   const onSubmit = handleSubmit(async (form) => {
     setFormError(null);
     if (splitProblem) return;
-    const splitRuleId = split.mode === 'rule' ? split.ruleId : null;
+    const installment = perInstallment ?? 0;
     try {
       if (plan) {
-        const changes = toPlanChanges(form, plan, { currentMonth, splitRuleId });
+        const changes = toPlanChanges(form, plan, {
+          currentMonth,
+          split: splitChange(
+            { state: initialSplit, amountCents: plan.installment_amount_cents },
+            { state: split, amountCents: installment },
+          ),
+        });
         if (Object.keys(changes).length === 0) {
           toast.success(t('installments.edit.unchanged'));
           onDone();
@@ -205,7 +214,10 @@ export function InstallmentPlanForm({
         onDone();
         return;
       }
-      const body = toPlanBody(form, { currentMonth, splitRuleId });
+      const body = toPlanBody(form, {
+        currentMonth,
+        split: toSplitBody(split, installment, 'create'),
+      });
       const result = await create.mutateAsync({ id: crypto.randomUUID(), ...body });
       const name = result.plan.description;
       toast.success(
@@ -221,6 +233,8 @@ export function InstallmentPlanForm({
       const overrides = errorsFor(error);
       // O mês inicial errado aparece no campo de início que o usuário está usando.
       const fieldOf = (name: string): keyof PlanFormValues | null => {
+        // A divisão não é um campo do formulário: o motivo vai no aviso do topo.
+        if (/^(shares|split_rule_id)/.test(name)) return null;
         if (name !== 'first_reference_month')
           return FIELD_OF[name] ?? (name as keyof PlanFormValues);
         if (form.start_mode === 'paying') return 'current_month';
@@ -469,7 +483,11 @@ export function InstallmentPlanForm({
           amountCents={perInstallment}
           value={split}
           onChange={setSplit}
-          allowManual={false}
+          manualHint={t(
+            differs
+              ? 'installments.form.manualSplitFirstDifferent'
+              : 'installments.form.manualSplit',
+          )}
         />
 
         <TextInput

@@ -634,6 +634,7 @@ export const ptBR = {
     loadError: 'Não foi possível carregar as regras.',
     you: 'você',
     selfSuffix: '(você)',
+    manualShare: '{name} paga {amount}',
     editor: {
       label: 'Divisão',
       modes: { mine: 'Só meu', rule: 'Usar regra', manual: 'Manual' },
@@ -642,8 +643,6 @@ export const ptBR = {
       archived: '{name} (arquivada)',
       allOf: 'Tudo de…',
       allOfPerson: 'Tudo de {name}',
-      creatingAllOf: 'Criando a regra 100% {name}…',
-      allOfRuleName: '100% {name}',
       person: 'Pessoa',
       amount: 'Valor de {name}',
       percent: 'Percentual de {name}',
@@ -659,7 +658,7 @@ export const ptBR = {
         noRule: 'Escolha a regra de divisão.',
         incomplete: 'Preencha a pessoa e o valor de cada parte.',
         duplicate: 'Cada pessoa entra uma vez só.',
-        exceeds: 'As partes dos outros passam do valor do lançamento.',
+        exceeds: 'As partes dos outros passam do valor a dividir.',
         thirdParty:
           'Só você e {payer} podem dividir o que {payer} pagou. Esta divisão inclui {names}.',
       },
@@ -817,6 +816,9 @@ export const ptBR = {
       title: 'Nova compra parcelada',
       description: 'Descrição',
       descriptionHint: 'Só o nome, sem o 6/12: a parcela é calculada.',
+      manualSplit: 'Informe a parte de cada pessoa em cada parcela.',
+      manualSplitFirstDifferent:
+        'Informe a parte de cada pessoa em cada parcela. A primeira, de valor diferente, é dividida na mesma proporção.',
       descriptionPlaceholder: 'Ex.: Notebook',
       account: 'Local',
       accountHint: 'Cartão, loja, empréstimo ou conta.',
@@ -889,6 +891,7 @@ export const ptBR = {
     },
     detail: {
       back: 'Prestações',
+      perInstallment: '{shares} por parcela',
       loadError: 'Não foi possível carregar o parcelamento.',
       notFound: 'Parcelamento não encontrado.',
       notFoundBody: 'Ele pode ter sido apagado, ou o link está errado.',
@@ -1097,9 +1100,6 @@ export const ptBR = {
       beneficiary: 'Para quem',
       beneficiaryHint:
         'Opcional. Fora do cartão, o valor entra na conta dessa pessoa em cada ciclo.',
-      splitRule: 'Regra de divisão',
-      splitRuleHint: 'Vazio: o gasto é só seu.',
-      splitRulePlaceholder: 'Só meu',
       startsOn: 'Começa em',
       endsOn: 'Termina em',
       endsOnHint: 'Opcional. Ex.: seguro de 12 meses.',
@@ -1987,6 +1987,7 @@ export const ptBR = {
       account_has_active_installments: 'Esta conta tem parcelamentos em andamento.',
       account_has_active_recurring: 'Esta conta tem itens recorrentes ativos.',
       person_archived: 'Esta pessoa está arquivada.',
+      shares_exceed_amount: 'As partes dos outros passam do valor a dividir.',
       income_cannot_be_split: 'Receitas não podem ser divididas.',
       income_on_credit_card: 'Cartão de crédito não recebe receita. Escolha outra conta.',
       account_has_recurring_income:

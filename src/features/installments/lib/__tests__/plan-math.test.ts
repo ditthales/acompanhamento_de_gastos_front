@@ -119,6 +119,7 @@ describe('corpo do POST e do PATCH', () => {
     account_id: 'conta',
     category_id: null,
     split_rule_id: null,
+    shares: [],
     installment_amount_cents: 3333,
     first_installment_amount_cents: 3334,
     installments_count: 3,
@@ -126,7 +127,7 @@ describe('corpo do POST e do PATCH', () => {
     total_amount_cents: 10000,
     purchase_date: null,
   };
-  const context = { currentMonth: '2026-12-01', splitRuleId: null };
+  const context = { currentMonth: '2026-12-01', split: {} };
   const form = planFormFromPlan(plan, '2026-12-01');
 
   it('sem mexer nos valores, nada vai', () => {
