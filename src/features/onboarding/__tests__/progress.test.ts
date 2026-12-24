@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { writePreference } from '@/lib/storage';
-import { alignedToClosing, fullMonth } from '../lib/cycle-dates';
+import { makeAccount, makeRecurring } from '@/test/factories';
+import { fromPayday, suggestedPayday, upcomingDues } from '../lib/cycle-dates';
 import { firstPending, readSkipped, visibleSteps } from '../lib/progress';
 
 const none = { accounts: 0, people: 0, split: 0, recurring: 0 };
@@ -28,24 +29,85 @@ describe('progresso do primeiro acesso', () => {
   });
 });
 
-describe('datas do primeiro ciclo', () => {
-  it('mês cheio vai do dia 1 ao último', () => {
-    expect(fullMonth('2027-02-01')).toEqual({ start_date: '2027-02-01', end_date: '2027-02-28' });
-  });
-
-  it('alinha ao fechamento: começa no dia seguinte e termina no próximo', () => {
-    expect(alignedToClosing('2026-12-01', 4)).toEqual({
+describe('ciclo do salário (FE-117)', () => {
+  it('vai do salário à véspera do próximo', () => {
+    expect(fromPayday('2026-12-01', 28)).toEqual({
+      start_date: '2026-12-28',
+      end_date: '2027-01-27',
+    });
+    expect(fromPayday('2026-12-01', 5)).toEqual({
       start_date: '2026-12-05',
       end_date: '2027-01-04',
     });
-    expect(alignedToClosing('2027-01-01', 30)).toEqual({
-      start_date: '2027-01-31',
+  });
+
+  it('dia 1 é o mês cheio', () => {
+    expect(fromPayday('2027-02-01', 1)).toEqual({
+      start_date: '2027-02-01',
       end_date: '2027-02-28',
     });
   });
 
-  it('fechamento no último dia do mês é o próprio mês cheio', () => {
-    expect(alignedToClosing('2026-12-01', 31)).toEqual(fullMonth('2026-12-01'));
-    expect(alignedToClosing('2027-02-01', 28)).toEqual(fullMonth('2027-02-01'));
+  it('dia 31 vira o último dia nos meses curtos', () => {
+    expect(fromPayday('2027-01-01', 31)).toEqual({
+      start_date: '2027-01-31',
+      end_date: '2027-02-27',
+    });
+    expect(fromPayday('2027-02-01', 31)).toEqual({
+      start_date: '2027-02-28',
+      end_date: '2027-03-30',
+    });
+  });
+
+  it('sugere o dia da maior receita ativa com dia certo; sem nenhuma, dia 1', () => {
+    const income = (amount_cents: number, day_of_month: number | null, archived_at?: string) =>
+      makeRecurring({
+        type: 'income',
+        amount_cents,
+        day_of_month,
+        archived_at: archived_at ?? null,
+      });
+    expect(
+      suggestedPayday([
+        income(70000, 10),
+        income(500000, 28),
+        income(900000, null),
+        income(900000, 3, '2026-01-01T00:00:00Z'),
+        makeRecurring({ type: 'expense', amount_cents: 990000, day_of_month: 15 }),
+      ]),
+    ).toBe(28);
+    expect(suggestedPayday([])).toBe(1);
+  });
+
+  it('lista em que data cai cada conta, em ordem, sem o que é pago pela fatura', () => {
+    const card = makeAccount({ name: 'Cartão', kind: 'credit_card', closing_day: 28, due_day: 5 });
+    const expense = (description: string, day_of_month: number | null, account_id?: string) =>
+      makeRecurring({
+        type: 'expense',
+        description,
+        day_of_month,
+        account_id: account_id ?? null,
+        starts_on_month: '2026-12-01',
+        ends_on_month: null,
+      });
+    const dues = upcomingDues(
+      fromPayday('2026-12-01', 28),
+      '2026-12-01',
+      [card, makeAccount({ name: 'Corrente', kind: 'checking', due_day: null })],
+      [
+        expense('Dia 1', 1),
+        expense('Dia 20', 20),
+        expense('Dia 29', 29),
+        expense('Sem dia', null),
+        expense('Assinatura', 8, card.id),
+        { ...expense('Futuro', 8), starts_on_month: '2027-01-01' },
+      ],
+    );
+    expect(dues.map((d) => [d.name, d.date])).toEqual([
+      ['Dia 29', '2026-12-29'],
+      ['Dia 1', '2027-01-01'],
+      ['Cartão', '2027-01-05'],
+      ['Dia 20', '2027-01-20'],
+    ]);
   });
 });

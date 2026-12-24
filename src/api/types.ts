@@ -1794,7 +1794,7 @@ export interface paths {
     put?: never;
     /**
      * Cadastrar conta
-     * @description Cadastra um cartão, conta ou credor. O nome é único entre as contas não arquivadas, sem diferenciar maiúsculas (`409 DUPLICATE_NAME`). Cartão (`credit_card`) exige `due_day` (`400 VALIDATION_ERROR`). Se for cartão e houver ciclo `open` ou `planned`, cria a fatura dele em cada um (fechamento pelo `closing_day`, vencimento pelo `due_day`), para que o cartão já apareça no checklist do ciclo com valor 0. Devolve `201` com o cabeçalho `Location`.
+     * @description Cadastra um cartão, conta ou credor. O nome é único entre as contas não arquivadas, sem diferenciar maiúsculas (`409 DUPLICATE_NAME`). Cartão (`credit_card`) exige `due_day` (`400 VALIDATION_ERROR`). Se for cartão e houver ciclo `open` ou `planned`, cria a fatura dele em cada um (o vencimento cai dentro do ciclo, pelo `due_day`), para que o cartão já apareça no checklist do ciclo com valor 0. Devolve `201` com o cabeçalho `Location`.
      */
     post: {
       parameters: {
@@ -3511,14 +3511,14 @@ export interface paths {
     };
     /**
      * Sugerir ciclo de um lançamento
-     * @description Diz em qual ciclo cai um lançamento, pela data e pela conta, para o formulário pré-selecionar (o usuário pode trocar). O ciclo base é o que contém `date`. Se a conta é cartão de crédito e `date` é depois do fechamento da fatura no ciclo base, a compra vai para o ciclo seguinte (`after_card_closing`). Se o ciclo calculado não existe, `cycle` é `null` e `reference_month` diz o mês esperado, para o frontend oferecer "criar ciclo". Sem ciclo que contenha a data (`no_cycle_for_date`), `reference_month` é uma aproximação: o dia 1 do mês da data. Conta de outro workspace dá `422 INVALID_REFERENCE`.
+     * @description Diz em qual ciclo cai um lançamento, pela data e pela conta, para o formulário pré-selecionar (o usuário pode trocar). Fora do cartão, é o ciclo que contém `date`. No cartão de crédito, é o ciclo em que **vence** a fatura da compra: o primeiro cuja fatura fecha em `date` ou depois. Quando não é o que contém a data, o motivo é `after_card_closing`. Se o ciclo calculado não existe, `cycle` é `null` e `reference_month` diz o mês esperado, para o frontend oferecer "criar ciclo". Sem ciclo que contenha a data (`no_cycle_for_date`), `reference_month` é uma aproximação: o dia 1 do mês da data. Conta de outro workspace dá `422 INVALID_REFERENCE`.
      */
     get: {
       parameters: {
         query: {
           /** @description Data do lançamento (`YYYY-MM-DD`). Obrigatória. */
           date: string;
-          /** @description Conta do lançamento (opcional). Se for cartão de crédito, uma compra depois do fechamento da fatura cai no ciclo seguinte. Conta de outro workspace dá `422 INVALID_REFERENCE`. */
+          /** @description Conta do lançamento (opcional). Se for cartão de crédito, a compra vai para o ciclo em que a fatura dela vence. Conta de outro workspace dá `422 INVALID_REFERENCE`. */
           account_id?: string;
         };
         header?: never;
@@ -3670,7 +3670,7 @@ export interface paths {
     head?: never;
     /**
      * Editar ciclo
-     * @description Edita `label`, `notes` (`null` apaga) e as datas. Só os campos enviados mudam; `{}` devolve o ciclo como está. `reference_month` e `status` não mudam por aqui (`400`). Ciclo fechado aceita só `label` e `notes`: datas dão `409 CYCLE_CLOSED`. Datas que cruzam outro ciclo dão `409 CYCLE_OVERLAP`. Mudar datas recalcula fechamento e vencimento das faturas não pagas; lançamentos que ficam fora do novo intervalo não são movidos, e `transactions_outside_range` diz quantos são.
+     * @description Edita `label`, `notes` (`null` apaga) e as datas. Só os campos enviados mudam; `{}` devolve o ciclo como está. `reference_month` e `status` não mudam por aqui (`400`). Ciclo fechado aceita só `label` e `notes`: datas dão `409 CYCLE_CLOSED`. Datas que cruzam outro ciclo dão `409 CYCLE_OVERLAP`. Mudar datas recalcula fechamento e vencimento das faturas não pagas e dos lançamentos pendentes que vieram de recorrente ou de parcelamento (`due_dates_updated` diz quantos). O que já foi pago, o que foi lançado à mão e as datas ajustadas pelo usuário não mudam. Lançamentos que ficam fora do novo intervalo não são movidos, e `transactions_outside_range` diz quantos são.
      */
     patch: {
       parameters: {
@@ -4630,6 +4630,106 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/v1/workspaces/{workspaceId}/statements/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /**
+     * Ajustar as datas da fatura
+     * @description Ajusta o fechamento e o vencimento da fatura **só neste ciclo**, para quando o banco muda a data (domingo, feriado). Os dias do cartão e as outras faturas não mudam. Mandar uma das datas liga `custom_dates`, e a partir daí nenhum recálculo mexe nela; a data que não veio fica como está. `custom_dates: false`, sozinho, volta às datas calculadas pelos dias do cartão. O vencimento tem que ser depois do fechamento (`400 VALIDATION_ERROR`) e pode passar do fim do ciclo. Lançamentos que já existem não mudam de ciclo. Fatura de ciclo fechado dá `409 CYCLE_CLOSED`. Resposta no formato de `GET {ws}/cycles/{id}/statements`.
+     */
+    patch: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          workspaceId: string;
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['UpdateStatementInput'];
+        };
+      };
+      responses: {
+        /** @description Default Response */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['Statement'];
+          };
+        };
+        /** @description Default Response */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        429: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    trace?: never;
+  };
   '/v1/workspaces/{workspaceId}/statements/{id}/settle': {
     parameters: {
       query?: never;
@@ -4906,7 +5006,7 @@ export interface paths {
     put?: never;
     /**
      * Lançar despesa, receita ou estorno
-     * @description Lança um item. Sem `cycle_id`, vai para o ciclo sugerido pela data e pela conta (compra no cartão depois do fechamento cai no ciclo seguinte); sem ciclo para a data dá `422 no_cycle_for_date`. **Pagamento:** no cartão, quem é paga é a fatura (`settled: true` dá `422 settle_statement_instead`); fora dele, sem `due_date` nasce pago (débito, Pix) e com `due_date` nasce pendente; `settled` informado é respeitado. **Divisão:** `split_rule_id` (partes pela regra) ou `shares` (partes manuais das outras pessoas, mesmo sinal do valor, soma em módulo até o valor), nunca os dois; receita não se divide. **Pago por outra pessoa:** `paid_by_person_id` numa despesa sem conta, com partes só de quem pagou; nasce pago, não entra no checklist e a minha parte (`my_amount_cents`) vira dívida minha no saldo da pessoa. Ciclo fechado dá `409 CYCLE_CLOSED`. Erros de negócio em `422 BUSINESS_RULE`: `no_cycle_for_date`, `settle_statement_instead`, `category_scope_mismatch`, `archived_reference`, `split_and_shares`, `income_cannot_be_split`, `person_archived`, `self_in_shares`, `share_sign`, `shares_exceed_amount`, `paid_by_requires_expense`, `paid_by_with_account`, `paid_by_always_settled`, `third_party_share`.
+     * @description Lança um item. Sem `cycle_id`, vai para o ciclo sugerido pela data e pela conta (compra no cartão vai para o ciclo em que a fatura vence); sem ciclo para a data dá `422 no_cycle_for_date`. **Pagamento:** no cartão, quem é paga é a fatura (`settled: true` dá `422 settle_statement_instead`); fora dele, sem `due_date` nasce pago (débito, Pix) e com `due_date` nasce pendente; `settled` informado é respeitado. **Divisão:** `split_rule_id` (partes pela regra) ou `shares` (partes manuais das outras pessoas, mesmo sinal do valor, soma em módulo até o valor), nunca os dois; receita não se divide. **Pago por outra pessoa:** `paid_by_person_id` numa despesa sem conta, com partes só de quem pagou; nasce pago, não entra no checklist e a minha parte (`my_amount_cents`) vira dívida minha no saldo da pessoa. Ciclo fechado dá `409 CYCLE_CLOSED`. Erros de negócio em `422 BUSINESS_RULE`: `no_cycle_for_date`, `settle_statement_instead`, `category_scope_mismatch`, `archived_reference`, `split_and_shares`, `income_cannot_be_split`, `person_archived`, `self_in_shares`, `share_sign`, `shares_exceed_amount`, `paid_by_requires_expense`, `paid_by_with_account`, `paid_by_always_settled`, `third_party_share`.
      */
     post: {
       parameters: {
@@ -5167,7 +5267,7 @@ export interface paths {
     head?: never;
     /**
      * Corrigir lançamento
-     * @description Corrige um lançamento, inclusive o ciclo (`cycle_id`). O ciclo atual e o de destino precisam estar abertos ou planejados (`409 CYCLE_CLOSED`). Mudar valor, tipo ou regra recalcula as partes pela regra; partes manuais que ficam inválidas com o novo valor dão `422 shares_exceed_amount` (reenvie `shares`). `split_rule_id: null` com `shares: []` deixa o gasto 100% meu. **Parcela:** só `notes` e `occurred_on`; o resto é do parcelamento (`422 managed_by_installment_plan`). Referência já arquivada que não mudou não dá erro. `paid_by_person_id` num lançamento de recorrente dá `422 paid_by_with_recurring`. Demais erros como no `POST`.
+     * @description Corrige um lançamento, inclusive o ciclo (`cycle_id`). O ciclo atual e o de destino precisam estar abertos ou planejados (`409 CYCLE_CLOSED`). Mudar valor, tipo ou regra recalcula as partes pela regra; partes manuais que ficam inválidas com o novo valor dão `422 shares_exceed_amount` (reenvie `shares`). `split_rule_id: null` com `shares: []` deixa o gasto 100% meu. **Parcela:** só `notes`, `occurred_on` e, fora do cartão, o vencimento; o resto é do parcelamento (`422 managed_by_installment_plan`). Mudar o `due_date` de um lançamento de recorrente ou de parcela vale só para ele (`custom_dates`): o cadastro e os outros ciclos não mudam, e nenhum recálculo apaga a data. `custom_dates: false` volta à data do cadastro. Referência já arquivada que não mudou não dá erro. `paid_by_person_id` num lançamento de recorrente dá `422 paid_by_with_recurring`. Demais erros como no `POST`.
      */
     patch: {
       parameters: {
@@ -8371,7 +8471,7 @@ export interface components {
       /** @description Mês de referência do ciclo sugerido. Quando `cycle` é `null` por `no_cycle_for_date`, é uma aproximação: o dia 1 do mês da data (a API não sabe em que dia os ciclos começam). */
       reference_month: string;
       /**
-       * @description `date_in_cycle`: o ciclo que contém a data. `after_card_closing`: compra no cartão depois do fechamento da fatura, vai para o ciclo seguinte (`cycle` pode ser `null` se ele ainda não existe). `no_cycle_for_date`: nenhum ciclo contém a data.
+       * @description `date_in_cycle`: o ciclo que contém a data. `after_card_closing`: compra no cartão cuja fatura vence em outro ciclo, em geral o seguinte (`cycle` pode ser `null` se ele ainda não existe). `no_cycle_for_date`: nenhum ciclo contém a data.
        * @enum {string}
        */
       reason: 'date_in_cycle' | 'after_card_closing' | 'no_cycle_for_date';
@@ -8527,7 +8627,8 @@ export interface components {
      *       "notes": null,
      *       "created_at": "2026-12-05T10:00:00Z",
      *       "closed_at": null,
-     *       "transactions_outside_range": 2
+     *       "transactions_outside_range": 2,
+     *       "due_dates_updated": 5
      *     }
      */
     UpdatedCycleInput: {
@@ -8557,6 +8658,8 @@ export interface components {
       closed_at: string | null;
       /** @description Lançamentos do ciclo cuja data ficou fora do novo intervalo. Eles **não** são movidos; o frontend avisa. 0 quando as datas não mudaram. */
       transactions_outside_range: number;
+      /** @description Faturas e lançamentos pendentes que mudaram de vencimento com as novas datas. 0 quando as datas não mudaram. */
+      due_dates_updated: number;
     };
     /**
      * @description Opções para tornar um ciclo planejado o atual. O corpo pode ser omitido.
@@ -8759,6 +8862,8 @@ export interface components {
        * @description O cartão.
        */
       account_id: string;
+      /** @description A data foi ajustada à mão neste ciclo: nenhum recálculo mexe nela. */
+      custom_dates: boolean;
       /** @description Total já pago; `null` se não há pagamento registrado. */
       settled_amount_cents: number | null;
       /**
@@ -8799,6 +8904,8 @@ export interface components {
       account_id: string | null;
       /** @description A categoria, se houver. */
       category_id: string | null;
+      /** @description A data foi ajustada à mão neste ciclo: nenhum recálculo mexe nela. */
+      custom_dates: boolean;
     };
     /** @description Valor a receber de uma pessoa: `owed_cents − settled_cents`, menos a minha parte no que ela pagou, mais `carried_in_cents` e `forecast_in_cents`. Com combinado, `amount_cents` é o saldo inteiro e `pending_cents` o que ainda conta no ciclo. Quitar: `POST {ws}/settlements` com `amount_cents` = `pending_cents`. Nada pendente vem como quitado; saldo negativo (eu devo a ela) vem como `payable`. */
     ChecklistReceivableItemInput: {
@@ -8938,6 +9045,7 @@ export interface components {
      *           "pending_cents": 412350,
      *           "is_settled": false,
      *           "account_id": "c2000000-0000-4000-8000-000000000001",
+     *           "custom_dates": false,
      *           "settled_amount_cents": null,
      *           "status": "open",
      *           "carried_in_cents": 0,
@@ -8953,7 +9061,8 @@ export interface components {
      *           "pending_cents": 0,
      *           "is_settled": true,
      *           "account_id": "c2000000-0000-4000-8000-000000000003",
-     *           "category_id": "d3000000-0000-4000-8000-000000000002"
+     *           "category_id": "d3000000-0000-4000-8000-000000000002",
+     *           "custom_dates": false
      *         },
      *         {
      *           "item_kind": "payable",
@@ -8982,7 +9091,8 @@ export interface components {
      *           "pending_cents": 0,
      *           "is_settled": true,
      *           "account_id": "c2000000-0000-4000-8000-000000000003",
-     *           "category_id": "d3000000-0000-4000-8000-000000000013"
+     *           "category_id": "d3000000-0000-4000-8000-000000000013",
+     *           "custom_dates": false
      *         },
      *         {
      *           "item_kind": "receivable",
@@ -9093,6 +9203,7 @@ export interface components {
      *       "account_name": "Inter",
      *       "closing_date": "2027-01-03",
      *       "due_date": "2027-01-10",
+     *       "custom_dates": false,
      *       "amount_cents": 412350,
      *       "transactions_count": 38,
      *       "settled_at": null,
@@ -9108,6 +9219,7 @@ export interface components {
      *       "account_name": "Nubank",
      *       "closing_date": "2026-12-03",
      *       "due_date": "2026-12-10",
+     *       "custom_dates": false,
      *       "amount_cents": 15000,
      *       "transactions_count": 2,
      *       "settled_at": "2026-12-10T12:00:00Z",
@@ -9128,10 +9240,12 @@ export interface components {
       account_id: string;
       /** @description Nome do cartão. */
       account_name: string;
-      /** @description Fechamento da fatura. */
+      /** @description Fechamento da fatura; `null` se o cartão não tem dia de fechamento. */
       closing_date: string | null;
-      /** @description Vencimento da fatura. */
+      /** @description Vencimento da fatura, dentro do ciclo. */
       due_date: string | null;
+      /** @description As datas foram ajustadas à mão neste ciclo: nenhum recálculo mexe nelas. */
+      custom_dates: boolean;
       /** @description Soma das despesas do cartão no ciclo (estornos reduzem), mais `carried_in_cents`. */
       amount_cents: number;
       /** @description Quantidade de lançamentos somados. */
@@ -9174,6 +9288,26 @@ export interface components {
        */
       settled_at?: string;
     } | null;
+    /**
+     * @description Datas de uma fatura só neste ciclo. Os dias do cartão não mudam.
+     * @example {
+     *       "due_date": "2027-01-11"
+     *     }
+     * @example {
+     *       "custom_dates": false
+     *     }
+     */
+    UpdateStatementInput: {
+      /** @description Fechamento desta fatura. */
+      closing_date?: string;
+      /** @description Vencimento desta fatura, depois do fechamento. Pode passar do fim do ciclo. */
+      due_date?: string;
+      /**
+       * @description `false`, sozinho: descarta o ajuste e volta às datas do cartão.
+       * @constant
+       */
+      custom_dates?: false;
+    };
     /**
      * @description Quanto cada pessoa me deve neste ciclo e o que ficou de ciclos anteriores.
      * @example {
@@ -10893,6 +11027,7 @@ export interface components {
      *       "amount_cents": 24000,
      *       "occurred_on": "2026-12-12",
      *       "due_date": null,
+     *       "custom_dates": false,
      *       "settled_at": null,
      *       "is_settled": false,
      *       "counterparty_person_id": null,
@@ -10935,6 +11070,8 @@ export interface components {
       occurred_on: string;
       /** @description Vencimento (itens fora do cartão). */
       due_date: string | null;
+      /** @description O vencimento de um lançamento gerado (recorrente ou parcela) foi ajustado à mão neste ciclo: nenhum recálculo mexe nele. */
+      custom_dates: boolean;
       /** @description Quando foi marcado como pago (fora do cartão). */
       settled_at: string | null;
       /** @description Pago. Cartão de crédito: a fatura do ciclo está quitada (paga em parte não conta). Outras contas: `settled_at` preenchido. */
@@ -10982,6 +11119,7 @@ export interface components {
      *       "amount_cents": 28063,
      *       "occurred_on": "2026-12-05",
      *       "due_date": null,
+     *       "custom_dates": false,
      *       "settled_at": null,
      *       "is_settled": false,
      *       "counterparty_person_id": null,
@@ -11024,6 +11162,8 @@ export interface components {
       occurred_on: string;
       /** @description Vencimento (itens fora do cartão). */
       due_date: string | null;
+      /** @description O vencimento de um lançamento gerado (recorrente ou parcela) foi ajustado à mão neste ciclo: nenhum recálculo mexe nele. */
+      custom_dates: boolean;
       /** @description Quando foi marcado como pago (fora do cartão). */
       settled_at: string | null;
       /** @description Pago. Cartão de crédito: a fatura do ciclo está quitada (paga em parte não conta). Outras contas: `settled_at` preenchido. */
@@ -11217,7 +11357,7 @@ export interface components {
       notes?: string | null;
     };
     /**
-     * @description Corrige um lançamento. Parcela: só `notes` e `occurred_on` (o resto é do parcelamento).
+     * @description Corrige um lançamento. Parcela: só `notes`, `occurred_on` e, fora do cartão, `due_date` e `custom_dates` (o resto é do parcelamento).
      * @example {
      *       "amount_cents": 26000
      *     }
@@ -11230,6 +11370,12 @@ export interface components {
      *     }
      * @example {
      *       "notes": "Pago pela Parceira no Pix"
+     *     }
+     * @example {
+     *       "due_date": "2026-12-28"
+     *     }
+     * @example {
+     *       "custom_dates": false
      *     }
      */
     UpdateTransactionInput: {
@@ -11270,6 +11416,11 @@ export interface components {
         amount_cents: number;
       }[];
       notes?: string | null;
+      /**
+       * @description `false`, sem `due_date`: descarta o ajuste do vencimento e volta ao dia do cadastro (recorrente ou conta do parcelamento).
+       * @constant
+       */
+      custom_dates?: false;
     };
     /**
      * @description Dados do pagamento do lançamento. O corpo pode ser omitido.
@@ -12058,7 +12209,7 @@ export interface components {
       /** @description Mês de referência do ciclo sugerido. Quando `cycle` é `null` por `no_cycle_for_date`, é uma aproximação: o dia 1 do mês da data (a API não sabe em que dia os ciclos começam). */
       reference_month: string;
       /**
-       * @description `date_in_cycle`: o ciclo que contém a data. `after_card_closing`: compra no cartão depois do fechamento da fatura, vai para o ciclo seguinte (`cycle` pode ser `null` se ele ainda não existe). `no_cycle_for_date`: nenhum ciclo contém a data.
+       * @description `date_in_cycle`: o ciclo que contém a data. `after_card_closing`: compra no cartão cuja fatura vence em outro ciclo, em geral o seguinte (`cycle` pode ser `null` se ele ainda não existe). `no_cycle_for_date`: nenhum ciclo contém a data.
        * @enum {string}
        */
       reason: 'date_in_cycle' | 'after_card_closing' | 'no_cycle_for_date';
@@ -12214,7 +12365,8 @@ export interface components {
      *       "notes": null,
      *       "created_at": "2026-12-05T10:00:00Z",
      *       "closed_at": null,
-     *       "transactions_outside_range": 2
+     *       "transactions_outside_range": 2,
+     *       "due_dates_updated": 5
      *     }
      */
     UpdatedCycle: {
@@ -12244,6 +12396,8 @@ export interface components {
       closed_at: string | null;
       /** @description Lançamentos do ciclo cuja data ficou fora do novo intervalo. Eles **não** são movidos; o frontend avisa. 0 quando as datas não mudaram. */
       transactions_outside_range: number;
+      /** @description Faturas e lançamentos pendentes que mudaram de vencimento com as novas datas. 0 quando as datas não mudaram. */
+      due_dates_updated: number;
     };
     /**
      * @description Opções para tornar um ciclo planejado o atual. O corpo pode ser omitido.
@@ -12446,6 +12600,8 @@ export interface components {
        * @description O cartão.
        */
       account_id: string;
+      /** @description A data foi ajustada à mão neste ciclo: nenhum recálculo mexe nela. */
+      custom_dates: boolean;
       /** @description Total já pago; `null` se não há pagamento registrado. */
       settled_amount_cents: number | null;
       /**
@@ -12486,6 +12642,8 @@ export interface components {
       account_id: string | null;
       /** @description A categoria, se houver. */
       category_id: string | null;
+      /** @description A data foi ajustada à mão neste ciclo: nenhum recálculo mexe nela. */
+      custom_dates: boolean;
     };
     /** @description Valor a receber de uma pessoa: `owed_cents − settled_cents`, menos a minha parte no que ela pagou, mais `carried_in_cents` e `forecast_in_cents`. Com combinado, `amount_cents` é o saldo inteiro e `pending_cents` o que ainda conta no ciclo. Quitar: `POST {ws}/settlements` com `amount_cents` = `pending_cents`. Nada pendente vem como quitado; saldo negativo (eu devo a ela) vem como `payable`. */
     ChecklistReceivableItem: {
@@ -12625,6 +12783,7 @@ export interface components {
      *           "pending_cents": 412350,
      *           "is_settled": false,
      *           "account_id": "c2000000-0000-4000-8000-000000000001",
+     *           "custom_dates": false,
      *           "settled_amount_cents": null,
      *           "status": "open",
      *           "carried_in_cents": 0,
@@ -12640,7 +12799,8 @@ export interface components {
      *           "pending_cents": 0,
      *           "is_settled": true,
      *           "account_id": "c2000000-0000-4000-8000-000000000003",
-     *           "category_id": "d3000000-0000-4000-8000-000000000002"
+     *           "category_id": "d3000000-0000-4000-8000-000000000002",
+     *           "custom_dates": false
      *         },
      *         {
      *           "item_kind": "payable",
@@ -12669,7 +12829,8 @@ export interface components {
      *           "pending_cents": 0,
      *           "is_settled": true,
      *           "account_id": "c2000000-0000-4000-8000-000000000003",
-     *           "category_id": "d3000000-0000-4000-8000-000000000013"
+     *           "category_id": "d3000000-0000-4000-8000-000000000013",
+     *           "custom_dates": false
      *         },
      *         {
      *           "item_kind": "receivable",
@@ -12780,6 +12941,7 @@ export interface components {
      *       "account_name": "Inter",
      *       "closing_date": "2027-01-03",
      *       "due_date": "2027-01-10",
+     *       "custom_dates": false,
      *       "amount_cents": 412350,
      *       "transactions_count": 38,
      *       "settled_at": null,
@@ -12795,6 +12957,7 @@ export interface components {
      *       "account_name": "Nubank",
      *       "closing_date": "2026-12-03",
      *       "due_date": "2026-12-10",
+     *       "custom_dates": false,
      *       "amount_cents": 15000,
      *       "transactions_count": 2,
      *       "settled_at": "2026-12-10T12:00:00Z",
@@ -12815,10 +12978,12 @@ export interface components {
       account_id: string;
       /** @description Nome do cartão. */
       account_name: string;
-      /** @description Fechamento da fatura. */
+      /** @description Fechamento da fatura; `null` se o cartão não tem dia de fechamento. */
       closing_date: string | null;
-      /** @description Vencimento da fatura. */
+      /** @description Vencimento da fatura, dentro do ciclo. */
       due_date: string | null;
+      /** @description As datas foram ajustadas à mão neste ciclo: nenhum recálculo mexe nelas. */
+      custom_dates: boolean;
       /** @description Soma das despesas do cartão no ciclo (estornos reduzem), mais `carried_in_cents`. */
       amount_cents: number;
       /** @description Quantidade de lançamentos somados. */
@@ -12861,6 +13026,26 @@ export interface components {
        */
       settled_at?: string;
     } | null;
+    /**
+     * @description Datas de uma fatura só neste ciclo. Os dias do cartão não mudam.
+     * @example {
+     *       "due_date": "2027-01-11"
+     *     }
+     * @example {
+     *       "custom_dates": false
+     *     }
+     */
+    UpdateStatement: {
+      /** @description Fechamento desta fatura. */
+      closing_date?: string;
+      /** @description Vencimento desta fatura, depois do fechamento. Pode passar do fim do ciclo. */
+      due_date?: string;
+      /**
+       * @description `false`, sozinho: descarta o ajuste e volta às datas do cartão.
+       * @constant
+       */
+      custom_dates?: false;
+    };
     /**
      * @description Quanto cada pessoa me deve neste ciclo e o que ficou de ciclos anteriores.
      * @example {
@@ -14580,6 +14765,7 @@ export interface components {
      *       "amount_cents": 24000,
      *       "occurred_on": "2026-12-12",
      *       "due_date": null,
+     *       "custom_dates": false,
      *       "settled_at": null,
      *       "is_settled": false,
      *       "counterparty_person_id": null,
@@ -14622,6 +14808,8 @@ export interface components {
       occurred_on: string;
       /** @description Vencimento (itens fora do cartão). */
       due_date: string | null;
+      /** @description O vencimento de um lançamento gerado (recorrente ou parcela) foi ajustado à mão neste ciclo: nenhum recálculo mexe nele. */
+      custom_dates: boolean;
       /** @description Quando foi marcado como pago (fora do cartão). */
       settled_at: string | null;
       /** @description Pago. Cartão de crédito: a fatura do ciclo está quitada (paga em parte não conta). Outras contas: `settled_at` preenchido. */
@@ -14669,6 +14857,7 @@ export interface components {
      *       "amount_cents": 28063,
      *       "occurred_on": "2026-12-05",
      *       "due_date": null,
+     *       "custom_dates": false,
      *       "settled_at": null,
      *       "is_settled": false,
      *       "counterparty_person_id": null,
@@ -14711,6 +14900,8 @@ export interface components {
       occurred_on: string;
       /** @description Vencimento (itens fora do cartão). */
       due_date: string | null;
+      /** @description O vencimento de um lançamento gerado (recorrente ou parcela) foi ajustado à mão neste ciclo: nenhum recálculo mexe nele. */
+      custom_dates: boolean;
       /** @description Quando foi marcado como pago (fora do cartão). */
       settled_at: string | null;
       /** @description Pago. Cartão de crédito: a fatura do ciclo está quitada (paga em parte não conta). Outras contas: `settled_at` preenchido. */
@@ -14904,7 +15095,7 @@ export interface components {
       notes?: string | null;
     };
     /**
-     * @description Corrige um lançamento. Parcela: só `notes` e `occurred_on` (o resto é do parcelamento).
+     * @description Corrige um lançamento. Parcela: só `notes`, `occurred_on` e, fora do cartão, `due_date` e `custom_dates` (o resto é do parcelamento).
      * @example {
      *       "amount_cents": 26000
      *     }
@@ -14917,6 +15108,12 @@ export interface components {
      *     }
      * @example {
      *       "notes": "Pago pela Parceira no Pix"
+     *     }
+     * @example {
+     *       "due_date": "2026-12-28"
+     *     }
+     * @example {
+     *       "custom_dates": false
      *     }
      */
     UpdateTransaction: {
@@ -14957,6 +15154,11 @@ export interface components {
         amount_cents: number;
       }[];
       notes?: string | null;
+      /**
+       * @description `false`, sem `due_date`: descarta o ajuste do vencimento e volta ao dia do cadastro (recorrente ou conta do parcelamento).
+       * @constant
+       */
+      custom_dates?: false;
     };
     /**
      * @description Dados do pagamento do lançamento. O corpo pode ser omitido.

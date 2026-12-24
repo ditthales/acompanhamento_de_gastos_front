@@ -6,27 +6,29 @@ import { useNavigate } from 'react-router';
 import { applyFieldErrors, errorMessage } from '@/api/errors';
 import { toast } from '@/components/Toast';
 import { useAccountList } from '@/features/accounts/hooks/useAccounts';
-import { byAccountOrder } from '@/features/accounts/order';
 import { useSession } from '@/features/auth/session';
 import { useCreateCycle } from '@/features/cycles/api';
 import { useRecurringList } from '@/features/recurring/hooks/useRecurring';
 import { t } from '@/i18n/pt-BR';
-import { defaultLabel, formatMonth, todayIn } from '@/lib/dates';
+import { defaultLabel, formatDate, formatMonth, todayIn } from '@/lib/dates';
 import classes from '../components/Onboarding.module.css';
-import { alignedToClosing, fullMonth } from '../lib/cycle-dates';
+import { fromPayday, suggestedPayday, upcomingDues } from '../lib/cycle-dates';
 import { firstCycleSchema, type FirstCycleValues } from '../schemas';
 
-/** Passo 5: o primeiro ciclo, já como atual. O nome sai das datas, como no backend. */
+/**
+ * Passo 5: o primeiro ciclo, já como atual (FE-117). O período sai do dia do salário, e a lista
+ * mostra em que data cai cada conta já cadastrada, antes de criar. O nome sai das datas.
+ */
 export function FirstCycleStep({ onBack }: { onBack: () => void }) {
   const { user } = useSession();
   const navigate = useNavigate();
   const create = useCreateCycle();
-  const accounts = useAccountList().data;
-  const recurring = useRecurringList().data;
-  const [aligned, setAligned] = useState(false);
+  const accounts = useAccountList().data ?? [];
+  const recurring = useRecurringList().data?.items ?? [];
   const [formError, setFormError] = useState<string | null>(null);
 
   const [currentMonth] = useState(() => todayIn(user?.timezone).slice(0, 7));
+  const [initialPayday] = useState(() => suggestedPayday(recurring));
   const {
     register,
     handleSubmit,
@@ -38,33 +40,30 @@ export function FirstCycleStep({ onBack }: { onBack: () => void }) {
     formState: { errors },
   } = useForm<FirstCycleValues>({
     resolver: zodResolver(firstCycleSchema),
-    defaultValues: { month: currentMonth, ...fullMonth(`${currentMonth}-01`) },
+    defaultValues: {
+      month: currentMonth,
+      payday: String(initialPayday),
+      ...fromPayday(`${currentMonth}-01`, initialPayday),
+    },
   });
   const [month, start, end] = useWatch({ control, name: ['month', 'start_date', 'end_date'] });
 
-  // O cartão principal é o primeiro da lista que tem dia de fechamento.
-  const card = accounts
-    ?.filter((a) => a.kind === 'credit_card' && a.archived_at === null && a.closing_day !== null)
-    .sort(byAccountOrder)[0];
-
-  const setDates = (nextMonth: string, align: boolean) => {
-    if (!/^\d{4}-\d{2}$/.test(nextMonth)) return;
-    const reference = `${nextMonth}-01`;
-    const closing = align ? card?.closing_day : null;
-    const dates = closing ? alignedToClosing(reference, closing) : fullMonth(reference);
+  /** O mês e o dia do salário refazem o período; valores incompletos esperam. */
+  const setDates = () => {
+    const { month: nextMonth, payday } = getValues();
+    const day = Number(payday);
+    if (!/^\d{4}-\d{2}$/.test(nextMonth) || !Number.isInteger(day) || day < 1 || day > 31) return;
+    const dates = fromPayday(`${nextMonth}-01`, day);
     setValue('start_date', dates.start_date);
     setValue('end_date', dates.end_date);
     clearErrors(['start_date', 'end_date']);
   };
 
-  const toggleAlign = () => {
-    setAligned(!aligned);
-    setDates(getValues('month'), !aligned);
-  };
-
-  const label = start && end && end >= start ? defaultLabel(start, end) : null;
+  const period = start && end && end >= start ? { start_date: start, end_date: end } : null;
+  const label = period ? defaultLabel(start, end) : null;
+  const dues = period && month ? upcomingDues(period, `${month}-01`, accounts, recurring) : [];
   // Os recorrentes do passo 4 começam no mês corrente: num mês anterior, ficam de fora (BE-094).
-  const lateStart = recurring?.items
+  const lateStart = recurring
     .filter((r) => r.archived_at === null && month && r.starts_on_month > `${month}-01`)
     .map((r) => r.starts_on_month)
     .sort()[0];
@@ -101,6 +100,7 @@ export function FirstCycleStep({ onBack }: { onBack: () => void }) {
   });
 
   const monthField = register('month');
+  const paydayField = register('payday');
   return (
     <form
       noValidate
@@ -108,17 +108,32 @@ export function FirstCycleStep({ onBack }: { onBack: () => void }) {
       onSubmit={(event) => void onSubmit(event)}
     >
       <Stack gap="md">
-        <TextInput
-          type="month"
-          label={t('cycles.create.month')}
-          required
-          error={errors.month?.message}
-          {...monthField}
-          onChange={(event) => {
-            void monthField.onChange(event);
-            setDates(event.currentTarget.value, aligned);
-          }}
-        />
+        <SimpleGrid cols={2} spacing="sm">
+          <TextInput
+            label={t('onboarding.cycle.payday')}
+            inputMode="numeric"
+            maxLength={2}
+            autoComplete="off"
+            required
+            error={errors.payday?.message}
+            {...paydayField}
+            onChange={(event) => {
+              void paydayField.onChange(event);
+              setDates();
+            }}
+          />
+          <TextInput
+            type="month"
+            label={t('cycles.create.month')}
+            required
+            error={errors.month?.message}
+            {...monthField}
+            onChange={(event) => {
+              void monthField.onChange(event);
+              setDates();
+            }}
+          />
+        </SimpleGrid>
         <SimpleGrid cols={2} spacing="sm">
           <TextInput
             type="date"
@@ -135,21 +150,29 @@ export function FirstCycleStep({ onBack }: { onBack: () => void }) {
             {...register('end_date')}
           />
         </SimpleGrid>
-        {card && (
-          <Button
-            variant="light"
-            size="xs"
-            style={{ alignSelf: 'flex-start' }}
-            onClick={toggleAlign}
-          >
-            {aligned
-              ? t('onboarding.cycle.fullMonth')
-              : t('onboarding.cycle.align', { name: card.name, day: card.closing_day! })}
-          </Button>
-        )}
-        <p className={classes.cycleName} aria-live="polite">
-          {t('onboarding.cycle.label')} <span className={classes.cycleLabel}>{label ?? '—'}</span>
-        </p>
+        <div className={classes.cycleCard}>
+          <p className={classes.cycleName} aria-live="polite">
+            {t('onboarding.cycle.label')} <span className={classes.cycleLabel}>{label ?? '—'}</span>
+          </p>
+          {period && (
+            <p className={classes.cyclePeriod}>
+              {t('onboarding.cycle.effect', {
+                start: formatDate(period.start_date),
+                end: formatDate(period.end_date),
+              })}
+            </p>
+          )}
+          {dues.length > 0 && (
+            <dl className={classes.dues} aria-label={t('onboarding.cycle.dues')}>
+              {dues.map((due) => (
+                <div key={due.id} className={classes.due}>
+                  <dt>{due.name}</dt>
+                  <dd>{formatDate(due.date).slice(0, 5)}</dd>
+                </div>
+              ))}
+            </dl>
+          )}
+        </div>
         {lateStart && (
           <Alert color="orange" variant="light">
             {t('onboarding.cycle.recurringLater', { month: formatMonth(lateStart) })}

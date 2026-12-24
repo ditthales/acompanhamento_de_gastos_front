@@ -1,3 +1,8 @@
+import {
+  planFormDefaults,
+  planFormSchema,
+  type PlanFormValues,
+} from '@/features/installments/schemas';
 import { z } from '@/lib/zod';
 import { t } from '@/i18n/pt-BR';
 import type { Account, AccountKind } from './types';
@@ -79,6 +84,34 @@ export const hasDueDay = (kind: AccountKind) => kind === 'credit_card' || kind =
 /** Dia vindo do `NumberInput` do Mantine: número, ou `''` quando vazio. */
 const dayField = z.union([z.literal(''), day]);
 
+/** Parcelas do empréstimo no formulário da conta (FE-124). */
+const loanFields = z.object({
+  /** "Informar as parcelas agora": desmarcado, salva só a conta. */
+  fill: z.boolean(),
+  amount_cents: z.number().nullable(),
+  installments_count: z.string(),
+  current_installment: z.string(),
+});
+export type LoanFormValues = z.infer<typeof loanFields>;
+
+/** O cadastro do empréstimo como o formulário de FE-061: "já estou pagando" a parcela do mês. */
+export function loanPlanValues(
+  name: string,
+  accountId: string,
+  loan: LoanFormValues,
+  currentMonth: string,
+): PlanFormValues {
+  return {
+    ...planFormDefaults(
+      { description: name, account_id: accountId, amount_cents: loan.amount_cents },
+      currentMonth,
+    ),
+    installments_count: loan.installments_count,
+    start_mode: 'paying',
+    current_installment: loan.current_installment,
+  };
+}
+
 /**
  * Formulário da tela. Campos que não valem para o tipo escolhido são ignorados (e enviados como
  * `null`), para trocar de cartão para conta não deixar fechamento ou limite esquecidos.
@@ -95,17 +128,26 @@ export const accountFormSchema = z
       .string()
       .trim()
       .refine((v) => v === '' || HEX.test(v), t('validation.color')),
+    loan: loanFields,
   })
   .superRefine((v, ctx) => {
     if (v.kind === 'credit_card' && v.due_day === '') {
       ctx.addIssue({ code: 'custom', path: ['due_day'], message: t('validation.dueDayCard') });
+    }
+    if (v.kind === 'loan' && v.loan.fill) {
+      // As regras são as de FE-061. Conta e mês só entram ao salvar: aqui qualquer valor serve.
+      const plan = planFormSchema.safeParse(loanPlanValues(v.name, 'nova', v.loan, '2000-01-01'));
+      for (const { path, message } of plan.error?.issues ?? []) {
+        const field = path[0] === 'description' ? ['name'] : ['loan', ...path];
+        ctx.addIssue({ code: 'custom', path: field, message });
+      }
     }
   });
 export type AccountFormValues = z.input<typeof accountFormSchema>;
 export type AccountFormData = z.output<typeof accountFormSchema>;
 
 /** Valores iniciais do formulário: vazio (nova conta) ou a conta a editar. */
-export function accountFormDefaults(account?: Account | null): AccountFormValues {
+export function accountFormDefaults(account?: Account | null, fillLoan = false): AccountFormValues {
   return {
     name: account?.name ?? '',
     kind: account?.kind ?? 'credit_card',
@@ -114,6 +156,7 @@ export function accountFormDefaults(account?: Account | null): AccountFormValues
     due_day: account?.due_day ?? '',
     credit_limit_cents: account?.credit_limit_cents ?? null,
     color: account?.color?.toUpperCase() ?? '',
+    loan: { fill: fillLoan, amount_cents: null, installments_count: '', current_installment: '' },
   };
 }
 

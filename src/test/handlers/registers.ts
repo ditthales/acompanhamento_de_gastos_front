@@ -11,7 +11,7 @@ import {
 } from '@/features/split-rules/schemas';
 import type { SplitRule } from '@/features/split-rules/types';
 import { percentSum, ratiosOf, splitAmount, weightsFromRule } from '@/lib/split';
-import { addMonths, clampDay, parseIsoDate, toIsoDate } from '@/lib/dates';
+import { addMonths, dayInCycle, onDay } from '@/lib/dates';
 import { db, inWorkspace, unscoped, type Scoped } from '../db';
 import { makeStatement } from '../factories';
 import { personTotal } from '../person-balances';
@@ -44,15 +44,26 @@ const nameTaken = (ws: string, name: string, except?: string) =>
       a.workspace_id === ws && a.id !== except && a.archived_at === null && sameName(a.name, name),
   );
 
-/** Dia `day` do mês seguinte ao de referência, limitado ao fim do mês. */
-const dayAfter = (referenceMonth: string, day: number) => {
-  const { year, month } = parseIsoDate(addMonths(referenceMonth, 1));
-  return toIsoDate({ year, month, day: clampDay(year, month, day) });
-};
+/**
+ * Datas da fatura no ciclo, como o backend (BE-155): vence dentro dele e fecha no último dia de
+ * fechamento antes do vencimento.
+ */
+export function statementDates(
+  cycle: { start_date: string; end_date: string },
+  { closing_day, due_day }: Pick<Account, 'closing_day' | 'due_day'>,
+) {
+  if (!due_day) return { closing_date: null, due_date: null };
+  const due_date = dayInCycle(cycle, due_day);
+  if (!closing_day) return { closing_date: null, due_date };
+  const sameMonth = onDay(due_date, closing_day);
+  const closing_date =
+    sameMonth < due_date ? sameMonth : onDay(addMonths(onDay(due_date, 1), -1), closing_day);
+  return { closing_date, due_date };
+}
 
 /**
  * Cartão novo (ou que virou cartão) ganha fatura vazia em cada ciclo `open`/`planned` (BE-031):
- * assim aparece no checklist. As datas são simplificadas: dias do mês seguinte ao de referência.
+ * assim aparece no checklist.
  */
 export function createStatements(ws: string, account: Account) {
   for (const cycle of db.cycles.filter(
@@ -63,8 +74,7 @@ export function createStatements(ws: string, account: Account) {
       ...makeStatement({
         account_id: account.id,
         account_name: account.name,
-        closing_date: dayAfter(cycle.reference_month, account.closing_day ?? account.due_day ?? 1),
-        due_date: dayAfter(cycle.reference_month, account.due_day ?? 1),
+        ...statementDates(cycle, account),
       }),
       cycle_id: cycle.id,
       workspace_id: ws,

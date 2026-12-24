@@ -202,7 +202,9 @@ Alias `@/` aponta para `src/`.
   usam os formulários dos cadastros com `compact` e `initial` (sugestões em `suggestions.ts`), e
   cada item é salvo na hora. Os recorrentes vão com `apply_to_open_cycles: false`, porque o ciclo
   do passo 5 já nasce com eles; num mês anterior ao corrente, o passo avisa que ficam de fora.
-  "Alinhar ao fechamento" usa o primeiro cartão com dia de fechamento (`alignedToClosing`).
+  O período do ciclo sai do dia do salário (FE-117, D-016 do backend): `suggestedPayday` traz o dia da
+  maior receita recorrente, `fromPayday` calcula as datas e `upcomingDues` lista em que data cai cada
+  conta já cadastrada (`dayInCycle`, a mesma conta do backend).
   "Configurar depois" leva a `/ciclos`, cujo estado vazio tem o link para continuar.
 - **Cadastro por convite** (FE-111): `GET /v1/auth/registration` diz o modo. Em `invite`, `/cadastro`
   pede o código (ou o link inteiro colado); em `closed`, só avisa; se a leitura falhar, mostra o
@@ -228,6 +230,13 @@ Alias `@/` aponta para `src/`.
   atualização otimista. Conta nova entra no fim (`sort_order` = maior + 1). Arquivar recusado por
   parcelamento ou recorrente abre um diálogo com os bloqueios e links, com os nomes buscados em
   `GET {ws}/installment-plans?state=all` e `GET {ws}/recurring-templates` só nessa hora.
+- **Empréstimo nas contas** (FE-124, D-017): a conta do tipo Empréstimo diz com quem é a dívida; a
+  despesa vem do parcelamento registrado nela. Por isso o `AccountForm` pede as parcelas ali mesmo
+  (`LoanFields`), no cadastro e no primeiro acesso, e salvar faz `POST {ws}/accounts` e depois
+  `POST {ws}/installment-plans`. "Próxima parcela a pagar" é a do ciclo atual (`useCurrentMonth`) ou,
+  sem ele, a do mês de hoje. Se a segunda chamada falha, o formulário fica aberto e tentar de novo
+  parte da conta já criada, com o mesmo id de parcelamento. Empréstimo sem nenhum parcelamento
+  (`loanWithoutPlans`) mostra "Sem parcelas: não entra nas despesas" e o botão "Informar parcelas".
 - **Categorias** (`/cadastros/categorias`, FE-021): a lista lê
   `GET {ws}/categories?include_archived=true` (`keys.categoriesAll`, abaixo de `keys.categories`)
   e monta a árvore pai › filhas com `categoryTree` (`features/categories/tree.ts`). O código é
@@ -340,14 +349,18 @@ Alias `@/` aponta para `src/`.
   quando a linha aparece na tela (`useSeen`, com `IntersectionObserver`). O ciclo atual tem um
   filete teal (`highlight` do `DataTable`). "Editar" (só `editor`) abre um diálogo com nome, datas
   e notas e manda no `PATCH` só o que mudou; em ciclo fechado as datas ficam travadas e nunca vão.
+  Trocar o início leva o fim à véspera do salário seguinte e atualiza o nome automático, até o
+  usuário mexer no fim ou no nome (FE-118). Com datas novas, o diálogo avisa que os vencimentos
+  pendentes são recalculados, e o toast diz quantos mudaram (`due_dates_updated`, BE-156).
   `CYCLE_OVERLAP` marca os dois campos de data; `transactions_outside_range > 0` mostra um aviso
   com link para os lançamentos do ciclo. "Novo ciclo" (só `editor`) abre o diálogo de FE-031. O
   menu de cada linha (só `editor`) tem "Editar" e a ação de status de FE-032.
 - **Novo ciclo** (FE-031): diálogo montado no `Layout`, aberto de qualquer tela por
   `?dialog=novo-ciclo` (com `&mes=YYYY-MM` vem com o mês escolhido). Os padrões ficam em
-  `features/cycles/lib/cycle-defaults.ts`, iguais aos do backend (BE-052): mês seguinte ao de
-  maior `reference_month`, início no dia seguinte ao fim do ciclo anterior (sem anterior, dia 1),
-  fim = início + 1 mês − 1 dia, rótulo por `defaultLabel` até o usuário editar o nome. O `POST`
+  `features/cycles/lib/cycle-defaults.ts`, do dia do salário à véspera do seguinte: mês
+  seguinte ao de maior `reference_month`, início no dia seguinte ao fim do ciclo anterior (sem
+  anterior, dia 1; mês que pula outros leva o início junto), fim na véspera do mesmo dia no mês
+  seguinte (dia 30 volta a ser 30 depois de fevereiro), rótulo por `defaultLabel` até o usuário editar o nome. O `POST`
   leva os valores explícitos. "Tornar atual" com ciclo aberto avisa que ele será fechado e manda
   `close_current: true`; `OPEN_CYCLE_EXISTS` oferece "Fechar o atual e abrir este". O aviso final
   conta os recorrentes, as parcelas e os saldos trazidos de ciclos fechados (`generated.carryovers`).
@@ -377,10 +390,14 @@ Alias `@/` aponta para `src/`.
   aviso tem "Desfazer" por 5 s, que volta ao estado anterior exato (inclusive o valor pago de uma
   fatura): `useSettleToggle`, o mesmo da lista de lançamentos. A fatura tem três estados, `open`,
   `partial` e `paid` (FE-085). Paga em parte, a caixa fica no intermediário, a linha mostra o que
-  falta e o que já foi pago, e marcar completa o pagamento. "Pagar outro valor" (botão e clique
-  direito) pede o total pago até agora, porque `settled_amount_cents` substitui o que havia; zerar
+  falta e o que já foi pago, e marcar completa o pagamento. "Pagar outro valor" (menu da linha
+  e clique direito) pede o total pago até agora, porque `settled_amount_cents` substitui o que havia; zerar
   apaga o pagamento. Desmarcar uma fatura paga pede confirmação. O que veio da fatura anterior ou
   passou para a próxima aparece na linha.
+  "Ajustar data", no menu de cada fatura, conta, salário ou empréstimo pendente, muda a data só
+  neste ciclo (FE-119, `AdjustDatesDialog` e `useAdjustDates`): `PATCH statements/{id}`, com
+  fechamento e vencimento (BE-157), ou `PATCH transactions/{id}` (BE-158). A linha mostra "data
+  ajustada" (`custom_dates`), e o diálogo volta à data do cadastro com `custom_dates: false`.
   Vencido usa a data de hoje no fuso do usuário (`todayIn`) e escreve "vencido". No `receivable`
   (valor a receber de uma pessoa) o nome abre o extrato e a caixa abre "Registrar acerto" (FE-071)
   com pessoa e ciclo; já acertado, ela fica marcada e desabilitada (o acerto se exclui no extrato).
