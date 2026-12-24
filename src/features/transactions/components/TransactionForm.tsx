@@ -34,6 +34,7 @@ import { useCategories } from '@/features/categories/api';
 import { useRecentCycles, useReopenCycle } from '@/features/cycles/api';
 import { usePeople } from '@/features/people/api';
 import { usePeopleList } from '@/features/people/hooks/usePeople';
+import type { RecurringDraft } from '@/features/recurring/components/RecurringDialog';
 import { SplitEditor } from '@/features/split-rules/components/SplitEditor';
 import { useSplitParts } from '@/features/split-rules/hooks/useSplitParts';
 import { useSplitRuleList } from '@/features/split-rules/hooks/useSplitRules';
@@ -93,6 +94,11 @@ export interface TransactionFormProps {
     category_id: string | null;
     amount_cents: number | null;
   }) => void;
+  /**
+   * "É recorrente?" (FE-129): troca para um item recorrente novo com o que já foi digitado,
+   * inclusive a divisão. Sem ela, o link não aparece.
+   */
+  onRecurring?: (draft: RecurringDraft) => void;
 }
 
 export interface TransactionPrefill {
@@ -118,6 +124,7 @@ export function TransactionForm({
   transaction: tx,
   prefill,
   onInstallments,
+  onRecurring,
 }: TransactionFormProps) {
   const { user } = useSession();
   const accounts = useAccounts().data ?? [];
@@ -236,6 +243,26 @@ export function TransactionForm({
     if (category && category.scope !== 'both' && category.scope !== next) {
       setValue('category_id', null);
     }
+  };
+
+  const openRecurring = () => {
+    const values = form.getValues();
+    const month = cycles.find((c) => c.id === values.cycle_id)?.reference_month;
+    const day = (values.due_date || values.occurred_on).slice(8, 10);
+    onRecurring?.({
+      values: {
+        type: values.type,
+        description: values.description,
+        amount_cents: values.amount_cents,
+        account_id: values.account_id,
+        category_id: values.category_id,
+        // No cartão o campo "Para quem" não aparece: quem se paga é a fatura.
+        counterparty_person_id: isIncome || !isCard ? values.counterparty_person_id : null,
+        day_of_month: day === '' ? '' : String(Number(day)),
+        ...(month ? { starts_on: month.slice(0, 7) } : {}),
+      },
+      split: isIncome ? MINE : split,
+    });
   };
 
   const handleError = (error: unknown, targetCycleId: string) => {
@@ -688,20 +715,31 @@ export function TransactionForm({
             >
               {t('transactions.edit.delete')}
             </Button>
-          ) : !editing && !isIncome && onInstallments ? (
-            <Button
-              variant="subtle"
-              onClick={() =>
-                onInstallments({
-                  description: form.getValues('description'),
-                  account_id: form.getValues('account_id'),
-                  category_id: form.getValues('category_id'),
-                  amount_cents: form.getValues('amount_cents'),
-                })
-              }
-            >
-              {t('transactions.form.isInstallment')}
-            </Button>
+          ) : !editing ? (
+            <Group gap={0} ml={-10}>
+              {!isIncome && onInstallments && (
+                <Button
+                  variant="subtle"
+                  size="compact-md"
+                  onClick={() =>
+                    onInstallments({
+                      description: form.getValues('description'),
+                      account_id: form.getValues('account_id'),
+                      category_id: form.getValues('category_id'),
+                      amount_cents: form.getValues('amount_cents'),
+                    })
+                  }
+                >
+                  {t('transactions.form.isInstallment')}
+                </Button>
+              )}
+              {/* Estorno e conta paga por outra pessoa não se repetem sozinhos. */}
+              {onRecurring && !payer && (isIncome || !refund) && (
+                <Button variant="subtle" size="compact-md" onClick={openRecurring}>
+                  {t('transactions.form.isRecurring')}
+                </Button>
+              )}
+            </Group>
           ) : (
             <span />
           )}

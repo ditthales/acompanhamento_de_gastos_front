@@ -481,6 +481,9 @@ Alias `@/` aponta para `src/`.
   (estorno). "Tudo de [pessoa]" é uma linha manual de 100%, sem criar regra. O mesmo editor vale na
   compra parcelada (as partes são de cada parcela, D-021) e nos recorrentes (FE-128). A última regra por categoria fica em
   `readPreference('split-by-category')` (`rememberRule`/`applySuggestion`), que o logout apaga.
+- **"É recorrente?"** (FE-129, `features/recurring/components/RecurringDialog.tsx`): do lançamento
+  novo, abre `?dialog=recorrente` com o que já foi digitado, inclusive a divisão manual. O rascunho
+  vai no estado da navegação, não na URL. Não aparece em estorno nem em conta paga por outra pessoa.
 - **Novo lançamento** (FE-051, `features/transactions/components/TransactionDialog.tsx`): aberto
   pelo "+ Lançamento" do cabeçalho com `?dialog=lancamento`, no ciclo selecionado. Campos na
   ordem do Tab (tipo, data, conta, descrição, categoria com `CF` + Enter, valor com expressão e
