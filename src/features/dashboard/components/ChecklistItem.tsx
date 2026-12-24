@@ -1,5 +1,5 @@
-import { ActionIcon, Anchor, Checkbox, Tooltip } from '@mantine/core';
-import { IconCash } from '@tabler/icons-react';
+import { ActionIcon, Anchor, Checkbox, Menu } from '@mantine/core';
+import { IconCalendarEvent, IconCash, IconDots } from '@tabler/icons-react';
 import { Link } from 'react-router';
 import type { ChecklistItem as Item } from '@/features/cycles/types';
 import { t } from '@/i18n/pt-BR';
@@ -23,13 +23,15 @@ export interface ChecklistItemProps {
   canSettle: boolean;
   onToggle: (item: SettleableItem, settled: boolean) => void;
   onPayOther: (item: StatementItem) => void;
+  /** Mudar a data só neste ciclo (FE-119). */
+  onAdjustDates: (item: SettleableItem) => void;
   /** O saldo com uma pessoa não se marca direto: a caixa abre "Registrar acerto" (FE-071, FE-080). */
   onSettlePerson: (item: PersonItem) => void;
 }
 
 /**
  * Uma linha do checklist: caixa, nome, vencimento (com "vencido") e valor. Pago em parte, o valor em
- * destaque é o que falta. Um `item_kind` que o app ainda não conhece vira uma linha só de leitura.
+ * destaque é o que falta. O menu ajusta a data só neste ciclo e, na fatura, paga outro valor (FE-119). Um `item_kind` que o app ainda não conhece vira uma linha só de leitura.
  */
 export function ChecklistItem({
   item,
@@ -38,6 +40,7 @@ export function ChecklistItem({
   canSettle,
   onToggle,
   onPayOther,
+  onAdjustDates,
   onSettlePerson,
 }: ChecklistItemProps) {
   const overdue = !item.is_settled && item.due_date !== null && item.due_date < today;
@@ -60,6 +63,7 @@ export function ChecklistItem({
     meta = overdue
       ? `${t('dashboard.checklist.dueOverdue', { date: formatDate(item.due_date) })} · ${t('dashboard.checklist.overdue')}`
       : t('dashboard.checklist.due', { date: formatDate(item.due_date) });
+    if (isSettleable(item) && item.custom_dates) meta += ` · ${t('dashboard.checklist.adjusted')}`;
   }
   if (item.item_kind === 'statement' && item.is_settled && item.settled_amount_cents !== null) {
     meta = t('dashboard.checklist.paidOther', { value: formatMoney(item.settled_amount_cents) });
@@ -156,18 +160,39 @@ export function ChecklistItem({
       ) : (
         <span className={classes.amount}>{formatMoney(item.amount_cents)}</span>
       )}
-      {item.item_kind === 'statement' && canSettle && !item.is_settled ? (
-        <Tooltip label={t('dashboard.checklist.payOther')} withArrow>
-          <ActionIcon
-            variant="subtle"
-            color="gray"
-            size="sm"
-            aria-label={t('dashboard.checklist.payOtherLabel', { label: item.label })}
-            onClick={() => onPayOther(item)}
-          >
-            <IconCash size={16} aria-hidden="true" />
-          </ActionIcon>
-        </Tooltip>
+      {isSettleable(item) && canSettle && !item.is_settled ? (
+        <Menu position="bottom-end" withinPortal>
+          <Menu.Target>
+            <ActionIcon
+              variant="subtle"
+              color="gray"
+              size="sm"
+              aria-label={t('dashboard.checklist.options', { label: item.label })}
+            >
+              <IconDots size={16} aria-hidden="true" />
+            </ActionIcon>
+          </Menu.Target>
+          <Menu.Dropdown>
+            <Menu.Item
+              leftSection={<IconCalendarEvent size={16} aria-hidden="true" />}
+              onClick={() => onAdjustDates(item)}
+            >
+              {t(
+                item.item_kind === 'statement'
+                  ? 'dashboard.checklist.adjustDates'
+                  : 'dashboard.checklist.adjustDate',
+              )}
+            </Menu.Item>
+            {item.item_kind === 'statement' && (
+              <Menu.Item
+                leftSection={<IconCash size={16} aria-hidden="true" />}
+                onClick={() => onPayOther(item)}
+              >
+                {t('dashboard.checklist.payOther')}
+              </Menu.Item>
+            )}
+          </Menu.Dropdown>
+        </Menu>
       ) : (
         <span className={classes.spacer} aria-hidden="true" />
       )}

@@ -8,6 +8,7 @@ import type {
   TransactionTotals,
   UpdateTransactionBody,
 } from '@/features/transactions/types';
+import { dayInCycle } from '@/lib/dates';
 import { db, inWorkspace, unscoped, type Scoped } from '../db';
 import { makeTransaction } from '../factories';
 import { effectiveSettled } from './cycle-views';
@@ -345,17 +346,30 @@ export const transactionHandlers: RequestHandler[] = [
     const tx = db.transactions.find((t) => t.workspace_id === auth.ws && t.id === params.id);
     if (!tx) return notFound();
     const body = (await request.json()) as UpdateTransactionBody;
-    if (
-      tx.installment_plan_id &&
-      Object.keys(body).some((k) => k !== 'occurred_on' && k !== 'notes')
-    ) {
+    const account = db.accounts.find((a) => a.id === tx.account_id);
+    const editable = ['occurred_on', 'notes'];
+    // Fora do cartão, a parcela tem vencimento próprio (BE-158).
+    if (account?.kind !== 'credit_card') editable.push('due_date', 'custom_dates');
+    if (tx.installment_plan_id && Object.keys(body).some((k) => !editable.includes(k))) {
       return businessRule('managed_by_installment_plan');
     }
     const closed = (id: string) => db.cycles.find((c) => c.id === id)?.status === 'closed';
     if (closed(tx.cycle_id) || (body.cycle_id && closed(body.cycle_id))) {
       return errorResponse(409, 'CYCLE_CLOSED');
     }
-    const { shares: shareInput, settled, ...rest } = body;
+    const { shares: shareInput, settled, custom_dates: customDates, ...rest } = body;
+    if (tx.installment_plan_id || tx.recurring_template_id) {
+      if (customDates === false) {
+        const day = tx.recurring_template_id
+          ? db.recurring.find((r) => r.id === tx.recurring_template_id)?.day_of_month
+          : account?.due_day;
+        const cycle = db.cycles.find((c) => c.id === tx.cycle_id)!;
+        rest.due_date = day ? dayInCycle(cycle, day) : null;
+        tx.custom_dates = false;
+      } else if (rest.due_date !== undefined && rest.due_date !== tx.due_date) {
+        tx.custom_dates = true;
+      }
+    }
     if (rest.paid_by_person_id !== undefined) {
       rest.paid_by_person_id = payerId(rest.paid_by_person_id, auth.ws);
     }

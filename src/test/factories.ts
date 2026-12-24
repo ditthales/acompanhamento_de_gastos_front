@@ -150,6 +150,7 @@ export function makeTransaction(overrides: Partial<Transaction> = {}): Transacti
     amount_cents: 24000,
     occurred_on: '2026-12-12',
     due_date: null,
+    custom_dates: false,
     settled_at: null,
     is_settled: false,
     counterparty_person_id: null,

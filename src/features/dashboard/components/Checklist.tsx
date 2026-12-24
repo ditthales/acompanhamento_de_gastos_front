@@ -15,6 +15,7 @@ import { formatMoney } from '@/lib/money';
 import { useChecklist, type SettleableItem, type StatementItem } from '../hooks/useChecklist';
 import { useSettleToggle } from '../hooks/useSettleToggle';
 import classes from './Checklist.module.css';
+import { AdjustDatesDialog } from './AdjustDatesDialog';
 import { ChecklistItem } from './ChecklistItem';
 import { SettleAmountDialog } from './SettleAmountDialog';
 
@@ -28,6 +29,7 @@ const pendingTotal = (items: Item[]) => items.reduce((sum, i) => sum + i.pending
  * do `item_kind` (`useSettleToggle`), muda na hora e volta se a API falhar; o aviso de sucesso tem
  * "Desfazer" por 5 s. Fatura paga em parte: a caixa completa o pagamento (FE-085). No saldo com uma pessoa, a caixa abre "Registrar acerto" (FE-071); no que eu
  * devo a ela, já no sentido "Paguei a" e com o valor (FE-080).
+ * "Ajustar data" muda o vencimento só neste ciclo (`AdjustDatesDialog`, FE-119).
  * As reservas têm a própria linha (`GoalChecklistItem`, FE-094).
  * Ciclo fechado ou `viewer`: caixas desabilitadas.
  */
@@ -40,6 +42,7 @@ export function Checklist({ cycleId, readOnly }: { cycleId: string; readOnly: bo
   const { user } = useSession();
   const today = todayIn(user?.timezone);
   const [payingOther, setPayingOther] = useState<StatementItem | null>(null);
+  const [adjusting, setAdjusting] = useState<SettleableItem | null>(null);
   const [unpaying, setUnpaying] = useState<StatementItem | null>(null);
 
   const setPendingOnly = (value: boolean) =>
@@ -132,6 +135,7 @@ export function Checklist({ cycleId, readOnly }: { cycleId: string; readOnly: bo
                       canSettle={canSettle}
                       onToggle={onToggle}
                       onPayOther={setPayingOther}
+                      onAdjustDates={setAdjusting}
                       onSettlePerson={(i) =>
                         setParams((current) =>
                           settlementDialogParams(current, {
@@ -179,6 +183,7 @@ export function Checklist({ cycleId, readOnly }: { cycleId: string; readOnly: bo
           cents === 0 ? toggle(item, false) : toggle(item, true, { amountCents: cents })
         }
       />
+      <AdjustDatesDialog item={adjusting} cycleId={cycleId} onClose={() => setAdjusting(null)} />
       <ConfirmDialog
         opened={unpaying !== null}
         title={t('dashboard.checklist.unpay.title', { label: unpaying?.label ?? '' })}

@@ -1,5 +1,5 @@
 import { render, screen, waitFor, within } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import userEvent, { type UserEvent } from '@testing-library/user-event';
 import type { QueryClient } from '@tanstack/react-query';
 import { http, HttpResponse } from 'msw';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -65,6 +65,12 @@ const itemOf = (section: HTMLElement, label: string) =>
   within(section)
     .getAllByRole('listitem')
     .find((li) => within(li).queryByText(label) !== null)!;
+
+/** Abre o menu da linha e escolhe a ação. */
+async function chooseOption(user: UserEvent, section: HTMLElement, label: string, action: string) {
+  await user.click(within(section).getByRole('button', { name: `Opções de ${label}` }));
+  await user.click(await screen.findByRole('menuitem', { name: action }));
+}
 
 describe('Painel: Checklist (FE-041)', () => {
   it('duas colunas, pendentes primeiro; o pendente bate com o Resumo', async () => {
@@ -170,9 +176,7 @@ describe('Painel: Checklist (FE-041)', () => {
   it('"Pagar outro valor" envia settled_amount_cents', async () => {
     const calls = spySettle();
     const { user, section } = await renderDashboard();
-    await user.click(
-      within(section).getByRole('button', { name: 'Pagar outro valor da fatura Inter' }),
-    );
+    await chooseOption(user, section, 'Inter', 'Pagar outro valor');
     const dialog = await screen.findByRole('dialog', { name: 'Pagar a fatura Inter' });
     const amount = within(dialog).getByRole('textbox', { name: /Total pago até agora/ });
     await user.clear(amount);
@@ -206,11 +210,111 @@ describe('Painel: Checklist (FE-041)', () => {
     );
   });
 
-  it('ciclo fechado: caixas desabilitadas e sem "Pagar outro valor"', async () => {
+  it('ciclo fechado: caixas desabilitadas e sem o menu de opções', async () => {
     db.cycles.find((c) => c.id === SEED.cycles.open)!.status = 'closed';
     const { section } = await renderDashboard();
     for (const box of within(section).getAllByRole('checkbox')) expect(box).toBeDisabled();
-    expect(within(section).queryByRole('button', { name: /Pagar outro valor/ })).toBeNull();
+    expect(within(section).queryByRole('button', { name: /^Opções de/ })).toBeNull();
+  });
+});
+
+describe('Ajustar data só neste ciclo (FE-119)', () => {
+  /** Grava os `PATCH`: caminho e corpo. */
+  function spyPatches() {
+    const calls: { path: string; body: unknown }[] = [];
+    server.events.on('request:start', ({ request }) => {
+      if (request.method !== 'PATCH') return;
+      const { pathname } = new URL(request.url);
+      void request
+        .clone()
+        .json()
+        .then((body: unknown) => calls.push({ path: pathname, body }));
+    });
+    return calls;
+  }
+  const setDate = async (user: UserEvent, dialog: HTMLElement, label: RegExp, value: string) => {
+    const input = within(dialog).getByLabelText(label);
+    await user.clear(input);
+    await user.type(input, value);
+  };
+
+  it('fatura: muda o vencimento, deixa de estar vencida e mostra "data ajustada"', async () => {
+    db.statements.find((s) => s.id === INTER)!.due_date = '2020-01-10';
+    db.statements.find((s) => s.id === INTER)!.closing_date = '2020-01-03';
+    const calls = spyPatches();
+    const { user, section } = await renderDashboard();
+    await chooseOption(user, section, 'Inter', 'Ajustar datas');
+    const dialog = await screen.findByRole('dialog', { name: 'Ajustar data de Inter' });
+    expect(await within(dialog).findByLabelText('Fechamento')).toHaveValue('2020-01-03');
+    expect(within(dialog).getByText(/Vale só para este ciclo/)).toBeVisible();
+    expect(within(dialog).queryByRole('button', { name: /Voltar/ })).toBeNull();
+    expect(await axe(dialog)).toHaveNoViolations();
+    await setDate(user, dialog, /Vencimento/, '2099-01-11');
+    await user.click(within(dialog).getByRole('button', { name: 'Salvar' }));
+    expect(await screen.findByText('Data de Inter ajustada neste ciclo.')).toBeVisible();
+    expect(calls).toEqual([
+      {
+        path: `/v1/workspaces/${SEED_WS}/statements/${INTER}`,
+        body: { due_date: '2099-01-11' },
+      },
+    ]);
+    expect(
+      await within(itemOf(section, 'Inter')).findByText('vence 11/01/2099 · data ajustada'),
+    ).toBeVisible();
+  });
+
+  it('fatura: vencimento antes do fechamento mostra o erro e não envia', async () => {
+    const calls = spyPatches();
+    const { user, section } = await renderDashboard();
+    await chooseOption(user, section, 'Inter', 'Ajustar datas');
+    const dialog = await screen.findByRole('dialog', { name: 'Ajustar data de Inter' });
+    await within(dialog).findByLabelText('Fechamento');
+    await setDate(user, dialog, /Vencimento/, '2027-01-02');
+    await user.click(within(dialog).getByRole('button', { name: 'Salvar' }));
+    expect(
+      await within(dialog).findByText('O vencimento precisa ser depois do fechamento.'),
+    ).toBeVisible();
+    expect(calls).toEqual([]);
+  });
+
+  it('fatura ajustada volta às datas do cartão', async () => {
+    db.statements.find((s) => s.id === INTER)!.custom_dates = true;
+    const calls = spyPatches();
+    const { user, section } = await renderDashboard();
+    await chooseOption(user, section, 'Inter', 'Ajustar datas');
+    await user.click(await screen.findByRole('button', { name: 'Voltar às datas do cartão' }));
+    expect(await screen.findByText('Inter voltou à data do cadastro.')).toBeVisible();
+    expect(calls[0]!.body).toEqual({ custom_dates: false });
+    await waitFor(() => expect(itemOf(section, 'Inter')).not.toHaveTextContent('data ajustada'));
+  });
+
+  it('salário e conta têm uma data só; a do salário é o recebimento', async () => {
+    const salary = db.transactions.find((t) => t.description === 'Salário')!;
+    Object.assign(salary, {
+      settled_at: null,
+      is_settled: false,
+      recurring_template_id: db.recurring[0]!.id,
+    });
+    const calls = spyPatches();
+    const { user, section } = await renderDashboard();
+    await chooseOption(user, section, 'Salário', 'Ajustar data');
+    const dialog = await screen.findByRole('dialog', { name: 'Ajustar data de Salário' });
+    expect(within(dialog).queryByLabelText('Fechamento')).toBeNull();
+    await setDate(user, dialog, /Recebimento/, '2099-12-24');
+    await user.click(within(dialog).getByRole('button', { name: 'Salvar' }));
+    expect(
+      await within(itemOf(section, 'Salário')).findByText('vence 24/12/2099 · data ajustada'),
+    ).toBeVisible();
+    expect(calls).toEqual([
+      {
+        path: `/v1/workspaces/${SEED_WS}/transactions/${salary.id}`,
+        body: { due_date: '2099-12-24' },
+      },
+    ]);
+
+    await chooseOption(user, section, 'Salário', 'Ajustar data');
+    await user.click(await screen.findByRole('button', { name: 'Voltar à data do cadastro' }));
+    await waitFor(() => expect(itemOf(section, 'Salário')).not.toHaveTextContent('data ajustada'));
   });
 });
 
@@ -371,9 +475,7 @@ describe('Fatura paga em parte (FE-085)', () => {
     payInAdvance(4000);
     const calls = spySettle();
     const { user, section } = await renderDashboard();
-    await user.click(
-      within(section).getByRole('button', { name: 'Pagar outro valor da fatura Inter' }),
-    );
+    await chooseOption(user, section, 'Inter', 'Pagar outro valor');
     const dialog = await screen.findByRole('dialog', { name: 'Pagar a fatura Inter' });
     const field = within(dialog).getByRole('textbox', { name: /Total pago até agora/ });
     expect(field).toHaveValue('40,00');
@@ -402,9 +504,7 @@ describe('Fatura paga em parte (FE-085)', () => {
     const calls = spySettle();
     const { user, section } = await renderDashboard();
     const open = async () => {
-      await user.click(
-        within(section).getByRole('button', { name: 'Pagar outro valor da fatura Inter' }),
-      );
+      await chooseOption(user, section, 'Inter', 'Pagar outro valor');
       const dialog = await screen.findByRole('dialog', { name: 'Pagar a fatura Inter' });
       const field = within(dialog).getByRole('textbox', { name: /Total pago até agora/ });
       await user.clear(field);

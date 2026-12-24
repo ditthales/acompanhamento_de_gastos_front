@@ -390,10 +390,14 @@ Alias `@/` aponta para `src/`.
   aviso tem "Desfazer" por 5 s, que volta ao estado anterior exato (inclusive o valor pago de uma
   fatura): `useSettleToggle`, o mesmo da lista de lançamentos. A fatura tem três estados, `open`,
   `partial` e `paid` (FE-085). Paga em parte, a caixa fica no intermediário, a linha mostra o que
-  falta e o que já foi pago, e marcar completa o pagamento. "Pagar outro valor" (botão e clique
-  direito) pede o total pago até agora, porque `settled_amount_cents` substitui o que havia; zerar
+  falta e o que já foi pago, e marcar completa o pagamento. "Pagar outro valor" (menu da linha
+  e clique direito) pede o total pago até agora, porque `settled_amount_cents` substitui o que havia; zerar
   apaga o pagamento. Desmarcar uma fatura paga pede confirmação. O que veio da fatura anterior ou
   passou para a próxima aparece na linha.
+  "Ajustar data", no menu de cada fatura, conta, salário ou empréstimo pendente, muda a data só
+  neste ciclo (FE-119, `AdjustDatesDialog` e `useAdjustDates`): `PATCH statements/{id}`, com
+  fechamento e vencimento (BE-157), ou `PATCH transactions/{id}` (BE-158). A linha mostra "data
+  ajustada" (`custom_dates`), e o diálogo volta à data do cadastro com `custom_dates: false`.
   Vencido usa a data de hoje no fuso do usuário (`todayIn`) e escreve "vencido". No `receivable`
   (valor a receber de uma pessoa) o nome abre o extrato e a caixa abre "Registrar acerto" (FE-071)
   com pessoa e ciclo; já acertado, ela fica marcada e desabilitada (o acerto se exclui no extrato).
