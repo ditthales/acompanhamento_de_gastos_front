@@ -316,6 +316,111 @@ describe('Ajustar data só neste ciclo (FE-119)', () => {
   });
 });
 
+describe('Mudar valor de um recorrente só neste ciclo (FE-132)', () => {
+  const patches = () => {
+    const bodies: unknown[] = [];
+    server.events.on('request:start', ({ request }) => {
+      if (request.method !== 'PATCH') return;
+      void request
+        .clone()
+        .json()
+        .then((body: unknown) => bodies.push(body));
+    });
+    return bodies;
+  };
+  const condo = () => db.transactions.find((t) => t.id === CONDO)!;
+  const splitWithPartner = (cents: number) =>
+    Object.assign(condo(), {
+      shares: [{ person_id: SEED.people.partner, person_name: 'Parceira', amount_cents: cents }],
+      my_amount_cents: condo().amount_cents - cents,
+    });
+  async function open(user: UserEvent, section: HTMLElement) {
+    await chooseOption(user, section, 'Condomínio', 'Mudar valor neste ciclo');
+    const dialog = await screen.findByRole('dialog', { name: 'Mudar valor de Condomínio' });
+    const amount = await within(dialog).findByRole('textbox', { name: /Valor neste ciclo/ });
+    return { dialog, amount };
+  }
+
+  it('muda só o item, mostra "valor ajustado", e voltar ao cadastro desfaz', async () => {
+    const bodies = patches();
+    const { user, section } = await renderDashboard();
+    const { dialog, amount } = await open(user, section);
+    expect(amount).toHaveValue('650,00');
+    expect(within(dialog).getByText(/No cadastro: R\$\s650,00/)).toBeVisible();
+    expect(within(dialog).queryByRole('button', { name: /Voltar/ })).toBeNull();
+    expect(within(dialog).queryByRole('group', { name: 'Divisão' })).toBeNull();
+    expect(await axe(dialog)).toHaveNoViolations();
+    await user.clear(amount);
+    await user.type(amount, '687,40');
+    await user.click(within(dialog).getByRole('button', { name: 'Salvar' }));
+    expect(await screen.findByText('Valor de Condomínio mudado neste ciclo.')).toBeVisible();
+    await waitFor(() => expect(itemOf(section, 'Condomínio')).toHaveTextContent(money(68740)));
+    expect(itemOf(section, 'Condomínio')).toHaveTextContent('valor ajustado');
+    expect(db.recurring[0]!.amount_cents).toBe(65000);
+
+    const again = await open(user, section);
+    await user.click(
+      within(again.dialog).getByRole('button', { name: 'Voltar ao valor do cadastro' }),
+    );
+    expect(await screen.findByText('Condomínio voltou ao valor do cadastro.')).toBeVisible();
+    await waitFor(() => expect(itemOf(section, 'Condomínio')).toHaveTextContent(money(65000)));
+    expect(itemOf(section, 'Condomínio')).not.toHaveTextContent('valor ajustado');
+    expect(bodies).toEqual([{ amount_cents: 68740 }, { custom_amount: false }]);
+  });
+
+  it('dividido à mão: valor menor que as partes mostra o erro, e dá para ajustar junto', async () => {
+    splitWithPartner(30000);
+    const bodies = patches();
+    const { user, section } = await renderDashboard();
+    const { dialog, amount } = await open(user, section);
+    await user.clear(amount);
+    await user.type(amount, '200');
+    await user.click(within(dialog).getByRole('button', { name: 'Salvar' }));
+    expect(within(dialog).getByText(/passam do valor/)).toBeVisible();
+    expect(amount).toHaveValue('200');
+    expect(bodies).toEqual([]);
+
+    const part = within(dialog).getByRole('textbox', { name: 'Valor de Parceira' });
+    await user.clear(part);
+    await user.type(part, '80');
+    await user.click(within(dialog).getByRole('button', { name: 'Salvar' }));
+    await waitFor(() => expect(itemOf(section, 'Condomínio')).toHaveTextContent(money(20000)));
+    expect(bodies).toEqual([
+      {
+        amount_cents: 20000,
+        split_rule_id: null,
+        shares: [{ person_id: SEED.people.partner, amount_cents: 8000 }],
+      },
+    ]);
+    expect(condo().my_amount_cents).toBe(12000);
+  });
+
+  it('salvar sem mudar não envia nada; vazio pede o valor', async () => {
+    const bodies = patches();
+    const { user, section } = await renderDashboard();
+    const { dialog, amount } = await open(user, section);
+    await user.clear(amount);
+    await user.click(within(dialog).getByRole('button', { name: 'Salvar' }));
+    expect(amount).toBeInvalid();
+    await user.type(amount, '650');
+    await user.click(within(dialog).getByRole('button', { name: 'Salvar' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(bodies).toEqual([]);
+  });
+
+  it('fatura e lançamento avulso não têm a opção', async () => {
+    condo().recurring_template_id = null;
+    const { user, section } = await renderDashboard();
+    for (const label of ['Condomínio', 'Inter']) {
+      await user.click(within(section).getByRole('button', { name: `Opções de ${label}` }));
+      expect(await screen.findByRole('menuitem', { name: /Ajustar data/ })).toBeVisible();
+      expect(screen.queryByRole('menuitem', { name: 'Mudar valor neste ciclo' })).toBeNull();
+      await user.keyboard('{Escape}');
+      await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
+    }
+  });
+});
+
 describe('Checklist separa "pagar a" de "receber de" (FE-080)', () => {
   const BRUNO = 'Marcar o que você deve a Bruno como pago';
   const payBox = (section: HTMLElement) => within(section).findByRole('checkbox', { name: BRUNO });

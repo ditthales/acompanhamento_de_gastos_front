@@ -9,7 +9,7 @@ import { createQueryClient } from '@/api/query-client';
 import { keys } from '@/api/keys';
 import { createSessionStore, type SessionStore } from '@/features/auth/session-store';
 import { db } from '@/test/db';
-import { makeRecurring } from '@/test/factories';
+import { makeRecurring, mockId } from '@/test/factories';
 import { checklistItems } from '@/test/handlers/cycle-views';
 import { SEED, SEED_WS } from '@/test/seed';
 import { server } from '@/test/server';
@@ -63,6 +63,20 @@ async function openNew(user: ReturnType<typeof userEvent.setup>) {
   return screen.findByRole('form', { name: 'Novo item recorrente' });
 }
 
+/** Divisão "Manual" com uma pessoa e o valor dela. */
+async function addShare(
+  user: ReturnType<typeof userEvent.setup>,
+  form: HTMLElement,
+  person: string,
+  value: string,
+) {
+  await user.click(within(form).getByRole('radio', { name: 'Manual' }));
+  await user.click(within(form).getByRole('button', { name: 'Adicionar pessoa' }));
+  await user.click(within(form).getByRole('combobox', { name: 'Pessoa' }));
+  await user.click(await screen.findByRole('option', { name: person }));
+  await user.type(within(form).getByRole('textbox', { name: `Valor de ${person}` }), value);
+}
+
 describe('Itens recorrentes (FE-024)', () => {
   it('separa Receitas e Despesas com a soma mensal de cada', async () => {
     addTemplate({
@@ -104,9 +118,9 @@ describe('Itens recorrentes (FE-024)', () => {
   it('tipo Receita esconde o campo de divisão', async () => {
     const { user } = await renderRecurring();
     const form = await openNew(user);
-    expect(within(form).getByPlaceholderText('Só meu')).toBeVisible();
+    expect(within(form).getByRole('group', { name: 'Divisão' })).toBeVisible();
     await user.click(within(form).getByRole('radio', { name: 'Receita' }));
-    expect(within(form).queryByPlaceholderText('Só meu')).toBeNull();
+    expect(within(form).queryByRole('group', { name: 'Divisão' })).toBeNull();
     expect(within(form).getByText('Quem paga')).toBeVisible();
   });
 
@@ -243,6 +257,104 @@ describe('Itens recorrentes (FE-024)', () => {
     expect(
       await screen.findByText('Condomínio salvo. 1 lançamento(s) pendente(s) atualizado(s).'),
     ).toBeVisible();
+  });
+
+  it('divisão manual: cria com as partes, mostra na lista e reabre com os mesmos valores (FE-128)', async () => {
+    const calls = spyWrites();
+    const { user } = await renderRecurring();
+    const form = await openNew(user);
+    await user.type(within(form).getByRole('textbox', { name: /Descrição/ }), 'Luz');
+    await user.type(within(form).getByRole('textbox', { name: /Valor por ciclo/ }), '200');
+    await addShare(user, form, 'Parceira', '80');
+    await user.click(within(form).getByRole('button', { name: 'Salvar' }));
+
+    await waitFor(() => expect(calls).toHaveLength(1));
+    await waitFor(() =>
+      expect(calls[0]!.body).toMatchObject({
+        shares: [{ person_id: SEED.people.partner, amount_cents: 8000 }],
+      }),
+    );
+    expect(calls[0]!.body).not.toHaveProperty('split_rule_id');
+    await waitFor(() => expect(row('Luz')).toHaveTextContent(/Parceira paga R\$\s80,00/));
+
+    await user.click(within(row('Luz')).getByRole('button', { name: 'Editar Luz' }));
+    const edit = await screen.findByRole('form', { name: 'Editar Luz' });
+    expect(within(edit).getByRole('radio', { name: 'Manual' })).toBeChecked();
+    expect(within(edit).getByRole('textbox', { name: 'Valor de Parceira' })).toHaveValue('80,00');
+
+    // Só o dia muda: a divisão não vai no corpo.
+    await user.type(within(edit).getByRole('textbox', { name: /^Dia/ }), '12');
+    await user.click(within(edit).getByRole('button', { name: 'Salvar' }));
+    await waitFor(() => expect(calls[1]?.body).toEqual({ day_of_month: 12 }));
+  });
+
+  it('trocar a divisão manual por regra e por "Só meu" manda o corpo certo (FE-128)', async () => {
+    addTemplate({
+      id: mockId('recurring', 60),
+      description: 'Luz',
+      amount_cents: 20000,
+      shares: [{ person_id: SEED.people.partner, person_name: 'Parceira', amount_cents: 8000 }],
+    });
+    const calls = spyWrites();
+    const { user } = await renderRecurring();
+    const edit = async () => {
+      await user.click(within(row('Luz')).getByRole('button', { name: 'Editar Luz' }));
+      return screen.findByRole('form', { name: 'Editar Luz' });
+    };
+
+    let form = await edit();
+    await user.click(within(form).getByRole('radio', { name: 'Usar regra' }));
+    expect(within(form).getByRole('button', { name: 'Salvar' })).toBeDisabled();
+    await user.click(within(form).getByRole('combobox', { name: 'Regra' }));
+    await user.click(await screen.findByRole('option', { name: 'Casal proporcional à renda' }));
+    expect(
+      within(form).getByRole('checkbox', { name: 'Atualizar também os lançamentos pendentes' }),
+    ).toBeVisible();
+    await user.click(within(form).getByRole('button', { name: 'Salvar' }));
+    await waitFor(() => expect(calls[0]?.body).toEqual({ split_rule_id: SEED.splitRule }));
+    await waitFor(() => expect(row('Luz')).toHaveTextContent('Casal proporcional à renda'));
+
+    form = await edit();
+    await user.click(within(form).getByRole('radio', { name: 'Só meu' }));
+    await user.click(within(form).getByRole('button', { name: 'Salvar' }));
+    await waitFor(() => expect(calls[1]?.body).toEqual({ split_rule_id: null, shares: [] }));
+  });
+
+  it('valor menor que as partes mostra o erro e não salva; tudo de uma pessoa acompanha o valor (FE-128)', async () => {
+    const mine = (id: number, description: string, share: number) =>
+      addTemplate({
+        id: mockId('recurring', id),
+        description,
+        amount_cents: 20000,
+        shares: [{ person_id: SEED.people.mother, person_name: 'Mãe', amount_cents: share }],
+      });
+    mine(61, 'Luz', 8000);
+    mine(62, 'Plano', 20000);
+    const calls = spyWrites();
+    const { user } = await renderRecurring();
+    const open = async (name: string, value: string) => {
+      await user.click(within(row(name)).getByRole('button', { name: `Editar ${name}` }));
+      const form = await screen.findByRole('form', { name: `Editar ${name}` });
+      const amount = within(form).getByRole('textbox', { name: /Valor por ciclo/ });
+      await user.clear(amount);
+      await user.type(amount, value);
+      return form;
+    };
+
+    const luz = await open('Luz', '50');
+    expect(within(luz).getByRole('alert')).toHaveTextContent('passam do valor a dividir');
+    expect(within(luz).getByRole('button', { name: 'Salvar' })).toBeDisabled();
+    await user.click(within(luz).getByRole('button', { name: 'Cancelar' }));
+
+    const plano = await open('Plano', '250');
+    await user.click(within(plano).getByRole('button', { name: 'Salvar' }));
+    await waitFor(() =>
+      expect(calls[0]?.body).toEqual({
+        amount_cents: 25000,
+        split_rule_id: null,
+        shares: [{ person_id: SEED.people.mother, amount_cents: 25000 }],
+      }),
+    );
   });
 
   it('arquivar pede confirmação, explica que os lançamentos ficam e chama `DELETE`', async () => {

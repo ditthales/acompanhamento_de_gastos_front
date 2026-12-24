@@ -13,6 +13,7 @@ import { CategoryChip } from '@/components/CategoryChip';
 import type { Account } from '@/features/accounts/types';
 import type { Category } from '@/features/categories/types';
 import type { Person } from '@/features/people/types';
+import { manualSharesText } from '@/features/split-rules/lib/split-editor';
 import type { SplitRule } from '@/features/split-rules/types';
 import { t } from '@/i18n/pt-BR';
 import { formatMonth } from '@/lib/dates';
@@ -151,6 +152,7 @@ export function RecurringSection({
                       </span>
                     )}
                     {rule && <span>{rule.name}</span>}
+                    {item.shares.length > 0 && <span>{manualSharesText(item.shares)}</span>}
                     <span>{period(item)}</span>
                   </div>
                 </Stack>

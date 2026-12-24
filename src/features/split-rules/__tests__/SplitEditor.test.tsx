@@ -3,10 +3,9 @@ import { useState } from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { formatMoney } from '@/lib/money';
 import { clearAppStorage } from '@/lib/storage';
-import { db } from '@/test/db';
 import { makeSplitRule, mockId } from '@/test/factories';
 import { renderWithProviders } from '@/test/render';
-import { SEED, SEED_WS } from '@/test/seed';
+import { SEED } from '@/test/seed';
 import { server } from '@/test/server';
 import { SplitEditor } from '../components/SplitEditor';
 import {
@@ -26,29 +25,31 @@ const PARTNER = SEED.people.partner;
 
 /** O editor dentro de um "formulário": mostra o corpo que sairia e trava o Salvar com erro. */
 function Harness({
-  amount,
+  amount: startAmount,
   mode = 'create',
-  allowManual,
+  nextAmount,
   initial = MINE,
 }: {
   amount: number;
   mode?: 'create' | 'edit';
-  allowManual?: boolean;
+  /** Valor do botão "Mudar valor". */
+  nextAmount?: number;
   initial?: SplitState;
 }) {
   const [state, setState] = useState(initial);
+  const [amount, setAmount] = useState(startAmount);
   return (
     <>
-      <SplitEditor
-        amountCents={amount}
-        value={state}
-        onChange={setState}
-        allowManual={allowManual}
-      />
+      <SplitEditor amountCents={amount} value={state} onChange={setState} />
       <output aria-label="Corpo">{JSON.stringify(toSplitBody(state, amount, mode))}</output>
       <button type="button" disabled={splitError(state, amount) !== null}>
         Salvar
       </button>
+      {nextAmount !== undefined && (
+        <button type="button" onClick={() => setAmount(nextAmount)}>
+          Mudar valor
+        </button>
+      )}
     </>
   );
 }
@@ -143,7 +144,7 @@ describe('Editor de divisão (FE-052)', () => {
     await user.type(screen.getByRole('textbox', { name: 'Valor de Parceira' }), '150');
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      'As partes dos outros passam do valor do lançamento.',
+      'As partes dos outros passam do valor a dividir.',
     );
     expect(screen.getByRole('button', { name: 'Salvar' })).toBeDisabled();
   });
@@ -162,57 +163,15 @@ describe('Editor de divisão (FE-052)', () => {
     expect(legend()).toEqual([`Você${money(-7000)}`, `Parceira${money(-3000)}`]);
   });
 
-  it('sem Manual, "Tudo da Mãe" cria a regra "100% Mãe" uma vez só e a escolhe', async () => {
-    const posts = spyRequests(
-      (url, method) => method === 'POST' && url.pathname.endsWith('/split-rules'),
-    );
-    const { user } = renderWithProviders(<Harness amount={35000} allowManual={false} />);
-    expect(screen.queryByRole('radio', { name: 'Manual' })).not.toBeInTheDocument();
-    await user.click(await screen.findByRole('radio', { name: 'Usar regra' }));
-
-    const menu = screen.getByRole('button', { name: 'Tudo de…' });
-    await user.click(menu);
-    const item = await screen.findByRole('menuitem', { name: 'Tudo de Mãe' });
-    await user.dblClick(item);
-
-    await waitFor(() => expect(body()).toHaveProperty('split_rule_id'));
-    const created = db.splitRules.filter((r) => r.name === '100% Mãe');
-    expect(created).toHaveLength(1);
-    expect(posts).toHaveLength(1);
-    expect(body()).toEqual({ split_rule_id: created[0]!.id });
-    await waitFor(() => expect(legend()).toContain(`Mãe${money(35000)}`));
-  });
-
-  it('sem Manual, "Tudo da Mãe" reaproveita a regra que já existe', async () => {
-    const existing = mockId('splitRule', 50);
-    db.splitRules.push({
-      ...makeSplitRule({
-        id: existing,
-        name: 'Só da mãe',
-        method: 'percent',
-        participants: [
-          {
-            person_id: MOTHER,
-            person_name: 'Mãe',
-            is_self: false,
-            percent: 100,
-            income_cents: null,
-            ratio: 1,
-          },
-        ],
-      }),
-      workspace_id: SEED_WS,
-    });
-    const posts = spyRequests(
-      (url, method) => method === 'POST' && url.pathname.endsWith('/split-rules'),
-    );
-    const { user } = renderWithProviders(<Harness amount={35000} allowManual={false} />);
-    await user.click(await screen.findByRole('radio', { name: 'Usar regra' }));
+  it('"Tudo da Mãe" acompanha o valor que muda depois', async () => {
+    const { user } = renderWithProviders(<Harness amount={2350} nextAmount={5000} />);
+    await user.click(await screen.findByRole('radio', { name: 'Manual' }));
     await user.click(screen.getByRole('button', { name: 'Tudo de…' }));
     await user.click(await screen.findByRole('menuitem', { name: 'Tudo de Mãe' }));
 
-    expect(body()).toEqual({ split_rule_id: existing });
-    expect(posts).toHaveLength(0);
+    await user.click(screen.getByRole('button', { name: 'Mudar valor' }));
+
+    expect(body()).toEqual({ shares: [{ person_id: MOTHER, amount_cents: 5000 }] });
   });
 });
 

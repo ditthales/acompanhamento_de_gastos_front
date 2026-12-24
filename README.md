@@ -305,7 +305,8 @@ Alias `@/` aponta para `src/`.
 - **Extrato da pessoa** (`/pessoas/:personId`, FE-070): o saldo total numa frase ("Parceira te deve
   R$ 682,10") e, por ciclo, "Te paga", "Você paga" e o que sobrou, tudo de `GET …/people/{id}/balances`
   (`usePersonBalances`, `keys.personBalances`, abaixo de `keys.people`, então qualquer escrita que
-  invalida as pessoas atualiza o extrato). "Mostrar ciclos zerados" fica na URL (`?zerados=1`).
+  invalida as pessoas atualiza o extrato). "Mostrar ciclos zerados" fica na URL (`?zerados=1`). Parcela dividida mostra
+  "3 de 12" ao lado do nome (FE-133).
   Abrir um ciclo busca `?cycle_id=` (chave própria) e mostra os dois lados da conta (`PersonLedger`,
   FE-127): o que ela te paga (partes e receitas) e o que você paga a ela (a sua parte no que ela pagou
   e as despesas para ela), cada um com o total igual ao da linha. Depois vêm os acertos, as
@@ -411,6 +412,9 @@ Alias `@/` aponta para `src/`.
   neste ciclo (FE-119, `AdjustDatesDialog` e `useAdjustDates`): `PATCH statements/{id}`, com
   fechamento e vencimento (BE-157), ou `PATCH transactions/{id}` (BE-158). A linha mostra "data
   ajustada" (`custom_dates`), e o diálogo volta à data do cadastro com `custom_dates: false`.
+  "Mudar valor neste ciclo", no menu de um recorrente pendente (FE-132, `AdjustAmountDialog`), muda o
+  valor e, se for dividido, as partes. A linha mostra "valor ajustado" (`custom_amount`), editar o
+  cadastro não apaga o ajuste (D-022), e `custom_amount: false` volta ao cadastro.
   Vencido usa a data de hoje no fuso do usuário (`todayIn`) e escreve "vencido". No `receivable`
   (valor a receber de uma pessoa) o nome abre o extrato e a caixa abre "Registrar acerto" (FE-071)
   com pessoa e ciclo; já acertado, ela fica marcada e desabilitada (o acerto se exclui no extrato).
@@ -478,9 +482,12 @@ Alias `@/` aponta para `src/`.
   `toSplitBody(state, valor, 'create' | 'edit')` (`{}`, `{ split_rule_id }` ou `{ shares }`; na
   edição, "Só meu" é `{ split_rule_id: null, shares: [] }`) e bloqueia o salvar com
   `splitError`. Valores manuais são digitados positivos e saem com o sinal do lançamento
-  (estorno). Com `allowManual={false}` (compra parcelada), "Tudo de [pessoa]" escolhe a regra
-  "100% pessoa" ou a cria uma vez só. A última regra por categoria fica em
+  (estorno). "Tudo de [pessoa]" é uma linha manual de 100%, sem criar regra. O mesmo editor vale na
+  compra parcelada (as partes são de cada parcela, D-021) e nos recorrentes (FE-128). A última regra por categoria fica em
   `readPreference('split-by-category')` (`rememberRule`/`applySuggestion`), que o logout apaga.
+- **"É recorrente?"** (FE-129, `features/recurring/components/RecurringDialog.tsx`): do lançamento
+  novo, abre `?dialog=recorrente` com o que já foi digitado, inclusive a divisão manual. O rascunho
+  vai no estado da navegação, não na URL. Não aparece em estorno nem em conta paga por outra pessoa.
 - **Novo lançamento** (FE-051, `features/transactions/components/TransactionDialog.tsx`): aberto
   pelo "+ Lançamento" do cabeçalho com `?dialog=lancamento`, no ciclo selecionado. Campos na
   ordem do Tab (tipo, data, conta, descrição, categoria com `CF` + Enter, valor com expressão e

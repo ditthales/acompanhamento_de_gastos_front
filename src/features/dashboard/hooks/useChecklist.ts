@@ -31,6 +31,12 @@ export type StatementItem = Extract<ChecklistItem, { item_kind: 'statement' }>;
 /** Itens que a caixa marca: fatura ou lançamento. */
 export type SettleableItem = Extract<ChecklistItem, { item_kind: 'statement' | 'transaction' }>;
 
+/** Lançamento que veio de um recorrente: o valor muda só neste ciclo (FE-132). */
+export type RecurringItem = Extract<ChecklistItem, { item_kind: 'transaction' }>;
+
+export const isRecurringItem = (item: ChecklistItem): item is RecurringItem =>
+  item.item_kind === 'transaction' && item.recurring_template_id !== null;
+
 /** Saldo com uma pessoa, a receber ou a pagar: a caixa abre "Registrar acerto" (FE-071, FE-080). */
 export type PersonItem = Extract<ChecklistItem, { item_kind: 'receivable' | 'payable' }>;
 

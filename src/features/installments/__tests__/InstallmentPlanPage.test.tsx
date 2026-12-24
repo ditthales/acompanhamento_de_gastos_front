@@ -178,6 +178,33 @@ describe('Detalhe do parcelamento (FE-062)', () => {
     );
   });
 
+  it('divisão manual: aparece no detalhe e na edição, e só vai no corpo se mudar (FE-128)', async () => {
+    seedNotebookInstallments();
+    db.plans.find((p) => p.id === NOTEBOOK)!.shares = [
+      { person_id: SEED.people.partner, person_name: 'Parceira', amount_cents: 10000 },
+    ];
+    const bodies = spy('PATCH', `/installment-plans/${NOTEBOOK}`);
+    const { user } = await openPlan();
+    expect(screen.getByText(/^Parceira paga R\$\s100,00 por parcela$/)).toBeVisible();
+    const edit = async () => {
+      await user.click(screen.getByRole('button', { name: 'Editar' }));
+      return screen.findByRole('form', { name: 'Editar parcelamento' });
+    };
+
+    let form = await edit();
+    expect(within(form).getByRole('textbox', { name: 'Valor de Parceira' })).toHaveValue('100,00');
+    const name = within(form).getByRole('textbox', { name: /Descrição/ });
+    await user.type(name, ' novo');
+    await user.click(within(form).getByRole('button', { name: 'Salvar mudanças' }));
+    await waitFor(() => expect(bodies[0]).toEqual({ description: 'Notebook novo' }));
+
+    form = await edit();
+    await user.click(within(form).getByRole('radio', { name: 'Só meu' }));
+    await user.click(within(form).getByRole('button', { name: 'Salvar mudanças' }));
+    await waitFor(() => expect(bodies[1]).toEqual({ split_rule_id: null, shares: [] }));
+    await waitFor(() => expect(screen.queryByText(/Parceira paga/)).not.toBeInTheDocument());
+  });
+
   it('"Já estou pagando" na edição vira `first_reference_month`: na 6 em dez/26 → 2026-07-01', async () => {
     const bodies = spy('PATCH', `/installment-plans/${SOFA}`);
     const { user } = await openPlan(SOFA, 'Sofá');

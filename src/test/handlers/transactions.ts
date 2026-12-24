@@ -18,8 +18,10 @@ import {
   businessRule,
   created,
   errorResponse,
+  generatedShares,
   notFound,
   now,
+  manualShares,
   parseBody,
   wsUrl,
   ruleShares,
@@ -135,7 +137,6 @@ function matches(t: Transaction, q: URLSearchParams, ws: string): boolean {
 
 /** Partes das outras pessoas: manuais, ou pela regra de divisão. */
 function sharesOf(body: CreateTransactionBody, ws: string): TransactionShare[] | Response {
-  const people = inWorkspace(db.people, ws);
   if (body.split_rule_id) {
     const rule = inWorkspace(db.splitRules, ws).find((r) => r.id === body.split_rule_id);
     if (!rule)
@@ -144,20 +145,7 @@ function sharesOf(body: CreateTransactionBody, ws: string): TransactionShare[] |
       ]);
     return ruleShares(rule, body.amount_cents);
   }
-  const shares: TransactionShare[] = [];
-  for (const share of body.shares ?? []) {
-    const person = people.find((p) => p.id === share.person_id);
-    if (!person)
-      return errorResponse(422, 'INVALID_REFERENCE', [{ field: 'shares', issue: 'not_found' }]);
-    if (person.archived_at) return businessRule('person_archived');
-    if (person.is_self) return businessRule('self_in_shares');
-    if (Math.sign(share.amount_cents) !== Math.sign(body.amount_cents))
-      return businessRule('share_sign');
-    shares.push({ ...share, person_name: person.name });
-  }
-  const sum = shares.reduce((acc, s) => acc + s.amount_cents, 0);
-  if (Math.abs(sum) > Math.abs(body.amount_cents)) return businessRule('shares_exceed_amount');
-  return shares;
+  return manualShares(ws, body.shares ?? [], body.amount_cents);
 }
 
 function create(body: CreateTransactionBody, ws: string, userId: string): Transaction | Response {
@@ -368,7 +356,35 @@ export const transactionHandlers: RequestHandler[] = [
     if (closed(tx.cycle_id) || (body.cycle_id && closed(body.cycle_id))) {
       return errorResponse(409, 'CYCLE_CLOSED');
     }
-    const { shares: shareInput, settled, custom_dates: customDates, ...rest } = body;
+    const {
+      shares: bodyShares,
+      settled,
+      custom_dates: customDates,
+      custom_amount: customAmount,
+      ...rest
+    } = body;
+    let shareInput = bodyShares;
+    // Valor só neste ciclo (BE-173): `false` volta ao valor e à divisão do cadastro.
+    const template = db.recurring.find((r) => r.id === tx.recurring_template_id);
+    let adjusted = tx.custom_amount;
+    if (template && customAmount === false) {
+      rest.amount_cents = template.amount_cents;
+      rest.split_rule_id = template.split_rule_id;
+      shareInput = template.split_rule_id
+        ? undefined
+        : generatedShares(auth.ws, template, template.amount_cents).map((s) => ({
+            person_id: s.person_id,
+            amount_cents: s.amount_cents,
+          }));
+      adjusted = false;
+    } else if (
+      template &&
+      ((rest.amount_cents !== undefined && rest.amount_cents !== tx.amount_cents) ||
+        rest.split_rule_id !== undefined ||
+        bodyShares !== undefined)
+    ) {
+      adjusted = true;
+    }
     if (tx.installment_plan_id || tx.recurring_template_id) {
       if (customDates === false) {
         const day = tx.recurring_template_id
@@ -430,6 +446,7 @@ export const transactionHandlers: RequestHandler[] = [
       tx.shares = shares;
       tx.my_amount_cents = tx.amount_cents - shares.reduce((sum, s) => sum + s.amount_cents, 0);
     }
+    tx.custom_amount = adjusted;
     tx.updated_at = now();
     return HttpResponse.json(unscoped(tx));
   }),

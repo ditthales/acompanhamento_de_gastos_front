@@ -10,6 +10,7 @@ import { useCan } from '@/features/auth/guards';
 import { useCategories } from '@/features/categories/api';
 import { useRecentCycles } from '@/features/cycles/api';
 import { useSplitRuleList } from '@/features/split-rules/hooks/useSplitRules';
+import { manualSharesText } from '@/features/split-rules/lib/split-editor';
 import { transactionDialogParams } from '@/features/transactions/components/TransactionDialog';
 import { useWorkspace } from '@/features/workspace/api';
 import { t } from '@/i18n/pt-BR';
@@ -185,7 +186,13 @@ export function InstallmentPlanPage() {
               </div>
               <div>
                 <dt>{t('installments.detail.split')}</dt>
-                <dd>{rule ? rule.name : t('installments.detail.mine')}</dd>
+                <dd className={classes.num}>
+                  {plan.shares.length > 0
+                    ? t('installments.detail.perInstallment', {
+                        shares: manualSharesText(plan.shares),
+                      })
+                    : (rule?.name ?? t('installments.detail.mine'))}
+                </dd>
               </div>
               <div>
                 <dt>{t('installments.detail.installment')}</dt>
