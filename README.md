@@ -478,8 +478,8 @@ Alias `@/` aponta para `src/`.
   `toSplitBody(state, valor, 'create' | 'edit')` (`{}`, `{ split_rule_id }` ou `{ shares }`; na
   edição, "Só meu" é `{ split_rule_id: null, shares: [] }`) e bloqueia o salvar com
   `splitError`. Valores manuais são digitados positivos e saem com o sinal do lançamento
-  (estorno). Com `allowManual={false}` (compra parcelada), "Tudo de [pessoa]" escolhe a regra
-  "100% pessoa" ou a cria uma vez só. A última regra por categoria fica em
+  (estorno). "Tudo de [pessoa]" é uma linha manual de 100%, sem criar regra. O mesmo editor vale na
+  compra parcelada (as partes são de cada parcela, D-021) e nos recorrentes (FE-128). A última regra por categoria fica em
   `readPreference('split-by-category')` (`rememberRule`/`applySuggestion`), que o logout apaga.
 - **Novo lançamento** (FE-051, `features/transactions/components/TransactionDialog.tsx`): aberto
   pelo "+ Lançamento" do cabeçalho com `?dialog=lancamento`, no ciclo selecionado. Campos na
