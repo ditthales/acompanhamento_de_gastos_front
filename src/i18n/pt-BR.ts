@@ -1640,6 +1640,7 @@ export const ptBR = {
     },
     form: {
       isInstallment: 'É parcelado?',
+      isRecurring: 'É recorrente?',
       title: 'Novo lançamento',
       type: 'Tipo',
       expense: 'Despesa',

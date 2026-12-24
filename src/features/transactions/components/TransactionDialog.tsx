@@ -4,6 +4,10 @@ import { useSearchParams } from 'react-router';
 import { NEW_CYCLE_DIALOG } from '@/features/cycles/components/NewCycleDialog';
 import { useSelectedCycle } from '@/features/cycles/selected-cycle';
 import { planDialogParams } from '@/features/installments/components/InstallmentPlanDialog';
+import {
+  recurringDialogParams,
+  withRecurringDraft,
+} from '@/features/recurring/components/RecurringDialog';
 import { errorMessage, isApiError } from '@/api/errors';
 import { t } from '@/i18n/pt-BR';
 import { useTransaction } from '../hooks/useTransaction';
@@ -118,6 +122,9 @@ export function TransactionDialog() {
           }
           onInstallments={(prefill) =>
             setParams((current) => planDialogParams(current, prefill), { replace: true })
+          }
+          onRecurring={(draft) =>
+            setParams(recurringDialogParams, { replace: true, ...withRecurringDraft(draft) })
           }
         />
       )}

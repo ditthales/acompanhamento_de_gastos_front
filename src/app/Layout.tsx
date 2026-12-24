@@ -30,6 +30,7 @@ import { NewCycleDialog } from '@/features/cycles/components/NewCycleDialog';
 import { GoalFormPanel } from '@/features/goals/components/GoalFormPanel';
 import { MovementDialog } from '@/features/goals/components/MovementDialog';
 import { InstallmentPlanDialog } from '@/features/installments/components/InstallmentPlanDialog';
+import { RecurringDialog } from '@/features/recurring/components/RecurringDialog';
 import { SelectedCycleProvider } from '@/features/cycles/selected-cycle';
 import {
   NEW_TRANSACTION_DIALOG,
@@ -250,6 +251,11 @@ export function Layout() {
       {/* Compra parcelada (FE-061), aberta de qualquer tela por `?dialog=parcelado`. */}
       <Can role="editor">
         <InstallmentPlanDialog />
+      </Can>
+
+      {/* Item recorrente (FE-129), do "É recorrente?" do lançamento, por `?dialog=recorrente`. */}
+      <Can role="editor">
+        <RecurringDialog />
       </Can>
 
       {/* Registrar acerto (FE-071), aberto do checklist, do painel e do extrato por `?dialog=acerto`. */}

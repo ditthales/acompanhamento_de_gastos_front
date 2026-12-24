@@ -78,6 +78,8 @@ export interface RecurringFormProps {
   currentMonth: string;
   /** Valores iniciais de um item novo (sugestões do primeiro acesso, FE-014). */
   initial?: Partial<RecurringFormValues>;
+  /** Divisão inicial de um item novo (a do lançamento, no "É recorrente?", FE-129). */
+  startingSplit?: SplitState;
   /**
    * Primeiro acesso (FE-014): sem pessoa, período nem "lançar também no ciclo atual". Ainda não há
    * ciclo, então vai `apply_to_open_cycles: false`, e o item começa em `currentMonth`.
@@ -96,6 +98,7 @@ export function RecurringForm({
   template,
   currentMonth,
   initial,
+  startingSplit = MINE,
   compact = false,
   onDone,
 }: RecurringFormProps) {
@@ -106,7 +109,7 @@ export function RecurringForm({
   const rules = useSplitRuleList().data ?? [];
   const people = usePeople().data ?? [];
   const [initialSplit] = useState<SplitState>(() =>
-    template ? splitStateFrom(template, template.amount_cents) : MINE,
+    template ? splitStateFrom(template, template.amount_cents) : startingSplit,
   );
   const [split, setSplit] = useState(initialSplit);
   const [formError, setFormError] = useState<string | null>(null);
