@@ -54,12 +54,7 @@ export function ChecklistItem({
   const partlyPaid = item.item_kind === 'statement' && item.status === 'partial';
 
   let meta: string | null = null;
-  if (item.item_kind === 'receivable') {
-    meta = t('dashboard.checklist.receivableDetail', {
-      owed: formatMoney(item.owed_cents),
-      settled: formatMoney(item.settled_cents),
-    });
-  } else if (item.due_date) {
+  if (item.due_date) {
     meta = overdue
       ? `${t('dashboard.checklist.dueOverdue', { date: formatDate(item.due_date) })} · ${t('dashboard.checklist.overdue')}`
       : t('dashboard.checklist.due', { date: formatDate(item.due_date) });
@@ -84,7 +79,7 @@ export function ChecklistItem({
     ) : isPersonItem(item) ? (
       <Anchor
         component={Link}
-        to={`/pessoas/${encodeURIComponent(item.item_id)}`}
+        to={`/pessoas/${encodeURIComponent(item.item_id)}?ciclo=${encodeURIComponent(cycleId)}`}
         className={classes.name}
         c={item.is_settled ? 'dimmed' : 'inherit'}
       >

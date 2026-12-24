@@ -1,4 +1,5 @@
 import type { PersonBalances, Settlement } from '@/features/settlements/types';
+import type { Transaction } from '@/features/transactions/types';
 import { db, inWorkspace } from './db';
 
 /**
@@ -17,12 +18,32 @@ export interface PersonCycleBalance extends PersonCycleAmounts {
   cycle_id: string;
 }
 
+/** Receita ou despesa direto com uma pessoa: a view `person_entries` do backend (BE-168). */
+export function isPersonEntry(ws: string, t: Transaction): boolean {
+  const { counterparty_person_id: id, account_id, paid_by_person_id } = t;
+  if (!id || paid_by_person_id) return false;
+  if (inWorkspace(db.people, ws).some((p) => p.id === id && p.is_self)) return false;
+  return !inWorkspace(db.accounts, ws).some((a) => a.id === account_id && a.kind === 'credit_card');
+}
+
+/** Entrou na conta da pessoa, e a conta está zerada no ciclo (BE-168). */
+export function settledByPerson(ws: string, t: Transaction): boolean {
+  if (t.settled_at !== null || !isPersonEntry(ws, t)) return false;
+  const [row] = personCycleBalances(ws, {
+    personId: t.counterparty_person_id!,
+    cycleId: t.cycle_id,
+  });
+  return row?.balance_cents === 0 && row.carried_out_cents === 0;
+}
+
 /** Só os valores de uma linha; sem linha, tudo 0. */
 export function personCycleAmounts(row?: PersonCycleBalance): PersonCycleAmounts {
   return {
     owed_cents: row?.owed_cents ?? 0,
     i_owe_cents: row?.i_owe_cents ?? 0,
     settled_cents: row?.settled_cents ?? 0,
+    received_cents: row?.received_cents ?? 0,
+    paid_cents: row?.paid_cents ?? 0,
     carried_in_cents: row?.carried_in_cents ?? 0,
     carried_out_cents: row?.carried_out_cents ?? 0,
     balance_cents: row?.balance_cents ?? 0,
@@ -55,6 +76,12 @@ export function personCycleBalances(
       row.carried_in_cents -
       row.carried_out_cents;
   };
+  const settle = (person_id: string, cycle_id: string, cents: number) => {
+    const row = rowOf(person_id, cycle_id);
+    if (cents > 0) row.received_cents += cents;
+    else row.paid_cents -= cents;
+    add(person_id, cycle_id, 'settled_cents', cents);
+  };
   for (const t of inWorkspace(db.transactions, ws)) {
     if (t.paid_by_person_id) {
       add(t.paid_by_person_id, t.cycle_id, 'i_owe_cents', t.my_amount_cents);
@@ -62,9 +89,21 @@ export function personCycleBalances(
     }
     for (const share of t.shares)
       add(share.person_id, t.cycle_id, 'owed_cents', share.amount_cents);
+    if (isPersonEntry(ws, t)) {
+      const income = t.type === 'income';
+      add(
+        t.counterparty_person_id!,
+        t.cycle_id,
+        income ? 'owed_cents' : 'i_owe_cents',
+        t.amount_cents,
+      );
+      if (t.settled_at) {
+        settle(t.counterparty_person_id!, t.cycle_id, income ? t.amount_cents : -t.amount_cents);
+      }
+    }
   }
   for (const s of inWorkspace(db.settlements, ws)) {
-    add(s.person_id, s.cycle_id, 'settled_cents', s.amount_cents);
+    settle(s.person_id, s.cycle_id, s.amount_cents);
   }
   for (const k of db.carryovers) {
     if (k.workspace_id !== ws || k.person_id === null) continue;
@@ -94,7 +133,7 @@ export function personCycleBalances(
     row.agreed_cents = agreed?.amount_cents ?? null;
     row.pending_cents =
       agreed && expected > 0
-        ? Math.min(expected, Math.max(agreed.amount_cents - row.settled_cents, 0))
+        ? Math.min(expected, Math.max(agreed.amount_cents - row.received_cents, 0))
         : expected;
   }
   return [...rows.values()].filter(
@@ -106,11 +145,11 @@ export function personCycleBalances(
 
 /** Quanto do saldo do ciclo passa do combinado (BE-114). */
 export function deferredCents(
-  row: Pick<PersonCycleBalance, 'balance_cents' | 'settled_cents'>,
+  row: Pick<PersonCycleBalance, 'balance_cents' | 'received_cents'>,
   agreed: number,
 ): number {
   if (row.balance_cents <= 0) return 0;
-  return Math.max(row.balance_cents - Math.max(agreed - row.settled_cents, 0), 0);
+  return Math.max(row.balance_cents - Math.max(agreed - row.received_cents, 0), 0);
 }
 
 /** Saldo total da pessoa. `balance_cents` gravado na pessoa vale no lugar da conta (testes). */

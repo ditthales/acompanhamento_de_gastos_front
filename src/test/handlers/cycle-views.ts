@@ -9,7 +9,13 @@ import type { CyclePeopleBalances } from '@/features/settlements/types';
 import type { Transaction } from '@/features/transactions/types';
 import { db, inWorkspace } from '../db';
 import { goalChecklistItems } from '../goal-plans';
-import { personCycleAmounts, personCycleBalances, personName } from '../person-balances';
+import {
+  isPersonEntry,
+  personCycleAmounts,
+  personCycleBalances,
+  personName,
+  settledByPerson,
+} from '../person-balances';
 import { cycleBudgets } from './budgets';
 
 /**
@@ -78,7 +84,7 @@ export function checklistItems(ws: string, cycleId: string): ChecklistItem[] {
     });
 
   const loose: ChecklistItem[] = transactions
-    .filter((t) => !isCard(ws, t.account_id) && !t.paid_by_person_id)
+    .filter((t) => !isCard(ws, t.account_id) && !t.paid_by_person_id && !isPersonEntry(ws, t))
     .map((t) => ({
       item_kind: 'transaction',
       item_id: t.id,
@@ -93,23 +99,58 @@ export function checklistItems(ws: string, cycleId: string): ChecklistItem[] {
       custom_dates: t.custom_dates,
     }));
 
-  // Saldo negativo: eu devo a ela, e o item vira despesa (BE-110). O previsto do ciclo anterior
-  // entra no valor, e o combinado limita o que falta (BE-114).
-  const people: ChecklistItem[] = personCycleBalances(ws, { cycleId }).map((b) => ({
-    item_kind: b.balance_cents + b.forecast_in_cents < 0 ? 'payable' : 'receivable',
-    item_id: b.person_id,
-    label: personName(ws, b.person_id),
-    type: b.balance_cents + b.forecast_in_cents < 0 ? 'expense' : 'income',
-    due_date: null,
-    amount_cents: Math.abs(b.balance_cents + b.forecast_in_cents),
-    pending_cents: Math.abs(b.pending_cents),
-    is_settled: b.pending_cents === 0,
-    owed_cents: b.owed_cents,
-    settled_cents: b.settled_cents,
-    agreed_cents: b.agreed_cents,
-    carried_in_cents: b.carried_in_cents,
-    forecast_in_cents: b.forecast_in_cents,
-  }));
+  // O saldo com cada pessoa mais o que já foi acertado no mesmo sentido (BE-168): dinheiro nos dois
+  // sentidos dá um item em cada lista. O previsto do ciclo anterior entra no valor, e o combinado
+  // limita o que falta (BE-114).
+  const people: ChecklistItem[] = personCycleBalances(ws, { cycleId }).flatMap((b) => {
+    const expected = b.balance_cents + b.forecast_in_cents;
+    const firstDue = (type: 'income' | 'expense') =>
+      transactions
+        .filter(
+          (t) =>
+            t.type === type &&
+            t.counterparty_person_id === b.person_id &&
+            t.settled_at === null &&
+            t.due_date !== null &&
+            isPersonEntry(ws, t),
+        )
+        .map((t) => t.due_date!)
+        .sort()[0] ?? null;
+    const common = {
+      item_id: b.person_id,
+      label: personName(ws, b.person_id),
+      owed_cents: b.owed_cents,
+      settled_cents: b.settled_cents,
+      agreed_cents: b.agreed_cents,
+      carried_in_cents: b.carried_in_cents,
+      forecast_in_cents: b.forecast_in_cents,
+    };
+    const items: ChecklistItem[] = [];
+    if (expected > 0 || b.received_cents > 0 || (expected === 0 && b.paid_cents === 0)) {
+      const pending = expected > 0 ? b.pending_cents : 0;
+      items.push({
+        ...common,
+        item_kind: 'receivable',
+        type: 'income',
+        due_date: pending ? firstDue('income') : null,
+        amount_cents: Math.max(expected, 0) + b.received_cents,
+        pending_cents: pending,
+        is_settled: pending === 0,
+      });
+    }
+    if (expected < 0 || b.paid_cents > 0) {
+      items.push({
+        ...common,
+        item_kind: 'payable',
+        type: 'expense',
+        due_date: expected < 0 ? firstDue('expense') : null,
+        amount_cents: Math.max(-expected, 0) + b.paid_cents,
+        pending_cents: Math.max(-expected, 0),
+        is_settled: expected >= 0,
+      });
+    }
+    return items;
+  });
 
   // O que falta gastar de cada orçamento aberto (BE-167).
   const budgets: ChecklistItem[] = cycleBudgets(ws, cycleId)
@@ -275,13 +316,13 @@ export function cycleStatements(ws: string, cycleId: string): Statement[] {
 
 /**
  * `is_settled` como o BE-070 calcula: num cartão, a fatura do ciclo está paga por inteiro (BE-116); nas outras contas,
- * `settled_at` preenchido.
+ * `settled_at` preenchido, ou a conta da pessoa zerada quando o lançamento é com ela (BE-168).
  */
 export function effectiveSettled(ws: string, t: Transaction): boolean {
   const isCard = inWorkspace(db.accounts, ws).some(
     (a) => a.id === t.account_id && a.kind === 'credit_card',
   );
-  if (!isCard) return t.settled_at !== null || t.is_settled;
+  if (!isCard) return t.settled_at !== null || t.is_settled || settledByPerson(ws, t);
   const statement = cycleStatements(ws, t.cycle_id).find((s) => s.account_id === t.account_id);
   return statement ? statement.status === 'paid' : t.is_settled;
 }

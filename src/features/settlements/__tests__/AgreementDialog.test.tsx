@@ -57,7 +57,7 @@ const amount = (dialog: HTMLElement) =>
   within(dialog).findByRole('textbox', { name: /Quanto Parceira vai pagar/ });
 
 async function card(name: string) {
-  const section = await screen.findByRole('region', { name: 'A receber por pessoa' });
+  const section = await screen.findByRole('region', { name: 'Contas por pessoa' });
   return (await within(section).findByRole('heading', { level: 3, name })).closest('li')!;
 }
 function agree(cents: number) {

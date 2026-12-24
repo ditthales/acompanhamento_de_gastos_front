@@ -14,7 +14,7 @@ import classes from './PeopleReceivables.module.css';
 import { PersonReceivableCard } from './PersonReceivableCard';
 
 /**
- * A receber por pessoa (FE-043), os blocos "Receitas Laise" e "Mãe" da planilha: um cartão por
+ * Contas por pessoa (FE-043), os blocos "Receitas Laise" e "Mãe" da planilha: um cartão por
  * pessoa com movimento no ciclo ou saldo anterior, na ordem do servidor. Sem ninguém, a seção não
  * aparece.
  */

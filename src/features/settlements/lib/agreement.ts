@@ -1,7 +1,8 @@
 /** Os valores da pessoa no ciclo que decidem o efeito do combinado (BE-104). */
 export interface AgreementAmounts {
   balance_cents: number;
-  settled_cents: number;
+  /** O que ela já pagou no ciclo. O que eu paguei a ela não desconta do combinado. */
+  received_cents: number;
   /** Previsto do ciclo anterior ainda não fechado, que também conta neste. */
   forecast_in_cents: number;
 }
@@ -19,7 +20,7 @@ export interface AgreementEffect {
 export const expectedCents = (p: AgreementAmounts) => p.balance_cents + p.forecast_in_cents;
 
 /** Tudo o que ela pagaria no ciclo, contando o que já pagou: a base do combinado. */
-export const agreementTotal = (p: AgreementAmounts) => expectedCents(p) + p.settled_cents;
+export const agreementTotal = (p: AgreementAmounts) => expectedCents(p) + p.received_cents;
 
 /**
  * Efeito de um combinado (BE-114), com a mesma conta do servidor, para mostrar enquanto a pessoa
@@ -28,7 +29,7 @@ export const agreementTotal = (p: AgreementAmounts) => expectedCents(p) + p.sett
  */
 export function agreementEffect(person: AgreementAmounts, agreed: number): AgreementEffect {
   const expected = expectedCents(person);
-  const remaining = Math.max(agreed - person.settled_cents, 0);
+  const remaining = Math.max(agreed - person.received_cents, 0);
   if (expected <= 0) return { counted: expected, deferred: 0, exceeds: false };
   return {
     counted: Math.min(expected, remaining),

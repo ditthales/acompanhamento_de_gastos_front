@@ -2357,13 +2357,13 @@
             "type": "integer",
             "minimum": -9007199254740991,
             "maximum": 9007199254740991,
-            "description": "Quanto a pessoa deve no ciclo: soma das partes no que eu paguei."
+            "description": "Quanto a pessoa me paga no ciclo: as partes dela e as receitas com ela."
           },
           "settled_cents": {
             "type": "integer",
             "minimum": -9007199254740991,
             "maximum": 9007199254740991,
-            "description": "Quanto ela já acertou no ciclo."
+            "description": "O que já foi acertado no ciclo: o que ela pagou menos o que eu paguei a ela."
           },
           "agreed_cents": {
             "anyOf": [
@@ -2406,7 +2406,7 @@
           "carried_in_cents",
           "forecast_in_cents"
         ],
-        "description": "Valor a receber de uma pessoa: `owed_cents − settled_cents`, menos a minha parte no que ela pagou, mais `carried_in_cents` e `forecast_in_cents`. Com combinado, `amount_cents` é o saldo inteiro e `pending_cents` o que ainda conta no ciclo. Quitar: `POST {ws}/settlements` com `amount_cents` = `pending_cents`. Nada pendente vem como quitado; saldo negativo (eu devo a ela) vem como `payable`."
+        "description": "O que uma pessoa me paga no ciclo: o saldo dela, se positivo, mais o que ela já pagou. Receita com `counterparty_person_id` entra aqui, e não como `transaction`. `pending_cents` é o que falta (com combinado, só o que ainda conta no ciclo) e `due_date`, o primeiro vencimento pendente entre as receitas com ela. Quitar: `POST {ws}/settlements` com `amount_cents` = `pending_cents`. Se eu também paguei algo a ela, há um `payable` à parte."
       },
       "ChecklistPayableItemInput": {
         "type": "object",
@@ -2454,13 +2454,13 @@
             "type": "integer",
             "minimum": -9007199254740991,
             "maximum": 9007199254740991,
-            "description": "Quanto a pessoa deve no ciclo: soma das partes no que eu paguei."
+            "description": "Quanto a pessoa me paga no ciclo: as partes dela e as receitas com ela."
           },
           "settled_cents": {
             "type": "integer",
             "minimum": -9007199254740991,
             "maximum": 9007199254740991,
-            "description": "Quanto ela já acertou no ciclo."
+            "description": "O que já foi acertado no ciclo: o que ela pagou menos o que eu paguei a ela."
           },
           "agreed_cents": {
             "anyOf": [
@@ -2503,7 +2503,7 @@
           "carried_in_cents",
           "forecast_in_cents"
         ],
-        "description": "Valor que eu devo a uma pessoa (saldo negativo no ciclo), sempre despesa pendente: `settled_cents − owed_cents`, mais a minha parte no que ela pagou. Quitar: `POST {ws}/settlements` com `settle_balance: true` (grava um acerto negativo)."
+        "description": "O que eu pago a uma pessoa no ciclo: o saldo, se negativo, mais o que eu já paguei a ela. Despesa fora do cartão com `counterparty_person_id` entra aqui, e não como `transaction`. `due_date` é o primeiro vencimento pendente entre elas. Quitar: `POST {ws}/settlements` com `settle_balance: true` (grava um acerto negativo)."
       },
       "ChecklistGoalContributionItemInput": {
         "type": "object",
@@ -3216,19 +3216,31 @@
                   "type": "integer",
                   "minimum": -9007199254740991,
                   "maximum": 9007199254740991,
-                  "description": "Soma das partes dela nos lançamentos que eu paguei."
+                  "description": "O que ela me paga: as partes dela no que eu paguei e as receitas com ela."
                 },
                 "i_owe_cents": {
                   "type": "integer",
                   "minimum": -9007199254740991,
                   "maximum": 9007199254740991,
-                  "description": "Soma da minha parte nos lançamentos que ela pagou: o que eu devo a ela."
+                  "description": "O que eu pago a ela: a minha parte no que ela pagou e as despesas com ela fora do cartão."
                 },
                 "settled_cents": {
                   "type": "integer",
                   "minimum": -9007199254740991,
                   "maximum": 9007199254740991,
-                  "description": "Soma dos acertos dela no ciclo."
+                  "description": "O que já foi acertado: `received − paid`."
+                },
+                "received_cents": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991,
+                  "description": "O que ela já me pagou: acertos e receitas com ela marcadas como recebidas."
+                },
+                "paid_cents": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991,
+                  "description": "O que eu já paguei a ela: acertos e despesas com ela marcadas como pagas."
                 },
                 "carried_in_cents": {
                   "type": "integer",
@@ -3286,6 +3298,8 @@
                 "owed_cents",
                 "i_owe_cents",
                 "settled_cents",
+                "received_cents",
+                "paid_cents",
                 "carried_in_cents",
                 "carried_out_cents",
                 "balance_cents",
@@ -3309,6 +3323,8 @@
                 "owed_cents": 68210,
                 "i_owe_cents": 0,
                 "settled_cents": 20000,
+                "received_cents": 20000,
+                "paid_cents": 0,
                 "carried_in_cents": 0,
                 "carried_out_cents": 0,
                 "balance_cents": 48210,
@@ -3323,6 +3339,8 @@
                 "owed_cents": 31540,
                 "i_owe_cents": 0,
                 "settled_cents": 0,
+                "received_cents": 0,
+                "paid_cents": 0,
                 "carried_in_cents": 0,
                 "carried_out_cents": 0,
                 "balance_cents": 31540,
@@ -5654,19 +5672,31 @@
                   "type": "integer",
                   "minimum": -9007199254740991,
                   "maximum": 9007199254740991,
-                  "description": "Soma das partes dela nos lançamentos que eu paguei."
+                  "description": "O que ela me paga: as partes dela no que eu paguei e as receitas com ela."
                 },
                 "i_owe_cents": {
                   "type": "integer",
                   "minimum": -9007199254740991,
                   "maximum": 9007199254740991,
-                  "description": "Soma da minha parte nos lançamentos que ela pagou: o que eu devo a ela."
+                  "description": "O que eu pago a ela: a minha parte no que ela pagou e as despesas com ela fora do cartão."
                 },
                 "settled_cents": {
                   "type": "integer",
                   "minimum": -9007199254740991,
                   "maximum": 9007199254740991,
-                  "description": "Soma dos acertos dela no ciclo."
+                  "description": "O que já foi acertado: `received − paid`."
+                },
+                "received_cents": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991,
+                  "description": "O que ela já me pagou: acertos e receitas com ela marcadas como recebidas."
+                },
+                "paid_cents": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991,
+                  "description": "O que eu já paguei a ela: acertos e despesas com ela marcadas como pagas."
                 },
                 "carried_in_cents": {
                   "type": "integer",
@@ -5720,6 +5750,8 @@
                 "owed_cents",
                 "i_owe_cents",
                 "settled_cents",
+                "received_cents",
+                "paid_cents",
                 "carried_in_cents",
                 "carried_out_cents",
                 "balance_cents",
@@ -5822,7 +5854,87 @@
                     "my_amount_cents"
                   ]
                 },
-                "description": "Lançamentos do ciclo que ela pagou, por data. Somam `i_owe_cents`."
+                "description": "Lançamentos do ciclo que ela pagou, por data. Com `expenses`, somam `i_owe_cents`."
+              },
+              "incomes": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "transaction_id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "description": {
+                      "type": "string"
+                    },
+                    "occurred_on": {
+                      "type": "string"
+                    },
+                    "due_date": {
+                      "type": ["string", "null"]
+                    },
+                    "amount_cents": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "is_settled": {
+                      "type": "boolean",
+                      "description": "Marcado como pago, ou a conta da pessoa neste ciclo está zerada."
+                    }
+                  },
+                  "required": [
+                    "transaction_id",
+                    "description",
+                    "occurred_on",
+                    "due_date",
+                    "amount_cents",
+                    "is_settled"
+                  ]
+                },
+                "description": "Receitas do ciclo que ela me paga (`counterparty_person_id`), por data. Com `shares`, somam `owed_cents`."
+              },
+              "expenses": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "transaction_id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "description": {
+                      "type": "string"
+                    },
+                    "occurred_on": {
+                      "type": "string"
+                    },
+                    "due_date": {
+                      "type": ["string", "null"]
+                    },
+                    "amount_cents": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "is_settled": {
+                      "type": "boolean",
+                      "description": "Marcado como pago, ou a conta da pessoa neste ciclo está zerada."
+                    }
+                  },
+                  "required": [
+                    "transaction_id",
+                    "description",
+                    "occurred_on",
+                    "due_date",
+                    "amount_cents",
+                    "is_settled"
+                  ]
+                },
+                "description": "Despesas fora do cartão que eu pago a ela, por data, pelo valor inteiro."
               },
               "carryovers": {
                 "type": "array",
@@ -5861,7 +5973,15 @@
                 "description": "Transferências de saldo do ciclo: primeiro as que chegaram, por mês, e depois a que saiu. Somam `carried_in_cents` e `carried_out_cents`."
               }
             },
-            "required": ["cycle_id", "shares", "settlements", "paid_by_person", "carryovers"]
+            "required": [
+              "cycle_id",
+              "shares",
+              "settlements",
+              "paid_by_person",
+              "incomes",
+              "expenses",
+              "carryovers"
+            ]
           }
         },
         "required": ["person", "total_balance_cents", "cycles"],
@@ -5882,6 +6002,8 @@
                 "owed_cents": 68210,
                 "i_owe_cents": 0,
                 "settled_cents": 20000,
+                "received_cents": 20000,
+                "paid_cents": 0,
                 "carried_in_cents": 0,
                 "carried_out_cents": 0,
                 "balance_cents": 48210,
@@ -5897,6 +6019,8 @@
                 "owed_cents": 91000,
                 "i_owe_cents": 0,
                 "settled_cents": 41000,
+                "received_cents": 41000,
+                "paid_cents": 0,
                 "carried_in_cents": 0,
                 "carried_out_cents": 0,
                 "balance_cents": 50000,
@@ -5918,6 +6042,8 @@
               ],
               "settlements": [],
               "paid_by_person": [],
+              "incomes": [],
+              "expenses": [],
               "carryovers": []
             }
           }
@@ -5980,7 +6106,7 @@
                 "type": "null"
               }
             ],
-            "description": "Fonte da receita ou beneficiário."
+            "description": "Quem me paga a receita ou recebe a despesa; o valor entra na conta dela."
           },
           "split_rule_id": {
             "anyOf": [
@@ -6928,7 +7054,7 @@
                 "type": "null"
               }
             ],
-            "description": "Fonte da receita ou beneficiário."
+            "description": "Quem me paga a receita ou recebe a despesa; o valor entra na conta dela."
           },
           "paid_by_person_id": {
             "anyOf": [
@@ -7225,7 +7351,7 @@
                 "type": "null"
               }
             ],
-            "description": "Fonte da receita ou beneficiário."
+            "description": "Quem me paga a receita ou recebe a despesa; o valor entra na conta dela."
           },
           "paid_by_person_id": {
             "anyOf": [
@@ -7620,7 +7746,7 @@
             "type": "boolean"
           },
           "counterparty_person_id": {
-            "description": "Quem paga a receita (ex.: a mesada do pai) ou o beneficiário.",
+            "description": "Quem paga a receita (ex.: a mesada do pai) ou recebe a despesa. O valor entra na conta da pessoa no ciclo (despesa no cartão, não: quem é pago é a fatura).",
             "anyOf": [
               {
                 "type": "string",
@@ -7826,7 +7952,7 @@
             "type": "boolean"
           },
           "counterparty_person_id": {
-            "description": "Quem paga a receita (ex.: a mesada do pai) ou o beneficiário.",
+            "description": "Quem paga a receita (ex.: a mesada do pai) ou recebe a despesa. O valor entra na conta da pessoa no ciclo (despesa no cartão, não: quem é pago é a fatura).",
             "anyOf": [
               {
                 "type": "string",
@@ -10484,13 +10610,13 @@
             "type": "integer",
             "minimum": -9007199254740991,
             "maximum": 9007199254740991,
-            "description": "Quanto a pessoa deve no ciclo: soma das partes no que eu paguei."
+            "description": "Quanto a pessoa me paga no ciclo: as partes dela e as receitas com ela."
           },
           "settled_cents": {
             "type": "integer",
             "minimum": -9007199254740991,
             "maximum": 9007199254740991,
-            "description": "Quanto ela já acertou no ciclo."
+            "description": "O que já foi acertado no ciclo: o que ela pagou menos o que eu paguei a ela."
           },
           "agreed_cents": {
             "anyOf": [
@@ -10534,7 +10660,7 @@
           "forecast_in_cents"
         ],
         "additionalProperties": false,
-        "description": "Valor a receber de uma pessoa: `owed_cents − settled_cents`, menos a minha parte no que ela pagou, mais `carried_in_cents` e `forecast_in_cents`. Com combinado, `amount_cents` é o saldo inteiro e `pending_cents` o que ainda conta no ciclo. Quitar: `POST {ws}/settlements` com `amount_cents` = `pending_cents`. Nada pendente vem como quitado; saldo negativo (eu devo a ela) vem como `payable`."
+        "description": "O que uma pessoa me paga no ciclo: o saldo dela, se positivo, mais o que ela já pagou. Receita com `counterparty_person_id` entra aqui, e não como `transaction`. `pending_cents` é o que falta (com combinado, só o que ainda conta no ciclo) e `due_date`, o primeiro vencimento pendente entre as receitas com ela. Quitar: `POST {ws}/settlements` com `amount_cents` = `pending_cents`. Se eu também paguei algo a ela, há um `payable` à parte."
       },
       "ChecklistPayableItem": {
         "type": "object",
@@ -10582,13 +10708,13 @@
             "type": "integer",
             "minimum": -9007199254740991,
             "maximum": 9007199254740991,
-            "description": "Quanto a pessoa deve no ciclo: soma das partes no que eu paguei."
+            "description": "Quanto a pessoa me paga no ciclo: as partes dela e as receitas com ela."
           },
           "settled_cents": {
             "type": "integer",
             "minimum": -9007199254740991,
             "maximum": 9007199254740991,
-            "description": "Quanto ela já acertou no ciclo."
+            "description": "O que já foi acertado no ciclo: o que ela pagou menos o que eu paguei a ela."
           },
           "agreed_cents": {
             "anyOf": [
@@ -10632,7 +10758,7 @@
           "forecast_in_cents"
         ],
         "additionalProperties": false,
-        "description": "Valor que eu devo a uma pessoa (saldo negativo no ciclo), sempre despesa pendente: `settled_cents − owed_cents`, mais a minha parte no que ela pagou. Quitar: `POST {ws}/settlements` com `settle_balance: true` (grava um acerto negativo)."
+        "description": "O que eu pago a uma pessoa no ciclo: o saldo, se negativo, mais o que eu já paguei a ela. Despesa fora do cartão com `counterparty_person_id` entra aqui, e não como `transaction`. `due_date` é o primeiro vencimento pendente entre elas. Quitar: `POST {ws}/settlements` com `settle_balance: true` (grava um acerto negativo)."
       },
       "ChecklistGoalContributionItem": {
         "type": "object",
@@ -11353,19 +11479,31 @@
                   "type": "integer",
                   "minimum": -9007199254740991,
                   "maximum": 9007199254740991,
-                  "description": "Soma das partes dela nos lançamentos que eu paguei."
+                  "description": "O que ela me paga: as partes dela no que eu paguei e as receitas com ela."
                 },
                 "i_owe_cents": {
                   "type": "integer",
                   "minimum": -9007199254740991,
                   "maximum": 9007199254740991,
-                  "description": "Soma da minha parte nos lançamentos que ela pagou: o que eu devo a ela."
+                  "description": "O que eu pago a ela: a minha parte no que ela pagou e as despesas com ela fora do cartão."
                 },
                 "settled_cents": {
                   "type": "integer",
                   "minimum": -9007199254740991,
                   "maximum": 9007199254740991,
-                  "description": "Soma dos acertos dela no ciclo."
+                  "description": "O que já foi acertado: `received − paid`."
+                },
+                "received_cents": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991,
+                  "description": "O que ela já me pagou: acertos e receitas com ela marcadas como recebidas."
+                },
+                "paid_cents": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991,
+                  "description": "O que eu já paguei a ela: acertos e despesas com ela marcadas como pagas."
                 },
                 "carried_in_cents": {
                   "type": "integer",
@@ -11423,6 +11561,8 @@
                 "owed_cents",
                 "i_owe_cents",
                 "settled_cents",
+                "received_cents",
+                "paid_cents",
                 "carried_in_cents",
                 "carried_out_cents",
                 "balance_cents",
@@ -11448,6 +11588,8 @@
                 "owed_cents": 68210,
                 "i_owe_cents": 0,
                 "settled_cents": 20000,
+                "received_cents": 20000,
+                "paid_cents": 0,
                 "carried_in_cents": 0,
                 "carried_out_cents": 0,
                 "balance_cents": 48210,
@@ -11462,6 +11604,8 @@
                 "owed_cents": 31540,
                 "i_owe_cents": 0,
                 "settled_cents": 0,
+                "received_cents": 0,
+                "paid_cents": 0,
                 "carried_in_cents": 0,
                 "carried_out_cents": 0,
                 "balance_cents": 31540,
@@ -13835,19 +13979,31 @@
                   "type": "integer",
                   "minimum": -9007199254740991,
                   "maximum": 9007199254740991,
-                  "description": "Soma das partes dela nos lançamentos que eu paguei."
+                  "description": "O que ela me paga: as partes dela no que eu paguei e as receitas com ela."
                 },
                 "i_owe_cents": {
                   "type": "integer",
                   "minimum": -9007199254740991,
                   "maximum": 9007199254740991,
-                  "description": "Soma da minha parte nos lançamentos que ela pagou: o que eu devo a ela."
+                  "description": "O que eu pago a ela: a minha parte no que ela pagou e as despesas com ela fora do cartão."
                 },
                 "settled_cents": {
                   "type": "integer",
                   "minimum": -9007199254740991,
                   "maximum": 9007199254740991,
-                  "description": "Soma dos acertos dela no ciclo."
+                  "description": "O que já foi acertado: `received − paid`."
+                },
+                "received_cents": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991,
+                  "description": "O que ela já me pagou: acertos e receitas com ela marcadas como recebidas."
+                },
+                "paid_cents": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991,
+                  "description": "O que eu já paguei a ela: acertos e despesas com ela marcadas como pagas."
                 },
                 "carried_in_cents": {
                   "type": "integer",
@@ -13901,6 +14057,8 @@
                 "owed_cents",
                 "i_owe_cents",
                 "settled_cents",
+                "received_cents",
+                "paid_cents",
                 "carried_in_cents",
                 "carried_out_cents",
                 "balance_cents",
@@ -14006,7 +14164,89 @@
                   ],
                   "additionalProperties": false
                 },
-                "description": "Lançamentos do ciclo que ela pagou, por data. Somam `i_owe_cents`."
+                "description": "Lançamentos do ciclo que ela pagou, por data. Com `expenses`, somam `i_owe_cents`."
+              },
+              "incomes": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "transaction_id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "description": {
+                      "type": "string"
+                    },
+                    "occurred_on": {
+                      "type": "string"
+                    },
+                    "due_date": {
+                      "type": ["string", "null"]
+                    },
+                    "amount_cents": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "is_settled": {
+                      "type": "boolean",
+                      "description": "Marcado como pago, ou a conta da pessoa neste ciclo está zerada."
+                    }
+                  },
+                  "required": [
+                    "transaction_id",
+                    "description",
+                    "occurred_on",
+                    "due_date",
+                    "amount_cents",
+                    "is_settled"
+                  ],
+                  "additionalProperties": false
+                },
+                "description": "Receitas do ciclo que ela me paga (`counterparty_person_id`), por data. Com `shares`, somam `owed_cents`."
+              },
+              "expenses": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "transaction_id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "description": {
+                      "type": "string"
+                    },
+                    "occurred_on": {
+                      "type": "string"
+                    },
+                    "due_date": {
+                      "type": ["string", "null"]
+                    },
+                    "amount_cents": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "is_settled": {
+                      "type": "boolean",
+                      "description": "Marcado como pago, ou a conta da pessoa neste ciclo está zerada."
+                    }
+                  },
+                  "required": [
+                    "transaction_id",
+                    "description",
+                    "occurred_on",
+                    "due_date",
+                    "amount_cents",
+                    "is_settled"
+                  ],
+                  "additionalProperties": false
+                },
+                "description": "Despesas fora do cartão que eu pago a ela, por data, pelo valor inteiro."
               },
               "carryovers": {
                 "type": "array",
@@ -14047,7 +14287,15 @@
                 "description": "Transferências de saldo do ciclo: primeiro as que chegaram, por mês, e depois a que saiu. Somam `carried_in_cents` e `carried_out_cents`."
               }
             },
-            "required": ["cycle_id", "shares", "settlements", "paid_by_person", "carryovers"],
+            "required": [
+              "cycle_id",
+              "shares",
+              "settlements",
+              "paid_by_person",
+              "incomes",
+              "expenses",
+              "carryovers"
+            ],
             "additionalProperties": false
           }
         },
@@ -14070,6 +14318,8 @@
                 "owed_cents": 68210,
                 "i_owe_cents": 0,
                 "settled_cents": 20000,
+                "received_cents": 20000,
+                "paid_cents": 0,
                 "carried_in_cents": 0,
                 "carried_out_cents": 0,
                 "balance_cents": 48210,
@@ -14085,6 +14335,8 @@
                 "owed_cents": 91000,
                 "i_owe_cents": 0,
                 "settled_cents": 41000,
+                "received_cents": 41000,
+                "paid_cents": 0,
                 "carried_in_cents": 0,
                 "carried_out_cents": 0,
                 "balance_cents": 50000,
@@ -14106,6 +14358,8 @@
               ],
               "settlements": [],
               "paid_by_person": [],
+              "incomes": [],
+              "expenses": [],
               "carryovers": []
             }
           }
@@ -14168,7 +14422,7 @@
                 "type": "null"
               }
             ],
-            "description": "Fonte da receita ou beneficiário."
+            "description": "Quem me paga a receita ou recebe a despesa; o valor entra na conta dela."
           },
           "split_rule_id": {
             "anyOf": [
@@ -15132,7 +15386,7 @@
                 "type": "null"
               }
             ],
-            "description": "Fonte da receita ou beneficiário."
+            "description": "Quem me paga a receita ou recebe a despesa; o valor entra na conta dela."
           },
           "paid_by_person_id": {
             "anyOf": [
@@ -15431,7 +15685,7 @@
                 "type": "null"
               }
             ],
-            "description": "Fonte da receita ou beneficiário."
+            "description": "Quem me paga a receita ou recebe a despesa; o valor entra na conta dela."
           },
           "paid_by_person_id": {
             "anyOf": [
@@ -15830,7 +16084,7 @@
             "type": "boolean"
           },
           "counterparty_person_id": {
-            "description": "Quem paga a receita (ex.: a mesada do pai) ou o beneficiário.",
+            "description": "Quem paga a receita (ex.: a mesada do pai) ou recebe a despesa. O valor entra na conta da pessoa no ciclo (despesa no cartão, não: quem é pago é a fatura).",
             "anyOf": [
               {
                 "type": "string",
@@ -16036,7 +16290,7 @@
             "type": "boolean"
           },
           "counterparty_person_id": {
-            "description": "Quem paga a receita (ex.: a mesada do pai) ou o beneficiário.",
+            "description": "Quem paga a receita (ex.: a mesada do pai) ou recebe a despesa. O valor entra na conta da pessoa no ciclo (despesa no cartão, não: quem é pago é a fatura).",
             "anyOf": [
               {
                 "type": "string",
@@ -17690,7 +17944,7 @@
             "in": "query",
             "name": "include_zero",
             "required": false,
-            "description": "`true` inclui os ciclos com saldo 0. Ciclo com transferência ou previsão vem sempre."
+            "description": "`true` inclui os ciclos com saldo 0. O ciclo aberto e os que têm transferência ou previsão vêm sempre."
           },
           {
             "schema": {
@@ -17701,7 +17955,7 @@
             "in": "query",
             "name": "cycle_id",
             "required": false,
-            "description": "Devolve também o detalhe deste ciclo (`detail`): partes, o que ela pagou, acertos e transferências."
+            "description": "Devolve também o detalhe deste ciclo (`detail`): partes, o que ela pagou, receitas e despesas com ela, acertos e transferências."
           },
           {
             "schema": {
@@ -21971,7 +22225,7 @@
             "in": "query",
             "name": "person_id",
             "required": false,
-            "description": "Só lançamentos com parte desta pessoa ou pagos por ela."
+            "description": "Só lançamentos com parte desta pessoa, pagos por ela, ou receitas e despesas com ela."
           },
           {
             "schema": {
@@ -22642,7 +22896,7 @@
       "delete": {
         "summary": "Desfazer pagamento do lançamento",
         "tags": ["transactions"],
-        "description": "Desfaz o `pg` (marcou errado): `settled_at` volta a `null` e o item volta a pendente no checklist e no resumo. Já pendente devolve `200` sem mudança. **Cartão:** `422 settle_statement_instead` com o `statement_id` (use `DELETE {ws}/statements/{id}/settle`). Pago por outra pessoa: `422 paid_by_always_settled`. Ciclo fechado dá `409 CYCLE_CLOSED`.",
+        "description": "Desfaz o `pg` (marcou errado): `settled_at` volta a `null` e o item volta a pendente no checklist e no resumo. Já pendente devolve `200` sem mudança. **Cartão:** `422 settle_statement_instead` com o `statement_id` (use `DELETE {ws}/statements/{id}/settle`). Pago por outra pessoa: `422 paid_by_always_settled`. Quitado por um acerto com a pessoa: `422 settled_with_person` (exclua o acerto). Ciclo fechado dá `409 CYCLE_CLOSED`.",
         "parameters": [
           {
             "schema": {

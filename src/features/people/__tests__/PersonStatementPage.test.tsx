@@ -61,6 +61,8 @@ function spyCalls() {
 
 /** Texto com os espaços normalizados (o `R$` vem com espaço fixo). */
 const text = (el: Element | null) => (el?.textContent ?? '').replace(/\s+/g, ' ');
+/** A frase do saldo total, no topo; o resumo de um ciclo aberto repete "te deve". */
+const total = () => screen.getAllByText(/te deve/)[0]!;
 const money = (cents: number) => formatMoney(cents).replace(/\s+/g, ' ');
 const cycleButton = (label: string) => screen.findByRole('button', { name: new RegExp(label) });
 
@@ -73,7 +75,7 @@ function addOpenSettlement(amount = 5000) {
 describe('Extrato da pessoa (FE-070)', () => {
   it('saldo positivo mostra "te deve", e o total é a soma dos ciclos', async () => {
     const { container } = await openStatement();
-    expect(text(screen.getByText(/te deve/))).toBe(`Parceira te deve ${money(68210)}`);
+    expect(text(total())).toBe(`Parceira te deve ${money(68210)}`);
     const sum = personCycleBalances(SEED_WS, { personId: partner }).reduce(
       (total, b) => total + b.balance_cents,
       0,
@@ -86,8 +88,9 @@ describe('Extrato da pessoa (FE-070)', () => {
       expect.stringMatching(/^dez-26-jan-27 Atual/),
       expect.stringMatching(/^nov-dez-26 Fechado/),
     ]);
-    expect(text(cycles[1]!)).toContain(`Devido ${money(78610)}`);
-    expect(text(cycles[1]!)).toContain(`Pago ${money(20000)}`);
+    expect(text(cycles[1]!)).toContain(`Te paga ${money(78610)}`);
+    expect(text(cycles[1]!)).toContain(`Você paga ${money(0)}`);
+    expect(text(cycles[1]!)).toContain(`Parceira já pagou ${money(-20000)}`);
     expect(text(cycles[1]!)).toContain(`Te deve ${money(58610)}`);
     expect(await axe(container)).toHaveNoViolations();
   });
@@ -118,11 +121,13 @@ describe('Extrato da pessoa (FE-070)', () => {
     await user.click(button);
     expect(button).toHaveAttribute('aria-expanded', 'true');
 
-    const shares = await screen.findByRole('table', { name: 'Partes em nov-dez-26' });
+    const shares = await screen.findByRole('list', { name: 'Parceira te paga' });
     expect(calls).toContain(`GET /people/${partner}/balances?cycle_id=${SEED.cycles.closed}`);
     expect(within(shares).getByRole('link', { name: 'Pousada na serra' })).toBeVisible();
-    // O rodapé das partes é o "devido", e o dos acertos é o "pago" do ciclo.
-    expect(text(within(shares).getAllByRole('row').at(-1)!)).toContain(money(78610));
+    expect(text(shares)).toContain('Parte de');
+    // O total do lado dela é a coluna "Te paga", e o rodapé dos acertos é o que ela já pagou.
+    expect(screen.getByText((_, el) => text(el) === `Total ${money(78610)}`)).toBeVisible();
+    expect(screen.getByText('Nada para pagar neste ciclo.')).toBeVisible();
     const settlements = screen.getByRole('table', { name: 'Acertos em nov-dez-26' });
     expect(text(within(settlements).getAllByRole('row')[1]!)).toContain('01/12/2026');
     expect(await within(settlements).findByText('Conta corrente')).toBeVisible();
@@ -149,7 +154,7 @@ describe('Extrato da pessoa (FE-070)', () => {
     const calls = spyCalls();
     const { user, queryClient } = await openStatement();
     const invalidate = vi.spyOn(queryClient, 'invalidateQueries');
-    expect(text(screen.getByText(/te deve/))).toContain(money(63210));
+    expect(text(total())).toContain(money(63210));
     await user.click(await cycleButton('dez-26-jan-27'));
     await user.click(
       await screen.findByRole('button', { name: /Excluir acerto de R\$\s50,00 em 14\/12\/2026/ }),
@@ -161,7 +166,7 @@ describe('Extrato da pessoa (FE-070)', () => {
 
     expect(await screen.findByText('Acerto excluído.')).toBeVisible();
     expect(calls).toContain(`DELETE /settlements/${mockId('settlement', 2)}`);
-    await waitFor(() => expect(text(screen.getByText(/te deve/))).toContain(money(68210)));
+    await waitFor(() => expect(text(total())).toContain(money(68210)));
     // Sem acertos, o bloco some (FE-084).
     await waitFor(() =>
       expect(screen.queryByRole('heading', { name: 'Acertos' })).not.toBeInTheDocument(),
@@ -209,12 +214,19 @@ describe('Extrato da pessoa (FE-070)', () => {
   });
 
   it('"Mostrar ciclos zerados" envia include_zero=true e fica na URL', async () => {
-    addOpenSettlement(9600);
+    db.settlements.push({
+      ...makeSettlement({
+        id: mockId('settlement', 3),
+        cycle_id: SEED.cycles.closed,
+        amount_cents: 58610,
+      }),
+      workspace_id: SEED_WS,
+    });
     const calls = spyCalls();
     const { user } = await openStatement();
-    expect(screen.queryByRole('button', { name: /dez-26-jan-27/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /nov-dez-26/ })).not.toBeInTheDocument();
     await user.click(screen.getByRole('switch', { name: 'Mostrar ciclos zerados' }));
-    expect(text(await cycleButton('dez-26-jan-27'))).toContain('Em dia');
+    expect(text(await cycleButton('nov-dez-26'))).toContain('Em dia');
     expect(calls).toContain(`GET /people/${partner}/balances?include_zero=true`);
     expect(window.location.search).toBe('?zerados=1');
   });
@@ -257,7 +269,7 @@ describe('Extrato: caminho do dinheiro entre ciclos (FE-084)', () => {
   it('ciclo zerado por transferência aparece com "Passou para", sem ligar os zerados', async () => {
     seedCarriedDebt(db);
     const { container } = await openStatement(CARRIED_PERSON, 'Laís');
-    expect(text(screen.getByText(/te deve/))).toBe(`Laís te deve ${money(140000)}`);
+    expect(text(total())).toBe(`Laís te deve ${money(140000)}`);
     const from = text(await cycleButton('^nov-dez-26'));
     expect(from).toContain(`Saldo ${money(0)}`);
     expect(from).toContain(`Passou para dez-26-jan-27 ${money(-90000)}`);
@@ -306,11 +318,12 @@ describe('Extrato: caminho do dinheiro entre ciclos (FE-084)', () => {
     });
     const { user } = await openStatement();
     const button = await cycleButton('^dez-26-jan-27');
-    expect(text(button)).toContain(`Você deve a Parceira ${money(-1500)}`);
+    expect(text(button)).toContain(`Você paga ${money(1500)}`);
     await user.click(button);
-    const paid = await screen.findByRole('table', { name: 'Pago por Parceira em dez-26-jan-27' });
+    const paid = await screen.findByRole('list', { name: 'Você paga a Parceira' });
     expect(within(paid).getByRole('link', { name: 'Farmácia' })).toBeVisible();
-    expect(text(within(paid).getAllByRole('row').at(-1)!)).toContain(money(1500));
+    expect(text(paid)).toContain(`Sua parte de ${money(4000)} que Parceira pagou`);
+    expect(text(paid)).toContain(money(1500));
     expect(screen.queryByRole('heading', { name: 'Transferências' })).not.toBeInTheDocument();
   });
 
@@ -326,8 +339,8 @@ describe('Extrato: caminho do dinheiro entre ciclos (FE-084)', () => {
     const next = await cycleButton('^jan-fev-27');
     expect(text(next)).toContain(`Previsto de dez-26-jan-27 ${money(40000)}, ainda pode mudar`);
     expect(text(next)).toContain(`Em dia ${money(0)}`);
-    const total = text(screen.getByText(/te deve/));
-    expect(total).toContain(money(140000));
+    const before = text(total());
+    expect(before).toContain(money(140000));
     await user.click(next);
     expect(await screen.findByText(/^Nenhum lançamento, acerto ou transferência/)).toBeVisible();
     unmount();
@@ -336,9 +349,71 @@ describe('Extrato: caminho do dinheiro entre ciclos (FE-084)', () => {
     const open = db.cycles.find((c) => c.id === SEED.cycles.open)!;
     closeAndCarry(SEED_WS, open, '2027-01-10T12:00:00Z');
     await openStatement(CARRIED_PERSON, 'Laís');
-    expect(text(screen.getByText(/te deve/))).toBe(total);
+    expect(text(total())).toBe(before);
     const received = text(await cycleButton('^jan-fev-27'));
     expect(received).toContain(`Veio de dez-26-jan-27 ${money(140000)}`);
     expect(received).not.toContain('Previsto');
+  });
+});
+
+describe('Extrato: receitas e despesas com a pessoa (FE-127)', () => {
+  const entry = (n: number, type: 'income' | 'expense', description: string, cents: number) =>
+    db.transactions.push({
+      ...makeTransaction({
+        id: mockId('transaction', n),
+        cycle_id: SEED.cycles.open,
+        type,
+        description,
+        amount_cents: cents,
+        my_amount_cents: cents,
+        account_id: null,
+        due_date: '2026-12-20',
+        settled_at: null,
+        is_settled: false,
+        counterparty_person_id: partner,
+      }),
+      workspace_id: SEED_WS,
+    });
+  /** As linhas do resumo do ciclo, cada uma com o rótulo e o valor. */
+  const summaryLines = () => {
+    const values = screen.getAllByRole('definition');
+    return screen.getAllByRole('term').map((label, i) => `${text(label)} ${text(values[i]!)}`);
+  };
+
+  it('os dois lados listam tudo, e o resumo no fim faz a conta', async () => {
+    entry(90, 'income', 'Reembolso', 30000);
+    entry(91, 'expense', 'Diarista', 12000);
+    const { user, container } = await openStatement();
+    const button = await cycleButton('^dez-26-jan-27');
+    expect(text(button)).toContain(`Te paga ${money(39600)}`);
+    expect(text(button)).toContain(`Você paga ${money(12000)}`);
+    await user.click(button);
+
+    const theyPay = await screen.findByRole('list', { name: 'Parceira te paga' });
+    expect(within(theyPay).getByRole('link', { name: 'Jantar aniversário' })).toBeVisible();
+    expect(text(theyPay)).toContain(`Reembolso Vence 20/12 ${money(30000)}`);
+    const iPay = screen.getByRole('list', { name: 'Você paga a Parceira' });
+    expect(text(iPay)).toBe(`Diarista Vence 20/12 ${money(12000)}`);
+    expect(screen.getByRole('heading', { name: 'Resumo com Parceira' })).toBeVisible();
+    expect(summaryLines()).toEqual([
+      `Parceira te paga ${money(39600)}`,
+      `Você paga a Parceira ${money(-12000)}`,
+      `Parceira te deve ${money(27600)}`,
+    ]);
+    expect(await axe(container)).toHaveNoViolations();
+  });
+
+  it('acertar o saldo quita a receita, que aparece como recebida', async () => {
+    entry(90, 'income', 'Reembolso', 30000);
+    addOpenSettlement(39600);
+    const { user } = await openStatement();
+    await user.click(await cycleButton('^dez-26-jan-27'));
+    const theyPay = await screen.findByRole('list', { name: 'Parceira te paga' });
+    expect(text(theyPay)).toContain(`Reembolso Recebido ${money(30000)}`);
+    expect(summaryLines()).toEqual([
+      `Parceira te paga ${money(39600)}`,
+      `Parceira já pagou ${money(-39600)}`,
+      `Tudo certo entre vocês ${money(0)}`,
+    ]);
   });
 });
