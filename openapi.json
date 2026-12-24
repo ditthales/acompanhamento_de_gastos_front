@@ -847,9 +847,19 @@
                   "maximum": 9007199254740991,
                   "description": "Limite − gasto. Negativo quando passou do limite."
                 },
+                "reserved_cents": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991,
+                  "description": "Quanto ainda entra nas despesas do ciclo além do gasto: o que falta gastar do limite. 0 com o orçamento fechado, esgotado ou em ciclo fechado. No pai, já sem o reservado das filhas."
+                },
                 "is_override": {
                   "type": "boolean",
                   "description": "`true` se o limite é próprio deste ciclo."
+                },
+                "is_closed": {
+                  "type": "boolean",
+                  "description": "Orçamento fechado neste ciclo: só o gasto entra nas despesas."
                 },
                 "percent": {
                   "type": "number",
@@ -870,7 +880,9 @@
                 "limit_cents",
                 "spent_cents",
                 "remaining_cents",
+                "reserved_cents",
                 "is_override",
+                "is_closed",
                 "percent",
                 "status"
               ]
@@ -897,10 +909,16 @@
                 "minimum": -9007199254740991,
                 "maximum": 9007199254740991,
                 "description": "Limite − gasto. Negativo quando passou do limite."
+              },
+              "reserved_cents": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991,
+                "description": "Quanto ainda entra nas despesas do ciclo além do gasto: o que falta gastar do limite. 0 com o orçamento fechado, esgotado ou em ciclo fechado. No pai, já sem o reservado das filhas."
               }
             },
-            "required": ["limit_cents", "spent_cents", "remaining_cents"],
-            "description": "Soma sem repetição: subcategoria cujo pai também tem limite não entra."
+            "required": ["limit_cents", "spent_cents", "remaining_cents", "reserved_cents"],
+            "description": "Soma sem repetição: subcategoria cujo pai também tem limite não entra. `reserved_cents` soma todos, porque o do pai já desconta o das filhas."
           }
         },
         "required": ["items", "totals"],
@@ -918,6 +936,8 @@
                 "is_override": false,
                 "spent_cents": 52000,
                 "remaining_cents": 8000,
+                "reserved_cents": 8000,
+                "is_closed": false,
                 "percent": 0.867,
                 "status": "near"
               }
@@ -925,7 +945,8 @@
             "totals": {
               "limit_cents": 60000,
               "spent_cents": 52000,
-              "remaining_cents": 8000
+              "remaining_cents": 8000,
+              "reserved_cents": 8000
             }
           }
         ]
@@ -2036,7 +2057,7 @@
             "type": "integer",
             "minimum": -9007199254740991,
             "maximum": 9007199254740991,
-            "description": "Despesas ainda não pagas (faturas, contas e o que eu devo a pessoas)."
+            "description": "Despesas ainda não pagas (faturas, contas, o que eu devo a pessoas e o reservado nos orçamentos)."
           },
           "projected_balance_cents": {
             "type": "integer",
@@ -2055,6 +2076,12 @@
             "minimum": -9007199254740991,
             "maximum": 9007199254740991,
             "description": "Todas as despesas do ciclo, pagas ou não."
+          },
+          "budget_reserved_cents": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "O que falta gastar dos orçamentos abertos. Já está nas despesas acima."
           },
           "pending_count": {
             "type": "integer",
@@ -2076,6 +2103,7 @@
           "projected_balance_cents",
           "total_income_cents",
           "total_expense_cents",
+          "budget_reserved_cents",
           "pending_count",
           "items_count"
         ],
@@ -2088,6 +2116,7 @@
             "projected_balance_cents": 270000,
             "total_income_cents": 1400000,
             "total_expense_cents": 1210000,
+            "budget_reserved_cents": 8000,
             "pending_count": 9,
             "items_count": 17
           }
@@ -2108,7 +2137,7 @@
           },
           "label": {
             "type": "string",
-            "description": "Nome do cartão, da pessoa ou da reserva, ou descrição do lançamento."
+            "description": "Nome do cartão, da pessoa, da reserva ou da categoria, ou descrição do lançamento."
           },
           "type": {
             "type": "string",
@@ -2209,7 +2238,7 @@
           },
           "label": {
             "type": "string",
-            "description": "Nome do cartão, da pessoa ou da reserva, ou descrição do lançamento."
+            "description": "Nome do cartão, da pessoa, da reserva ou da categoria, ou descrição do lançamento."
           },
           "type": {
             "type": "string",
@@ -2297,7 +2326,7 @@
           },
           "label": {
             "type": "string",
-            "description": "Nome do cartão, da pessoa ou da reserva, ou descrição do lançamento."
+            "description": "Nome do cartão, da pessoa, da reserva ou da categoria, ou descrição do lançamento."
           },
           "type": {
             "type": "string",
@@ -2394,7 +2423,7 @@
           },
           "label": {
             "type": "string",
-            "description": "Nome do cartão, da pessoa ou da reserva, ou descrição do lançamento."
+            "description": "Nome do cartão, da pessoa, da reserva ou da categoria, ou descrição do lançamento."
           },
           "type": {
             "type": "string",
@@ -2491,7 +2520,7 @@
           },
           "label": {
             "type": "string",
-            "description": "Nome do cartão, da pessoa ou da reserva, ou descrição do lançamento."
+            "description": "Nome do cartão, da pessoa, da reserva ou da categoria, ou descrição do lançamento."
           },
           "type": {
             "type": "string",
@@ -2560,7 +2589,7 @@
           },
           "label": {
             "type": "string",
-            "description": "Nome do cartão, da pessoa ou da reserva, ou descrição do lançamento."
+            "description": "Nome do cartão, da pessoa, da reserva ou da categoria, ou descrição do lançamento."
           },
           "type": {
             "type": "string",
@@ -2600,6 +2629,75 @@
         ],
         "description": "Total retirado de uma reserva no ciclo. Vem sempre quitado e não muda o saldo projetado."
       },
+      "ChecklistBudgetItemInput": {
+        "type": "object",
+        "properties": {
+          "item_kind": {
+            "type": "string",
+            "const": "budget"
+          },
+          "item_id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "description": "Id da categoria (`categories.id`)."
+          },
+          "label": {
+            "type": "string",
+            "description": "Nome do cartão, da pessoa, da reserva ou da categoria, ou descrição do lançamento."
+          },
+          "type": {
+            "type": "string",
+            "enum": ["expense", "income"],
+            "description": "`expense` (a pagar) ou `income` (a receber)."
+          },
+          "due_date": {
+            "description": "Vencimento, quando houver.",
+            "type": ["string", "null"]
+          },
+          "amount_cents": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Valor em centavos."
+          },
+          "pending_cents": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Quanto ainda falta pagar ou receber, em centavos. Quitado: 0."
+          },
+          "is_settled": {
+            "type": "boolean",
+            "description": "Já marcado como pago (a coluna `pg` da planilha)."
+          },
+          "limit_cents": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Limite que vale no ciclo."
+          },
+          "spent_cents": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "A minha parte do que já foi gasto. Já está nos outros itens."
+          }
+        },
+        "required": [
+          "item_kind",
+          "item_id",
+          "label",
+          "type",
+          "due_date",
+          "amount_cents",
+          "pending_cents",
+          "is_settled",
+          "limit_cents",
+          "spent_cents"
+        ],
+        "description": "Reserva de um orçamento aberto: `amount_cents` é o que falta gastar do limite. Não se marca como paga: diminui com os gastos e sai com `POST {ws}/cycles/{id}/budgets/{categoryId}/close`."
+      },
       "CycleChecklistInput": {
         "type": "object",
         "properties": {
@@ -2624,6 +2722,9 @@
                 },
                 {
                   "$ref": "#/components/schemas/ChecklistGoalWithdrawalItemInput"
+                },
+                {
+                  "$ref": "#/components/schemas/ChecklistBudgetItemInput"
                 }
               ]
             },
@@ -2650,6 +2751,9 @@
                 },
                 {
                   "$ref": "#/components/schemas/ChecklistGoalWithdrawalItemInput"
+                },
+                {
+                  "$ref": "#/components/schemas/ChecklistBudgetItemInput"
                 }
               ]
             },
@@ -2819,9 +2923,21 @@
             "minimum": -9007199254740991,
             "maximum": 9007199254740991,
             "description": "A fatia \"Saldo positivo\" da pizza: `max(projected_balance_cents, 0)` do resumo. Não é categoria e não entra em `total_cents`."
+          },
+          "budget_reserved_cents": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "O que falta gastar dos orçamentos abertos, o mesmo do resumo. Os itens são só gastos reais, então não entra em `total_cents`."
           }
         },
-        "required": ["share", "items", "total_cents", "positive_balance_cents"],
+        "required": [
+          "share",
+          "items",
+          "total_cents",
+          "positive_balance_cents",
+          "budget_reserved_cents"
+        ],
         "description": "Totais de despesas por categoria do ciclo, para a tabela e a pizza. Lançamentos de todas as contas entram; receitas não.",
         "examples": [
           {
@@ -2856,7 +2972,8 @@
               }
             ],
             "total_cents": 788000,
-            "positive_balance_cents": 270000
+            "positive_balance_cents": 270000,
+            "budget_reserved_cents": 8000
           }
         ]
       },
@@ -3484,6 +3601,16 @@
               "additionalProperties": {}
             }
           },
+          "budget_closures": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "propertyNames": {
+                "type": "string"
+              },
+              "additionalProperties": {}
+            }
+          },
           "goals": {
             "type": "array",
             "items": {
@@ -3535,6 +3662,7 @@
           "balance_carryovers",
           "person_cycle_agreements",
           "budgets",
+          "budget_closures",
           "goals",
           "goal_cycle_plans",
           "goal_movements"
@@ -8799,9 +8927,19 @@
                   "maximum": 9007199254740991,
                   "description": "Limite − gasto. Negativo quando passou do limite."
                 },
+                "reserved_cents": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991,
+                  "description": "Quanto ainda entra nas despesas do ciclo além do gasto: o que falta gastar do limite. 0 com o orçamento fechado, esgotado ou em ciclo fechado. No pai, já sem o reservado das filhas."
+                },
                 "is_override": {
                   "type": "boolean",
                   "description": "`true` se o limite é próprio deste ciclo."
+                },
+                "is_closed": {
+                  "type": "boolean",
+                  "description": "Orçamento fechado neste ciclo: só o gasto entra nas despesas."
                 },
                 "percent": {
                   "type": "number",
@@ -8822,7 +8960,9 @@
                 "limit_cents",
                 "spent_cents",
                 "remaining_cents",
+                "reserved_cents",
                 "is_override",
+                "is_closed",
                 "percent",
                 "status"
               ],
@@ -8850,11 +8990,17 @@
                 "minimum": -9007199254740991,
                 "maximum": 9007199254740991,
                 "description": "Limite − gasto. Negativo quando passou do limite."
+              },
+              "reserved_cents": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991,
+                "description": "Quanto ainda entra nas despesas do ciclo além do gasto: o que falta gastar do limite. 0 com o orçamento fechado, esgotado ou em ciclo fechado. No pai, já sem o reservado das filhas."
               }
             },
-            "required": ["limit_cents", "spent_cents", "remaining_cents"],
+            "required": ["limit_cents", "spent_cents", "remaining_cents", "reserved_cents"],
             "additionalProperties": false,
-            "description": "Soma sem repetição: subcategoria cujo pai também tem limite não entra."
+            "description": "Soma sem repetição: subcategoria cujo pai também tem limite não entra. `reserved_cents` soma todos, porque o do pai já desconta o das filhas."
           }
         },
         "required": ["items", "totals"],
@@ -8873,6 +9019,8 @@
                 "is_override": false,
                 "spent_cents": 52000,
                 "remaining_cents": 8000,
+                "reserved_cents": 8000,
+                "is_closed": false,
                 "percent": 0.867,
                 "status": "near"
               }
@@ -8880,7 +9028,8 @@
             "totals": {
               "limit_cents": 60000,
               "spent_cents": 52000,
-              "remaining_cents": 8000
+              "remaining_cents": 8000,
+              "reserved_cents": 8000
             }
           }
         ]
@@ -10032,7 +10181,7 @@
             "type": "integer",
             "minimum": -9007199254740991,
             "maximum": 9007199254740991,
-            "description": "Despesas ainda não pagas (faturas, contas e o que eu devo a pessoas)."
+            "description": "Despesas ainda não pagas (faturas, contas, o que eu devo a pessoas e o reservado nos orçamentos)."
           },
           "projected_balance_cents": {
             "type": "integer",
@@ -10051,6 +10200,12 @@
             "minimum": -9007199254740991,
             "maximum": 9007199254740991,
             "description": "Todas as despesas do ciclo, pagas ou não."
+          },
+          "budget_reserved_cents": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "O que falta gastar dos orçamentos abertos. Já está nas despesas acima."
           },
           "pending_count": {
             "type": "integer",
@@ -10072,6 +10227,7 @@
           "projected_balance_cents",
           "total_income_cents",
           "total_expense_cents",
+          "budget_reserved_cents",
           "pending_count",
           "items_count"
         ],
@@ -10085,6 +10241,7 @@
             "projected_balance_cents": 270000,
             "total_income_cents": 1400000,
             "total_expense_cents": 1210000,
+            "budget_reserved_cents": 8000,
             "pending_count": 9,
             "items_count": 17
           }
@@ -10105,7 +10262,7 @@
           },
           "label": {
             "type": "string",
-            "description": "Nome do cartão, da pessoa ou da reserva, ou descrição do lançamento."
+            "description": "Nome do cartão, da pessoa, da reserva ou da categoria, ou descrição do lançamento."
           },
           "type": {
             "type": "string",
@@ -10207,7 +10364,7 @@
           },
           "label": {
             "type": "string",
-            "description": "Nome do cartão, da pessoa ou da reserva, ou descrição do lançamento."
+            "description": "Nome do cartão, da pessoa, da reserva ou da categoria, ou descrição do lançamento."
           },
           "type": {
             "type": "string",
@@ -10296,7 +10453,7 @@
           },
           "label": {
             "type": "string",
-            "description": "Nome do cartão, da pessoa ou da reserva, ou descrição do lançamento."
+            "description": "Nome do cartão, da pessoa, da reserva ou da categoria, ou descrição do lançamento."
           },
           "type": {
             "type": "string",
@@ -10394,7 +10551,7 @@
           },
           "label": {
             "type": "string",
-            "description": "Nome do cartão, da pessoa ou da reserva, ou descrição do lançamento."
+            "description": "Nome do cartão, da pessoa, da reserva ou da categoria, ou descrição do lançamento."
           },
           "type": {
             "type": "string",
@@ -10492,7 +10649,7 @@
           },
           "label": {
             "type": "string",
-            "description": "Nome do cartão, da pessoa ou da reserva, ou descrição do lançamento."
+            "description": "Nome do cartão, da pessoa, da reserva ou da categoria, ou descrição do lançamento."
           },
           "type": {
             "type": "string",
@@ -10562,7 +10719,7 @@
           },
           "label": {
             "type": "string",
-            "description": "Nome do cartão, da pessoa ou da reserva, ou descrição do lançamento."
+            "description": "Nome do cartão, da pessoa, da reserva ou da categoria, ou descrição do lançamento."
           },
           "type": {
             "type": "string",
@@ -10603,6 +10760,76 @@
         "additionalProperties": false,
         "description": "Total retirado de uma reserva no ciclo. Vem sempre quitado e não muda o saldo projetado."
       },
+      "ChecklistBudgetItem": {
+        "type": "object",
+        "properties": {
+          "item_kind": {
+            "type": "string",
+            "const": "budget"
+          },
+          "item_id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "description": "Id da categoria (`categories.id`)."
+          },
+          "label": {
+            "type": "string",
+            "description": "Nome do cartão, da pessoa, da reserva ou da categoria, ou descrição do lançamento."
+          },
+          "type": {
+            "type": "string",
+            "enum": ["expense", "income"],
+            "description": "`expense` (a pagar) ou `income` (a receber)."
+          },
+          "due_date": {
+            "description": "Vencimento, quando houver.",
+            "type": ["string", "null"]
+          },
+          "amount_cents": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Valor em centavos."
+          },
+          "pending_cents": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Quanto ainda falta pagar ou receber, em centavos. Quitado: 0."
+          },
+          "is_settled": {
+            "type": "boolean",
+            "description": "Já marcado como pago (a coluna `pg` da planilha)."
+          },
+          "limit_cents": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Limite que vale no ciclo."
+          },
+          "spent_cents": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "A minha parte do que já foi gasto. Já está nos outros itens."
+          }
+        },
+        "required": [
+          "item_kind",
+          "item_id",
+          "label",
+          "type",
+          "due_date",
+          "amount_cents",
+          "pending_cents",
+          "is_settled",
+          "limit_cents",
+          "spent_cents"
+        ],
+        "additionalProperties": false,
+        "description": "Reserva de um orçamento aberto: `amount_cents` é o que falta gastar do limite. Não se marca como paga: diminui com os gastos e sai com `POST {ws}/cycles/{id}/budgets/{categoryId}/close`."
+      },
       "CycleChecklist": {
         "type": "object",
         "properties": {
@@ -10627,6 +10854,9 @@
                 },
                 {
                   "$ref": "#/components/schemas/ChecklistGoalWithdrawalItem"
+                },
+                {
+                  "$ref": "#/components/schemas/ChecklistBudgetItem"
                 }
               ]
             },
@@ -10653,6 +10883,9 @@
                 },
                 {
                   "$ref": "#/components/schemas/ChecklistGoalWithdrawalItem"
+                },
+                {
+                  "$ref": "#/components/schemas/ChecklistBudgetItem"
                 }
               ]
             },
@@ -10824,9 +11057,21 @@
             "minimum": -9007199254740991,
             "maximum": 9007199254740991,
             "description": "A fatia \"Saldo positivo\" da pizza: `max(projected_balance_cents, 0)` do resumo. Não é categoria e não entra em `total_cents`."
+          },
+          "budget_reserved_cents": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "O que falta gastar dos orçamentos abertos, o mesmo do resumo. Os itens são só gastos reais, então não entra em `total_cents`."
           }
         },
-        "required": ["share", "items", "total_cents", "positive_balance_cents"],
+        "required": [
+          "share",
+          "items",
+          "total_cents",
+          "positive_balance_cents",
+          "budget_reserved_cents"
+        ],
         "additionalProperties": false,
         "description": "Totais de despesas por categoria do ciclo, para a tabela e a pizza. Lançamentos de todas as contas entram; receitas não.",
         "examples": [
@@ -10862,7 +11107,8 @@
               }
             ],
             "total_cents": 788000,
-            "positive_balance_cents": 270000
+            "positive_balance_cents": 270000,
+            "budget_reserved_cents": 8000
           }
         ]
       },
@@ -11495,6 +11741,16 @@
               "additionalProperties": {}
             }
           },
+          "budget_closures": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "propertyNames": {
+                "type": "string"
+              },
+              "additionalProperties": {}
+            }
+          },
           "goals": {
             "type": "array",
             "items": {
@@ -11546,6 +11802,7 @@
           "balance_carryovers",
           "person_cycle_agreements",
           "budgets",
+          "budget_closures",
           "goals",
           "goal_cycle_plans",
           "goal_movements"
@@ -18719,7 +18976,7 @@
       "put": {
         "summary": "Definir o orçamento de uma categoria",
         "tags": ["budgets"],
-        "description": "Cria ou troca o limite de gasto da categoria: o padrão ou, com `cycle_id`, o de um ciclo só. O limite da categoria principal conta também as subcategorias; o da subcategoria conta só ela. O orçamento só avisa: não bloqueia lançamento nem entra no saldo projetado. Mudar o padrão não altera ciclos já fechados: ao fechar, o ciclo guarda os limites que valiam. Categoria só de receita dá `422 category_scope_mismatch`; arquivada, `422 archived_reference`; ciclo que não existe, `422 INVALID_REFERENCE`; ciclo fechado, `409 CYCLE_CLOSED`.",
+        "description": "Cria ou troca o limite de gasto da categoria: o padrão ou, com `cycle_id`, o de um ciclo só. O limite da categoria principal conta também as subcategorias; o da subcategoria conta só ela. Não bloqueia lançamento. Nas despesas do ciclo conta o maior entre o limite e o gasto, até o orçamento ser fechado nele. Mudar o padrão não altera ciclos já fechados: ao fechar, o ciclo guarda os limites que valiam. Categoria só de receita dá `422 category_scope_mismatch`; arquivada, `422 archived_reference`; ciclo que não existe, `422 INVALID_REFERENCE`; ciclo fechado, `409 CYCLE_CLOSED`.",
         "requestBody": {
           "required": true,
           "content": {
@@ -18953,7 +19210,7 @@
       "get": {
         "summary": "Orçamentos do ciclo",
         "tags": ["budgets"],
-        "description": "Para cada categoria com limite, quanto foi gasto no ciclo e quanto resta. O gasto é a **minha parte**, a mesma de `category-totals?share=mine`; o limite da categoria principal soma as subcategorias. Pai e filha podem ter limite ao mesmo tempo, e aí só o pai entra em `totals`. Sem limites, `items` vem vazio e os totais, 0. Ciclo fechado só mostra os limites guardados nele ao fechar: limite padrão criado depois não entra. O orçamento só avisa: não bloqueia lançamento nem entra no saldo projetado. Ciclo que não existe no workspace dá `404 NOT_FOUND`.",
+        "description": "Para cada categoria com limite, quanto foi gasto no ciclo e quanto resta. O gasto é a **minha parte**, a mesma de `category-totals?share=mine`; o limite da categoria principal soma as subcategorias. Pai e filha podem ter limite ao mesmo tempo, e aí só o pai entra em `totals`. Sem limites, `items` vem vazio e os totais, 0. Ciclo fechado só mostra os limites guardados nele ao fechar: limite padrão criado depois não entra. O que falta gastar de cada um (`reserved_cents`) entra nas despesas do ciclo, até o orçamento ser fechado. Ciclo que não existe no workspace dá `404 NOT_FOUND`.",
         "parameters": [
           {
             "schema": {
@@ -19008,6 +19265,228 @@
             }
           },
           "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/workspaces/{workspaceId}/cycles/{id}/budgets/{categoryId}/close": {
+      "post": {
+        "summary": "Fechar um orçamento no ciclo",
+        "tags": ["budgets"],
+        "description": "A partir daqui só o gasto real da categoria entra nas despesas deste ciclo, e o que sobrou do limite deixa de ser reservado. Os outros ciclos não mudam. Já fechado: nada muda. Devolve os orçamentos do ciclo. Ciclo que não existe ou categoria sem limite nele dá `404 NOT_FOUND`; ciclo fechado, `409 CYCLE_CLOSED`.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "workspaceId",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "categoryId",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CycleBudgets"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/workspaces/{workspaceId}/cycles/{id}/budgets/{categoryId}/reopen": {
+      "post": {
+        "summary": "Reabrir um orçamento no ciclo",
+        "tags": ["budgets"],
+        "description": "Desfaz o fechamento: volta a valer o maior entre o limite e o gasto. Já aberto: nada muda. Devolve os orçamentos do ciclo. Erros iguais aos de fechar.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "workspaceId",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "categoryId",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CycleBudgets"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
             "description": "Default Response",
             "content": {
               "application/json": {
@@ -20103,7 +20582,7 @@
       "get": {
         "summary": "Resumo do ciclo",
         "tags": ["cycles"],
-        "description": "O Resumo do mês da planilha: quanto falta receber (`pending_income_cents`), quanto falta pagar (`pending_expense_cents`) e o saldo projetado, mais os totais e contagens do checklist (faturas, contas, valores a receber de pessoas e o que eu devo a elas). Marcar um item como pago reduz o `pending_*` pelo valor dele. Ciclo vazio devolve tudo 0. Ciclo que não existe no workspace dá `404 NOT_FOUND`.",
+        "description": "O Resumo do mês da planilha: quanto falta receber (`pending_income_cents`), quanto falta pagar (`pending_expense_cents`) e o saldo projetado, mais os totais e contagens do checklist (faturas, contas, valores a receber de pessoas, o que eu devo a elas e o que falta gastar dos orçamentos abertos, `budget_reserved_cents`). Marcar um item como pago reduz o `pending_*` pelo valor dele. Ciclo vazio devolve tudo 0. Ciclo que não existe no workspace dá `404 NOT_FOUND`.",
         "parameters": [
           {
             "schema": {
@@ -20265,7 +20744,7 @@
       "get": {
         "summary": "Checklist do ciclo",
         "tags": ["cycles"],
-        "description": "O checklist de despesas e receitas da planilha (a coluna `pg`): faturas de cartão, lançamentos fora do cartão, valores a receber de pessoas, o que eu devo a elas e os aportes e retiradas das reservas, cada um com `is_settled` e `pending_cents` (quanto ainda falta). Cada item diz, por `item_kind`, como marcá-lo como pago: `statement` → `POST {ws}/statements/{id}/settle`; `transaction` → `POST {ws}/transactions/{id}/settle`; `goal_contribution` → `POST {ws}/goals/{id}/movements` com `fulfill_plan: true`; `receivable` e `payable` → `POST {ws}/settlements` com o que falta. Com valor combinado, só o combinado conta em `pending_cents`, e o resto aparece previsto (`forecast_in_cents`) no próximo ciclo não fechado. Pendentes primeiro, depois por vencimento e nome. Filtros `type` e `pending_only`. O total pendente bate com o resumo (`GET {ws}/cycles/{id}/summary`). Ciclo que não existe no workspace dá `404 NOT_FOUND`.",
+        "description": "O checklist de despesas e receitas da planilha (a coluna `pg`): faturas de cartão, lançamentos fora do cartão, valores a receber de pessoas, o que eu devo a elas e os aportes e retiradas das reservas, cada um com `is_settled` e `pending_cents` (quanto ainda falta). Cada item diz, por `item_kind`, como marcá-lo como pago: `statement` → `POST {ws}/statements/{id}/settle`; `transaction` → `POST {ws}/transactions/{id}/settle`; `goal_contribution` → `POST {ws}/goals/{id}/movements` com `fulfill_plan: true`; `receivable` e `payable` → `POST {ws}/settlements` com o que falta. O item `budget` é o que falta gastar de um orçamento aberto, e sai com `POST {ws}/cycles/{id}/budgets/{categoryId}/close`. Com valor combinado, só o combinado conta em `pending_cents`, e o resto aparece previsto (`forecast_in_cents`) no próximo ciclo não fechado. Pendentes primeiro, depois por vencimento e nome. Filtros `type` e `pending_only`. O total pendente bate com o resumo (`GET {ws}/cycles/{id}/summary`). Ciclo que não existe no workspace dá `404 NOT_FOUND`.",
         "parameters": [
           {
             "schema": {
@@ -20366,7 +20845,7 @@
       "get": {
         "summary": "Totais por categoria do ciclo",
         "tags": ["cycles"],
-        "description": "Os totais de despesas por categoria e a pizza da planilha, com os lançamentos de todas as contas (receitas não entram). `group_by=parent` soma as subcategorias na categoria-pai. `amount_cents` é sempre o valor cheio e `my_amount_cents` a minha parte; `share` escolhe qual dos dois entra em `total_cents`, `percent` e na ordenação. Lançamentos sem categoria vêm como \"Sem categoria\" (`category_id: null`). `positive_balance_cents` é a fatia \"Saldo positivo\" (`max(saldo projetado, 0)`), que não é categoria. Estornos podem deixar uma linha negativa: a API devolve o valor real. Ciclo que não existe no workspace dá `404 NOT_FOUND`.",
+        "description": "Os totais de despesas por categoria e a pizza da planilha, com os lançamentos de todas as contas (receitas não entram). `group_by=parent` soma as subcategorias na categoria-pai. `amount_cents` é sempre o valor cheio e `my_amount_cents` a minha parte; `share` escolhe qual dos dois entra em `total_cents`, `percent` e na ordenação. Lançamentos sem categoria vêm como \"Sem categoria\" (`category_id: null`). `positive_balance_cents` é a fatia \"Saldo positivo\" (`max(saldo projetado, 0)`), que não é categoria; nem `budget_reserved_cents`, o que falta gastar dos orçamentos. Estornos podem deixar uma linha negativa: a API devolve o valor real. Ciclo que não existe no workspace dá `404 NOT_FOUND`.",
         "parameters": [
           {
             "schema": {

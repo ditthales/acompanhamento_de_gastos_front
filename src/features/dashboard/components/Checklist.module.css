@@ -102,3 +102,25 @@
 .spacer {
   width: 20px;
 }
+
+/* Orçamento: ocupa a coluna da caixa, mas não é caixa, porque não se paga. */
+.budgetIcon {
+  color: var(--mantine-color-dimmed);
+}
+
+.budgetClose {
+  align-self: flex-start;
+  padding-block: 4px;
+  font-size: var(--mantine-font-size-xs);
+  font-weight: 500;
+  color: light-dark(var(--mantine-color-teal-9), var(--mantine-color-teal-4));
+  border-radius: var(--mantine-radius-sm);
+
+  &:hover {
+    text-decoration: underline;
+  }
+
+  &:disabled {
+    opacity: 0.6;
+  }
+}

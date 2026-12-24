@@ -110,13 +110,18 @@ export function CategoryCharts({ cycleId }: { cycleId: string }) {
       }))
       .filter((d) => d.value > 0);
     const positiveBalance = share === 'total' ? data.positive_balance_cents : 0;
+    const reserved = data.budget_reserved_cents;
     content = (
       <div className={classes.layout} data-chart={chart}>
         <Suspense
           fallback={<Skeleton height={chart === 'pie' ? 240 : 200} circle={chart === 'pie'} />}
         >
           {chart === 'pie' ? (
-            <CategoryPie data={chartData} positiveBalanceCents={positiveBalance} />
+            <CategoryPie
+              data={chartData}
+              positiveBalanceCents={positiveBalance}
+              reservedCents={reserved}
+            />
           ) : (
             <CategoryBars data={chartData} />
           )}
@@ -126,6 +131,7 @@ export function CategoryCharts({ cycleId }: { cycleId: string }) {
           totals={data}
           share={share}
           showPositiveBalance={chart === 'pie' && positiveBalance > 0}
+          showReserved={chart === 'pie' && reserved > 0}
         />
       </div>
     );

@@ -65,6 +65,13 @@ export interface DbBudget {
   amount_cents: number;
 }
 
+/** Orçamento fechado num ciclo (BE-167). */
+export interface DbBudgetClosure {
+  workspace_id: string;
+  category_id: string;
+  cycle_id: string;
+}
+
 /** Reserva como está no banco (BE-123): saldo e previsão são calculados na resposta. */
 export type DbGoal = Scoped<
   Omit<
@@ -120,6 +127,7 @@ export interface Db {
   carryovers: DbCarryover[];
   agreements: DbAgreement[];
   budgets: DbBudget[];
+  budgetClosures: DbBudgetClosure[];
   goals: DbGoal[];
   goalMovements: DbGoalMovement[];
   goalPlans: DbGoalPlan[];
@@ -149,6 +157,7 @@ function empty(): Db {
     carryovers: [],
     agreements: [],
     budgets: [],
+    budgetClosures: [],
     goals: [],
     goalMovements: [],
     goalPlans: [],

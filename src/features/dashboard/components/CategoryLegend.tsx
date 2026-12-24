@@ -17,11 +17,13 @@ export function CategoryLegend({
   totals,
   share,
   showPositiveBalance,
+  showReserved,
 }: {
   cycleId: string;
   totals: CategoryTotals;
   share: Share;
   showPositiveBalance: boolean;
+  showReserved: boolean;
 }) {
   return (
     <div className={classes.legend}>
@@ -59,6 +61,16 @@ export function CategoryLegend({
           </Table.Tr>
         </Table.Tfoot>
       </Table>
+      {showReserved && (
+        <p className={classes.balance}>
+          <span className={classes.dotSwatch} aria-hidden="true" />
+          <span>
+            <span className={classes.balanceName}>{t('dashboard.categories.reserved')}</span>{' '}
+            <span className={classes.num}>{formatMoney(totals.budget_reserved_cents)}</span>
+            <span className={classes.balanceHint}>{t('dashboard.categories.reservedHint')}</span>
+          </span>
+        </p>
+      )}
       {showPositiveBalance && (
         <p className={classes.balance}>
           <span className={classes.hatchSwatch} aria-hidden="true" />

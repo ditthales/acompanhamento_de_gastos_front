@@ -63,6 +63,10 @@
   font-variant-numeric: tabular-nums;
 }
 
+.reserved {
+  display: block;
+}
+
 .progress {
   display: flex;
   align-items: center;

@@ -1,5 +1,5 @@
 import { Anchor, Button, Skeleton, Stack, Text, Title } from '@mantine/core';
-import { IconAlertTriangle, IconCircleCheck, IconCircleX } from '@tabler/icons-react';
+import { IconAlertTriangle, IconCircleCheck, IconCircleX, IconLock } from '@tabler/icons-react';
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { errorMessage } from '@/api/errors';
@@ -8,6 +8,7 @@ import { useCan } from '@/features/auth/guards';
 import { transactionsHref } from '@/features/dashboard/hooks/useCategoryTotals';
 import { t } from '@/i18n/pt-BR';
 import { formatMoney } from '@/lib/money';
+import { useCloseBudget } from '../hooks/useCloseBudget';
 import { useCycleBudgets } from '../hooks/useCycleBudgets';
 import type { CycleBudget } from '../types';
 import { BudgetBar, remainingText, usageText } from './BudgetBar';
@@ -21,7 +22,8 @@ const STATUS_ICON = { ok: IconCircleCheck, near: IconAlertTriangle, over: IconCi
 
 /**
  * Orçamentos do ciclo no painel (FE-091), na ordem da API: passou, perto e tranquilo. Sem nenhum
- * limite, só quem pode editar vê uma linha com o atalho para o cadastro.
+ * limite, só quem pode editar vê uma linha com o atalho para o cadastro. Cada um pode ser fechado e
+ * reaberto só neste ciclo (FE-126): fechado, só o gasto conta nas despesas.
  */
 export function CycleBudgets({ cycleId, readOnly }: { cycleId: string; readOnly: boolean }) {
   const budgets = useCycleBudgets(cycleId);
@@ -48,7 +50,12 @@ export function CycleBudgets({ cycleId, readOnly }: { cycleId: string; readOnly:
       <>
         <ul className={classes.list} id="budgets-list" aria-labelledby="budgets-title">
           {(expanded ? all : all.slice(0, PREVIEW)).map((budget) => (
-            <BudgetItem key={budget.category_id} cycleId={cycleId} budget={budget} />
+            <BudgetItem
+              key={budget.category_id}
+              cycleId={cycleId}
+              budget={budget}
+              canClose={canEdit}
+            />
           ))}
         </ul>
         <div className={classes.footer}>
@@ -57,6 +64,8 @@ export function CycleBudgets({ cycleId, readOnly }: { cycleId: string; readOnly:
               spent: formatMoney(totals.spent_cents),
               limit: formatMoney(totals.limit_cents),
             })}
+            {totals.reserved_cents > 0 &&
+              ` ${t('dashboard.budgets.reserved', { value: formatMoney(totals.reserved_cents) })}`}
           </Text>
           {all.length > PREVIEW && (
             <Button
@@ -99,10 +108,20 @@ export function CycleBudgets({ cycleId, readOnly }: { cycleId: string; readOnly:
   );
 }
 
-function BudgetItem({ cycleId, budget }: { cycleId: string; budget: CycleBudget }) {
-  const StatusIcon = STATUS_ICON[budget.status];
+function BudgetItem({
+  cycleId,
+  budget,
+  canClose,
+}: {
+  cycleId: string;
+  budget: CycleBudget;
+  canClose: boolean;
+}) {
+  const { setClosed, isPending } = useCloseBudget(cycleId);
+  const closed = budget.is_closed;
+  const StatusIcon = closed ? IconLock : STATUS_ICON[budget.status];
   return (
-    <li className={classes.item} data-status={budget.status}>
+    <li className={classes.item} data-status={budget.status} data-closed={closed || undefined}>
       <Link
         to={transactionsHref(cycleId, budget)}
         className={classes.link}
@@ -116,6 +135,22 @@ function BudgetItem({ cycleId, budget }: { cycleId: string; budget: CycleBudget 
         <StatusIcon size={16} aria-hidden="true" />
         {remainingText(budget)}
       </span>
+      {canClose && (
+        <Button
+          variant="subtle"
+          size="compact-xs"
+          className={classes.action}
+          disabled={isPending}
+          aria-label={t(closed ? 'dashboard.budgets.reopenLabel' : 'dashboard.budgets.closeLabel', {
+            name: budget.name,
+          })}
+          onClick={() =>
+            setClosed({ categoryId: budget.category_id, name: budget.name, closed: !closed })
+          }
+        >
+          {t(closed ? 'dashboard.budgets.reopen' : 'dashboard.budgets.close')}
+        </Button>
+      )}
     </li>
   );
 }
