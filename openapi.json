@@ -2141,6 +2141,10 @@
             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
             "description": "O cartão."
           },
+          "custom_dates": {
+            "type": "boolean",
+            "description": "A data foi ajustada à mão neste ciclo: nenhum recálculo mexe nela."
+          },
           "settled_amount_cents": {
             "anyOf": [
               {
@@ -2182,6 +2186,7 @@
           "pending_cents",
           "is_settled",
           "account_id",
+          "custom_dates",
           "settled_amount_cents",
           "status",
           "carried_in_cents",
@@ -2256,6 +2261,10 @@
               }
             ],
             "description": "A categoria, se houver."
+          },
+          "custom_dates": {
+            "type": "boolean",
+            "description": "A data foi ajustada à mão neste ciclo: nenhum recálculo mexe nela."
           }
         },
         "required": [
@@ -2268,7 +2277,8 @@
           "pending_cents",
           "is_settled",
           "account_id",
-          "category_id"
+          "category_id",
+          "custom_dates"
         ],
         "description": "Conta, empréstimo ou receita fora do cartão. Marcar como pago: `POST {ws}/transactions/{id}/settle`."
       },
@@ -2661,6 +2671,7 @@
                 "pending_cents": 412350,
                 "is_settled": false,
                 "account_id": "c2000000-0000-4000-8000-000000000001",
+                "custom_dates": false,
                 "settled_amount_cents": null,
                 "status": "open",
                 "carried_in_cents": 0,
@@ -2676,7 +2687,8 @@
                 "pending_cents": 0,
                 "is_settled": true,
                 "account_id": "c2000000-0000-4000-8000-000000000003",
-                "category_id": "d3000000-0000-4000-8000-000000000002"
+                "category_id": "d3000000-0000-4000-8000-000000000002",
+                "custom_dates": false
               },
               {
                 "item_kind": "payable",
@@ -2705,7 +2717,8 @@
                 "pending_cents": 0,
                 "is_settled": true,
                 "account_id": "c2000000-0000-4000-8000-000000000003",
-                "category_id": "d3000000-0000-4000-8000-000000000013"
+                "category_id": "d3000000-0000-4000-8000-000000000013",
+                "custom_dates": false
               },
               {
                 "item_kind": "receivable",
@@ -6755,6 +6768,10 @@
             "description": "Vencimento (itens fora do cartão).",
             "type": ["string", "null"]
           },
+          "custom_dates": {
+            "type": "boolean",
+            "description": "O vencimento de um lançamento gerado (recorrente ou parcela) foi ajustado à mão neste ciclo: nenhum recálculo mexe nele."
+          },
           "settled_at": {
             "anyOf": [
               {
@@ -6908,6 +6925,7 @@
           "amount_cents",
           "occurred_on",
           "due_date",
+          "custom_dates",
           "settled_at",
           "is_settled",
           "counterparty_person_id",
@@ -6936,6 +6954,7 @@
             "amount_cents": 24000,
             "occurred_on": "2026-12-12",
             "due_date": null,
+            "custom_dates": false,
             "settled_at": null,
             "is_settled": false,
             "counterparty_person_id": null,
@@ -7045,6 +7064,10 @@
           "due_date": {
             "description": "Vencimento (itens fora do cartão).",
             "type": ["string", "null"]
+          },
+          "custom_dates": {
+            "type": "boolean",
+            "description": "O vencimento de um lançamento gerado (recorrente ou parcela) foi ajustado à mão neste ciclo: nenhum recálculo mexe nele."
           },
           "settled_at": {
             "anyOf": [
@@ -7203,6 +7226,7 @@
           "amount_cents",
           "occurred_on",
           "due_date",
+          "custom_dates",
           "settled_at",
           "is_settled",
           "counterparty_person_id",
@@ -7231,6 +7255,7 @@
             "amount_cents": 28063,
             "occurred_on": "2026-12-05",
             "due_date": null,
+            "custom_dates": false,
             "settled_at": null,
             "is_settled": false,
             "counterparty_person_id": null,
@@ -7744,10 +7769,15 @@
                 "type": "null"
               }
             ]
+          },
+          "custom_dates": {
+            "description": "`false`, sem `due_date`: descarta o ajuste do vencimento e volta ao dia do cadastro (recorrente ou conta do parcelamento).",
+            "type": "boolean",
+            "const": false
           }
         },
         "additionalProperties": false,
-        "description": "Corrige um lançamento. Parcela: só `notes` e `occurred_on` (o resto é do parcelamento).",
+        "description": "Corrige um lançamento. Parcela: só `notes`, `occurred_on` e, fora do cartão, `due_date` e `custom_dates` (o resto é do parcelamento).",
         "examples": [
           {
             "amount_cents": 26000
@@ -7761,6 +7791,12 @@
           },
           {
             "notes": "Pago pela Parceira no Pix"
+          },
+          {
+            "due_date": "2026-12-28"
+          },
+          {
+            "custom_dates": false
           }
         ]
       },
@@ -10102,6 +10138,10 @@
             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
             "description": "O cartão."
           },
+          "custom_dates": {
+            "type": "boolean",
+            "description": "A data foi ajustada à mão neste ciclo: nenhum recálculo mexe nela."
+          },
           "settled_amount_cents": {
             "anyOf": [
               {
@@ -10143,6 +10183,7 @@
           "pending_cents",
           "is_settled",
           "account_id",
+          "custom_dates",
           "settled_amount_cents",
           "status",
           "carried_in_cents",
@@ -10218,6 +10259,10 @@
               }
             ],
             "description": "A categoria, se houver."
+          },
+          "custom_dates": {
+            "type": "boolean",
+            "description": "A data foi ajustada à mão neste ciclo: nenhum recálculo mexe nela."
           }
         },
         "required": [
@@ -10230,7 +10275,8 @@
           "pending_cents",
           "is_settled",
           "account_id",
-          "category_id"
+          "category_id",
+          "custom_dates"
         ],
         "additionalProperties": false,
         "description": "Conta, empréstimo ou receita fora do cartão. Marcar como pago: `POST {ws}/transactions/{id}/settle`."
@@ -10629,6 +10675,7 @@
                 "pending_cents": 412350,
                 "is_settled": false,
                 "account_id": "c2000000-0000-4000-8000-000000000001",
+                "custom_dates": false,
                 "settled_amount_cents": null,
                 "status": "open",
                 "carried_in_cents": 0,
@@ -10644,7 +10691,8 @@
                 "pending_cents": 0,
                 "is_settled": true,
                 "account_id": "c2000000-0000-4000-8000-000000000003",
-                "category_id": "d3000000-0000-4000-8000-000000000002"
+                "category_id": "d3000000-0000-4000-8000-000000000002",
+                "custom_dates": false
               },
               {
                 "item_kind": "payable",
@@ -10673,7 +10721,8 @@
                 "pending_cents": 0,
                 "is_settled": true,
                 "account_id": "c2000000-0000-4000-8000-000000000003",
-                "category_id": "d3000000-0000-4000-8000-000000000013"
+                "category_id": "d3000000-0000-4000-8000-000000000013",
+                "custom_dates": false
               },
               {
                 "item_kind": "receivable",
@@ -14794,6 +14843,10 @@
             "description": "Vencimento (itens fora do cartão).",
             "type": ["string", "null"]
           },
+          "custom_dates": {
+            "type": "boolean",
+            "description": "O vencimento de um lançamento gerado (recorrente ou parcela) foi ajustado à mão neste ciclo: nenhum recálculo mexe nele."
+          },
           "settled_at": {
             "anyOf": [
               {
@@ -14947,6 +15000,7 @@
           "amount_cents",
           "occurred_on",
           "due_date",
+          "custom_dates",
           "settled_at",
           "is_settled",
           "counterparty_person_id",
@@ -14976,6 +15030,7 @@
             "amount_cents": 24000,
             "occurred_on": "2026-12-12",
             "due_date": null,
+            "custom_dates": false,
             "settled_at": null,
             "is_settled": false,
             "counterparty_person_id": null,
@@ -15086,6 +15141,10 @@
           "due_date": {
             "description": "Vencimento (itens fora do cartão).",
             "type": ["string", "null"]
+          },
+          "custom_dates": {
+            "type": "boolean",
+            "description": "O vencimento de um lançamento gerado (recorrente ou parcela) foi ajustado à mão neste ciclo: nenhum recálculo mexe nele."
           },
           "settled_at": {
             "anyOf": [
@@ -15244,6 +15303,7 @@
           "amount_cents",
           "occurred_on",
           "due_date",
+          "custom_dates",
           "settled_at",
           "is_settled",
           "counterparty_person_id",
@@ -15273,6 +15333,7 @@
             "amount_cents": 28063,
             "occurred_on": "2026-12-05",
             "due_date": null,
+            "custom_dates": false,
             "settled_at": null,
             "is_settled": false,
             "counterparty_person_id": null,
@@ -15789,10 +15850,15 @@
                 "type": "null"
               }
             ]
+          },
+          "custom_dates": {
+            "description": "`false`, sem `due_date`: descarta o ajuste do vencimento e volta ao dia do cadastro (recorrente ou conta do parcelamento).",
+            "type": "boolean",
+            "const": false
           }
         },
         "additionalProperties": false,
-        "description": "Corrige um lançamento. Parcela: só `notes` e `occurred_on` (o resto é do parcelamento).",
+        "description": "Corrige um lançamento. Parcela: só `notes`, `occurred_on` e, fora do cartão, `due_date` e `custom_dates` (o resto é do parcelamento).",
         "examples": [
           {
             "amount_cents": 26000
@@ -15806,6 +15872,12 @@
           },
           {
             "notes": "Pago pela Parceira no Pix"
+          },
+          {
+            "due_date": "2026-12-28"
+          },
+          {
+            "custom_dates": false
           }
         ]
       },
@@ -21749,7 +21821,7 @@
       "patch": {
         "summary": "Corrigir lançamento",
         "tags": ["transactions"],
-        "description": "Corrige um lançamento, inclusive o ciclo (`cycle_id`). O ciclo atual e o de destino precisam estar abertos ou planejados (`409 CYCLE_CLOSED`). Mudar valor, tipo ou regra recalcula as partes pela regra; partes manuais que ficam inválidas com o novo valor dão `422 shares_exceed_amount` (reenvie `shares`). `split_rule_id: null` com `shares: []` deixa o gasto 100% meu. **Parcela:** só `notes` e `occurred_on`; o resto é do parcelamento (`422 managed_by_installment_plan`). Referência já arquivada que não mudou não dá erro. `paid_by_person_id` num lançamento de recorrente dá `422 paid_by_with_recurring`. Demais erros como no `POST`.",
+        "description": "Corrige um lançamento, inclusive o ciclo (`cycle_id`). O ciclo atual e o de destino precisam estar abertos ou planejados (`409 CYCLE_CLOSED`). Mudar valor, tipo ou regra recalcula as partes pela regra; partes manuais que ficam inválidas com o novo valor dão `422 shares_exceed_amount` (reenvie `shares`). `split_rule_id: null` com `shares: []` deixa o gasto 100% meu. **Parcela:** só `notes`, `occurred_on` e, fora do cartão, o vencimento; o resto é do parcelamento (`422 managed_by_installment_plan`). Mudar o `due_date` de um lançamento de recorrente ou de parcela vale só para ele (`custom_dates`): o cadastro e os outros ciclos não mudam, e nenhum recálculo apaga a data. `custom_dates: false` volta à data do cadastro. Referência já arquivada que não mudou não dá erro. `paid_by_person_id` num lançamento de recorrente dá `422 paid_by_with_recurring`. Demais erros como no `POST`.",
         "requestBody": {
           "required": true,
           "content": {

@@ -51,3 +51,5 @@ export type CategoryTotal = Schemas['CategoryTotal'];
 export type Statement = Schemas['Statement'];
 export type StatementList = Schemas['StatementList'];
 export type SettleStatementBody = Schemas['SettleStatement'];
+/** Corpo de `PATCH {ws}/statements/{id}`: datas só neste ciclo (BE-157). */
+export type UpdateStatementBody = Schemas['UpdateStatement'];

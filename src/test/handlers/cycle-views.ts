@@ -71,6 +71,7 @@ export function checklistItems(ws: string, cycleId: string): ChecklistItem[] {
         ...payment,
         is_settled: payment.status === 'paid',
         account_id: s.account_id,
+        custom_dates: s.custom_dates,
         ...carried,
       };
     });
@@ -88,6 +89,7 @@ export function checklistItems(ws: string, cycleId: string): ChecklistItem[] {
       is_settled: t.settled_at !== null,
       account_id: t.account_id,
       category_id: t.category_id,
+      custom_dates: t.custom_dates,
     }));
 
   // Saldo negativo: eu devo a ela, e o item vira despesa (BE-110). O previsto do ciclo anterior

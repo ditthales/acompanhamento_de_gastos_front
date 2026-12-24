@@ -9,6 +9,7 @@ import type {
   CycleSuggestion,
   PendingItem,
   UpdatedCycle,
+  UpdateStatementBody,
 } from '@/features/cycles/types';
 import { db, inWorkspace, unscoped } from '../db';
 import {
@@ -77,7 +78,12 @@ function realignDueDates(
     Object.assign(s, { closing_date, due_date });
   }
   for (const item of db.transactions) {
-    if (item.workspace_id !== ws || item.cycle_id !== before.id || item.settled_at !== null)
+    if (
+      item.workspace_id !== ws ||
+      item.cycle_id !== before.id ||
+      item.settled_at !== null ||
+      item.custom_dates
+    )
       continue;
     const day = inWorkspace(db.recurring, ws).find(
       (r) => r.id === item.recurring_template_id,
@@ -362,6 +368,33 @@ export const cycleHandlers: RequestHandler[] = [
       return notFound();
     }
     return HttpResponse.json({ items: cycleStatements(auth.ws, String(params.id)) });
+  }),
+
+  /** Datas da fatura só neste ciclo (BE-157); `custom_dates: false` volta às do cartão. */
+  http.patch(wsUrl('/statements/:id'), async ({ request, params }) => {
+    const auth = access(request, params.ws, 'editor');
+    if ('error' in auth) return auth.error;
+    const statement = db.statements.find((s) => s.workspace_id === auth.ws && s.id === params.id);
+    if (!statement) return notFound();
+    const cycle = db.cycles.find((c) => c.id === statement.cycle_id)!;
+    if (cycle.status === 'closed') return errorResponse(409, 'CYCLE_CLOSED');
+    const body = (await request.json()) as UpdateStatementBody;
+    if (body.custom_dates === false) {
+      const card = db.accounts.find((a) => a.id === statement.account_id)!;
+      Object.assign(statement, { ...statementDates(cycle, card), custom_dates: false });
+    } else {
+      const closing = body.closing_date ?? statement.closing_date;
+      const due = body.due_date ?? statement.due_date;
+      if (closing && due && due <= closing) {
+        return errorResponse(400, 'VALIDATION_ERROR', [
+          { field: 'due_date', issue: 'must be after closing_date' },
+        ]);
+      }
+      Object.assign(statement, { closing_date: closing, due_date: due, custom_dates: true });
+    }
+    return HttpResponse.json(
+      cycleStatements(auth.ws, statement.cycle_id).find((s) => s.id === statement.id),
+    );
   }),
 
   /** Pagar a fatura (BE-062) e desfazer (BE-063). Ciclo fechado: `409 CYCLE_CLOSED`. */

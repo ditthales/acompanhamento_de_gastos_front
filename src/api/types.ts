@@ -5267,7 +5267,7 @@ export interface paths {
     head?: never;
     /**
      * Corrigir lançamento
-     * @description Corrige um lançamento, inclusive o ciclo (`cycle_id`). O ciclo atual e o de destino precisam estar abertos ou planejados (`409 CYCLE_CLOSED`). Mudar valor, tipo ou regra recalcula as partes pela regra; partes manuais que ficam inválidas com o novo valor dão `422 shares_exceed_amount` (reenvie `shares`). `split_rule_id: null` com `shares: []` deixa o gasto 100% meu. **Parcela:** só `notes` e `occurred_on`; o resto é do parcelamento (`422 managed_by_installment_plan`). Referência já arquivada que não mudou não dá erro. `paid_by_person_id` num lançamento de recorrente dá `422 paid_by_with_recurring`. Demais erros como no `POST`.
+     * @description Corrige um lançamento, inclusive o ciclo (`cycle_id`). O ciclo atual e o de destino precisam estar abertos ou planejados (`409 CYCLE_CLOSED`). Mudar valor, tipo ou regra recalcula as partes pela regra; partes manuais que ficam inválidas com o novo valor dão `422 shares_exceed_amount` (reenvie `shares`). `split_rule_id: null` com `shares: []` deixa o gasto 100% meu. **Parcela:** só `notes`, `occurred_on` e, fora do cartão, o vencimento; o resto é do parcelamento (`422 managed_by_installment_plan`). Mudar o `due_date` de um lançamento de recorrente ou de parcela vale só para ele (`custom_dates`): o cadastro e os outros ciclos não mudam, e nenhum recálculo apaga a data. `custom_dates: false` volta à data do cadastro. Referência já arquivada que não mudou não dá erro. `paid_by_person_id` num lançamento de recorrente dá `422 paid_by_with_recurring`. Demais erros como no `POST`.
      */
     patch: {
       parameters: {
@@ -8862,6 +8862,8 @@ export interface components {
        * @description O cartão.
        */
       account_id: string;
+      /** @description A data foi ajustada à mão neste ciclo: nenhum recálculo mexe nela. */
+      custom_dates: boolean;
       /** @description Total já pago; `null` se não há pagamento registrado. */
       settled_amount_cents: number | null;
       /**
@@ -8902,6 +8904,8 @@ export interface components {
       account_id: string | null;
       /** @description A categoria, se houver. */
       category_id: string | null;
+      /** @description A data foi ajustada à mão neste ciclo: nenhum recálculo mexe nela. */
+      custom_dates: boolean;
     };
     /** @description Valor a receber de uma pessoa: `owed_cents − settled_cents`, menos a minha parte no que ela pagou, mais `carried_in_cents` e `forecast_in_cents`. Com combinado, `amount_cents` é o saldo inteiro e `pending_cents` o que ainda conta no ciclo. Quitar: `POST {ws}/settlements` com `amount_cents` = `pending_cents`. Nada pendente vem como quitado; saldo negativo (eu devo a ela) vem como `payable`. */
     ChecklistReceivableItemInput: {
@@ -9041,6 +9045,7 @@ export interface components {
      *           "pending_cents": 412350,
      *           "is_settled": false,
      *           "account_id": "c2000000-0000-4000-8000-000000000001",
+     *           "custom_dates": false,
      *           "settled_amount_cents": null,
      *           "status": "open",
      *           "carried_in_cents": 0,
@@ -9056,7 +9061,8 @@ export interface components {
      *           "pending_cents": 0,
      *           "is_settled": true,
      *           "account_id": "c2000000-0000-4000-8000-000000000003",
-     *           "category_id": "d3000000-0000-4000-8000-000000000002"
+     *           "category_id": "d3000000-0000-4000-8000-000000000002",
+     *           "custom_dates": false
      *         },
      *         {
      *           "item_kind": "payable",
@@ -9085,7 +9091,8 @@ export interface components {
      *           "pending_cents": 0,
      *           "is_settled": true,
      *           "account_id": "c2000000-0000-4000-8000-000000000003",
-     *           "category_id": "d3000000-0000-4000-8000-000000000013"
+     *           "category_id": "d3000000-0000-4000-8000-000000000013",
+     *           "custom_dates": false
      *         },
      *         {
      *           "item_kind": "receivable",
@@ -11020,6 +11027,7 @@ export interface components {
      *       "amount_cents": 24000,
      *       "occurred_on": "2026-12-12",
      *       "due_date": null,
+     *       "custom_dates": false,
      *       "settled_at": null,
      *       "is_settled": false,
      *       "counterparty_person_id": null,
@@ -11062,6 +11070,8 @@ export interface components {
       occurred_on: string;
       /** @description Vencimento (itens fora do cartão). */
       due_date: string | null;
+      /** @description O vencimento de um lançamento gerado (recorrente ou parcela) foi ajustado à mão neste ciclo: nenhum recálculo mexe nele. */
+      custom_dates: boolean;
       /** @description Quando foi marcado como pago (fora do cartão). */
       settled_at: string | null;
       /** @description Pago. Cartão de crédito: a fatura do ciclo está quitada (paga em parte não conta). Outras contas: `settled_at` preenchido. */
@@ -11109,6 +11119,7 @@ export interface components {
      *       "amount_cents": 28063,
      *       "occurred_on": "2026-12-05",
      *       "due_date": null,
+     *       "custom_dates": false,
      *       "settled_at": null,
      *       "is_settled": false,
      *       "counterparty_person_id": null,
@@ -11151,6 +11162,8 @@ export interface components {
       occurred_on: string;
       /** @description Vencimento (itens fora do cartão). */
       due_date: string | null;
+      /** @description O vencimento de um lançamento gerado (recorrente ou parcela) foi ajustado à mão neste ciclo: nenhum recálculo mexe nele. */
+      custom_dates: boolean;
       /** @description Quando foi marcado como pago (fora do cartão). */
       settled_at: string | null;
       /** @description Pago. Cartão de crédito: a fatura do ciclo está quitada (paga em parte não conta). Outras contas: `settled_at` preenchido. */
@@ -11344,7 +11357,7 @@ export interface components {
       notes?: string | null;
     };
     /**
-     * @description Corrige um lançamento. Parcela: só `notes` e `occurred_on` (o resto é do parcelamento).
+     * @description Corrige um lançamento. Parcela: só `notes`, `occurred_on` e, fora do cartão, `due_date` e `custom_dates` (o resto é do parcelamento).
      * @example {
      *       "amount_cents": 26000
      *     }
@@ -11357,6 +11370,12 @@ export interface components {
      *     }
      * @example {
      *       "notes": "Pago pela Parceira no Pix"
+     *     }
+     * @example {
+     *       "due_date": "2026-12-28"
+     *     }
+     * @example {
+     *       "custom_dates": false
      *     }
      */
     UpdateTransactionInput: {
@@ -11397,6 +11416,11 @@ export interface components {
         amount_cents: number;
       }[];
       notes?: string | null;
+      /**
+       * @description `false`, sem `due_date`: descarta o ajuste do vencimento e volta ao dia do cadastro (recorrente ou conta do parcelamento).
+       * @constant
+       */
+      custom_dates?: false;
     };
     /**
      * @description Dados do pagamento do lançamento. O corpo pode ser omitido.
@@ -12576,6 +12600,8 @@ export interface components {
        * @description O cartão.
        */
       account_id: string;
+      /** @description A data foi ajustada à mão neste ciclo: nenhum recálculo mexe nela. */
+      custom_dates: boolean;
       /** @description Total já pago; `null` se não há pagamento registrado. */
       settled_amount_cents: number | null;
       /**
@@ -12616,6 +12642,8 @@ export interface components {
       account_id: string | null;
       /** @description A categoria, se houver. */
       category_id: string | null;
+      /** @description A data foi ajustada à mão neste ciclo: nenhum recálculo mexe nela. */
+      custom_dates: boolean;
     };
     /** @description Valor a receber de uma pessoa: `owed_cents − settled_cents`, menos a minha parte no que ela pagou, mais `carried_in_cents` e `forecast_in_cents`. Com combinado, `amount_cents` é o saldo inteiro e `pending_cents` o que ainda conta no ciclo. Quitar: `POST {ws}/settlements` com `amount_cents` = `pending_cents`. Nada pendente vem como quitado; saldo negativo (eu devo a ela) vem como `payable`. */
     ChecklistReceivableItem: {
@@ -12755,6 +12783,7 @@ export interface components {
      *           "pending_cents": 412350,
      *           "is_settled": false,
      *           "account_id": "c2000000-0000-4000-8000-000000000001",
+     *           "custom_dates": false,
      *           "settled_amount_cents": null,
      *           "status": "open",
      *           "carried_in_cents": 0,
@@ -12770,7 +12799,8 @@ export interface components {
      *           "pending_cents": 0,
      *           "is_settled": true,
      *           "account_id": "c2000000-0000-4000-8000-000000000003",
-     *           "category_id": "d3000000-0000-4000-8000-000000000002"
+     *           "category_id": "d3000000-0000-4000-8000-000000000002",
+     *           "custom_dates": false
      *         },
      *         {
      *           "item_kind": "payable",
@@ -12799,7 +12829,8 @@ export interface components {
      *           "pending_cents": 0,
      *           "is_settled": true,
      *           "account_id": "c2000000-0000-4000-8000-000000000003",
-     *           "category_id": "d3000000-0000-4000-8000-000000000013"
+     *           "category_id": "d3000000-0000-4000-8000-000000000013",
+     *           "custom_dates": false
      *         },
      *         {
      *           "item_kind": "receivable",
@@ -14734,6 +14765,7 @@ export interface components {
      *       "amount_cents": 24000,
      *       "occurred_on": "2026-12-12",
      *       "due_date": null,
+     *       "custom_dates": false,
      *       "settled_at": null,
      *       "is_settled": false,
      *       "counterparty_person_id": null,
@@ -14776,6 +14808,8 @@ export interface components {
       occurred_on: string;
       /** @description Vencimento (itens fora do cartão). */
       due_date: string | null;
+      /** @description O vencimento de um lançamento gerado (recorrente ou parcela) foi ajustado à mão neste ciclo: nenhum recálculo mexe nele. */
+      custom_dates: boolean;
       /** @description Quando foi marcado como pago (fora do cartão). */
       settled_at: string | null;
       /** @description Pago. Cartão de crédito: a fatura do ciclo está quitada (paga em parte não conta). Outras contas: `settled_at` preenchido. */
@@ -14823,6 +14857,7 @@ export interface components {
      *       "amount_cents": 28063,
      *       "occurred_on": "2026-12-05",
      *       "due_date": null,
+     *       "custom_dates": false,
      *       "settled_at": null,
      *       "is_settled": false,
      *       "counterparty_person_id": null,
@@ -14865,6 +14900,8 @@ export interface components {
       occurred_on: string;
       /** @description Vencimento (itens fora do cartão). */
       due_date: string | null;
+      /** @description O vencimento de um lançamento gerado (recorrente ou parcela) foi ajustado à mão neste ciclo: nenhum recálculo mexe nele. */
+      custom_dates: boolean;
       /** @description Quando foi marcado como pago (fora do cartão). */
       settled_at: string | null;
       /** @description Pago. Cartão de crédito: a fatura do ciclo está quitada (paga em parte não conta). Outras contas: `settled_at` preenchido. */
@@ -15058,7 +15095,7 @@ export interface components {
       notes?: string | null;
     };
     /**
-     * @description Corrige um lançamento. Parcela: só `notes` e `occurred_on` (o resto é do parcelamento).
+     * @description Corrige um lançamento. Parcela: só `notes`, `occurred_on` e, fora do cartão, `due_date` e `custom_dates` (o resto é do parcelamento).
      * @example {
      *       "amount_cents": 26000
      *     }
@@ -15071,6 +15108,12 @@ export interface components {
      *     }
      * @example {
      *       "notes": "Pago pela Parceira no Pix"
+     *     }
+     * @example {
+     *       "due_date": "2026-12-28"
+     *     }
+     * @example {
+     *       "custom_dates": false
      *     }
      */
     UpdateTransaction: {
@@ -15111,6 +15154,11 @@ export interface components {
         amount_cents: number;
       }[];
       notes?: string | null;
+      /**
+       * @description `false`, sem `due_date`: descarta o ajuste do vencimento e volta ao dia do cadastro (recorrente ou conta do parcelamento).
+       * @constant
+       */
+      custom_dates?: false;
     };
     /**
      * @description Dados do pagamento do lançamento. O corpo pode ser omitido.
