@@ -349,14 +349,18 @@ Alias `@/` aponta para `src/`.
   quando a linha aparece na tela (`useSeen`, com `IntersectionObserver`). O ciclo atual tem um
   filete teal (`highlight` do `DataTable`). "Editar" (só `editor`) abre um diálogo com nome, datas
   e notas e manda no `PATCH` só o que mudou; em ciclo fechado as datas ficam travadas e nunca vão.
+  Trocar o início leva o fim à véspera do salário seguinte e atualiza o nome automático, até o
+  usuário mexer no fim ou no nome (FE-118). Com datas novas, o diálogo avisa que os vencimentos
+  pendentes são recalculados, e o toast diz quantos mudaram (`due_dates_updated`, BE-156).
   `CYCLE_OVERLAP` marca os dois campos de data; `transactions_outside_range > 0` mostra um aviso
   com link para os lançamentos do ciclo. "Novo ciclo" (só `editor`) abre o diálogo de FE-031. O
   menu de cada linha (só `editor`) tem "Editar" e a ação de status de FE-032.
 - **Novo ciclo** (FE-031): diálogo montado no `Layout`, aberto de qualquer tela por
   `?dialog=novo-ciclo` (com `&mes=YYYY-MM` vem com o mês escolhido). Os padrões ficam em
-  `features/cycles/lib/cycle-defaults.ts`, iguais aos do backend (BE-052): mês seguinte ao de
-  maior `reference_month`, início no dia seguinte ao fim do ciclo anterior (sem anterior, dia 1),
-  fim = início + 1 mês − 1 dia, rótulo por `defaultLabel` até o usuário editar o nome. O `POST`
+  `features/cycles/lib/cycle-defaults.ts`, do dia do salário à véspera do seguinte: mês
+  seguinte ao de maior `reference_month`, início no dia seguinte ao fim do ciclo anterior (sem
+  anterior, dia 1; mês que pula outros leva o início junto), fim na véspera do mesmo dia no mês
+  seguinte (dia 30 volta a ser 30 depois de fevereiro), rótulo por `defaultLabel` até o usuário editar o nome. O `POST`
   leva os valores explícitos. "Tornar atual" com ciclo aberto avisa que ele será fechado e manda
   `close_current: true`; `OPEN_CYCLE_EXISTS` oferece "Fechar o atual e abrir este". O aviso final
   conta os recorrentes, as parcelas e os saldos trazidos de ciclos fechados (`generated.carryovers`).

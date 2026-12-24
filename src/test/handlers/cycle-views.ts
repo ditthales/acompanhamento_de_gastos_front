@@ -242,6 +242,7 @@ export function cycleStatements(ws: string, cycleId: string): Statement[] {
         account_name: s.account_name,
         closing_date: s.closing_date,
         due_date: s.due_date,
+        custom_dates: s.custom_dates,
         settled_at: s.settled_at,
         amount_cents: amount,
         ...statementPayment(s, amount, carried.carried_out_cents),

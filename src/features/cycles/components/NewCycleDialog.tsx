@@ -28,7 +28,7 @@ import { useWorkspace } from '@/features/workspace/api';
 import { t } from '@/i18n/pt-BR';
 import { defaultLabel, toIsoDate } from '@/lib/dates';
 import { useCreateCycle, useCycle, useRecentCycles } from '../api';
-import { defaultDates, defaultReferenceMonth } from '../lib/cycle-defaults';
+import { defaultDates, defaultEnd, defaultReferenceMonth } from '../lib/cycle-defaults';
 import {
   newCycleSchema,
   toCreateCycleBody,
@@ -118,6 +118,8 @@ function NewCycleForm({
   const [openExists, setOpenExists] = useState(false);
   /** O usuário mexeu no nome: as datas deixam de recalcular o rótulo. */
   const labelTouched = useRef(false);
+  /** O usuário escolheu o fim: o início deixa de levá-lo junto (FE-118). */
+  const endTouched = useRef(false);
 
   const initialMonth = month ? `${month}-01` : defaultReferenceMonth(cycles, todayIso());
   const initial = defaultDates(cycles, initialMonth);
@@ -155,6 +157,7 @@ function NewCycleForm({
   const onMonthChange = (value: string) => {
     if (!/^\d{4}-\d{2}$/.test(value)) return;
     const next = defaultDates(cycles, `${value}-01`);
+    endTouched.current = false;
     setValue('start_date', next.start_date);
     setValue('end_date', next.end_date);
     relabel();
@@ -258,30 +261,38 @@ function NewCycleForm({
             onMonthChange(event.currentTarget.value);
           }}
         />
-        <SimpleGrid cols={2} spacing="sm">
-          <TextInput
-            type="date"
-            label={t('cycles.create.start')}
-            required
-            error={errors.start_date?.message}
-            {...startField}
-            onChange={(event) => {
-              void startField.onChange(event);
-              relabel();
-            }}
-          />
-          <TextInput
-            type="date"
-            label={t('cycles.create.end')}
-            required
-            error={errors.end_date?.message}
-            {...endField}
-            onChange={(event) => {
-              void endField.onChange(event);
-              relabel();
-            }}
-          />
-        </SimpleGrid>
+        <Stack gap={6}>
+          <SimpleGrid cols={2} spacing="sm">
+            <TextInput
+              type="date"
+              label={t('cycles.create.start')}
+              required
+              error={errors.start_date?.message}
+              {...startField}
+              onChange={(event) => {
+                void startField.onChange(event);
+                const { value } = event.currentTarget;
+                if (value && !endTouched.current) setValue('end_date', defaultEnd(value));
+                relabel();
+              }}
+            />
+            <TextInput
+              type="date"
+              label={t('cycles.create.end')}
+              required
+              error={errors.end_date?.message}
+              {...endField}
+              onChange={(event) => {
+                endTouched.current = true;
+                void endField.onChange(event);
+                relabel();
+              }}
+            />
+          </SimpleGrid>
+          <Text size="sm" c="dimmed">
+            {t('cycles.salaryPeriod')}
+          </Text>
+        </Stack>
         <TextInput
           label={t('cycles.create.label')}
           description={t('cycles.create.labelHint')}
