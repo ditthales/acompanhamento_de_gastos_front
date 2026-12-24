@@ -11,6 +11,7 @@ import type {
 import { dayInCycle } from '@/lib/dates';
 import { db, inWorkspace, unscoped, type Scoped } from '../db';
 import { makeTransaction } from '../factories';
+import { settledByPerson } from '../person-balances';
 import { effectiveSettled } from './cycle-views';
 import {
   access,
@@ -108,7 +109,12 @@ function matches(t: Transaction, q: URLSearchParams, ws: string): boolean {
     if (!categories.some((c) => ids.includes(c))) return false;
   }
   const person = q.get('person_id');
-  if (person && t.paid_by_person_id !== person && !t.shares.some((s) => s.person_id === person)) {
+  if (
+    person &&
+    t.paid_by_person_id !== person &&
+    t.counterparty_person_id !== person &&
+    !t.shares.some((s) => s.person_id === person)
+  ) {
     return false;
   }
   const installments = q.get('installments');
@@ -294,11 +300,12 @@ export const transactionHandlers: RequestHandler[] = [
     if (settleError) return settleError;
     const text = await request.text();
     const body = (text ? JSON.parse(text) : {}) as { settled_at?: string };
-    if (tx.settled_at === null) {
+    // Já quitado pela conta da pessoa: nada a fazer (BE-168).
+    if (tx.settled_at === null && !settledByPerson(auth.ws, tx)) {
       tx.settled_at = body.settled_at ?? now();
       tx.is_settled = true;
     }
-    return HttpResponse.json(unscoped(tx));
+    return HttpResponse.json({ ...unscoped(tx), is_settled: true });
   }),
 
   http.delete(wsUrl('/transactions/:id/settle'), ({ request, params }) => {
@@ -309,6 +316,7 @@ export const transactionHandlers: RequestHandler[] = [
     const settleError = settleGuard(auth.ws, tx);
     if (settleError) return settleError;
     if (tx.paid_by_person_id) return businessRule('paid_by_always_settled');
+    if (settledByPerson(auth.ws, tx)) return businessRule('settled_with_person');
     tx.settled_at = null;
     tx.is_settled = false;
     return HttpResponse.json(unscoped(tx));

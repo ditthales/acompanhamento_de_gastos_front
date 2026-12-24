@@ -115,16 +115,14 @@ describe('Painel: Checklist (FE-041)', () => {
     expect(within(section).getByRole('checkbox', { name: 'Marcar Inter como pago' })).toBeChecked();
   });
 
-  it('receivable mostra o detalhe das partes, com link para o extrato', async () => {
+  it('receivable tem link para o extrato, já no ciclo', async () => {
     const { section } = await renderDashboard();
     const partner = itemOf(section, 'Parceira');
     expect(within(partner).getByRole('link', { name: 'Parceira' })).toHaveAttribute(
       'href',
-      `/pessoas/${SEED.people.partner}`,
+      `/pessoas/${SEED.people.partner}?ciclo=${SEED.cycles.open}`,
     );
-    expect(
-      within(partner).getByText(`${money(9600)} em partes − ${money(0)} já pagos`),
-    ).toBeVisible();
+    expect(partner).toHaveTextContent(money(9600));
   });
 
   it('erro 409 reverte a caixa e mostra a mensagem', async () => {
@@ -328,11 +326,19 @@ describe('Checklist separa "pagar a" de "receber de" (FE-080)', () => {
       .getAllByRole('listitem')
       .find((item) => within(item).queryByRole('link', { name: 'Pagar a Bruno' }) !== null)!;
     expect(li).toHaveTextContent(`Pagar a Bruno${money(3000)}`);
-    expect(within(li).getByRole('link')).toHaveAttribute('href', `/pessoas/${SEED.people.friend}`);
-    expect(within(column(section, 'Receitas')).queryByText(/Bruno/)).toBeNull();
+    expect(within(li).getByRole('link')).toHaveAttribute(
+      'href',
+      `/pessoas/${SEED.people.friend}?ciclo=${SEED.cycles.open}`,
+    );
+    // O que ele já pagou é outro item, nas receitas, marcado.
+    expect(
+      within(column(section, 'Receitas')).getByRole('checkbox', {
+        name: 'Marcar Bruno como recebido',
+      }),
+    ).toBeChecked();
   });
 
-  it('a caixa abre o acerto como "Paguei a", com o valor; salvar zera o item e o resumo', async () => {
+  it('a caixa abre o acerto como "Paguei a", com o valor; salvar marca o item e tira do que falta', async () => {
     const before = cycleSummary(SEED_WS, SEED.cycles.open).pending_expense_cents;
     const { user, section } = await renderDashboard();
     await user.click(await payBox(section));
@@ -349,7 +355,7 @@ describe('Checklist separa "pagar a" de "receber de" (FE-080)', () => {
     await user.click(submit);
     await waitFor(() => expect(db.settlements.at(-1)!.amount_cents).toBe(-3000));
     await waitFor(() =>
-      expect(within(section).queryByRole('checkbox', { name: BRUNO })).not.toBeInTheDocument(),
+      expect(within(section).getByRole('checkbox', { name: BRUNO })).toBeChecked(),
     );
     expect(window.location.search).toBe('');
     const summary = screen.getByRole('region', { name: 'Resumo do mês' });
@@ -365,6 +371,32 @@ describe('Checklist separa "pagar a" de "receber de" (FE-080)', () => {
     await user.click(await screen.findByRole('option', { name: 'Parceira' }));
     expect(within(dialog).getByRole('textbox', { name: /^Valor/ })).toHaveValue('');
     expect(await within(dialog).findByRole('radio', { name: 'Recebi de Parceira' })).toBeChecked();
+  });
+
+  it('receita com pagador entra no item da pessoa, com o vencimento, e não solta (FE-127)', async () => {
+    db.transactions.push({
+      ...makeTransaction({
+        id: mockId('transaction', 127),
+        type: 'income',
+        description: 'Reembolso',
+        cycle_id: SEED.cycles.open,
+        account_id: null,
+        amount_cents: 20000,
+        my_amount_cents: 20000,
+        due_date: '2026-12-20',
+        settled_at: null,
+        is_settled: false,
+        counterparty_person_id: SEED.people.partner,
+      }),
+      workspace_id: SEED_WS,
+    });
+    const { section, container } = await renderDashboard();
+    const incomes = column(section, 'Receitas');
+    expect(within(incomes).queryByText(/Reembolso/)).toBeNull();
+    const partner = itemOf(section, 'Parceira');
+    expect(partner).toHaveTextContent(money(29600));
+    expect(partner).toHaveTextContent('20/12/2026');
+    expect(await axe(container)).toHaveNoViolations();
   });
 
   it('sentido e valor inválidos na URL são ignorados', async () => {

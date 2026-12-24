@@ -2,6 +2,7 @@ import { UnstyledButton, VisuallyHidden } from '@mantine/core';
 import { IconCheck } from '@tabler/icons-react';
 import { t } from '@/i18n/pt-BR';
 import { formatDate } from '@/lib/dates';
+import { settledWithPerson } from '../lib/settled';
 import type { Transaction } from '../types';
 import classes from './Transactions.module.css';
 
@@ -17,6 +18,7 @@ export interface SettleBadgeProps {
 /**
  * O `pg` da planilha numa linha fora de cartão (FE-054): selo "Pendente"/"Pago" (ou "Recebido",
  * em receita) que alterna ao clicar, com o vencimento ao lado. Vencido e pendente fica em vermelho.
+ * Quitado por um acerto com a pessoa (FE-127) é só leitura: o que se desfaz é o acerto.
  */
 export function SettleBadge({ transaction: tx, today, canSettle, onToggle }: SettleBadgeProps) {
   const settled = tx.is_settled;
@@ -34,7 +36,7 @@ export function SettleBadge({ transaction: tx, today, canSettle, onToggle }: Set
 
   return (
     <span className={classes.settle} data-overdue={overdue || undefined}>
-      {canSettle ? (
+      {canSettle && !settledWithPerson(tx) ? (
         <UnstyledButton
           className={classes.settleBadge}
           data-settled={settled || undefined}

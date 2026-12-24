@@ -123,6 +123,7 @@ export function TransactionsPage() {
           ? undefined
           : (people.find((p) => p.id === tx.paid_by_person_id)?.name ?? '')
       }
+      counterpartyName={people.find((p) => p.id === tx.counterparty_person_id)?.name}
       editHref={editHref(tx.id)}
       settle={settleOf(tx)}
     />

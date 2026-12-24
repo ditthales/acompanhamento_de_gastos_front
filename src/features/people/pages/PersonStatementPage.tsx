@@ -51,8 +51,8 @@ function Total({ name, cents }: { name: string; cents: number }) {
 
 /**
  * `/pessoas/:personId` (FE-070): o extrato de uma pessoa. O saldo total no topo e, ciclo a ciclo,
- * quanto ela devia, quanto pagou e o que sobrou; abrir um ciclo mostra as partes, os acertos, o que
- * ela pagou e as transferências, com link para o outro ciclo (`?ciclo=`, FE-084).
+ * o que ela paga, o que eu pago e o que sobrou; abrir um ciclo mostra os itens de cada lado, os
+ * acertos e as transferências, com link para o outro ciclo (`?ciclo=`, FE-084).
  */
 export function PersonStatementPage() {
   const { personId } = useParams();

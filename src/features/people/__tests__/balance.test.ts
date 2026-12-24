@@ -5,7 +5,8 @@ import { balanceLines, linkedCycles, type BalanceAmounts } from '../balance';
 const zero: BalanceAmounts = {
   owed_cents: 0,
   i_owe_cents: 0,
-  settled_cents: 0,
+  received_cents: 0,
+  paid_cents: 0,
   carried_in_cents: 0,
   carried_out_cents: 0,
   forecast_in_cents: 0,
@@ -24,7 +25,8 @@ describe('balanceLines (FE-084)', () => {
       expect(sum(b)).toBe(
         b.owed_cents -
           b.i_owe_cents -
-          b.settled_cents +
+          b.received_cents +
+          b.paid_cents +
           b.carried_in_cents -
           b.carried_out_cents +
           b.forecast_in_cents,
@@ -33,7 +35,7 @@ describe('balanceLines (FE-084)', () => {
   });
 
   it('acerto que eu paguei soma, com outro nome', () => {
-    expect(balanceLines({ ...zero, i_owe_cents: 3000, settled_cents: -1000 })).toEqual([
+    expect(balanceLines({ ...zero, i_owe_cents: 3000, paid_cents: 1000 })).toEqual([
       { kind: 'iOwe', cents: -3000 },
       { kind: 'paidByMe', cents: 1000 },
     ]);
@@ -47,6 +49,7 @@ const cycle = (month: number, status: Cycle['status'], amounts: Partial<Cycle> =
   label: `m${month}`,
   reference_month: `2026-${String(month).padStart(2, '0')}-01`,
   status,
+  settled_cents: 0,
   balance_cents: 0,
   agreed_cents: null,
   pending_cents: 0,
