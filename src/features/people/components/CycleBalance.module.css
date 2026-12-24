@@ -193,6 +193,14 @@
   overflow-wrap: anywhere;
 }
 
+/* "3 de 12", ao lado do nome de uma parcela. */
+.installment {
+  margin-inline-start: 0.25rem;
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
 .origin {
   display: block;
   font-size: var(--mantine-font-size-xs);

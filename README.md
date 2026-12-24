@@ -305,7 +305,8 @@ Alias `@/` aponta para `src/`.
 - **Extrato da pessoa** (`/pessoas/:personId`, FE-070): o saldo total numa frase ("Parceira te deve
   R$ 682,10") e, por ciclo, "Te paga", "Você paga" e o que sobrou, tudo de `GET …/people/{id}/balances`
   (`usePersonBalances`, `keys.personBalances`, abaixo de `keys.people`, então qualquer escrita que
-  invalida as pessoas atualiza o extrato). "Mostrar ciclos zerados" fica na URL (`?zerados=1`).
+  invalida as pessoas atualiza o extrato). "Mostrar ciclos zerados" fica na URL (`?zerados=1`). Parcela dividida mostra
+  "3 de 12" ao lado do nome (FE-133).
   Abrir um ciclo busca `?cycle_id=` (chave própria) e mostra os dois lados da conta (`PersonLedger`,
   FE-127): o que ela te paga (partes e receitas) e o que você paga a ela (a sua parte no que ela pagou
   e as despesas para ela), cada um com o total igual ao da linha. Depois vêm os acertos, as

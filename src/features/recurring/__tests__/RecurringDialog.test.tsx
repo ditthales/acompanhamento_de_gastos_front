@@ -49,6 +49,12 @@ function spyPosts() {
 const field = (within_: HTMLElement, name: string | RegExp) =>
   within(within_).getByRole('textbox', { name });
 
+/** Cola em vez de digitar: uma tecla por vez, num formulário grande, deixa o teste lento. */
+async function fill(user: User, input: HTMLElement, value: string) {
+  await user.click(input);
+  await user.paste(value);
+}
+
 async function openEntry(cycleId: string = SEED.cycles.open) {
   const utils = renderAt(`/ciclos/${cycleId}?dialog=lancamento`);
   const entry = await screen.findByRole('dialog', { name: 'Novo lançamento' });
@@ -66,8 +72,8 @@ describe('"É recorrente?" no lançamento (FE-129)', () => {
   it('leva tudo o que foi digitado, com a divisão manual, e cria só o recorrente', async () => {
     const posts = spyPosts();
     const { user, entry } = await openEntry();
-    await user.type(field(entry, 'Descrição'), 'Internet');
-    await user.type(field(entry, 'Valor'), '120');
+    await fill(user, field(entry, 'Descrição'), 'Internet');
+    await fill(user, field(entry, 'Valor'), '120');
     await user.click(within(entry).getByRole('button', { name: 'Mais opções' }));
     fireEvent.change(within(entry).getByLabelText('Vencimento'), {
       target: { value: '2026-12-09' },
@@ -77,7 +83,7 @@ describe('"É recorrente?" no lançamento (FE-129)', () => {
     await user.click(within(entry).getByRole('button', { name: 'Adicionar pessoa' }));
     await user.click(within(entry).getByRole('combobox', { name: 'Pessoa' }));
     await user.click(await screen.findByRole('option', { name: 'Parceira' }));
-    await user.type(field(entry, 'Valor de Parceira'), '45');
+    await fill(user, field(entry, 'Valor de Parceira'), '45');
 
     const dialog = await goRecurring(user, entry);
     expect(screen.queryByRole('dialog', { name: 'Novo lançamento' })).toBeNull();
