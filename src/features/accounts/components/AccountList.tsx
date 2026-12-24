@@ -16,13 +16,15 @@ import {
   verticalListSortingStrategy,
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { ActionIcon, Badge, Group, Stack, Text, Title, Tooltip } from '@mantine/core';
+import { ActionIcon, Badge, Button, Group, Stack, Text, Title, Tooltip } from '@mantine/core';
 import { IconGripVertical, IconPencil } from '@tabler/icons-react';
 import { useId, type CSSProperties, type ReactNode } from 'react';
 import { ArchiveAction } from '@/components/registry/ArchiveAction';
 import { MoneyText } from '@/components/MoneyText';
 import { t } from '@/i18n/pt-BR';
 import { colorOrNeutral } from '@/lib/color';
+import type { InstallmentPlan } from '@/features/installments/types';
+import { loanDetail, loanWithoutPlans } from '../loan';
 import { ACCOUNT_GROUPS, byAccountOrder } from '../order';
 import type { Account } from '../types';
 import classes from './AccountList.module.css';
@@ -30,10 +32,14 @@ import classes from './AccountList.module.css';
 export interface AccountListProps {
   /** Contas a mostrar (já filtradas pela busca e pelo "Mostrar arquivados"). */
   accounts: Account[];
+  /** Parcelamentos, para dizer se o empréstimo já entra nas despesas (FE-124). */
+  plans: InstallmentPlan[] | undefined;
   canEdit: boolean;
   /** Arrastar ligado (desligado durante a busca). */
   sortable: boolean;
   onEdit: (account: Account) => void;
+  /** "Informar parcelas" de um empréstimo que não tem nenhuma. */
+  onFillLoan: (account: Account) => void;
   onArchive: (account: Account) => Promise<unknown>;
   onRestore: (account: Account) => Promise<unknown>;
   /** Soltou `activeId` no lugar de `overId` (mesmo grupo). */
@@ -60,9 +66,11 @@ export function AccountList(props: AccountListProps) {
 function AccountGroup({
   title,
   items,
+  plans,
   canEdit,
   sortable,
   onEdit,
+  onFillLoan,
   onArchive,
   onRestore,
   onMove,
@@ -100,7 +108,7 @@ function AccountGroup({
     if (over && a.id !== over.id) onMove(String(a.id), String(over.id));
   };
 
-  const rowProps = { canEdit, onEdit, onArchive, onRestore };
+  const rowProps = { plans, canEdit, onEdit, onFillLoan, onArchive, onRestore };
 
   return (
     <section aria-labelledby={headingId} className={classes.group}>
@@ -138,8 +146,10 @@ function AccountGroup({
 
 interface RowProps {
   account: Account;
+  plans: InstallmentPlan[] | undefined;
   canEdit: boolean;
   onEdit: (account: Account) => void;
+  onFillLoan: (account: Account) => void;
   onArchive: (account: Account) => Promise<unknown>;
   onRestore: (account: Account) => Promise<unknown>;
 }
@@ -182,8 +192,10 @@ function SortableRow({ draggable, ...props }: RowProps & { draggable: boolean })
 
 function AccountRow({
   account,
+  plans,
   canEdit,
   onEdit,
+  onFillLoan,
   onArchive,
   onRestore,
   rowRef,
@@ -199,6 +211,9 @@ function AccountRow({
   const archived = account.archived_at !== null;
   const card = account.kind === 'credit_card';
   const color = colorOrNeutral(account.color);
+
+  const installment = loanDetail(account, plans);
+  const missing = loanWithoutPlans(account, plans);
 
   let days: string | null = null;
   if (card && account.closing_day !== null && account.due_day !== null) {
@@ -232,6 +247,28 @@ function AccountRow({
           <Text size="sm" c="dimmed" truncate>
             {account.institution}
           </Text>
+        )}
+        {installment && (
+          <Text size="sm" c="dimmed">
+            {installment}
+          </Text>
+        )}
+        {missing && (
+          <Group gap="xs" mt={2}>
+            <Text size="sm" c="orange.8">
+              {t('accounts.loan.missing')}
+            </Text>
+            {canEdit && (
+              <Button
+                size="compact-sm"
+                variant="light"
+                aria-label={t('accounts.loan.fillFor', { name: account.name })}
+                onClick={() => onFillLoan(account)}
+              >
+                {t('accounts.loan.fillAction')}
+              </Button>
+            )}
+          </Group>
         )}
       </div>
       {(days || (card && account.credit_limit_cents !== null)) && (

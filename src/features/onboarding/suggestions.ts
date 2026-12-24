@@ -23,6 +23,7 @@ export const ACCOUNT_SUGGESTIONS: Partial<AccountFormValues>[] = [
   card('Caixa', 'Caixa Econômica Federal', '#005CA9'),
   card('Amazon', 'Amazon', '#FF9900'),
   { name: t('accounts.kinds.checking'), kind: 'checking' },
+  { name: t('accounts.kinds.loan'), kind: 'loan' },
 ];
 
 export const PERSON_SUGGESTIONS = [

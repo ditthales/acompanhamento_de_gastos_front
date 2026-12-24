@@ -1,11 +1,8 @@
 import { Modal } from '@mantine/core';
 import { useMediaQuery } from '@mantine/hooks';
 import { useSearchParams } from 'react-router';
-import { useSession } from '@/features/auth/session';
-import { useCycle } from '@/features/cycles/api';
-import { useWorkspace } from '@/features/workspace/api';
 import { t } from '@/i18n/pt-BR';
-import { todayIn } from '@/lib/dates';
+import { useCurrentMonth } from '../hooks/useCurrentMonth';
 import type { PlanFormDefaults } from '../schemas';
 import { InstallmentPlanForm } from './InstallmentPlanForm';
 
@@ -52,14 +49,8 @@ function prefillFrom(params: URLSearchParams): PlanFormDefaults {
 export function InstallmentPlanDialog() {
   const [params, setParams] = useSearchParams();
   const opened = params.get('dialog') === NEW_PLAN_DIALOG;
-  const { user } = useSession();
-  const workspace = useWorkspace().data;
-  const openCycle = useCycle(opened ? workspace?.open_cycle_id : null).data;
+  const { currentMonth, cycle: openCycle, ready } = useCurrentMonth(opened);
   const small = useMediaQuery('(max-width: 40em)');
-  const today = todayIn(user?.timezone);
-  const currentMonth = openCycle?.reference_month ?? `${today.slice(0, 7)}-01`;
-  // Espera o ciclo atual para o "Começa agora" não nascer com o mês errado.
-  const ready = workspace !== undefined && (!workspace.open_cycle_id || openCycle !== undefined);
 
   const close = () =>
     setParams(

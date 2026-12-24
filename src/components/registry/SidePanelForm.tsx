@@ -1,6 +1,7 @@
 import { Drawer, Modal } from '@mantine/core';
 import { useMediaQuery } from '@mantine/hooks';
 import type { ReactNode } from 'react';
+import { t } from '@/i18n/pt-BR';
 
 export interface SidePanelFormProps {
   opened: boolean;
@@ -17,7 +18,13 @@ export function SidePanelForm({ opened, onClose, title, children }: SidePanelFor
   const mobile = useMediaQuery('(max-width: 48em)');
   if (mobile) {
     return (
-      <Modal opened={opened} onClose={onClose} title={title} fullScreen>
+      <Modal
+        opened={opened}
+        onClose={onClose}
+        title={title}
+        fullScreen
+        closeButtonProps={{ 'aria-label': t('actions.close') }}
+      >
         {children}
       </Modal>
     );
@@ -30,6 +37,7 @@ export function SidePanelForm({ opened, onClose, title, children }: SidePanelFor
       position="right"
       size={440}
       padding="lg"
+      closeButtonProps={{ 'aria-label': t('actions.close') }}
     >
       {children}
     </Drawer>
