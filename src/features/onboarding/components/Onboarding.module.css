@@ -120,11 +120,48 @@
   border-radius: var(--mantine-radius-md);
 }
 
-.cycleName {
-  margin: 0;
+.cycleCard {
   padding: var(--mantine-spacing-md);
   border: 1px solid var(--mantine-color-default-border);
   border-radius: var(--mantine-radius-md);
+}
+
+.cycleName,
+.cyclePeriod {
+  margin: 0;
+}
+
+.cyclePeriod {
+  margin-top: 4px;
+}
+
+/* Cada conta já cadastrada com a data em que vai vencer, para conferir antes de criar. */
+.dues {
+  columns: 2;
+  column-gap: var(--mantine-spacing-xl);
+  margin: var(--mantine-spacing-md) 0 0;
+  padding-top: var(--mantine-spacing-sm);
+  border-top: 1px solid var(--mantine-color-default-border);
+  font-size: var(--mantine-font-size-sm);
+}
+
+.due {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--mantine-spacing-sm);
+  padding-block: 4px;
+  break-inside: avoid;
+
+  & dt {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  & dd {
+    margin: 0;
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+  }
 }
 
 .cycleLabel {
@@ -176,5 +213,9 @@
 
   .cycleLabel {
     font-size: 1.75rem;
+  }
+
+  .dues {
+    columns: 1;
   }
 }

@@ -7,7 +7,7 @@ import {
 } from '@/features/recurring/schemas';
 import type { RecurringTemplate, RecurringTemplateList } from '@/features/recurring/types';
 import type { TransactionShare } from '@/features/transactions/types';
-import { addMonths, clampDay, parseIsoDate, toIsoDate } from '@/lib/dates';
+import { dayInCycle } from '@/lib/dates';
 import { db, inWorkspace, unscoped, type Scoped } from '../db';
 import { makeTransaction } from '../factories';
 import {
@@ -47,17 +47,6 @@ function order(a: RecurringTemplate, b: RecurringTemplate): number {
     (a.day_of_month ?? 99) - (b.day_of_month ?? 99) ||
     a.description.localeCompare(b.description, 'pt-BR')
   );
-}
-
-/** `dayInCycle` do backend: o dia `day` dentro do período do ciclo. */
-function dayInCycle(cycle: Cycle, day: number): string {
-  const onDay = (iso: string) => {
-    const { year, month } = parseIsoDate(iso);
-    return toIsoDate({ year, month, day: clampDay(year, month, day) });
-  };
-  let candidate = onDay(cycle.start_date);
-  if (candidate < cycle.start_date) candidate = onDay(addMonths(cycle.start_date, 1));
-  return candidate > cycle.end_date ? cycle.end_date : candidate;
 }
 
 /** Partes pela regra do modelo (só despesa). */
