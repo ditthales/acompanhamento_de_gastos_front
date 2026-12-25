@@ -1,5 +1,6 @@
 import type { DataTableSort } from '@/components/DataTable';
 import type { InstallmentPlan } from '../types';
+import { planPlace } from './place';
 import { amountOf } from './plan-math';
 
 const RESPONSIBILITY_ORDER = { mine: 0, shared: 1, others: 2 } as const;
@@ -7,7 +8,7 @@ const RESPONSIBILITY_ORDER = { mine: 0, shared: 1, others: 2 } as const;
 /** Valor de cada coluna ordenável da tabela de Prestações (FE-060). */
 const SORT_VALUES: Record<string, (plan: InstallmentPlan) => number | string> = {
   description: (p) => p.description.toLocaleLowerCase('pt-BR'),
-  account: (p) => (p.account_name ?? '').toLocaleLowerCase('pt-BR'),
+  account: (p) => planPlace(p).toLocaleLowerCase('pt-BR'),
   person: (p) => (p.counterparty_person_name ?? '').toLocaleLowerCase('pt-BR'),
   current: (p) => p.status.current_number ?? -1,
   amount: (p) => amountOf(p, p.status.current_number),

@@ -24,6 +24,7 @@ import { CategoryPicker } from '@/components/CategoryPicker';
 import { MoneyInput } from '@/components/MoneyInput';
 import { PersonPicker } from '@/components/PersonPicker';
 import { toast } from '@/components/Toast';
+import { useAccounts } from '@/features/accounts/api';
 import { useCategories } from '@/features/categories/api';
 import { SplitEditor } from '@/features/split-rules/components/SplitEditor';
 import {
@@ -72,6 +73,7 @@ export const planErrors: ErrorMessageOverrides = {
     category_scope_mismatch: t('installments.errors.category_scope_mismatch'),
     person_required: t('installments.errors.person_required'),
     self_person: t('installments.errors.self_person'),
+    person_on_credit_card: t('installments.errors.person_on_credit_card'),
   },
 };
 
@@ -127,6 +129,9 @@ export interface InstallmentPlanFormProps {
  *
  * "Eu recebo" (FE-135) é o que uma pessoa me paga: ela entra no lugar do local, com o dia combinado, e
  * não há divisão. O tipo não muda na edição.
+ *
+ * "Para quem" (FE-136) é a pessoa a quem devolvo o dinheiro. Com ela, o local é opcional e há o dia
+ * combinado; no cartão não vale, porque quem se paga é a fatura.
  */
 export function InstallmentPlanForm({
   prefill = {},
@@ -163,6 +168,10 @@ export function InstallmentPlanForm({
   const values = useWatch({ control }) as PlanFormValues;
   const income = values.type === 'income';
   const categories = useCategories().data;
+  const accounts = useAccounts().data;
+  const isCard =
+    !income && accounts?.find((a) => a.id === values.account_id)?.kind === 'credit_card';
+  const hasPerson = values.counterparty_person_id !== null;
   const amountMode = values.amount_mode;
   const startMode = values.start_mode;
   const resolved = resolvedAmounts(values);
@@ -204,12 +213,22 @@ export function InstallmentPlanForm({
   /** A categoria de um tipo pode não servir para o outro. */
   const changeType = (next: PlanType) => {
     setValue('type', next);
+    // "Quem paga" e "Para quem" são o mesmo campo, em sentidos opostos.
+    setValue('counterparty_person_id', null);
+    setValue('due_day', '');
     clearErrors(['account_id', 'counterparty_person_id', 'due_day', 'category_id']);
     const category = categories?.find((c) => c.id === getValues('category_id'));
     if (category && category.scope !== 'both' && category.scope !== next) {
       setValue('category_id', null);
     }
     onTypeChange?.(next);
+  };
+
+  /** "Para quem": sem a pessoa, não há dia combinado. */
+  const choosePerson = (id: string | null) => {
+    setValue('counterparty_person_id', id);
+    if (id === null) setValue('due_day', '');
+    clearErrors(['account_id', 'counterparty_person_id', 'due_day']);
   };
 
   const onSubmit = handleSubmit(async (form) => {
@@ -344,7 +363,7 @@ export function InstallmentPlanForm({
           {...register('description')}
         />
 
-        <SimpleGrid cols={{ base: 1, xs: 2 }} spacing="md">
+        <SimpleGrid cols={{ base: 1, xs: 2 }} spacing="md" style={{ alignItems: 'start' }}>
           {income ? (
             <Controller
               key="person"
@@ -374,11 +393,46 @@ export function InstallmentPlanForm({
               render={({ field }) => (
                 <AccountPicker
                   label={t('installments.form.account')}
-                  required
+                  description={hasPerson ? t('installments.form.accountWithPerson') : undefined}
+                  inputWrapperOrder={['label', 'input', 'description', 'error']}
+                  required={!hasPerson}
+                  clearable={hasPerson}
                   value={field.value}
-                  onChange={(id) => field.onChange(id)}
+                  onChange={(id, account) => {
+                    field.onChange(id);
+                    if (account?.kind === 'credit_card') choosePerson(null);
+                  }}
                   onBlur={field.onBlur}
                   error={errors.account_id?.message}
+                />
+              )}
+            />
+          )}
+          {!income && (
+            <Controller
+              key="beneficiary"
+              control={control}
+              name="counterparty_person_id"
+              render={({ field }) => (
+                <PersonPicker
+                  label={t('installments.form.beneficiary')}
+                  placeholder={
+                    // Arquivada não está nas opções: o nome aparece no lugar.
+                    (hasPerson && plan?.counterparty_person_name) || undefined
+                  }
+                  description={t(
+                    isCard
+                      ? 'installments.form.beneficiaryOnCard'
+                      : 'installments.form.beneficiaryHint',
+                  )}
+                  inputWrapperOrder={['label', 'input', 'description', 'error']}
+                  disabled={isCard}
+                  excludeSelf
+                  clearable
+                  value={field.value}
+                  onChange={choosePerson}
+                  onBlur={field.onBlur}
+                  error={errors.counterparty_person_id?.message}
                 />
               )}
             />
@@ -570,7 +624,7 @@ export function InstallmentPlanForm({
         )}
 
         <SimpleGrid cols={{ base: 1, xs: 2 }} spacing="md" style={{ alignItems: 'start' }}>
-          {income && (
+          {(income || hasPerson) && (
             <TextInput
               label={t('installments.income.form.day')}
               description={t('installments.income.form.dayHint')}

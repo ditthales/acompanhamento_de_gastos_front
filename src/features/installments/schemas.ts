@@ -21,7 +21,7 @@ export const COUNTER = /\b\d{1,3}\s*\/\s*\d{1,3}\b/;
 /** Parte de uma pessoa em cada parcela (BE-169). */
 const share = z.strictObject({ person_id: z.uuid(), amount_cents: z.number().int().positive() });
 
-/** Dia em que a pessoa paga (BE-175). */
+/** Dia combinado com a pessoa (BE-175, BE-177). */
 const dueDay = z.number().int().min(1).max(31).nullable();
 
 const month = z.iso.date().refine((v) => v.endsWith('-01'), 'must be the first day of a month');
@@ -93,7 +93,8 @@ export const planFormSchema = z
     purchase_date: z.string(),
   })
   .superRefine((v, ctx) => {
-    if (v.type === 'expense' && v.account_id === null) {
+    // Com a pessoa, a conta é só de onde o dinheiro sai (BE-177).
+    if (v.type === 'expense' && v.account_id === null && v.counterparty_person_id === null) {
       ctx.addIssue({
         code: 'custom',
         path: ['account_id'],
@@ -108,7 +109,7 @@ export const planFormSchema = z
       });
     }
     if (
-      v.type === 'income' &&
+      (v.type === 'income' || v.counterparty_person_id !== null) &&
       v.due_day.trim() !== '' &&
       !(positiveInt(v.due_day) && Number(v.due_day) <= 31)
     ) {
@@ -255,13 +256,14 @@ export function toPlanBody(
         };
   return {
     description: v.description.trim(),
-    ...(v.type === 'income'
+    ...(v.type === 'income' ? { type: 'income' as const } : {}),
+    ...(v.type === 'expense' && v.account_id !== null ? { account_id: v.account_id } : {}),
+    ...(v.counterparty_person_id !== null
       ? {
-          type: 'income' as const,
-          counterparty_person_id: v.counterparty_person_id!,
+          counterparty_person_id: v.counterparty_person_id,
           due_day: v.due_day.trim() === '' ? null : Number(v.due_day),
         }
-      : { account_id: v.account_id! }),
+      : {}),
     category_id: v.category_id,
     // Receita não se divide.
     ...(v.type === 'income' ? {} : split),
@@ -278,8 +280,8 @@ export function toPlanBody(
 /** Corpo de `PATCH {ws}/installment-plans/{id}` (BE-083): só os campos que mudam. */
 export const updatePlanSchema = z.strictObject({
   description: createPlanSchema.shape.description.optional(),
-  account_id: z.uuid().optional(),
-  counterparty_person_id: z.uuid().optional(),
+  account_id: z.uuid().nullable().optional(),
+  counterparty_person_id: z.uuid().nullable().optional(),
   due_day: dueDay.optional(),
   category_id: z.uuid().nullable().optional(),
   split_rule_id: z.uuid().nullable().optional(),
@@ -353,13 +355,12 @@ export function toPlanChanges(
     addMonths(body.current_reference_month!, -(body.current_installment! - 1));
   const changes: UpdatePlanBody = { ...split };
   if (body.description !== plan.description) changes.description = body.description;
-  if (plan.type === 'income') {
-    if (body.counterparty_person_id !== plan.counterparty_person_id) {
-      changes.counterparty_person_id = body.counterparty_person_id;
-    }
-    if (body.due_day !== plan.due_day) changes.due_day = body.due_day;
-  } else if (body.account_id !== plan.account_id) {
-    changes.account_id = body.account_id;
+  const personId = body.counterparty_person_id ?? null;
+  if (personId !== plan.counterparty_person_id) changes.counterparty_person_id = personId;
+  // Sem a pessoa, o servidor apaga o dia.
+  if (personId !== null && body.due_day !== plan.due_day) changes.due_day = body.due_day;
+  if (plan.type === 'expense' && (body.account_id ?? null) !== plan.account_id) {
+    changes.account_id = body.account_id ?? null;
   }
   if ((body.category_id ?? null) !== plan.category_id) changes.category_id = body.category_id;
   if (body.installments_count !== plan.installments_count) {

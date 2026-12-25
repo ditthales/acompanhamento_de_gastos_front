@@ -85,8 +85,8 @@ export interface TransactionFormProps {
   /** Valores iniciais de um lançamento novo (ex.: a quitação de um parcelamento, FE-062). */
   prefill?: TransactionPrefill;
   /**
-   * "É parcelado?" (FE-061): troca para o parcelamento levando descrição, conta, categoria e valor. Na
-   * receita (FE-135), leva quem paga no lugar da conta. Sem ela, o link não aparece.
+   * "É parcelado?" (FE-061): troca para o parcelamento levando descrição, conta, categoria, valor
+   * e para quem (FE-136). Na receita (FE-135), leva quem paga no lugar da conta. Sem ela, o link não aparece.
    */
   onInstallments?: (prefill: {
     type: 'expense' | 'income';
@@ -116,7 +116,7 @@ const lastAccountKey = (userId: string | undefined) => `last-account:${userId ??
 
 /**
  * Lançamento rápido (FE-051), na ordem do Tab: tipo, data, conta, descrição, categoria (`CF` +
- * Enter), valor (Enter salva), ciclo, divisão e "Mais opções". O ciclo vem da sugestão do
+ * Enter), valor (Enter salva), para quem ou quem paga, ciclo, divisão e "Mais opções". O ciclo vem da sugestão do
  * servidor até o usuário escolher outro. "Salvar e lançar outro" (Ctrl/Cmd + Enter) mantém data,
  * conta, categoria e ciclo e limpa o resto. Com outra pessoa em "Quem pagou" (FE-081), a conta e o
  * "Já pago" somem e a frase diz quanto fico devendo.
@@ -189,13 +189,7 @@ export function TransactionForm({
   const [split, setSplit] = useState<SplitState>(initialSplit);
   const [splitOpen, setSplitOpen] = useState(initialSplit.mode !== 'mine');
   const [moreOpen, setMoreOpen] = useState(
-    Boolean(
-      tx?.due_date ||
-      tx?.notes ||
-      tx?.counterparty_person_id ||
-      tx?.paid_by_person_id ||
-      prefill?.counterparty_person_id,
-    ),
+    Boolean(tx?.due_date || tx?.notes || tx?.paid_by_person_id),
   );
   // Na edição o ciclo é o do lançamento: a sugestão não o troca sozinha.
   const [cycleManual, setCycleManual] = useState(editing);
@@ -267,7 +261,7 @@ export function TransactionForm({
         amount_cents: values.amount_cents,
         account_id: values.account_id,
         category_id: values.category_id,
-        // No cartão o campo "Para quem" não aparece: quem se paga é a fatura.
+        // No cartão não há "Para quem": quem se paga é a fatura.
         counterparty_person_id: isIncome || !isCard ? values.counterparty_person_id : null,
         day_of_month: day === '' ? '' : String(Number(day)),
         ...(month ? { starts_on: month.slice(0, 7) } : {}),
@@ -485,7 +479,11 @@ export function TransactionForm({
                   excludeKinds={isIncome ? NOT_FOR_INCOME : undefined}
                   disabled={locked}
                   value={field.value}
-                  onChange={(id) => field.onChange(id)}
+                  onChange={(id, chosen) => {
+                    field.onChange(id);
+                    // No cartão, quem se paga é a fatura.
+                    if (chosen?.kind === 'credit_card') setValue('counterparty_person_id', null);
+                  }}
                   onBlur={field.onBlur}
                   clearable
                   error={errors.account_id?.message}
@@ -550,6 +548,35 @@ export function TransactionForm({
             )}
           </Stack>
         </SimpleGrid>
+
+        {/* Do dinheiro que entra ou sai com uma pessoa (FE-127), à vista desde a FE-136. */}
+        {!payer && (!locked || tx?.counterparty_person_id) && (
+          <Controller
+            control={control}
+            name="counterparty_person_id"
+            render={({ field }) => (
+              <PersonPicker
+                label={t(
+                  isIncome ? 'transactions.form.counterparty' : 'transactions.form.beneficiary',
+                )}
+                description={t(
+                  isIncome
+                    ? 'transactions.form.counterpartyHint'
+                    : isCard
+                      ? 'transactions.form.beneficiaryOnCard'
+                      : 'transactions.form.beneficiaryHint',
+                )}
+                inputWrapperOrder={['label', 'input', 'description', 'error']}
+                disabled={locked || (isCard && !isIncome)}
+                excludeSelf
+                clearable
+                value={field.value}
+                onChange={(id) => field.onChange(id)}
+                error={errors.counterparty_person_id?.message}
+              />
+            )}
+          />
+        )}
 
         {payer &&
           splitError(split, signed) === null &&
@@ -633,32 +660,6 @@ export function TransactionForm({
                   error={errors.due_date?.message}
                   {...register('due_date')}
                 />
-                {(isIncome || (!isCard && !payer && !locked)) && (
-                  <Controller
-                    control={control}
-                    name="counterparty_person_id"
-                    render={({ field }) => (
-                      <PersonPicker
-                        label={t(
-                          isIncome
-                            ? 'transactions.form.counterparty'
-                            : 'transactions.form.beneficiary',
-                        )}
-                        description={t(
-                          isIncome
-                            ? 'transactions.form.counterpartyHint'
-                            : 'transactions.form.beneficiaryHint',
-                        )}
-                        inputWrapperOrder={['label', 'input', 'description', 'error']}
-                        disabled={locked}
-                        excludeSelf
-                        clearable
-                        value={field.value}
-                        onChange={(id) => field.onChange(id)}
-                      />
-                    )}
-                  />
-                )}
               </SimpleGrid>
               {!isCard && !locked && !payer && (
                 <Checkbox
@@ -735,9 +736,10 @@ export function TransactionForm({
                   onClick={() =>
                     onInstallments({
                       type,
-                      counterparty_person_id: isIncome
-                        ? form.getValues('counterparty_person_id')
-                        : null,
+                      counterparty_person_id:
+                        isIncome || (!isCard && !payer)
+                          ? form.getValues('counterparty_person_id')
+                          : null,
                       description: form.getValues('description'),
                       account_id: isIncome ? null : form.getValues('account_id'),
                       category_id: form.getValues('category_id'),

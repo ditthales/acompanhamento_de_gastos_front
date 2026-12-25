@@ -110,6 +110,22 @@ describe('Receita e despesa com uma pessoa (FE-127)', () => {
     await waitFor(() => expect(balance(friend).i_owe_cents).toBe(before + 50000));
   });
 
+  it('"Para quem" fica à vista, e no cartão explica por que não vale (FE-136)', async () => {
+    const { user, dialog } = await openForm();
+    expect(within(dialog).getByRole('button', { name: 'Mais opções' })).toHaveAttribute(
+      'aria-expanded',
+      'false',
+    );
+    await pick(user, dialog, 'Para quem', 'Bruno');
+    await pick(user, dialog, 'Conta', 'Inter');
+    expect(field(dialog, 'Para quem')).toBeDisabled();
+    expect(field(dialog, 'Para quem')).toHaveValue('');
+    expect(
+      within(dialog).getByText('No cartão, você paga a fatura, não uma pessoa.'),
+    ).toBeVisible();
+    expect(await axe(within(dialog).getByRole('form'))).toHaveNoViolations();
+  });
+
   it('a lista diz de quem vem e para quem vai', async () => {
     entry('income', 'Mesada', partner);
     openApp(`/ciclos/${open}/lancamentos`);

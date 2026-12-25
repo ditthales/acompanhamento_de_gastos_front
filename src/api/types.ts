@@ -5939,7 +5939,7 @@ export interface paths {
     put?: never;
     /**
      * Registrar parcelamento ou empréstimo
-     * @description Registra uma compra parcelada ou um empréstimo, nova ou antiga. Com `type: income`, é o que uma pessoa me paga em parcelas (emprestei e recebo em 10x): leva `counterparty_person_id` e, se combinado, `due_day`, no lugar da conta, e cada parcela é uma receita que entra na conta da pessoa. **Valor:** `installment_amount_cents` ou `total_amount_cents`. A soma das parcelas é sempre igual ao total: a primeira leva a diferença de centavos (R$ 100,00 em 3x = 33,34 + 33,33 + 33,33), ou o valor de `first_installment_amount_cents`. **Início:** `first_reference_month`, ou `current_installment` + `current_reference_month` para compra antiga ("estou na 6ª em dez/26" → 1ª em jul/26). Gera na hora as parcelas que caem nos ciclos abertos ou planejados que já existem (`generated_transactions`); ciclo fechado não recebe parcela, e as demais nascem quando o ciclo for criado. `status` é a situação no mês do ciclo aberto. A descrição não leva o `X/Y` (`400`). Erros de negócio em `422 BUSINESS_RULE`: `amount_required`, `total_too_small` (menos de 1 centavo por parcela), `installments_do_not_match_total` (vem com `suggestion`: `first_installment_amount_cents` e `installment_amount_cents` que somam o total), `start_required`, `current_out_of_range`, `account_archived`, `archived_reference` (categoria, pessoa ou regra), `category_scope_mismatch`, `account_required`, `person_required`, `self_person`, `income_cannot_be_split`, `account_not_allowed`, `person_not_allowed`, `due_day_not_allowed`.
+     * @description Registra uma compra parcelada ou um empréstimo, nova ou antiga. Com `type: income`, é o que uma pessoa me paga em parcelas (emprestei e recebo em 10x): leva `counterparty_person_id` e, se combinado, `due_day`, no lugar da conta, e cada parcela é uma receita que entra na conta da pessoa. Em `expense`, `counterparty_person_id` diz para quem vai o dinheiro (ela pagou à vista e eu devolvo em 24x): a parcela entra no que eu pago a ela, e a conta passa a ser opcional. **Valor:** `installment_amount_cents` ou `total_amount_cents`. A soma das parcelas é sempre igual ao total: a primeira leva a diferença de centavos (R$ 100,00 em 3x = 33,34 + 33,33 + 33,33), ou o valor de `first_installment_amount_cents`. **Início:** `first_reference_month`, ou `current_installment` + `current_reference_month` para compra antiga ("estou na 6ª em dez/26" → 1ª em jul/26). Gera na hora as parcelas que caem nos ciclos abertos ou planejados que já existem (`generated_transactions`); ciclo fechado não recebe parcela, e as demais nascem quando o ciclo for criado. `status` é a situação no mês do ciclo aberto. A descrição não leva o `X/Y` (`400`). Erros de negócio em `422 BUSINESS_RULE`: `amount_required`, `total_too_small` (menos de 1 centavo por parcela), `installments_do_not_match_total` (vem com `suggestion`: `first_installment_amount_cents` e `installment_amount_cents` que somam o total), `start_required`, `current_out_of_range`, `account_archived`, `archived_reference` (categoria, pessoa ou regra), `category_scope_mismatch`, `account_required`, `person_required`, `self_person`, `income_cannot_be_split`, `account_not_allowed`, `person_on_credit_card` (no cartão, quem se paga é a fatura), `due_day_not_allowed`.
      */
     post: {
       parameters: {
@@ -5966,11 +5966,11 @@ export interface paths {
              * @enum {string}
              */
             type?: 'expense' | 'income';
-            /** @description Conta ativa: cartão, loja, empréstimo ou conta. Obrigatória em `expense`; não existe em `income`. */
+            /** @description Conta ativa: cartão, loja, empréstimo ou conta. Obrigatória em `expense` sem `counterparty_person_id`; não existe em `income`. */
             account_id?: string | null;
-            /** @description Quem me paga: pessoa ativa, menos "eu". Obrigatória e exclusiva de `income`. */
+            /** @description Pessoa ativa, menos "eu". Em `income`, quem me paga (obrigatória). Em `expense`, para quem vai o dinheiro (opcional, e nunca num cartão): cada parcela entra na conta dela. */
             counterparty_person_id?: string | null;
-            /** @description Dia em que a pessoa paga, dentro de cada ciclo. Só em `income`; sem ele, sem vencimento. */
+            /** @description Dia combinado com a pessoa, dentro de cada ciclo. Só com `counterparty_person_id`; sem ele, vale o dia da conta, se houver. */
             due_day?: number | null;
             /** @description Categoria ativa, do mesmo tipo do plano. */
             category_id?: string | null;
@@ -6180,14 +6180,11 @@ export interface paths {
           'application/json': {
             /** @description 1 a 140 caracteres, **sem** o `X/Y` ("Notebook", não "Notebook 6/12"). */
             description?: string;
-            /**
-             * Format: uuid
-             * @description Conta ativa. Só em `expense`.
-             */
-            account_id?: string;
-            /** @description Quem me paga: pessoa ativa, menos "eu". Obrigatória e exclusiva de `income`. */
+            /** @description Conta ativa. Só em `expense`; `null` só com `counterparty_person_id`. */
+            account_id?: string | null;
+            /** @description Quem me paga (`income`) ou para quem vai o dinheiro (`expense`). `null`, só em `expense`, tira a pessoa e o `due_day`. */
             counterparty_person_id?: string | null;
-            /** @description Dia em que a pessoa paga, dentro de cada ciclo. Só em `income`; sem ele, sem vencimento. */
+            /** @description Dia combinado com a pessoa, dentro de cada ciclo. Só com `counterparty_person_id`; sem ele, vale o dia da conta, se houver. */
             due_day?: number | null;
             /** @description Categoria ativa, do mesmo tipo do plano. */
             category_id?: string | null;
@@ -6465,7 +6462,7 @@ export interface paths {
     };
     /**
      * Saldo devedor por credor
-     * @description O consolidado de prestações da aba `divisão`: para cada cartão, loja ou empréstimo com plano ativo no mês (`month`, padrão o do ciclo aberto), quantos planos, quanto falta pagar depois da parcela atual (`outstanding_cents`), quanto se paga por mês (`monthly_cents`) e a minha parte do saldo pela regra de cada plano. `max_remaining` conta só os planos com até N parcelas restantes. Do maior saldo ao menor. Sem `max_remaining`, a soma de `outstanding_cents` é o saldo devedor total de `GET {ws}/installment-plans`. O que uma pessoa me paga não entra.
+     * @description O consolidado de prestações da aba `divisão`: para cada cartão, loja, empréstimo ou pessoa para quem vai o dinheiro (`person_id`) com plano ativo no mês (`month`, padrão o do ciclo aberto), quantos planos, quanto falta pagar depois da parcela atual (`outstanding_cents`), quanto se paga por mês (`monthly_cents`) e a minha parte do saldo pela regra de cada plano. `max_remaining` conta só os planos com até N parcelas restantes. Do maior saldo ao menor. Sem `max_remaining`, a soma de `outstanding_cents` é o saldo devedor total de `GET {ws}/installment-plans`. O que uma pessoa me paga não entra.
      */
     get: {
       parameters: {
@@ -10574,13 +10571,13 @@ export interface components {
       type: 'expense' | 'income';
       /** @description Sem o `X/Y`: o número da parcela é calculado. */
       description: string;
-      /** @description `null` em `income`. */
+      /** @description `null` em `income` e no que pago a uma pessoa sem dizer de onde sai. */
       account_id: string | null;
       account_name: string | null;
-      /** @description Quem me paga; `null` em `expense`. */
+      /** @description Quem me paga ou, em `expense`, para quem vai o dinheiro. */
       counterparty_person_id: string | null;
       counterparty_person_name: string | null;
-      /** @description Dia do pagamento em `income`; em `expense`, vale o vencimento da conta. */
+      /** @description Dia combinado com a pessoa. Sem ele, vale o vencimento da conta. */
       due_day: number | null;
       category_id: string | null;
       /** @description `null` = divisão manual (`shares`) ou 100% meu. */
@@ -10772,13 +10769,13 @@ export interface components {
       type: 'expense' | 'income';
       /** @description Sem o `X/Y`: o número da parcela é calculado. */
       description: string;
-      /** @description `null` em `income`. */
+      /** @description `null` em `income` e no que pago a uma pessoa sem dizer de onde sai. */
       account_id: string | null;
       account_name: string | null;
-      /** @description Quem me paga; `null` em `expense`. */
+      /** @description Quem me paga ou, em `expense`, para quem vai o dinheiro. */
       counterparty_person_id: string | null;
       counterparty_person_name: string | null;
-      /** @description Dia do pagamento em `income`; em `expense`, vale o vencimento da conta. */
+      /** @description Dia combinado com a pessoa. Sem ele, vale o vencimento da conta. */
       due_day: number | null;
       category_id: string | null;
       /** @description `null` = divisão manual (`shares`) ou 100% meu. */
@@ -10875,7 +10872,7 @@ export interface components {
       }[];
     };
     /**
-     * @description Saldo devedor das prestações por credor (cartão, loja ou empréstimo).
+     * @description Saldo devedor das prestações por credor (cartão, loja, empréstimo ou pessoa).
      * @example {
      *       "reference_month": "2026-12-01",
      *       "items": [
@@ -10883,6 +10880,8 @@ export interface components {
      *           "account_id": "c2000000-0000-4000-8000-000000000001",
      *           "account_name": "Inter",
      *           "kind": "credit_card",
+     *           "person_id": null,
+     *           "person_name": null,
      *           "plans_count": 7,
      *           "outstanding_cents": 640000,
      *           "monthly_cents": 92000,
@@ -10892,6 +10891,8 @@ export interface components {
      *           "account_id": "c2000000-0000-4000-8000-000000000004",
      *           "account_name": "Nu empréstimo",
      *           "kind": "loan",
+     *           "person_id": null,
+     *           "person_name": null,
      *           "plans_count": 1,
      *           "outstanding_cents": 420000,
      *           "monthly_cents": 35000,
@@ -10903,14 +10904,17 @@ export interface components {
     InstallmentsByAccountInput: {
       /** @description Mês de referência usado (dia 1). */
       reference_month: string;
-      /** @description Uma linha por conta com plano ativo no mês, do maior saldo devedor ao menor. */
+      /** @description Uma linha por conta ou pessoa com plano ativo no mês, do maior saldo devedor ao menor. */
       items: {
-        /** Format: uuid */
-        account_id: string;
-        account_name: string;
+        /** @description A conta credora; `null` se o credor é uma pessoa. */
+        account_id: string | null;
+        account_name: string | null;
         /** @description Tipo da conta: `credit_card`, `loan`, `checking`… */
-        kind: string;
-        /** @description Planos ativos no mês nesta conta. */
+        kind: string | null;
+        /** @description A pessoa para quem vai o dinheiro; `null` se o credor é uma conta. */
+        person_id: string | null;
+        person_name: string | null;
+        /** @description Planos ativos no mês com este credor. */
         plans_count: number;
         /** @description "Pra quitar": saldo devedor depois da parcela atual. */
         outstanding_cents: number;
@@ -14495,13 +14499,13 @@ export interface components {
       type: 'expense' | 'income';
       /** @description Sem o `X/Y`: o número da parcela é calculado. */
       description: string;
-      /** @description `null` em `income`. */
+      /** @description `null` em `income` e no que pago a uma pessoa sem dizer de onde sai. */
       account_id: string | null;
       account_name: string | null;
-      /** @description Quem me paga; `null` em `expense`. */
+      /** @description Quem me paga ou, em `expense`, para quem vai o dinheiro. */
       counterparty_person_id: string | null;
       counterparty_person_name: string | null;
-      /** @description Dia do pagamento em `income`; em `expense`, vale o vencimento da conta. */
+      /** @description Dia combinado com a pessoa. Sem ele, vale o vencimento da conta. */
       due_day: number | null;
       category_id: string | null;
       /** @description `null` = divisão manual (`shares`) ou 100% meu. */
@@ -14693,13 +14697,13 @@ export interface components {
       type: 'expense' | 'income';
       /** @description Sem o `X/Y`: o número da parcela é calculado. */
       description: string;
-      /** @description `null` em `income`. */
+      /** @description `null` em `income` e no que pago a uma pessoa sem dizer de onde sai. */
       account_id: string | null;
       account_name: string | null;
-      /** @description Quem me paga; `null` em `expense`. */
+      /** @description Quem me paga ou, em `expense`, para quem vai o dinheiro. */
       counterparty_person_id: string | null;
       counterparty_person_name: string | null;
-      /** @description Dia do pagamento em `income`; em `expense`, vale o vencimento da conta. */
+      /** @description Dia combinado com a pessoa. Sem ele, vale o vencimento da conta. */
       due_day: number | null;
       category_id: string | null;
       /** @description `null` = divisão manual (`shares`) ou 100% meu. */
@@ -14796,7 +14800,7 @@ export interface components {
       }[];
     };
     /**
-     * @description Saldo devedor das prestações por credor (cartão, loja ou empréstimo).
+     * @description Saldo devedor das prestações por credor (cartão, loja, empréstimo ou pessoa).
      * @example {
      *       "reference_month": "2026-12-01",
      *       "items": [
@@ -14804,6 +14808,8 @@ export interface components {
      *           "account_id": "c2000000-0000-4000-8000-000000000001",
      *           "account_name": "Inter",
      *           "kind": "credit_card",
+     *           "person_id": null,
+     *           "person_name": null,
      *           "plans_count": 7,
      *           "outstanding_cents": 640000,
      *           "monthly_cents": 92000,
@@ -14813,6 +14819,8 @@ export interface components {
      *           "account_id": "c2000000-0000-4000-8000-000000000004",
      *           "account_name": "Nu empréstimo",
      *           "kind": "loan",
+     *           "person_id": null,
+     *           "person_name": null,
      *           "plans_count": 1,
      *           "outstanding_cents": 420000,
      *           "monthly_cents": 35000,
@@ -14824,14 +14832,17 @@ export interface components {
     InstallmentsByAccount: {
       /** @description Mês de referência usado (dia 1). */
       reference_month: string;
-      /** @description Uma linha por conta com plano ativo no mês, do maior saldo devedor ao menor. */
+      /** @description Uma linha por conta ou pessoa com plano ativo no mês, do maior saldo devedor ao menor. */
       items: {
-        /** Format: uuid */
-        account_id: string;
-        account_name: string;
+        /** @description A conta credora; `null` se o credor é uma pessoa. */
+        account_id: string | null;
+        account_name: string | null;
         /** @description Tipo da conta: `credit_card`, `loan`, `checking`… */
-        kind: string;
-        /** @description Planos ativos no mês nesta conta. */
+        kind: string | null;
+        /** @description A pessoa para quem vai o dinheiro; `null` se o credor é uma conta. */
+        person_id: string | null;
+        person_name: string | null;
+        /** @description Planos ativos no mês com este credor. */
         plans_count: number;
         /** @description "Pra quitar": saldo devedor depois da parcela atual. */
         outstanding_cents: number;

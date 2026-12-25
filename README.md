@@ -249,6 +249,9 @@ Alias `@/` aponta para `src/`.
   "Para quem" (`counterparty_person_id`) entram na conta da pessoa no ciclo, e não soltas no checklist.
   Na lista de lançamentos a linha diz "De Pai" ou "Para Pai". Quitado por um acerto
   (`settledWithPerson`), o selo é só leitura: o que se desfaz é o acerto, no extrato.
+- **"Para quem" na prestação** (FE-136, D-025 do backend): o que eu pago em parcelas pode ir para uma pessoa
+  (ela pagou à vista e eu devolvo). O local vira opcional, há o dia do pagamento, e em "Por credor" ela é a
+  credora. No lançamento, o campo fica à vista, fora de "Mais opções". No cartão ele não vale.
 - **Categorias** (`/cadastros/categorias`, FE-021): a lista lê
   `GET {ws}/categories?include_archived=true` (`keys.categoriesAll`, abaixo de `keys.categories`)
   e monta a árvore pai › filhas com `categoryTree` (`features/categories/tree.ts`). O código é

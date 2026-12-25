@@ -204,14 +204,34 @@ function dueDate(plan: InstallmentPlan, cycle: Cycle): string | null {
   return day ? dayInCycle(cycle, day) : null;
 }
 
-/** Quem paga (BE-175): existe, está ativa e não é "eu". */
-function payerProblem(ws: string, id: string | undefined): Response | null {
+/** A pessoa do plano (BE-175, BE-177): existe, está ativa e não é "eu". Só a receita a exige. */
+function personProblem(
+  ws: string,
+  type: InstallmentPlan['type'],
+  id: string | null | undefined,
+): Response | null {
   const field = 'counterparty_person_id';
-  if (!id) return businessRule('person_required', { field });
+  if (!id) return type === 'income' ? businessRule('person_required', { field }) : null;
   const person = inWorkspace(db.people, ws).find((p) => p.id === id);
   if (!person) return errorResponse(422, 'INVALID_REFERENCE', [{ field, issue: 'not_found' }]);
   if (person.is_self) return businessRule('self_person', { field });
   return person.archived_at ? businessRule('archived_reference', { field }) : null;
+}
+
+/** O que eu pago tem uma conta ativa, uma pessoa ou as duas, e nunca cartão com pessoa (BE-177). */
+function accountProblem(
+  ws: string,
+  accountId: string | null | undefined,
+  personId: string | null | undefined,
+): Response | null {
+  const field = 'account_id';
+  if (!accountId) return personId ? null : businessRule('account_required', { field });
+  const account = inWorkspace(db.accounts, ws).find((a) => a.id === accountId);
+  if (!account) return errorResponse(422, 'INVALID_REFERENCE', [{ field, issue: 'not_found' }]);
+  if (account.archived_at) return businessRule('account_archived', { field });
+  return personId && account.kind === 'credit_card'
+    ? businessRule('person_on_credit_card', { field: 'counterparty_person_id' })
+    : null;
 }
 
 /**
@@ -380,15 +400,20 @@ export const installmentHandlers: RequestHandler[] = [
     const month = monthParam ? `${monthParam.slice(0, 7)}-01` : currentReferenceMonth(auth.ws);
     const groups = new Map<string, InstallmentsByAccount['items'][number]>();
     for (const row of db.plans) {
-      if (row.workspace_id !== auth.ws || row.account_id === null) continue;
+      if (row.workspace_id !== auth.ws || row.type !== 'expense') continue;
       const plan = planView(row, month);
       if (plan.status.state !== 'active') continue;
       if (max !== undefined && plan.status.remaining > max) continue;
-      const account = db.accounts.find((a) => a.id === plan.account_id);
-      const group = groups.get(row.account_id) ?? {
-        account_id: row.account_id,
-        account_name: account?.name ?? '',
-        kind: account?.kind ?? 'other',
+      // O credor é a pessoa para quem vai o dinheiro (BE-177) ou a conta.
+      const personId = plan.counterparty_person_id;
+      const account = personId ? undefined : db.accounts.find((a) => a.id === plan.account_id);
+      const key = personId ?? plan.account_id ?? '';
+      const group = groups.get(key) ?? {
+        account_id: account?.id ?? null,
+        account_name: account?.name ?? null,
+        kind: account?.kind ?? null,
+        person_id: personId,
+        person_name: personId ? plan.counterparty_person_name : null,
         plans_count: 0,
         outstanding_cents: 0,
         monthly_cents: 0,
@@ -398,14 +423,17 @@ export const installmentHandlers: RequestHandler[] = [
       group.outstanding_cents += plan.status.outstanding_cents;
       group.monthly_cents += amountOf(plan, plan.status.current_number);
       group.my_outstanding_cents += plan.status.outstanding_cents * plan.status.my_ratio;
-      groups.set(row.account_id, group);
+      groups.set(key, group);
     }
     const items = [...groups.values()]
       .map((g) => ({ ...g, my_outstanding_cents: Math.round(g.my_outstanding_cents) }))
       .sort(
         (a, b) =>
           b.outstanding_cents - a.outstanding_cents ||
-          a.account_name.localeCompare(b.account_name, 'pt-BR'),
+          (a.person_name ?? a.account_name ?? '').localeCompare(
+            b.person_name ?? b.account_name ?? '',
+            'pt-BR',
+          ),
       );
     const body: InstallmentsByAccount = { reference_month: month, items };
     return HttpResponse.json(body);
@@ -476,17 +504,20 @@ export const installmentHandlers: RequestHandler[] = [
     if ('error' in parsed) return parsed.error;
     const body = parsed.data;
     if (row.cancelled_at) return businessRule('plan_cancelled');
-    if (body.account_id !== undefined) {
-      const account = inWorkspace(db.accounts, auth.ws).find((a) => a.id === body.account_id);
-      if (!account) {
-        return errorResponse(422, 'INVALID_REFERENCE', [
-          { field: 'account_id', issue: 'not_found' },
-        ]);
-      }
-      if (account.archived_at) return businessRule('account_archived', { field: 'account_id' });
-    }
+    const personId =
+      body.counterparty_person_id === undefined
+        ? row.counterparty_person_id
+        : body.counterparty_person_id;
+    const accountId = body.account_id === undefined ? row.account_id : body.account_id;
     if (body.counterparty_person_id !== undefined) {
-      const problem = payerProblem(auth.ws, body.counterparty_person_id);
+      const problem = personProblem(auth.ws, row.type, personId);
+      if (problem) return problem;
+    }
+    if (
+      row.type === 'expense' &&
+      (body.account_id !== undefined || body.counterparty_person_id !== undefined)
+    ) {
+      const problem = accountProblem(auth.ws, accountId, personId);
       if (problem) return problem;
     }
     const count = body.installments_count ?? row.installments_count;
@@ -523,11 +554,9 @@ export const installmentHandlers: RequestHandler[] = [
 
     Object.assign(row, {
       ...(body.description !== undefined ? { description: body.description } : {}),
-      ...(body.account_id !== undefined ? { account_id: body.account_id } : {}),
-      ...(body.counterparty_person_id !== undefined
-        ? { counterparty_person_id: body.counterparty_person_id }
-        : {}),
-      ...(body.due_day !== undefined ? { due_day: body.due_day } : {}),
+      account_id: accountId,
+      counterparty_person_id: personId,
+      due_day: personId ? (body.due_day === undefined ? row.due_day : body.due_day) : null,
       ...(body.category_id !== undefined ? { category_id: body.category_id } : {}),
       ...split,
       ...(body.purchase_date !== undefined ? { purchase_date: body.purchase_date } : {}),
@@ -537,7 +566,7 @@ export const installmentHandlers: RequestHandler[] = [
       last_reference_month: addMonths(first, count - 1),
     });
     const account = db.accounts.find((a) => a.id === row.account_id);
-    if (account) row.account_name = account.name;
+    row.account_name = account?.name ?? null;
 
     let updated = 0;
     let deleted = 0;
@@ -624,20 +653,16 @@ export const installmentHandlers: RequestHandler[] = [
     if (!first) return businessRule('start_required', { field: 'first_reference_month' });
     const type = body.type ?? 'expense';
     const account = inWorkspace(db.accounts, auth.ws).find((a) => a.id === body.account_id);
+    const problem = personProblem(auth.ws, type, body.counterparty_person_id);
+    if (problem) return problem;
     if (type === 'income') {
-      const problem = payerProblem(auth.ws, body.counterparty_person_id);
-      if (problem) return problem;
       if (body.account_id) return businessRule('account_not_allowed', { field: 'account_id' });
       if (body.split_rule_id || body.shares?.length) {
         return businessRule('income_cannot_be_split', { field: 'shares' });
       }
     } else {
-      if (!account) {
-        return errorResponse(422, 'INVALID_REFERENCE', [
-          { field: 'account_id', issue: 'not_found' },
-        ]);
-      }
-      if (account.archived_at) return businessRule('account_archived', { field: 'account_id' });
+      const refused = accountProblem(auth.ws, body.account_id, body.counterparty_person_id);
+      if (refused) return refused;
     }
 
     const row: Scoped<InstallmentPlan> = {
