@@ -43,7 +43,7 @@ export function PersonReceivableCard({
   onAgree,
   onRemoveAgreement,
 }: PersonReceivableCardProps) {
-  const { name, balance_cents } = person;
+  const { name } = person;
   const expected = expectedCents(person);
   const direction = balanceDirection(expected);
   const lines = balanceLines(person);
@@ -60,7 +60,7 @@ export function PersonReceivableCard({
   const iOwe = direction === 'i_owe';
   // Saldo zero ou negativo não tem o que combinar, e um combinado guardado não tem efeito.
   const agreed = expected > 0 ? person.agreed_cents : null;
-  const canAgree = onAgree && !archived && !readOnly && balance_cents > 0;
+  const canAgree = onAgree && !archived && !readOnly && expected > 0;
 
   return (
     <li className={classes.card} data-direction={direction}>

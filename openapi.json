@@ -2421,7 +2421,7 @@
             "type": "integer",
             "minimum": -9007199254740991,
             "maximum": 9007199254740991,
-            "description": "Previsto do ciclo anterior ainda não fechado: o que passa do combinado lá. Já está em `amount_cents`."
+            "description": "Previsto do ciclo anterior ainda não fechado: o que passa do combinado lá, inclusive o que já tinha chegado previsto nele. Já está em `amount_cents`."
           }
         },
         "required": [
@@ -2518,7 +2518,7 @@
             "type": "integer",
             "minimum": -9007199254740991,
             "maximum": 9007199254740991,
-            "description": "Previsto do ciclo anterior ainda não fechado: o que passa do combinado lá. Já está em `amount_cents`."
+            "description": "Previsto do ciclo anterior ainda não fechado: o que passa do combinado lá, inclusive o que já tinha chegado previsto nele. Já está em `amount_cents`."
           }
         },
         "required": [
@@ -3316,7 +3316,7 @@
                   "type": "integer",
                   "minimum": -9007199254740991,
                   "maximum": 9007199254740991,
-                  "description": "Previsto do ciclo anterior ainda não fechado: o que passa do combinado lá. Não está em `balance_cents`, porque ainda pode mudar."
+                  "description": "Previsto do ciclo anterior ainda não fechado: o que passa do combinado lá, inclusive o que já tinha chegado previsto nele. Não está em `balance_cents`, porque ainda pode mudar."
                 },
                 "pending_cents": {
                   "type": "integer",
@@ -3452,7 +3452,7 @@
             "type": "integer",
             "minimum": -9007199254740991,
             "maximum": 9007199254740991,
-            "description": "Quanto do saldo deste ciclo passa do combinado e fica previsto no próximo ciclo não fechado (se houver)."
+            "description": "Quanto passa do combinado, contando o previsto que veio de antes, e fica previsto no próximo ciclo não fechado (se houver)."
           }
         },
         "required": [
@@ -7168,7 +7168,7 @@
                   "type": "integer",
                   "minimum": -9007199254740991,
                   "maximum": 9007199254740991,
-                  "description": "Previsto do ciclo anterior ainda não fechado: o que passa do combinado lá. Não está em `balance_cents`, porque ainda pode mudar."
+                  "description": "Previsto do ciclo anterior ainda não fechado: o que passa do combinado lá, inclusive o que já tinha chegado previsto nele. Não está em `balance_cents`, porque ainda pode mudar."
                 },
                 "pending_cents": {
                   "type": "integer",
@@ -11097,7 +11097,7 @@
             "type": "integer",
             "minimum": -9007199254740991,
             "maximum": 9007199254740991,
-            "description": "Previsto do ciclo anterior ainda não fechado: o que passa do combinado lá. Já está em `amount_cents`."
+            "description": "Previsto do ciclo anterior ainda não fechado: o que passa do combinado lá, inclusive o que já tinha chegado previsto nele. Já está em `amount_cents`."
           }
         },
         "required": [
@@ -11195,7 +11195,7 @@
             "type": "integer",
             "minimum": -9007199254740991,
             "maximum": 9007199254740991,
-            "description": "Previsto do ciclo anterior ainda não fechado: o que passa do combinado lá. Já está em `amount_cents`."
+            "description": "Previsto do ciclo anterior ainda não fechado: o que passa do combinado lá, inclusive o que já tinha chegado previsto nele. Já está em `amount_cents`."
           }
         },
         "required": [
@@ -12002,7 +12002,7 @@
                   "type": "integer",
                   "minimum": -9007199254740991,
                   "maximum": 9007199254740991,
-                  "description": "Previsto do ciclo anterior ainda não fechado: o que passa do combinado lá. Não está em `balance_cents`, porque ainda pode mudar."
+                  "description": "Previsto do ciclo anterior ainda não fechado: o que passa do combinado lá, inclusive o que já tinha chegado previsto nele. Não está em `balance_cents`, porque ainda pode mudar."
                 },
                 "pending_cents": {
                   "type": "integer",
@@ -12140,7 +12140,7 @@
             "type": "integer",
             "minimum": -9007199254740991,
             "maximum": 9007199254740991,
-            "description": "Quanto do saldo deste ciclo passa do combinado e fica previsto no próximo ciclo não fechado (se houver)."
+            "description": "Quanto passa do combinado, contando o previsto que veio de antes, e fica previsto no próximo ciclo não fechado (se houver)."
           }
         },
         "required": [
@@ -15906,7 +15906,7 @@
                   "type": "integer",
                   "minimum": -9007199254740991,
                   "maximum": 9007199254740991,
-                  "description": "Previsto do ciclo anterior ainda não fechado: o que passa do combinado lá. Não está em `balance_cents`, porque ainda pode mudar."
+                  "description": "Previsto do ciclo anterior ainda não fechado: o que passa do combinado lá, inclusive o que já tinha chegado previsto nele. Não está em `balance_cents`, porque ainda pode mudar."
                 },
                 "pending_cents": {
                   "type": "integer",
