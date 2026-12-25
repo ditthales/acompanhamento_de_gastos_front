@@ -45,11 +45,14 @@ const kindLabel = (kind: string) =>
 export const installmentsOfAccount = (accountId: string, month: string) =>
   `/prestacoes?${new URLSearchParams({ local: accountId, mes: month.slice(0, 7) }).toString()}`;
 
+/** O credor é a conta ou a pessoa para quem vai o dinheiro (FE-136). */
+const creditorName = (row: Row) => row.person_name ?? row.account_name ?? '';
+
 const money = (cents: number) => <span className={classes.num}>{formatMoney(cents)}</span>;
 
 /**
- * `/prestacoes/credores` (FE-064): "pra quitar" e "por mês" de cada cartão, loja ou empréstimo,
- * como na aba `divisão`. Os números vêm do servidor (BE-086), sobre os planos em andamento no
+ * `/prestacoes/credores` (FE-064): "pra quitar" e "por mês" de cada cartão, loja, empréstimo ou
+ * pessoa, como na aba `divisão`. Os números vêm do servidor (BE-086), sobre os planos em andamento no
  * mês; o rodapé só soma as linhas. Sem o filtro, a soma do "pra quitar" é o saldo devedor total
  * de Prestações no mesmo mês. Filtros na URL (`month`, `max_remaining`).
  */
@@ -79,15 +82,25 @@ export function CreditorsPage() {
       render: (row) => (
         <Anchor
           component={Link}
-          to={installmentsOfAccount(row.account_id, query.data!.reference_month)}
+          to={
+            row.person_id
+              ? `/pessoas/${encodeURIComponent(row.person_id)}`
+              : installmentsOfAccount(row.account_id ?? '', query.data!.reference_month)
+          }
           fw={600}
-          aria-label={t('creditors.openAccount', { name: row.account_name })}
+          aria-label={t(row.person_id ? 'creditors.openPerson' : 'creditors.openAccount', {
+            name: creditorName(row),
+          })}
         >
-          {row.account_name}
+          {creditorName(row)}
         </Anchor>
       ),
     },
-    { key: 'kind', header: t('creditors.columns.kind'), render: (row) => kindLabel(row.kind) },
+    {
+      key: 'kind',
+      header: t('creditors.columns.kind'),
+      render: (row) => (row.kind ? kindLabel(row.kind) : t('creditors.person')),
+    },
     {
       key: 'plans',
       header: t('creditors.columns.plans'),
@@ -145,7 +158,7 @@ export function CreditorsPage() {
           label={t('creditors.tableLabel')}
           columns={columns}
           rows={query.data.items}
-          rowKey={(row) => row.account_id}
+          rowKey={(row) => row.person_id ?? row.account_id ?? ''}
           empty={
             <EmptyState
               icon={<IconBuildingBank size={30} stroke={1.5} />}

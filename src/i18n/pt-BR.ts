@@ -808,6 +808,8 @@ export const ptBR = {
     lastInstallment: 'Última parcela',
     progress: 'Parcela {current} de {total}',
     newPlan: 'Nova compra parcelada',
+    /** Local da prestação que vai para uma pessoa (FE-136). */
+    place: { person: 'Para {person}', both: '{account}, para {person}' },
     /** O que uma pessoa me paga em parcelas (FE-135). */
     types: { label: 'Tipo', expense: 'Eu pago', income: 'Eu recebo' },
     income: {
@@ -865,6 +867,10 @@ export const ptBR = {
       descriptionPlaceholder: 'Ex.: Notebook',
       account: 'Local',
       accountHint: 'Cartão, loja, empréstimo ou conta.',
+      accountWithPerson: 'Opcional. De onde sai o dinheiro.',
+      beneficiary: 'Para quem',
+      beneficiaryHint: 'Opcional. Se você devolve a alguém, cada parcela entra na conta da pessoa.',
+      beneficiaryOnCard: 'No cartão, você paga a fatura, não uma pessoa.',
       category: 'Categoria',
       amountMode: 'Informar',
       amountModes: { installment: 'Valor da parcela', total: 'Valor total' },
@@ -895,7 +901,7 @@ export const ptBR = {
     },
     validation: {
       counter: 'Tire o 6/12 da descrição: a parcela é calculada.',
-      account: 'Escolha o local.',
+      account: 'Escolha o local ou para quem.',
       person: 'Escolha quem paga.',
       day: 'Use um dia de 1 a 31.',
       amount: 'Informe um valor maior que zero.',
@@ -917,7 +923,9 @@ export const ptBR = {
       archived_reference: 'O cadastro escolhido está arquivado. Escolha outro.',
       category_scope_mismatch: 'Esta categoria não serve para este tipo de parcelamento.',
       person_required: 'Escolha quem paga.',
-      self_person: 'Quem paga precisa ser outra pessoa.',
+      self_person: 'Escolha outra pessoa, não você.',
+      person_on_credit_card:
+        'No cartão, você paga a fatura, não uma pessoa. Tire a pessoa ou troque o local.',
       installment_number_in_closed_cycle:
         'A {number}ª parcela já está num ciclo fechado. Reabra o ciclo ou escolha outro mês.',
       installment_number_in_closed_cycle_generic:
@@ -1057,10 +1065,10 @@ export const ptBR = {
   creditors: {
     title: 'Saldo por credor',
     description:
-      'Quanto falta quitar em cada cartão, loja ou empréstimo, e quanto sai por mês, nas compras parceladas em andamento no mês escolhido.',
+      'Quanto falta quitar com cada cartão, loja, empréstimo ou pessoa, e quanto sai por mês, nas compras parceladas em andamento no mês escolhido.',
     back: 'Prestações',
     loadError: 'Não foi possível carregar o saldo por credor.',
-    tableLabel: 'Saldo devedor por local',
+    tableLabel: 'Saldo devedor por credor',
     filters: {
       month: 'Mês de referência',
       maxRemaining: 'Terminam em até',
@@ -1069,7 +1077,7 @@ export const ptBR = {
       maxRemainingHint: 'Parcelas que faltam depois da do mês.',
     },
     columns: {
-      account: 'Local',
+      account: 'Credor',
       kind: 'Tipo',
       plans: 'Parcelamentos',
       monthly: 'Por mês',
@@ -1077,6 +1085,8 @@ export const ptBR = {
       mine: 'Minha parte do saldo',
     },
     openAccount: 'Ver as prestações de {name}',
+    openPerson: 'Ver a conta de {name}',
+    person: 'Pessoa',
     empty: {
       title: 'Nada a quitar',
       body: 'Nenhuma compra parcelada em andamento em {month}.',
@@ -1730,7 +1740,8 @@ export const ptBR = {
       counterparty: 'Quem paga',
       counterpartyHint: 'O valor entra na conta dessa pessoa no ciclo.',
       beneficiary: 'Para quem',
-      beneficiaryHint: 'Se você paga a uma pessoa, o valor entra na conta dela no ciclo.',
+      beneficiaryHint: 'Opcional. O valor entra na conta dessa pessoa no ciclo.',
+      beneficiaryOnCard: 'No cartão, você paga a fatura, não uma pessoa.',
       settledWithPerson:
         'Quitado por um acerto. Para desfazer, exclua o acerto no extrato da pessoa.',
       paidBy: 'Quem pagou',
