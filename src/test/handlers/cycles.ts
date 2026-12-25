@@ -5,6 +5,7 @@ import type {
   ChecklistItem,
   ClosedCycle,
   CreatedCycle,
+  CycleDeletionPreview,
   CycleDetail,
   CycleSuggestion,
   PendingItem,
@@ -17,6 +18,7 @@ import {
   carryTarget,
   closeAndCarry,
   pendingCarryovers,
+  redirectCarriedInto,
   undoCarryOut,
 } from '../carryovers';
 import { makeCycle, nextId } from '../factories';
@@ -512,5 +514,59 @@ export const cycleHandlers: RequestHandler[] = [
     cycle.status = 'planned';
     cycle.closed_at = null;
     return HttpResponse.json(unscoped(cycle));
+  }),
+
+  /** O que não volta se o ciclo for excluído (BE-179). */
+  http.get(wsUrl('/cycles/:id/deletion-preview'), ({ request, params }) => {
+    const auth = access(request, params.ws, 'editor');
+    if ('error' in auth) return auth.error;
+    const cycle = db.cycles.find((c) => c.workspace_id === auth.ws && c.id === params.id);
+    if (!cycle) return notFound();
+    if (cycle.status !== 'planned') return businessRule('not_planned');
+    const here = <T extends { cycle_id: string | null }>(rows: T[]) =>
+      rows.filter((r) => r.cycle_id === cycle.id);
+    const all = here(db.transactions);
+    const manual = all.filter((x) => !x.recurring_template_id && !x.installment_plan_id);
+    const generated = all.filter((x) => !manual.includes(x));
+    const statements = here(db.statements);
+    const sum = (type: 'expense' | 'income') =>
+      manual.filter((x) => x.type === type).reduce((total, x) => total + x.amount_cents, 0);
+    const body: CycleDeletionPreview = {
+      manual_transactions_count: manual.length,
+      manual_expense_cents: sum('expense'),
+      manual_income_cents: sum('income'),
+      settled_count: [...generated, ...statements].filter((x) => x.settled_at !== null).length,
+      settlements_count: here(db.settlements).length,
+      goal_movements_count: here(db.goalMovements).length,
+      adjustments_count:
+        generated.filter((x) => x.custom_dates || x.custom_amount).length +
+        statements.filter((x) => x.custom_dates).length +
+        here(db.agreements).length +
+        here(db.budgets).length +
+        here(db.budgetClosures).length,
+    };
+    return HttpResponse.json(body);
+  }),
+
+  /** Excluir ciclo planejado (BE-179), com tudo o que está nele. */
+  http.delete(wsUrl('/cycles/:id'), ({ request, params }) => {
+    const auth = access(request, params.ws, 'editor');
+    if ('error' in auth) return auth.error;
+    const cycle = db.cycles.find((c) => c.workspace_id === auth.ws && c.id === params.id);
+    if (!cycle) return notFound();
+    if (cycle.status !== 'planned') return businessRule('not_planned');
+    const others = <T extends { cycle_id: string | null }>(rows: T[]) =>
+      rows.filter((r) => r.cycle_id !== cycle.id);
+    db.transactions = others(db.transactions);
+    db.deletedTransactions = others(db.deletedTransactions);
+    db.statements = others(db.statements);
+    db.settlements = others(db.settlements);
+    db.goalMovements = others(db.goalMovements);
+    db.goalPlans = others(db.goalPlans);
+    db.agreements = others(db.agreements);
+    db.budgets = others(db.budgets);
+    db.budgetClosures = others(db.budgetClosures);
+    redirectCarriedInto(auth.ws, cycle.id);
+    return new HttpResponse(null, { status: 204 });
   }),
 ];

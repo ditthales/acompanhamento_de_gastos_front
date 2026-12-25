@@ -15,6 +15,7 @@ import type {
   CreateCycleBody,
   CreatedCycle,
   Cycle,
+  CycleDeletionPreview,
   CycleDetail,
   CycleList,
   CycleSummary,
@@ -172,5 +173,39 @@ export function useReopenCycle() {
   return useMutation({
     mutationFn: (id: string) => api.post<Cycle>(`${cyclePath(ws!, id)}/reopen`),
     onSuccess: () => invalidateCycleStatus(qc, ws!),
+  });
+}
+
+/**
+ * O que não volta se o ciclo for excluído (BE-179). `gcTime: 0`: ao abrir o diálogo de novo, confere
+ * de novo, porque um lançamento feito em qualquer tela muda a resposta.
+ */
+export function useCycleDeletionPreview(id: string) {
+  const { workspaceId: ws } = useSession();
+  return useQuery({
+    queryKey: keys.deletionPreview(ws ?? '', id),
+    queryFn: ({ signal }) =>
+      api.get<CycleDeletionPreview>(`${cyclePath(ws!, id)}/deletion-preview`, { signal }),
+    enabled: ws !== null,
+    gcTime: 0,
+  });
+}
+
+/**
+ * Excluir ciclo planejado (BE-179), com tudo o que está nele. Muda lançamentos, prestações, pessoas,
+ * reservas, orçamentos e os outros ciclos, então invalida o espaço inteiro. Do excluído, só o
+ * detalhe é buscado de novo: o 404 dele faz o cabeçalho voltar ao ciclo atual (`Layout`).
+ */
+export function useDeleteCycle() {
+  const { workspaceId: ws } = useSession();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => api.delete<void>(cyclePath(ws!, id)),
+    onSuccess: (_data, id) =>
+      qc.invalidateQueries({
+        queryKey: keys.workspace(ws!),
+        predicate: ({ queryKey }) =>
+          !(queryKey[2] === 'cycles' && queryKey[3] === id && queryKey.length > 4),
+      }),
   });
 }

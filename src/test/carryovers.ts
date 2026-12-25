@@ -7,7 +7,7 @@ import { personCycleBalances, personName } from './person-balances';
 
 /**
  * A passagem do saldo das pessoas e do resto das faturas entre ciclos (BE-113, BE-117), sobre o
- * banco dos mocks. Fechar, abrir, criar e reabrir usam estas funções, como no backend.
+ * banco dos mocks. Fechar, abrir, criar, reabrir e excluir usam estas funções, como no backend.
  */
 
 type Carryover = ClosedCycle['carryovers'][number];
@@ -97,4 +97,18 @@ export function undoCarryOut(ws: string, cycleId: string): string | null {
   if (blocked) return blocked.to_cycle_id;
   db.carryovers = db.carryovers.filter((k) => !out.includes(k));
   return null;
+}
+
+/** Excluir o destino (BE-179): o que ele recebeu passa para o próximo não fechado ou volta. */
+export function redirectCarriedInto(ws: string, deletedId: string): void {
+  const into = db.carryovers.filter((k) => k.workspace_id === ws && k.to_cycle_id === deletedId);
+  db.carryovers = db.carryovers.filter((k) => !into.includes(k));
+  db.cycles = db.cycles.filter((c) => c.id !== deletedId);
+  for (const fromId of new Set(into.map((k) => k.from_cycle_id))) {
+    const to = carryTarget(
+      ws,
+      db.cycles.find((c) => c.id === fromId)!,
+    );
+    if (to) carryOut(ws, fromId, to.id);
+  }
 }

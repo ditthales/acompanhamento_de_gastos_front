@@ -3477,6 +3477,74 @@
           }
         ]
       },
+      "CycleDeletionPreviewInput": {
+        "type": "object",
+        "properties": {
+          "manual_transactions_count": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "description": "Lançamentos feitos à mão, isto é, que não vieram de recorrente nem de parcelamento."
+          },
+          "manual_expense_cents": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Soma das despesas feitas à mão."
+          },
+          "manual_income_cents": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Soma das receitas feitas à mão."
+          },
+          "settled_count": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "description": "Recorrentes, parcelas e faturas marcados como pagos. Os feitos à mão não contam aqui."
+          },
+          "settlements_count": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "description": "Acertos com pessoas registrados no ciclo."
+          },
+          "goal_movements_count": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "description": "Aportes e retiradas de reservas feitos no ciclo."
+          },
+          "adjustments_count": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "description": "Ajustes que valem só neste ciclo: combinados com pessoas, orçamentos próprios ou encerrados e datas ou valores mudados."
+          }
+        },
+        "required": [
+          "manual_transactions_count",
+          "manual_expense_cents",
+          "manual_income_cents",
+          "settled_count",
+          "settlements_count",
+          "goal_movements_count",
+          "adjustments_count"
+        ],
+        "description": "O que o usuário fez no ciclo e que não volta se ele for excluído. Tudo 0: só há itens automáticos, gerados de novo se o ciclo for recriado.",
+        "examples": [
+          {
+            "manual_transactions_count": 3,
+            "manual_expense_cents": 45000,
+            "manual_income_cents": 0,
+            "settled_count": 1,
+            "settlements_count": 0,
+            "goal_movements_count": 0,
+            "adjustments_count": 2
+          }
+        ]
+      },
       "WorkspaceExportInput": {
         "type": "object",
         "properties": {
@@ -12095,6 +12163,75 @@
             "forecast_in_cents": 0,
             "pending_cents": 140000,
             "deferred_cents": 90000
+          }
+        ]
+      },
+      "CycleDeletionPreview": {
+        "type": "object",
+        "properties": {
+          "manual_transactions_count": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "description": "Lançamentos feitos à mão, isto é, que não vieram de recorrente nem de parcelamento."
+          },
+          "manual_expense_cents": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Soma das despesas feitas à mão."
+          },
+          "manual_income_cents": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Soma das receitas feitas à mão."
+          },
+          "settled_count": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "description": "Recorrentes, parcelas e faturas marcados como pagos. Os feitos à mão não contam aqui."
+          },
+          "settlements_count": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "description": "Acertos com pessoas registrados no ciclo."
+          },
+          "goal_movements_count": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "description": "Aportes e retiradas de reservas feitos no ciclo."
+          },
+          "adjustments_count": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "description": "Ajustes que valem só neste ciclo: combinados com pessoas, orçamentos próprios ou encerrados e datas ou valores mudados."
+          }
+        },
+        "required": [
+          "manual_transactions_count",
+          "manual_expense_cents",
+          "manual_income_cents",
+          "settled_count",
+          "settlements_count",
+          "goal_movements_count",
+          "adjustments_count"
+        ],
+        "additionalProperties": false,
+        "description": "O que o usuário fez no ciclo e que não volta se ele for excluído. Tudo 0: só há itens automáticos, gerados de novo se o ciclo for recriado.",
+        "examples": [
+          {
+            "manual_transactions_count": 3,
+            "manual_expense_cents": 45000,
+            "manual_income_cents": 0,
+            "settled_count": 1,
+            "settlements_count": 0,
+            "goal_movements_count": 0,
+            "adjustments_count": 2
           }
         ]
       },
@@ -21540,6 +21677,98 @@
             }
           }
         }
+      },
+      "delete": {
+        "summary": "Excluir ciclo planejado",
+        "tags": ["cycles"],
+        "description": "Apaga um ciclo `planned` (futuro ou reaberto) e **tudo** o que está nele: lançamentos, pagos ou não, faturas, acertos, movimentos de reservas, combinados e orçamentos do ciclo. Não dá para desfazer; confira antes com `deletion-preview`. Recorrentes, parcelamentos, reservas e os outros ciclos continuam, e o mês fica livre para um ciclo novo. Saldos e restos de fatura que tinham vindo de ciclos fechados passam para o próximo ciclo não fechado ou, sem ele, esperam o próximo ciclo criado. Ciclo `open` ou `closed` dá `422 BUSINESS_RULE` (`issue: \"not_planned\"`). Já excluído dá `404`.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "workspaceId",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Ciclo excluído."
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/v1/workspaces/{workspaceId}/cycles/{id}/summary": {
@@ -22245,6 +22474,107 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Cycle"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/workspaces/{workspaceId}/cycles/{id}/deletion-preview": {
+      "get": {
+        "summary": "Conferir antes de excluir ciclo",
+        "tags": ["cycles"],
+        "description": "Conta o que o usuário fez no ciclo e que não volta se ele for excluído, para o frontend avisar antes. É só um aviso: nada disso impede a exclusão. Recorrentes, parcelas, faturas e aportes não contam, porque são gerados de novo se o ciclo for recriado. Não apaga nada. Ciclo `open` ou `closed` dá `422 BUSINESS_RULE` (`issue: \"not_planned\"`), como no `DELETE`.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "workspaceId",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CycleDeletionPreview"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }

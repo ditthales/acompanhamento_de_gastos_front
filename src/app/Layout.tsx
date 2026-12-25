@@ -24,6 +24,7 @@ import {
 } from 'react-router';
 import { VerifyEmailBanner } from '@/features/auth/components/VerifyEmailBanner';
 import { Can } from '@/features/auth/guards';
+import { isApiError } from '@/api/errors';
 import { useCycle } from '@/features/cycles/api';
 import { CycleSelector } from '@/features/cycles/CycleSelector';
 import { NewCycleDialog } from '@/features/cycles/components/NewCycleDialog';
@@ -68,7 +69,11 @@ export function Layout() {
   const [remembered, setRemembered] = useState<string | null>(null);
   if (urlCycleId && urlCycleId !== remembered) setRemembered(urlCycleId);
   const selectedId = urlCycleId ?? remembered ?? workspace.data?.open_cycle_id ?? null;
-  const cycle = useCycle(selectedId).data;
+  const selected = useCycle(selectedId);
+  // O ciclo lembrado foi excluído (FE-139): volta para o atual.
+  const gone = isApiError(selected.error) && selected.error.status === 404;
+  if (gone && !urlCycleId && remembered) setRemembered(null);
+  const cycle = gone ? undefined : selected.data;
   const readOnly = cycle?.status === 'closed';
   const [, setParams] = useSearchParams();
   const openEntry = () =>

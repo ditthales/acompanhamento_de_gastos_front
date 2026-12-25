@@ -1427,6 +1427,41 @@ export const ptBR = {
         done: '{label} foi fechado.',
       },
     },
+    /** Excluir ciclo planejado (FE-139). */
+    delete: {
+      action: 'Excluir ciclo',
+      back: 'Voltar',
+      title: 'Excluir {label}?',
+      lost: 'O que você fez neste ciclo será apagado junto:',
+      transactions: {
+        one: '1 lançamento feito à mão',
+        other: '{n} lançamentos feitos à mão',
+      },
+      expenses: '{value} em despesas',
+      incomes: '{value} em receitas',
+      settled: {
+        one: '1 item marcado como pago',
+        other: '{n} itens marcados como pagos',
+      },
+      settlements: {
+        one: '1 acerto com uma pessoa',
+        other: '{n} acertos com pessoas',
+      },
+      goalMovements: {
+        one: '1 movimento de reserva',
+        other: '{n} movimentos de reservas',
+      },
+      adjustments: {
+        one: '1 ajuste que vale só neste ciclo (data, valor, combinado ou orçamento)',
+        other: '{n} ajustes que valem só neste ciclo (datas, valores, combinados ou orçamentos)',
+      },
+      nothingLost: 'Este ciclo só tem itens automáticos. Nada feito à mão será perdido.',
+      keeps:
+        'Recorrentes e prestações continuam cadastrados e voltam se você criar este ciclo de novo.',
+      noUndo: 'Não dá para desfazer a exclusão.',
+      loadError: 'Não foi possível conferir o que há no ciclo.',
+      done: '{label} foi excluído.',
+    },
     notFound: 'Ciclo não encontrado.',
     backToCycles: 'Ver todos os ciclos',
     /** Lista de ciclos (FE-030). */
@@ -2112,6 +2147,7 @@ export const ptBR = {
       nothing_to_settle: 'Não há nada a acertar com essa pessoa.',
       use_reopen: 'Para voltar este ciclo a ficar aberto, use Reabrir.',
       not_closed: 'Este ciclo não está fechado.',
+      not_planned: 'Só um ciclo planejado pode ser excluído.',
       carryover_in_closed_cycle:
         'O que passou deste ciclo está em um ciclo que já foi fechado. Reabra o ciclo seguinte primeiro.',
       account_has_transactions:
