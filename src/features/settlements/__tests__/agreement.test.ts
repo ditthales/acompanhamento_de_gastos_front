@@ -16,13 +16,21 @@ describe('agreementEffect (FE-083)', () => {
     ['zero', person(230000), 0, 0, 230000, false],
     ['já pagou uma parte', person(190000, 40000), 140000, 100000, 90000, false],
     ['já pagou mais que o combinado', person(80000, 150000), 140000, 0, 80000, false],
+    [
+      'já pagou o combinado, só com previsto',
+      person(-140000, 140000, 360000),
+      140000,
+      0,
+      220000,
+      false,
+    ],
     ['saldo negativo não tem efeito', person(-3000), 10000, -3000, 0, false],
     [
-      'o previsto conta aqui, mas não anda de novo',
+      'o previsto que veio de antes também segue adiante',
       person(10000, 0, 90000),
       50000,
       50000,
-      0,
+      50000,
       false,
     ],
   ])('%s', (_, amounts, agreed, counted, deferred, exceeds) => {

@@ -262,6 +262,8 @@ describe('Painel: de onde veio cada valor (FE-084)', () => {
     expect(li).toHaveTextContent(`Deve neste ciclo ${money(40000)}`);
     // O previsto sai do saldo anterior: 1.400,00 ao todo, sem contar 400,00 duas vezes.
     expect(li).toHaveTextContent(`De ciclos anteriores ${money(100000)}`);
+    // Só com o previsto, já dá para combinar: o resto segue para o ciclo seguinte (FE-145).
+    expect(within(li).getByRole('button', { name: 'Combinar valor com Laís' })).toBeVisible();
     unmount();
     store.stop();
 

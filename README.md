@@ -474,7 +474,8 @@ Alias `@/` aponta para `src/`.
 - **Combinar valor** (`?dialog=combinar&person=…&cycle=…`, FE-083, `AgreementDialog`): quanto a
   pessoa vai pagar no ciclo (`PUT`/`DELETE …/cycles/{id}/people/{personId}/agreement`). Enquanto se
   digita, `agreementEffect` (a mesma conta do BE-114) escreve quanto conta neste ciclo e quanto fica
-  previsto para o próximo não fechado. "Tudo" remove o combinado. O valor é o total do ciclo, com o
+  previsto para o próximo não fechado, inclusive o que já veio previsto de antes (FE-145, D-029 do
+  backend). "Tudo" remove o combinado. O valor é o total do ciclo, com o
   que já foi pago. No cartão, "Combinado R$ 1.400,00 de R$ 2.300,00" tem "Editar" e "Remover" (com
   "Desfazer"), e "Registrar acerto" já vem com o que falta do combinado, também pelo checklist. Não
   aparece com saldo zero ou negativo, em ciclo fechado nem para `viewer`.

@@ -111,20 +111,21 @@ export function personCycleBalances(
     add(k.person_id, k.from_cycle_id, 'carried_out_cents', k.amount_cents);
   }
 
-  // O que passa do combinado é previsto no próximo ciclo não fechado, um ciclo por vez.
+  // O que passa do combinado é previsto no próximo ciclo não fechado, e segue adiante (BE-184). Na
+  // ordem dos ciclos, porque o previsto de um depende do anterior.
   const openCycles = inWorkspace(db.cycles, ws)
     .filter((c) => c.status !== 'closed')
     .sort((a, b) => a.reference_month.localeCompare(b.reference_month));
   const agreements = db.agreements.filter((a) => a.workspace_id === ws);
-  const deferred = agreements.map((a) => {
-    const index = openCycles.findIndex((c) => c.id === a.cycle_id);
-    const row = rows.get(`${a.person_id}/${a.cycle_id}`);
-    const cents = row && index >= 0 ? deferredCents(row, a.amount_cents) : 0;
-    return { person_id: a.person_id, to: openCycles[index + 1]?.id, cents };
+  openCycles.forEach((cycle, index) => {
+    const to = openCycles[index + 1]?.id;
+    if (!to) return;
+    for (const a of agreements.filter((x) => x.cycle_id === cycle.id)) {
+      const row = rows.get(`${a.person_id}/${a.cycle_id}`);
+      const cents = row ? deferredCents(row, a.amount_cents) : 0;
+      if (cents > 0) rowOf(a.person_id, to).forecast_in_cents = cents;
+    }
   });
-  for (const { person_id, to, cents } of deferred) {
-    if (to && cents > 0) rowOf(person_id, to).forecast_in_cents = cents;
-  }
   for (const row of rows.values()) {
     const agreed = agreements.find(
       (a) => a.person_id === row.person_id && a.cycle_id === row.cycle_id,
@@ -143,13 +144,13 @@ export function personCycleBalances(
   );
 }
 
-/** Quanto do saldo do ciclo passa do combinado (BE-114). */
+/** Quanto passa do combinado, contando o previsto que veio de antes (BE-114, BE-184). */
 export function deferredCents(
-  row: Pick<PersonCycleBalance, 'balance_cents' | 'received_cents'>,
+  row: Pick<PersonCycleBalance, 'balance_cents' | 'forecast_in_cents' | 'received_cents'>,
   agreed: number,
 ): number {
-  if (row.balance_cents <= 0) return 0;
-  return Math.max(row.balance_cents - Math.max(agreed - row.received_cents, 0), 0);
+  const expected = row.balance_cents + row.forecast_in_cents;
+  return Math.max(expected - Math.max(agreed - row.received_cents, 0), 0);
 }
 
 /** Saldo total da pessoa. `balance_cents` gravado na pessoa vale no lugar da conta (testes). */
