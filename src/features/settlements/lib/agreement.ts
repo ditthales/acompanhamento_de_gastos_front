@@ -24,8 +24,8 @@ export const agreementTotal = (p: AgreementAmounts) => expectedCents(p) + p.rece
 
 /**
  * Efeito de um combinado (BE-114), com a mesma conta do servidor, para mostrar enquanto a pessoa
- * digita. O combinado é o total do ciclo: o que ela já pagou sai dele. Só o saldo do próprio ciclo
- * é empurrado para o seguinte, nunca o previsto que veio de antes.
+ * digita. O combinado é o total do ciclo: o que ela já pagou sai dele. O resto fica previsto para o
+ * ciclo seguinte, inclusive o que já tinha chegado previsto neste (BE-184).
  */
 export function agreementEffect(person: AgreementAmounts, agreed: number): AgreementEffect {
   const expected = expectedCents(person);
@@ -33,7 +33,7 @@ export function agreementEffect(person: AgreementAmounts, agreed: number): Agree
   if (expected <= 0) return { counted: expected, deferred: 0, exceeds: false };
   return {
     counted: Math.min(expected, remaining),
-    deferred: Math.max(person.balance_cents - remaining, 0),
+    deferred: Math.max(expected - remaining, 0),
     exceeds: remaining > expected,
   };
 }
