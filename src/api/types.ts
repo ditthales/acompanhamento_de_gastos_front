@@ -3859,7 +3859,85 @@ export interface paths {
     };
     put?: never;
     post?: never;
-    delete?: never;
+    /**
+     * Excluir ciclo planejado
+     * @description Apaga um ciclo `planned` (futuro ou reaberto) e **tudo** o que está nele: lançamentos, pagos ou não, faturas, acertos, movimentos de reservas, combinados e orçamentos do ciclo. Não dá para desfazer; confira antes com `deletion-preview`. Recorrentes, parcelamentos, reservas e os outros ciclos continuam, e o mês fica livre para um ciclo novo. Saldos e restos de fatura que tinham vindo de ciclos fechados passam para o próximo ciclo não fechado ou, sem ele, esperam o próximo ciclo criado. Ciclo `open` ou `closed` dá `422 BUSINESS_RULE` (`issue: "not_planned"`). Já excluído dá `404`.
+     */
+    delete: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          workspaceId: string;
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Ciclo excluído. */
+        204: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+        /** @description Default Response */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        422: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        429: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
     options?: never;
     head?: never;
     /**
@@ -4629,6 +4707,102 @@ export interface paths {
         };
       };
     };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/workspaces/{workspaceId}/cycles/{id}/deletion-preview': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Conferir antes de excluir ciclo
+     * @description Conta o que o usuário fez no ciclo e que não volta se ele for excluído, para o frontend avisar antes. É só um aviso: nada disso impede a exclusão. Recorrentes, parcelas, faturas e aportes não contam, porque são gerados de novo se o ciclo for recriado. Não apaga nada. Ciclo `open` ou `closed` dá `422 BUSINESS_RULE` (`issue: "not_planned"`), como no `DELETE`.
+     */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          workspaceId: string;
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Default Response */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['CycleDeletionPreview'];
+          };
+        };
+        /** @description Default Response */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        422: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        429: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
     delete?: never;
     options?: never;
     head?: never;
@@ -9766,6 +9940,34 @@ export interface components {
       /** @description Quanto do saldo deste ciclo passa do combinado e fica previsto no próximo ciclo não fechado (se houver). */
       deferred_cents: number;
     };
+    /**
+     * @description O que o usuário fez no ciclo e que não volta se ele for excluído. Tudo 0: só há itens automáticos, gerados de novo se o ciclo for recriado.
+     * @example {
+     *       "manual_transactions_count": 3,
+     *       "manual_expense_cents": 45000,
+     *       "manual_income_cents": 0,
+     *       "settled_count": 1,
+     *       "settlements_count": 0,
+     *       "goal_movements_count": 0,
+     *       "adjustments_count": 2
+     *     }
+     */
+    CycleDeletionPreviewInput: {
+      /** @description Lançamentos feitos à mão, isto é, que não vieram de recorrente nem de parcelamento. */
+      manual_transactions_count: number;
+      /** @description Soma das despesas feitas à mão. */
+      manual_expense_cents: number;
+      /** @description Soma das receitas feitas à mão. */
+      manual_income_cents: number;
+      /** @description Recorrentes, parcelas e faturas marcados como pagos. Os feitos à mão não contam aqui. */
+      settled_count: number;
+      /** @description Acertos com pessoas registrados no ciclo. */
+      settlements_count: number;
+      /** @description Aportes e retiradas de reservas feitos no ciclo. */
+      goal_movements_count: number;
+      /** @description Ajustes que valem só neste ciclo: combinados com pessoas, orçamentos próprios ou encerrados e datas ou valores mudados. */
+      adjustments_count: number;
+    };
     /** @description Todos os registros do espaço, um array por tabela, com os nomes das colunas do banco. Inclui arquivados (`archived_at`) e excluídos (`deleted_at`). Valores em centavos. */
     WorkspaceExportInput: {
       /** @description Versão do formato deste arquivo. */
@@ -13697,6 +13899,34 @@ export interface components {
       pending_cents: number;
       /** @description Quanto do saldo deste ciclo passa do combinado e fica previsto no próximo ciclo não fechado (se houver). */
       deferred_cents: number;
+    };
+    /**
+     * @description O que o usuário fez no ciclo e que não volta se ele for excluído. Tudo 0: só há itens automáticos, gerados de novo se o ciclo for recriado.
+     * @example {
+     *       "manual_transactions_count": 3,
+     *       "manual_expense_cents": 45000,
+     *       "manual_income_cents": 0,
+     *       "settled_count": 1,
+     *       "settlements_count": 0,
+     *       "goal_movements_count": 0,
+     *       "adjustments_count": 2
+     *     }
+     */
+    CycleDeletionPreview: {
+      /** @description Lançamentos feitos à mão, isto é, que não vieram de recorrente nem de parcelamento. */
+      manual_transactions_count: number;
+      /** @description Soma das despesas feitas à mão. */
+      manual_expense_cents: number;
+      /** @description Soma das receitas feitas à mão. */
+      manual_income_cents: number;
+      /** @description Recorrentes, parcelas e faturas marcados como pagos. Os feitos à mão não contam aqui. */
+      settled_count: number;
+      /** @description Acertos com pessoas registrados no ciclo. */
+      settlements_count: number;
+      /** @description Aportes e retiradas de reservas feitos no ciclo. */
+      goal_movements_count: number;
+      /** @description Ajustes que valem só neste ciclo: combinados com pessoas, orçamentos próprios ou encerrados e datas ou valores mudados. */
+      adjustments_count: number;
     };
     /** @description Todos os registros do espaço, um array por tabela, com os nomes das colunas do banco. Inclui arquivados (`archived_at`) e excluídos (`deleted_at`). Valores em centavos. */
     WorkspaceExport: {

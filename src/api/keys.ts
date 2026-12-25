@@ -12,6 +12,8 @@ export const keys = {
   cycles: (ws: string) => ['ws', ws, 'cycles'] as const,
   cycle: (ws: string, id: string) => ['ws', ws, 'cycles', id] as const,
   summary: (ws: string, id: string) => ['ws', ws, 'cycles', id, 'summary'] as const,
+  deletionPreview: (ws: string, id: string) =>
+    ['ws', ws, 'cycles', id, 'deletion-preview'] as const,
   checklist: (ws: string, id: string) => ['ws', ws, 'cycles', id, 'checklist'] as const,
   categoryTotals: (ws: string, id: string, p: object) =>
     ['ws', ws, 'cycles', id, 'category-totals', p] as const,

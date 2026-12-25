@@ -19,6 +19,7 @@ import {
   IconPencil,
   IconPlayerPlay,
   IconPlus,
+  IconTrash,
 } from '@tabler/icons-react';
 import { useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
@@ -37,6 +38,7 @@ import {
   type CycleStatusAction,
   type CycleStatusRequest,
 } from '../components/CycleStatusDialog';
+import { DeleteCycleDialog } from '../components/DeleteCycleDialog';
 import { EditCycleDialog } from '../components/EditCycleDialog';
 import { NEW_CYCLE_DIALOG } from '../components/NewCycleDialog';
 import type { Cycle, UpdatedCycle } from '../types';
@@ -60,7 +62,7 @@ const STATUS_ACTION: Record<
 /**
  * `/ciclos` (FE-030): todas as "abas", do mais novo para o mais antigo, com período, selo, saldo
  * projetado (consultado só quando a linha aparece) e as ações: "Abrir painel" e, para `editor`, o
- * menu com Editar e a ação de status (FE-032). "Novo ciclo" abre o diálogo de FE-031 pela URL.
+ * menu com Editar, a ação de status (FE-032) e, no planejado, Excluir (FE-139). "Novo ciclo" abre o diálogo de FE-031 pela URL.
  */
 export function CyclesPage() {
   const list = useCycleList();
@@ -69,6 +71,7 @@ export function CyclesPage() {
   const [editing, setEditing] = useState<Cycle | null>(null);
   const [outside, setOutside] = useState<UpdatedCycle | null>(null);
   const [statusRequest, setStatusRequest] = useState<CycleStatusRequest | null>(null);
+  const [deleting, setDeleting] = useState<Cycle | null>(null);
   const [, setParams] = useSearchParams();
   const openNew = () => setParams({ dialog: NEW_CYCLE_DIALOG });
 
@@ -136,6 +139,7 @@ export function CyclesPage() {
               kind={cycleBadge(c, openCycle)}
               onEdit={setEditing}
               onStatus={setStatusRequest}
+              onDelete={setDeleting}
             />
           )}
         </Group>
@@ -251,21 +255,24 @@ export function CyclesPage() {
 
       <EditCycleDialog cycle={editing} onClose={() => setEditing(null)} onSaved={onSaved} />
       <CycleStatusDialog request={statusRequest} onClose={() => setStatusRequest(null)} />
+      {deleting && <DeleteCycleDialog cycle={deleting} onClose={() => setDeleting(null)} />}
     </Stack>
   );
 }
 
-/** Menu da linha (só `editor`): Editar e a ação de status do selo. */
+/** Menu da linha (só `editor`): Editar, a ação de status do selo e, no planejado, Excluir. */
 function RowMenu({
   cycle,
   kind,
   onEdit,
   onStatus,
+  onDelete,
 }: {
   cycle: Cycle;
   kind: CycleBadgeKind;
   onEdit: (cycle: Cycle) => void;
   onStatus: (request: CycleStatusRequest) => void;
+  onDelete: (cycle: Cycle) => void;
 }) {
   const status = STATUS_ACTION[kind];
   return (
@@ -292,6 +299,15 @@ function RowMenu({
         >
           {t(status.label)}
         </Menu.Item>
+        {cycle.status === 'planned' && (
+          <Menu.Item
+            color="red"
+            leftSection={<IconTrash size={16} aria-hidden="true" />}
+            onClick={() => onDelete(cycle)}
+          >
+            {t('cycles.delete.action')}
+          </Menu.Item>
+        )}
       </Menu.Dropdown>
     </Menu>
   );

@@ -36,6 +36,9 @@ export type ClosedCycle = Schemas['ClosedCycle'];
 export type CycleCarryover = Schemas['CycleCarryover'];
 export type PendingItem = Schemas['PendingItem'];
 
+/** `GET {ws}/cycles/{id}/deletion-preview` (BE-179): o que não volta se o ciclo for excluído. */
+export type CycleDeletionPreview = Schemas['CycleDeletionPreview'];
+
 /** `GET {ws}/cycles/{id}/summary` (BE-058). */
 export type CycleSummary = Schemas['CycleSummary'];
 
