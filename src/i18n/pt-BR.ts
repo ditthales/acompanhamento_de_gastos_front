@@ -1039,6 +1039,30 @@ export const ptBR = {
       deleted: { one: '{n} parcela removida', other: '{n} parcelas removidas' },
       payoffDescription: 'Quitação {name}',
     },
+    /** Excluir de vez (FE-138). */
+    delete: {
+      title: 'Excluir {name}?',
+      body: {
+        one: 'O parcelamento some das Prestações, e a parcela já lançada some do ciclo dela.',
+        other:
+          'O parcelamento some das Prestações, e as {n} parcelas já lançadas somem dos ciclos.',
+      },
+      bodyEmpty: 'O parcelamento some das Prestações.',
+      settled: {
+        only: 'Ela já está paga.',
+        one: 'Uma delas já está paga.',
+        other: '{n} delas já estão pagas.',
+      },
+      settlements: 'Os acertos que você já registrou com {person} continuam.',
+      noUndo: 'Não dá para desfazer.',
+      closed: '{name} tem parcela em ciclo fechado, que não muda: {cycles}.',
+      reopen: 'Para excluir, reabra antes, começando pelo mais recente.',
+      seeCycles: 'Ver ciclos',
+      orCancel:
+        'Se você só quer parar as próximas parcelas e manter o histórico, use “Quitar ou cancelar” na página da prestação.',
+      confirm: 'Excluir',
+      done: '{name} excluído.',
+    },
     empty: {
       title: 'Nenhuma prestação aqui',
       active: 'Nenhuma compra parcelada em andamento em {month}.',
@@ -1576,6 +1600,7 @@ export const ptBR = {
       adjusted: 'data ajustada',
       adjustAmount: 'Mudar valor neste ciclo',
       amountAdjusted: 'valor ajustado',
+      deletePlan: 'Excluir parcelamento',
       paid: '{label} pago',
       received: '{label} recebido',
       paidPartial: '{label}: {paid} pagos, faltam {missing}',

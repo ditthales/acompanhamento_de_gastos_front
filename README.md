@@ -252,6 +252,9 @@ Alias `@/` aponta para `src/`.
 - **"Para quem" na prestação** (FE-136, D-025 do backend): o que eu pago em parcelas pode ir para uma pessoa
   (ela pagou à vista e eu devolvo). O local vira opcional, há o dia do pagamento, e em "Por credor" ela é a
   credora. No lançamento, o campo fica à vista, fora de "Mais opções". No cartão ele não vale.
+- **Excluir parcelamento** (FE-138, D-026 do backend): na página da prestação e nos três pontinhos da parcela
+  no checklist, também na já paga. O `DeletePlanDialog` serve aos dois: conta as parcelas que somem e, com
+  parcela em ciclo fechado, diz quais ciclos reabrir em vez de excluir. Quitar ou cancelar mantém o histórico.
 - **Categorias** (`/cadastros/categorias`, FE-021): a lista lê
   `GET {ws}/categories?include_archived=true` (`keys.categoriesAll`, abaixo de `keys.categories`)
   e monta a árvore pai › filhas com `categoryTree` (`features/categories/tree.ts`). O código é

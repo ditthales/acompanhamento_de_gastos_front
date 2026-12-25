@@ -748,3 +748,53 @@ function serveChecklist({ expenses }: { expenses: ChecklistItem[] }) {
     http.get(wsUrl('/cycles/:id/checklist'), () => HttpResponse.json({ expenses, incomes: [] })),
   );
 }
+
+describe('Painel: excluir parcelamento pelo checklist (FE-138)', () => {
+  const PLAN = mockId('plan', 1);
+  const add = (settled: boolean) =>
+    db.transactions.push({
+      ...makeTransaction({
+        id: mockId('transaction', 106),
+        cycle_id: SEED.cycles.open,
+        account_id: SEED.accounts.checking,
+        description: 'Notebook',
+        amount_cents: 28063,
+        occurred_on: '2026-12-05',
+        settled_at: settled ? '2026-12-06T12:00:00Z' : null,
+        is_settled: settled,
+        installment_plan_id: PLAN,
+        installment_number: 6,
+        installments_count: 12,
+      }),
+      workspace_id: SEED_WS,
+    });
+
+  it('os três pontinhos da parcela excluem o parcelamento, e o item some', async () => {
+    add(false);
+    const { user, section } = await renderDashboard();
+    await chooseOption(user, section, 'Notebook', 'Excluir parcelamento');
+    const dialog = await screen.findByRole('dialog', { name: 'Excluir Notebook?' });
+    await within(dialog).findByText(/a parcela já lançada some/);
+    await user.click(within(dialog).getByRole('button', { name: 'Excluir' }));
+
+    expect(await screen.findByText('Notebook excluído.')).toBeVisible();
+    await waitFor(() => expect(within(section).queryByText('Notebook')).toBeNull());
+    expect(db.plans.some((p) => p.id === PLAN)).toBe(false);
+    expect(window.location.pathname).toBe(`/ciclos/${SEED.cycles.open}`);
+  });
+
+  it('na parcela já paga, o menu só tem a exclusão', async () => {
+    add(true);
+    const { user, section } = await renderDashboard();
+    await user.click(within(section).getByRole('button', { name: 'Opções de Notebook' }));
+    const items = await screen.findAllByRole('menuitem');
+    expect(items.map((i) => i.textContent)).toEqual(['Excluir parcelamento']);
+  });
+
+  it('item que não é parcela não tem a opção', async () => {
+    const { user, section } = await renderDashboard();
+    await user.click(within(section).getByRole('button', { name: 'Opções de Condomínio' }));
+    await screen.findByRole('menuitem', { name: 'Ajustar data' });
+    expect(screen.queryByRole('menuitem', { name: 'Excluir parcelamento' })).toBeNull();
+  });
+});

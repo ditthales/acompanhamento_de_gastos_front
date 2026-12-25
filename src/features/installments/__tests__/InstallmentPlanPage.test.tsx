@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { notifications } from '@mantine/notifications';
+import { http } from 'msw';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { axe } from 'vitest-axe';
 import { App } from '@/app/App';
@@ -9,6 +10,8 @@ import { createSessionStore, type SessionStore } from '@/features/auth/session-s
 import { db } from '@/test/db';
 import { makeTransaction, mockId } from '@/test/factories';
 import { SEED, SEED_WS } from '@/test/seed';
+import { wsUrl } from '@/test/handlers';
+import { businessRule } from '@/test/handlers/shared';
 import { server } from '@/test/server';
 import { createChannelHub } from '@/test/session';
 
@@ -286,6 +289,92 @@ describe('Detalhe do parcelamento (FE-062)', () => {
       expect(within(entry).getByRole('combobox', { name: 'Conta' })).toHaveValue('Inter'),
     );
     expect(within(entry).getByRole('textbox', { name: 'Categoria' })).toHaveValue('Compras');
+  });
+
+  describe('Excluir (FE-138)', () => {
+    /** Só as parcelas de dez/26 (paga) e jan/27: nenhuma em ciclo fechado. */
+    const seedWritable = () => {
+      seedNotebookInstallments();
+      db.transactions = db.transactions.filter(
+        (tx) => !(tx.installment_plan_id === NOTEBOOK && tx.cycle_id === SEED.cycles.closed),
+      );
+      const paid = db.transactions.find((tx) => tx.installment_number === 6)!;
+      Object.assign(paid, { is_settled: true, settled_at: '2026-12-06T12:00:00Z' });
+    };
+    const openDelete = async (user: ReturnType<typeof userEvent.setup>) => {
+      await user.click(screen.getByRole('button', { name: 'Excluir' }));
+      return screen.findByRole('dialog', { name: 'Excluir Notebook?' });
+    };
+
+    it('diz o que some, exclui e volta para a lista sem o parcelamento', async () => {
+      seedWritable();
+      const { user } = await openPlan();
+      const dialog = await openDelete(user);
+      expect(await within(dialog).findByText(/as 2 parcelas já lançadas somem/)).toHaveTextContent(
+        'Uma delas já está paga.',
+      );
+      expect(within(dialog).getByText('Não dá para desfazer.')).toBeVisible();
+      expect(await axe(dialog)).toHaveNoViolations();
+      await user.click(within(dialog).getByRole('button', { name: 'Excluir' }));
+
+      expect(await screen.findByText('Notebook excluído.')).toBeVisible();
+      expect(await screen.findByRole('heading', { level: 1, name: 'Prestações' })).toBeVisible();
+      expect(window.location.pathname).toBe('/prestacoes');
+      await waitFor(() => expect(screen.queryByText('Notebook')).toBeNull());
+      expect(db.transactions.filter((tx) => tx.installment_plan_id === NOTEBOOK)).toEqual([]);
+    });
+
+    it('"Voltar" não exclui', async () => {
+      const { user } = await openPlan();
+      const dialog = await openDelete(user);
+      await user.click(within(dialog).getByRole('button', { name: 'Voltar' }));
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+      expect(db.plans.some((p) => p.id === NOTEBOOK)).toBe(true);
+    });
+
+    it('com parcela em ciclo fechado, diz qual e não deixa excluir', async () => {
+      seedNotebookInstallments();
+      const { user } = await openPlan();
+      const dialog = await openDelete(user);
+      const label = db.cycles.find((c) => c.id === SEED.cycles.closed)!.label;
+      expect(
+        await within(dialog).findByText(
+          `Notebook tem parcela em ciclo fechado, que não muda: ${label}.`,
+        ),
+      ).toBeVisible();
+      expect(within(dialog).getByRole('link', { name: 'Ver ciclos' })).toHaveAttribute(
+        'href',
+        '/ciclos',
+      );
+      expect(within(dialog).getByRole('button', { name: 'Excluir' })).toBeDisabled();
+    });
+
+    it('recusa da API por ciclo fechado mostra os ciclos que ela mandou', async () => {
+      seedWritable();
+      const { user } = await openPlan();
+      const dialog = await openDelete(user);
+      await within(dialog).findByText(/somem dos ciclos/);
+      server.use(
+        http.delete(wsUrl('/installment-plans/:id'), () =>
+          businessRule('installments_in_closed_cycles', {
+            cycles: [{ id: SEED.cycles.closed, label: 'Outubro' }],
+          }),
+        ),
+      );
+      await user.click(within(dialog).getByRole('button', { name: 'Excluir' }));
+      expect(await within(dialog).findByRole('alert')).toHaveTextContent('que não muda: Outubro.');
+      expect(within(dialog).getByRole('button', { name: 'Excluir' })).toBeDisabled();
+    });
+
+    it('o cancelado também se exclui', async () => {
+      db.plans.find((p) => p.id === NOTEBOOK)!.cancelled_at = '2026-12-10T12:00:00Z';
+      const { user } = await openPlan();
+      expect(screen.queryByRole('button', { name: 'Editar' })).toBeNull();
+      const dialog = await openDelete(user);
+      expect(await within(dialog).findByText('O parcelamento some das Prestações.')).toBeVisible();
+      await user.click(within(dialog).getByRole('button', { name: 'Excluir' }));
+      await waitFor(() => expect(db.plans.some((p) => p.id === NOTEBOOK)).toBe(false));
+    });
   });
 
   it('plano que não existe mostra "Parcelamento não encontrado"', async () => {

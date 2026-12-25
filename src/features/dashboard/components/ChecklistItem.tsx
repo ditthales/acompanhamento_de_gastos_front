@@ -1,14 +1,16 @@
 import { ActionIcon, Anchor, Checkbox, Menu } from '@mantine/core';
-import { IconCalendarEvent, IconCash, IconDots, IconPencil } from '@tabler/icons-react';
+import { IconCalendarEvent, IconCash, IconDots, IconPencil, IconTrash } from '@tabler/icons-react';
 import { Link } from 'react-router';
 import type { ChecklistItem as Item } from '@/features/cycles/types';
 import { t } from '@/i18n/pt-BR';
 import { formatDate } from '@/lib/dates';
 import { formatMoney } from '@/lib/money';
 import {
+  isInstallmentItem,
   isPersonItem,
   isRecurringItem,
   isSettleable,
+  type InstallmentItem,
   type PersonItem,
   type RecurringItem,
   type SettleableItem,
@@ -29,6 +31,8 @@ export interface ChecklistItemProps {
   onAdjustDates: (item: SettleableItem) => void;
   /** Mudar o valor de um recorrente só neste ciclo (FE-132). */
   onAdjustAmount: (item: RecurringItem) => void;
+  /** Excluir o parcelamento inteiro (FE-138). */
+  onDeletePlan: (item: InstallmentItem) => void;
   /** O saldo com uma pessoa não se marca direto: a caixa abre "Registrar acerto" (FE-071, FE-080). */
   onSettlePerson: (item: PersonItem) => void;
 }
@@ -36,7 +40,7 @@ export interface ChecklistItemProps {
 /**
  * Uma linha do checklist: caixa, nome, vencimento (com "vencido") e valor. Pago em parte, o valor em
  * destaque é o que falta. O menu ajusta a data só
- * neste ciclo, muda o valor de um recorrente (FE-132) e, na fatura, paga outro valor (FE-119). Um `item_kind` que o app ainda não conhece vira uma linha só de leitura.
+ * neste ciclo, muda o valor de um recorrente (FE-132), exclui um parcelamento (FE-138) e, na fatura, paga outro valor (FE-119). Na parcela já paga, só exclui. Um `item_kind` que o app ainda não conhece vira uma linha só de leitura.
  */
 export function ChecklistItem({
   item,
@@ -47,6 +51,7 @@ export function ChecklistItem({
   onPayOther,
   onAdjustDates,
   onAdjustAmount,
+  onDeletePlan,
   onSettlePerson,
 }: ChecklistItemProps) {
   const overdue = !item.is_settled && item.due_date !== null && item.due_date < today;
@@ -165,7 +170,7 @@ export function ChecklistItem({
       ) : (
         <span className={classes.amount}>{formatMoney(item.amount_cents)}</span>
       )}
-      {isSettleable(item) && canSettle && !item.is_settled ? (
+      {isSettleable(item) && canSettle && (!item.is_settled || isInstallmentItem(item)) ? (
         <Menu position="bottom-end" withinPortal>
           <Menu.Target>
             <ActionIcon
@@ -178,16 +183,18 @@ export function ChecklistItem({
             </ActionIcon>
           </Menu.Target>
           <Menu.Dropdown>
-            <Menu.Item
-              leftSection={<IconCalendarEvent size={16} aria-hidden="true" />}
-              onClick={() => onAdjustDates(item)}
-            >
-              {t(
-                item.item_kind === 'statement'
-                  ? 'dashboard.checklist.adjustDates'
-                  : 'dashboard.checklist.adjustDate',
-              )}
-            </Menu.Item>
+            {!item.is_settled && (
+              <Menu.Item
+                leftSection={<IconCalendarEvent size={16} aria-hidden="true" />}
+                onClick={() => onAdjustDates(item)}
+              >
+                {t(
+                  item.item_kind === 'statement'
+                    ? 'dashboard.checklist.adjustDates'
+                    : 'dashboard.checklist.adjustDate',
+                )}
+              </Menu.Item>
+            )}
             {isRecurringItem(item) && (
               <Menu.Item
                 leftSection={<IconPencil size={16} aria-hidden="true" />}
@@ -202,6 +209,15 @@ export function ChecklistItem({
                 onClick={() => onPayOther(item)}
               >
                 {t('dashboard.checklist.payOther')}
+              </Menu.Item>
+            )}
+            {isInstallmentItem(item) && (
+              <Menu.Item
+                color="red"
+                leftSection={<IconTrash size={16} aria-hidden="true" />}
+                onClick={() => onDeletePlan(item)}
+              >
+                {t('dashboard.checklist.deletePlan')}
               </Menu.Item>
             )}
           </Menu.Dropdown>

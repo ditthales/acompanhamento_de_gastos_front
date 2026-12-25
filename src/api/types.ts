@@ -6158,7 +6158,85 @@ export interface paths {
     };
     put?: never;
     post?: never;
-    delete?: never;
+    /**
+     * Excluir parcelamento
+     * @description Apaga o parcelamento e **todas** as parcelas dele, pagas ou não: somem da lista, da projeção, dos lançamentos, das faturas, do checklist e da conta das pessoas, e nenhum ciclo novo recebe parcela. Vale para plano ativo, terminado ou cancelado, e não dá para desfazer. Os acertos já registrados com a pessoa ficam. Ciclo fechado não muda: com parcela em algum deles, nada é excluído e vem `422 BUSINESS_RULE` `installments_in_closed_cycles`, com `cycles` (`id` e `label` de cada um). Reabra os ciclos, ou use `cancel`, que mantém o histórico. Já excluído dá `404`.
+     */
+    delete: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          workspaceId: string;
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Parcelamento excluído. */
+        204: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+        /** @description Default Response */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        422: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        429: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
     options?: never;
     head?: never;
     /**
@@ -9135,6 +9213,8 @@ export interface components {
       recurring_template_id: string | null;
       /** @description O valor do recorrente foi ajustado à mão neste ciclo: a edição dele não o muda. */
       custom_amount: boolean;
+      /** @description O parcelamento de que é parcela, se for. */
+      installment_plan_id: string | null;
     };
     /** @description O que uma pessoa me paga no ciclo: o saldo dela, se positivo, mais o que ela já pagou. Receita com `counterparty_person_id` entra aqui, e não como `transaction`. `pending_cents` é o que falta (com combinado, só o que ainda conta no ciclo) e `due_date`, o primeiro vencimento pendente entre as receitas com ela. Quitar: `POST {ws}/settlements` com `amount_cents` = `pending_cents`. Se eu também paguei algo a ela, há um `payable` à parte. */
     ChecklistReceivableItemInput: {
@@ -9322,7 +9402,8 @@ export interface components {
      *           "category_id": "d3000000-0000-4000-8000-000000000002",
      *           "custom_dates": false,
      *           "recurring_template_id": "90000000-0000-4000-8000-000000000001",
-     *           "custom_amount": false
+     *           "custom_amount": false,
+     *           "installment_plan_id": null
      *         },
      *         {
      *           "item_kind": "payable",
@@ -9354,7 +9435,8 @@ export interface components {
      *           "category_id": "d3000000-0000-4000-8000-000000000013",
      *           "custom_dates": false,
      *           "recurring_template_id": "90000000-0000-4000-8000-000000000001",
-     *           "custom_amount": false
+     *           "custom_amount": false,
+     *           "installment_plan_id": null
      *         },
      *         {
      *           "item_kind": "receivable",
@@ -13063,6 +13145,8 @@ export interface components {
       recurring_template_id: string | null;
       /** @description O valor do recorrente foi ajustado à mão neste ciclo: a edição dele não o muda. */
       custom_amount: boolean;
+      /** @description O parcelamento de que é parcela, se for. */
+      installment_plan_id: string | null;
     };
     /** @description O que uma pessoa me paga no ciclo: o saldo dela, se positivo, mais o que ela já pagou. Receita com `counterparty_person_id` entra aqui, e não como `transaction`. `pending_cents` é o que falta (com combinado, só o que ainda conta no ciclo) e `due_date`, o primeiro vencimento pendente entre as receitas com ela. Quitar: `POST {ws}/settlements` com `amount_cents` = `pending_cents`. Se eu também paguei algo a ela, há um `payable` à parte. */
     ChecklistReceivableItem: {
@@ -13250,7 +13334,8 @@ export interface components {
      *           "category_id": "d3000000-0000-4000-8000-000000000002",
      *           "custom_dates": false,
      *           "recurring_template_id": "90000000-0000-4000-8000-000000000001",
-     *           "custom_amount": false
+     *           "custom_amount": false,
+     *           "installment_plan_id": null
      *         },
      *         {
      *           "item_kind": "payable",
@@ -13282,7 +13367,8 @@ export interface components {
      *           "category_id": "d3000000-0000-4000-8000-000000000013",
      *           "custom_dates": false,
      *           "recurring_template_id": "90000000-0000-4000-8000-000000000001",
-     *           "custom_amount": false
+     *           "custom_amount": false,
+     *           "installment_plan_id": null
      *         },
      *         {
      *           "item_kind": "receivable",
