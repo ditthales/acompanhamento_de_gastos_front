@@ -118,6 +118,8 @@ export const settlementHandlers: RequestHandler[] = [
             due_date: t.due_date,
             amount_cents: t.amount_cents,
             is_settled: t.settled_at !== null || settledByPerson(auth.ws, t),
+            installment_number: t.installment_number,
+            installments_count: t.installments_count,
           }))
           .sort((a, b) => a.occurred_on.localeCompare(b.occurred_on));
       body.detail = {

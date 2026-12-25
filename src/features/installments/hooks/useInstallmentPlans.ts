@@ -3,6 +3,7 @@ import { api } from '@/api/client';
 import { keys } from '@/api/keys';
 import { useSession } from '@/features/auth/session';
 import { wsPath } from '@/features/workspace/api';
+import type { PlanType } from '../schemas';
 import type { InstallmentPlanList } from '../types';
 
 export type PlanStateFilter = 'active' | 'not_started' | 'finished' | 'cancelled' | 'all';
@@ -11,6 +12,8 @@ export interface PlanFilters {
   /** Mês de referência (`YYYY-MM-01`); sem ele, o servidor usa o do ciclo atual. */
   month?: string;
   state: PlanStateFilter;
+  /** O que eu pago (padrão) ou o que me pagam (BE-175). */
+  type?: PlanType;
   account_id?: string;
 }
 
@@ -26,6 +29,7 @@ export function useInstallmentPlans(filters: PlanFilters) {
       api.get<InstallmentPlanList>(`${wsPath(ws!)}/installment-plans`, {
         query: {
           state: filters.state,
+          ...(filters.type === 'income' ? { type: 'income' } : {}),
           ...(filters.month ? { month: filters.month } : {}),
           ...(filters.account_id ? { account_id: filters.account_id } : {}),
         },

@@ -5546,17 +5546,59 @@
             "format": "uuid",
             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
+          "type": {
+            "type": "string",
+            "enum": ["expense", "income"],
+            "description": "`expense`: eu pago. `income`: uma pessoa me paga."
+          },
           "description": {
             "type": "string",
             "description": "Sem o `X/Y`: o número da parcela é calculado."
           },
           "account_id": {
-            "type": "string",
-            "format": "uuid",
-            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "`null` em `income`."
           },
           "account_name": {
-            "type": "string"
+            "type": ["string", "null"]
+          },
+          "counterparty_person_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Quem me paga; `null` em `expense`."
+          },
+          "counterparty_person_name": {
+            "type": ["string", "null"]
+          },
+          "due_day": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Dia do pagamento em `income`; em `expense`, vale o vencimento da conta."
           },
           "category_id": {
             "anyOf": [
@@ -5658,9 +5700,13 @@
         },
         "required": [
           "id",
+          "type",
           "description",
           "account_id",
           "account_name",
+          "counterparty_person_id",
+          "counterparty_person_name",
+          "due_day",
           "category_id",
           "split_rule_id",
           "shares",
@@ -5678,9 +5724,13 @@
         "examples": [
           {
             "id": "80000000-0000-4000-8000-000000000001",
+            "type": "expense",
             "description": "Notebook",
             "account_id": "c2000000-0000-4000-8000-000000000001",
             "account_name": "Inter",
+            "counterparty_person_id": null,
+            "counterparty_person_name": null,
+            "due_day": null,
             "category_id": "d3000000-0000-4000-8000-000000000004",
             "split_rule_id": null,
             "shares": [],
@@ -5930,17 +5980,59 @@
             "format": "uuid",
             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
+          "type": {
+            "type": "string",
+            "enum": ["expense", "income"],
+            "description": "`expense`: eu pago. `income`: uma pessoa me paga."
+          },
           "description": {
             "type": "string",
             "description": "Sem o `X/Y`: o número da parcela é calculado."
           },
           "account_id": {
-            "type": "string",
-            "format": "uuid",
-            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "`null` em `income`."
           },
           "account_name": {
-            "type": "string"
+            "type": ["string", "null"]
+          },
+          "counterparty_person_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Quem me paga; `null` em `expense`."
+          },
+          "counterparty_person_name": {
+            "type": ["string", "null"]
+          },
+          "due_day": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Dia do pagamento em `income`; em `expense`, vale o vencimento da conta."
           },
           "category_id": {
             "anyOf": [
@@ -6049,9 +6141,13 @@
         },
         "required": [
           "id",
+          "type",
           "description",
           "account_id",
           "account_name",
+          "counterparty_person_id",
+          "counterparty_person_name",
+          "due_day",
           "category_id",
           "split_rule_id",
           "shares",
@@ -6070,9 +6166,13 @@
         "examples": [
           {
             "id": "80000000-0000-4000-8000-000000000001",
+            "type": "expense",
             "description": "Notebook",
             "account_id": "c2000000-0000-4000-8000-000000000001",
             "account_name": "Inter",
+            "counterparty_person_id": null,
+            "counterparty_person_name": null,
+            "due_day": null,
             "category_id": "d3000000-0000-4000-8000-000000000004",
             "split_rule_id": null,
             "shares": [],
@@ -7132,6 +7232,32 @@
                     "is_settled": {
                       "type": "boolean",
                       "description": "Marcado como pago, ou a conta da pessoa neste ciclo está zerada."
+                    },
+                    "installment_number": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "Número da parcela; `null` quando não é prestação."
+                    },
+                    "installments_count": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "Total de parcelas do plano, para mostrar `4 de 10`."
                     }
                   },
                   "required": [
@@ -7140,7 +7266,9 @@
                     "occurred_on",
                     "due_date",
                     "amount_cents",
-                    "is_settled"
+                    "is_settled",
+                    "installment_number",
+                    "installments_count"
                   ]
                 },
                 "description": "Receitas do ciclo que ela me paga (`counterparty_person_id`), por data. Com `shares`, somam `owed_cents`."
@@ -7172,6 +7300,32 @@
                     "is_settled": {
                       "type": "boolean",
                       "description": "Marcado como pago, ou a conta da pessoa neste ciclo está zerada."
+                    },
+                    "installment_number": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "Número da parcela; `null` quando não é prestação."
+                    },
+                    "installments_count": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "Total de parcelas do plano, para mostrar `4 de 10`."
                     }
                   },
                   "required": [
@@ -7180,7 +7334,9 @@
                     "occurred_on",
                     "due_date",
                     "amount_cents",
-                    "is_settled"
+                    "is_settled",
+                    "installment_number",
+                    "installments_count"
                   ]
                 },
                 "description": "Despesas fora do cartão que eu pago a ela, por data, pelo valor inteiro."
@@ -13987,17 +14143,59 @@
             "format": "uuid",
             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
+          "type": {
+            "type": "string",
+            "enum": ["expense", "income"],
+            "description": "`expense`: eu pago. `income`: uma pessoa me paga."
+          },
           "description": {
             "type": "string",
             "description": "Sem o `X/Y`: o número da parcela é calculado."
           },
           "account_id": {
-            "type": "string",
-            "format": "uuid",
-            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "`null` em `income`."
           },
           "account_name": {
-            "type": "string"
+            "type": ["string", "null"]
+          },
+          "counterparty_person_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Quem me paga; `null` em `expense`."
+          },
+          "counterparty_person_name": {
+            "type": ["string", "null"]
+          },
+          "due_day": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Dia do pagamento em `income`; em `expense`, vale o vencimento da conta."
           },
           "category_id": {
             "anyOf": [
@@ -14099,9 +14297,13 @@
         },
         "required": [
           "id",
+          "type",
           "description",
           "account_id",
           "account_name",
+          "counterparty_person_id",
+          "counterparty_person_name",
+          "due_day",
           "category_id",
           "split_rule_id",
           "shares",
@@ -14120,9 +14322,13 @@
         "examples": [
           {
             "id": "80000000-0000-4000-8000-000000000001",
+            "type": "expense",
             "description": "Notebook",
             "account_id": "c2000000-0000-4000-8000-000000000001",
             "account_name": "Inter",
+            "counterparty_person_id": null,
+            "counterparty_person_name": null,
+            "due_day": null,
             "category_id": "d3000000-0000-4000-8000-000000000004",
             "split_rule_id": null,
             "shares": [],
@@ -14380,17 +14586,59 @@
             "format": "uuid",
             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
+          "type": {
+            "type": "string",
+            "enum": ["expense", "income"],
+            "description": "`expense`: eu pago. `income`: uma pessoa me paga."
+          },
           "description": {
             "type": "string",
             "description": "Sem o `X/Y`: o número da parcela é calculado."
           },
           "account_id": {
-            "type": "string",
-            "format": "uuid",
-            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "`null` em `income`."
           },
           "account_name": {
-            "type": "string"
+            "type": ["string", "null"]
+          },
+          "counterparty_person_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Quem me paga; `null` em `expense`."
+          },
+          "counterparty_person_name": {
+            "type": ["string", "null"]
+          },
+          "due_day": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Dia do pagamento em `income`; em `expense`, vale o vencimento da conta."
           },
           "category_id": {
             "anyOf": [
@@ -14499,9 +14747,13 @@
         },
         "required": [
           "id",
+          "type",
           "description",
           "account_id",
           "account_name",
+          "counterparty_person_id",
+          "counterparty_person_name",
+          "due_day",
           "category_id",
           "split_rule_id",
           "shares",
@@ -14521,9 +14773,13 @@
         "examples": [
           {
             "id": "80000000-0000-4000-8000-000000000001",
+            "type": "expense",
             "description": "Notebook",
             "account_id": "c2000000-0000-4000-8000-000000000001",
             "account_name": "Inter",
+            "counterparty_person_id": null,
+            "counterparty_person_name": null,
+            "due_day": null,
             "category_id": "d3000000-0000-4000-8000-000000000004",
             "split_rule_id": null,
             "shares": [],
@@ -15602,6 +15858,32 @@
                     "is_settled": {
                       "type": "boolean",
                       "description": "Marcado como pago, ou a conta da pessoa neste ciclo está zerada."
+                    },
+                    "installment_number": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "Número da parcela; `null` quando não é prestação."
+                    },
+                    "installments_count": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "Total de parcelas do plano, para mostrar `4 de 10`."
                     }
                   },
                   "required": [
@@ -15610,7 +15892,9 @@
                     "occurred_on",
                     "due_date",
                     "amount_cents",
-                    "is_settled"
+                    "is_settled",
+                    "installment_number",
+                    "installments_count"
                   ],
                   "additionalProperties": false
                 },
@@ -15643,6 +15927,32 @@
                     "is_settled": {
                       "type": "boolean",
                       "description": "Marcado como pago, ou a conta da pessoa neste ciclo está zerada."
+                    },
+                    "installment_number": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "Número da parcela; `null` quando não é prestação."
+                    },
+                    "installments_count": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "Total de parcelas do plano, para mostrar `4 de 10`."
                     }
                   },
                   "required": [
@@ -15651,7 +15961,9 @@
                     "occurred_on",
                     "due_date",
                     "amount_cents",
-                    "is_settled"
+                    "is_settled",
+                    "installment_number",
+                    "installments_count"
                   ],
                   "additionalProperties": false
                 },
@@ -23424,7 +23736,7 @@
       "get": {
         "summary": "Listar parcelamentos (tabela de Prestações)",
         "tags": ["installments"],
-        "description": "Cada parcelamento ou empréstimo com a situação no mês de referência (`month`, padrão o do ciclo aberto): parcela atual, restantes, saldo devedor e a minha parte pela regra. Filtra por `state` (padrão `active`; `all` traz todos) e por `account_id`. Ordem: os que terminam antes primeiro, depois pela descrição. `totals` soma só os planos **ativos no mês**, qualquer que seja o `state`, no geral e por responsável (`mine`, `shared`, `others`), com a proporção real da regra em vez do `/2` da planilha.",
+        "description": "Cada parcelamento ou empréstimo com a situação no mês de referência (`month`, padrão o do ciclo aberto): parcela atual, restantes, saldo devedor e a minha parte pela regra. Filtra por `type` (padrão `expense`, o que eu pago; `income`, o que me pagam), por `state` (padrão `active`; `all` traz todos) e por `account_id`. Ordem: os que terminam antes primeiro, depois pela descrição. `totals` soma só os planos **ativos no mês**, qualquer que seja o `state`, no geral e por responsável (`mine`, `shared`, `others`), com a proporção real da regra em vez do `/2` da planilha.",
         "parameters": [
           {
             "schema": {
@@ -23445,6 +23757,17 @@
             "name": "state",
             "required": false,
             "description": "Situação no mês. Padrão `active`; `all` traz todos."
+          },
+          {
+            "schema": {
+              "default": "expense",
+              "type": "string",
+              "enum": ["expense", "income"]
+            },
+            "in": "query",
+            "name": "type",
+            "required": false,
+            "description": "`expense` (padrão): o que eu pago. `income`: o que me pagam. Os totais seguem o filtro."
           },
           {
             "schema": {
@@ -23524,7 +23847,7 @@
       "post": {
         "summary": "Registrar parcelamento ou empréstimo",
         "tags": ["installments"],
-        "description": "Registra uma compra parcelada ou um empréstimo, nova ou antiga. **Valor:** `installment_amount_cents` ou `total_amount_cents`. A soma das parcelas é sempre igual ao total: a primeira leva a diferença de centavos (R$ 100,00 em 3x = 33,34 + 33,33 + 33,33), ou o valor de `first_installment_amount_cents`. **Início:** `first_reference_month`, ou `current_installment` + `current_reference_month` para compra antiga (\"estou na 6ª em dez/26\" → 1ª em jul/26). Gera na hora as parcelas que caem nos ciclos abertos ou planejados que já existem (`generated_transactions`); ciclo fechado não recebe parcela, e as demais nascem quando o ciclo for criado. `status` é a situação no mês do ciclo aberto. A descrição não leva o `X/Y` (`400`). Erros de negócio em `422 BUSINESS_RULE`: `amount_required`, `total_too_small` (menos de 1 centavo por parcela), `installments_do_not_match_total` (vem com `suggestion`: `first_installment_amount_cents` e `installment_amount_cents` que somam o total), `start_required`, `current_out_of_range`, `account_archived`, `archived_reference` (categoria ou regra), `category_scope_mismatch`.",
+        "description": "Registra uma compra parcelada ou um empréstimo, nova ou antiga. Com `type: income`, é o que uma pessoa me paga em parcelas (emprestei e recebo em 10x): leva `counterparty_person_id` e, se combinado, `due_day`, no lugar da conta, e cada parcela é uma receita que entra na conta da pessoa. **Valor:** `installment_amount_cents` ou `total_amount_cents`. A soma das parcelas é sempre igual ao total: a primeira leva a diferença de centavos (R$ 100,00 em 3x = 33,34 + 33,33 + 33,33), ou o valor de `first_installment_amount_cents`. **Início:** `first_reference_month`, ou `current_installment` + `current_reference_month` para compra antiga (\"estou na 6ª em dez/26\" → 1ª em jul/26). Gera na hora as parcelas que caem nos ciclos abertos ou planejados que já existem (`generated_transactions`); ciclo fechado não recebe parcela, e as demais nascem quando o ciclo for criado. `status` é a situação no mês do ciclo aberto. A descrição não leva o `X/Y` (`400`). Erros de negócio em `422 BUSINESS_RULE`: `amount_required`, `total_too_small` (menos de 1 centavo por parcela), `installments_do_not_match_total` (vem com `suggestion`: `first_installment_amount_cents` e `installment_amount_cents` que somam o total), `start_required`, `current_out_of_range`, `account_archived`, `archived_reference` (categoria, pessoa ou regra), `category_scope_mismatch`, `account_required`, `person_required`, `self_person`, `income_cannot_be_split`, `account_not_allowed`, `person_not_allowed`, `due_day_not_allowed`.",
         "requestBody": {
           "required": true,
           "content": {
@@ -23544,14 +23867,53 @@
                     "maxLength": 140,
                     "description": "1 a 140 caracteres, **sem** o `X/Y` (\"Notebook\", não \"Notebook 6/12\")."
                   },
-                  "account_id": {
+                  "type": {
+                    "default": "expense",
+                    "description": "`expense` (padrão): uma compra ou empréstimo que eu pago. `income`: o que uma pessoa me paga em parcelas. Não muda depois.",
                     "type": "string",
-                    "format": "uuid",
-                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
-                    "description": "Conta ativa: cartão, loja, empréstimo ou conta."
+                    "enum": ["expense", "income"]
+                  },
+                  "account_id": {
+                    "description": "Conta ativa: cartão, loja, empréstimo ou conta. Obrigatória em `expense`; não existe em `income`.",
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "counterparty_person_id": {
+                    "description": "Quem me paga: pessoa ativa, menos \"eu\". Obrigatória e exclusiva de `income`.",
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "due_day": {
+                    "description": "Dia em que a pessoa paga, dentro de cada ciclo. Só em `income`; sem ele, sem vencimento.",
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 31
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   },
                   "category_id": {
-                    "description": "Categoria ativa de despesa.",
+                    "description": "Categoria ativa, do mesmo tipo do plano.",
                     "anyOf": [
                       {
                         "type": "string",
@@ -23564,7 +23926,7 @@
                     ]
                   },
                   "split_rule_id": {
-                    "description": "Regra ativa. Exclusivo com `shares`.",
+                    "description": "Regra ativa. Exclusivo com `shares`. Receita não se divide.",
                     "anyOf": [
                       {
                         "type": "string",
@@ -23642,18 +24004,34 @@
                     "type": ["string", "null"]
                   }
                 },
-                "required": ["description", "account_id", "installments_count"],
+                "required": ["description", "installments_count"],
                 "additionalProperties": false
               },
-              "example": {
-                "description": "Notebook",
-                "account_id": "c2000000-0000-4000-8000-000000000001",
-                "category_id": "d3000000-0000-4000-8000-000000000004",
-                "installments_count": 12,
-                "total_amount_cents": 336751,
-                "current_installment": 6,
-                "current_reference_month": "2026-12-01",
-                "purchase_date": "2026-07-02"
+              "examples": {
+                "example1": {
+                  "value": {
+                    "description": "Notebook",
+                    "account_id": "c2000000-0000-4000-8000-000000000001",
+                    "category_id": "d3000000-0000-4000-8000-000000000004",
+                    "installments_count": 12,
+                    "total_amount_cents": 336751,
+                    "current_installment": 6,
+                    "current_reference_month": "2026-12-01",
+                    "purchase_date": "2026-07-02"
+                  }
+                },
+                "example2": {
+                  "value": {
+                    "type": "income",
+                    "description": "Empréstimo",
+                    "counterparty_person_id": "a1000000-0000-4000-8000-000000000002",
+                    "due_day": 10,
+                    "installments_count": 10,
+                    "installment_amount_cents": 10000,
+                    "current_installment": 4,
+                    "current_reference_month": "2026-12-01"
+                  }
+                }
               }
             }
           }
@@ -23846,7 +24224,7 @@
       "patch": {
         "summary": "Corrigir parcelamento",
         "tags": ["installments"],
-        "description": "Corrige o plano; só os campos enviados mudam. Depois sincroniza as parcelas dos ciclos abertos e planejados: as que continuam no intervalo recebem descrição, conta, categoria, valor e partes novos (`updated`); as que saíram, por exemplo ao reduzir de 12 para 10, são excluídas (`deleted`); as que entraram são criadas (`created`). Mudar `first_reference_month` renumera as parcelas (recriadas, contam em `updated`). Ciclo fechado não muda. O `occurred_on` que o usuário editou numa parcela é mantido. Valor novo menor que as partes manuais dá `422 shares_exceed_amount` (reenvie `shares`). `total_amount_cents` divide de novo, como no `POST`; mudar só a parcela ou só a quantidade ajusta o total do plano para a soma. Erros de negócio em `422 BUSINESS_RULE`: `plan_cancelled`, `account_archived`, `total_too_small`, `installments_do_not_match_total` (com `suggestion`), `installment_number_in_closed_cycle` (o novo mês inicial daria a uma parcela de ciclo aberto o número de uma parcela que já está num ciclo fechado; vem com `installment_number`), `archived_reference` (categoria ou regra novas), `category_scope_mismatch`.",
+        "description": "Corrige o plano; só os campos enviados mudam. Depois sincroniza as parcelas dos ciclos abertos e planejados: as que continuam no intervalo recebem descrição, conta, categoria, valor e partes novos (`updated`); as que saíram, por exemplo ao reduzir de 12 para 10, são excluídas (`deleted`); as que entraram são criadas (`created`). Mudar `first_reference_month` renumera as parcelas (recriadas, contam em `updated`). Ciclo fechado não muda. O `occurred_on` que o usuário editou numa parcela é mantido. Valor novo menor que as partes manuais dá `422 shares_exceed_amount` (reenvie `shares`). `total_amount_cents` divide de novo, como no `POST`; mudar só a parcela ou só a quantidade ajusta o total do plano para a soma. Erros de negócio em `422 BUSINESS_RULE`: `plan_cancelled`, `account_archived`, `total_too_small`, `installments_do_not_match_total` (com `suggestion`), `installment_number_in_closed_cycle` (o novo mês inicial daria a uma parcela de ciclo aberto o número de uma parcela que já está num ciclo fechado; vem com `installment_number`), `archived_reference` (categoria, pessoa ou regra novas), `category_scope_mismatch`. O `type` não muda, e os campos de um tipo dão no outro os mesmos erros do `POST`.",
         "requestBody": {
           "required": true,
           "content": {
@@ -23864,10 +24242,36 @@
                     "type": "string",
                     "format": "uuid",
                     "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
-                    "description": "Conta ativa: cartão, loja, empréstimo ou conta."
+                    "description": "Conta ativa. Só em `expense`."
+                  },
+                  "counterparty_person_id": {
+                    "description": "Quem me paga: pessoa ativa, menos \"eu\". Obrigatória e exclusiva de `income`.",
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "due_day": {
+                    "description": "Dia em que a pessoa paga, dentro de cada ciclo. Só em `income`; sem ele, sem vencimento.",
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 31
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   },
                   "category_id": {
-                    "description": "Categoria ativa de despesa.",
+                    "description": "Categoria ativa, do mesmo tipo do plano.",
                     "anyOf": [
                       {
                         "type": "string",
@@ -23880,7 +24284,7 @@
                     ]
                   },
                   "split_rule_id": {
-                    "description": "Regra ativa. Exclusivo com `shares`.",
+                    "description": "Regra ativa. Exclusivo com `shares`. Receita não se divide.",
                     "anyOf": [
                       {
                         "type": "string",
@@ -24173,7 +24577,7 @@
       "get": {
         "summary": "Projeção de término das prestações",
         "tags": ["installments"],
-        "description": "Para cada um dos `months` meses (padrão 24, máximo 120) a partir de `from` (padrão: o mês do ciclo aberto), quanto se paga de parcelas (`total_cents`) e quanto alivia porque algum plano termina naquele mês (`ending_cents`, `ending_count`): no mês seguinte, `total_cents` cai por esse valor. `my_*` usa a proporção real da regra de cada plano (0 numa regra sem \"eu\"), em vez do `/2` fixo da planilha. Planos cancelados não entram. Mês sem plano vem com zeros.",
+        "description": "Para cada um dos `months` meses (padrão 24, máximo 120) a partir de `from` (padrão: o mês do ciclo aberto), quanto se paga de parcelas (`total_cents`) e quanto alivia porque algum plano termina naquele mês (`ending_cents`, `ending_count`): no mês seguinte, `total_cents` cai por esse valor. `my_*` usa a proporção real da regra de cada plano (0 numa regra sem \"eu\"), em vez do `/2` fixo da planilha. Planos cancelados e os que uma pessoa me paga não entram. Mês sem plano vem com zeros.",
         "parameters": [
           {
             "schema": {
@@ -24265,7 +24669,7 @@
       "get": {
         "summary": "Saldo devedor por credor",
         "tags": ["installments"],
-        "description": "O consolidado de prestações da aba `divisão`: para cada cartão, loja ou empréstimo com plano ativo no mês (`month`, padrão o do ciclo aberto), quantos planos, quanto falta pagar depois da parcela atual (`outstanding_cents`), quanto se paga por mês (`monthly_cents`) e a minha parte do saldo pela regra de cada plano. `max_remaining` conta só os planos com até N parcelas restantes. Do maior saldo ao menor. Sem `max_remaining`, a soma de `outstanding_cents` é o saldo devedor total de `GET {ws}/installment-plans`.",
+        "description": "O consolidado de prestações da aba `divisão`: para cada cartão, loja ou empréstimo com plano ativo no mês (`month`, padrão o do ciclo aberto), quantos planos, quanto falta pagar depois da parcela atual (`outstanding_cents`), quanto se paga por mês (`monthly_cents`) e a minha parte do saldo pela regra de cada plano. `max_remaining` conta só os planos com até N parcelas restantes. Do maior saldo ao menor. Sem `max_remaining`, a soma de `outstanding_cents` é o saldo devedor total de `GET {ws}/installment-plans`. O que uma pessoa me paga não entra.",
         "parameters": [
           {
             "schema": {

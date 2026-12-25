@@ -21,6 +21,9 @@ export const COUNTER = /\b\d{1,3}\s*\/\s*\d{1,3}\b/;
 /** Parte de uma pessoa em cada parcela (BE-169). */
 const share = z.strictObject({ person_id: z.uuid(), amount_cents: z.number().int().positive() });
 
+/** Dia em que a pessoa paga (BE-175). */
+const dueDay = z.number().int().min(1).max(31).nullable();
+
 const month = z.iso.date().refine((v) => v.endsWith('-01'), 'must be the first day of a month');
 
 /** Corpo de `POST {ws}/installment-plans` (BE-081). */
@@ -32,7 +35,10 @@ export const createPlanSchema = z.strictObject({
     .min(1)
     .max(140)
     .refine((s) => !COUNTER.test(s), 'must not contain the installment counter (X/Y)'),
-  account_id: z.uuid(),
+  type: z.enum(['expense', 'income']).optional(),
+  account_id: z.uuid().optional(),
+  counterparty_person_id: z.uuid().optional(),
+  due_day: dueDay.optional(),
   category_id: z.uuid().nullable().optional(),
   split_rule_id: z.uuid().nullable().optional(),
   shares: z.array(share).optional(),
@@ -47,6 +53,8 @@ export const createPlanSchema = z.strictObject({
 });
 export type CreatePlanBody = z.input<typeof createPlanSchema>;
 
+/** `expense`: eu pago. `income`: uma pessoa me paga (BE-175). */
+export type PlanType = 'expense' | 'income';
 export type AmountMode = 'installment' | 'total';
 export type StartMode = 'now' | 'paying' | 'starts';
 
@@ -62,10 +70,10 @@ export const planFormSchema = z
       .min(1, t('validation.description'))
       .max(140, t('validation.description'))
       .refine((s) => !COUNTER.test(s), t('installments.validation.counter')),
-    account_id: z
-      .string()
-      .nullable()
-      .refine((v) => v !== null, t('installments.validation.account')),
+    type: z.enum(['expense', 'income']),
+    account_id: z.string().nullable(),
+    counterparty_person_id: z.string().nullable(),
+    due_day: z.string(),
     category_id: z.string().nullable(),
     amount_mode: z.enum(['installment', 'total']),
     amount_cents: z
@@ -85,6 +93,31 @@ export const planFormSchema = z
     purchase_date: z.string(),
   })
   .superRefine((v, ctx) => {
+    if (v.type === 'expense' && v.account_id === null) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['account_id'],
+        message: t('installments.validation.account'),
+      });
+    }
+    if (v.type === 'income' && v.counterparty_person_id === null) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['counterparty_person_id'],
+        message: t('installments.validation.person'),
+      });
+    }
+    if (
+      v.type === 'income' &&
+      v.due_day.trim() !== '' &&
+      !(positiveInt(v.due_day) && Number(v.due_day) <= 31)
+    ) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['due_day'],
+        message: t('installments.validation.day'),
+      });
+    }
     if (firstDiffers(v) && !(v.first_amount_cents !== null && v.first_amount_cents > 0)) {
       ctx.addIssue({
         code: 'custom',
@@ -137,8 +170,10 @@ export const planFormSchema = z
 export type PlanFormValues = z.input<typeof planFormSchema>;
 
 export interface PlanFormDefaults {
+  type?: PlanType;
   description?: string;
   account_id?: string | null;
+  counterparty_person_id?: string | null;
   category_id?: string | null;
   amount_cents?: number | null;
 }
@@ -146,8 +181,11 @@ export interface PlanFormDefaults {
 /** Valores iniciais. A data da compra começa vazia: numa compra antiga, hoje estaria errado. */
 export function planFormDefaults(prefill: PlanFormDefaults, currentMonth: string): PlanFormValues {
   return {
+    type: prefill.type ?? 'expense',
     description: prefill.description ?? '',
     account_id: prefill.account_id ?? null,
+    counterparty_person_id: prefill.counterparty_person_id ?? null,
+    due_day: '',
     category_id: prefill.category_id ?? null,
     amount_mode: 'installment',
     amount_cents: prefill.amount_cents ?? null,
@@ -217,9 +255,16 @@ export function toPlanBody(
         };
   return {
     description: v.description.trim(),
-    account_id: v.account_id!,
+    ...(v.type === 'income'
+      ? {
+          type: 'income' as const,
+          counterparty_person_id: v.counterparty_person_id!,
+          due_day: v.due_day.trim() === '' ? null : Number(v.due_day),
+        }
+      : { account_id: v.account_id! }),
     category_id: v.category_id,
-    ...split,
+    // Receita não se divide.
+    ...(v.type === 'income' ? {} : split),
     installments_count: count,
     ...(v.amount_mode === 'installment'
       ? { installment_amount_cents: amount }
@@ -234,6 +279,8 @@ export function toPlanBody(
 export const updatePlanSchema = z.strictObject({
   description: createPlanSchema.shape.description.optional(),
   account_id: z.uuid().optional(),
+  counterparty_person_id: z.uuid().optional(),
+  due_day: dueDay.optional(),
   category_id: z.uuid().nullable().optional(),
   split_rule_id: z.uuid().nullable().optional(),
   shares: z.array(share).optional(),
@@ -248,8 +295,11 @@ export type UpdatePlanBody = z.input<typeof updatePlanSchema>;
 
 /** O plano que o formulário corrige (FE-062): só o que ele mostra. */
 export interface EditablePlan {
+  type: PlanType;
   description: string;
-  account_id: string;
+  account_id: string | null;
+  counterparty_person_id: string | null;
+  due_day: number | null;
   category_id: string | null;
   split_rule_id: string | null;
   shares: { person_id: string; person_name: string; amount_cents: number }[];
@@ -267,8 +317,11 @@ export interface EditablePlan {
  */
 export function planFormFromPlan(plan: EditablePlan, currentMonth: string): PlanFormValues {
   return {
+    type: plan.type,
     description: plan.description,
     account_id: plan.account_id,
+    counterparty_person_id: plan.counterparty_person_id,
+    due_day: plan.due_day === null ? '' : String(plan.due_day),
     category_id: plan.category_id,
     amount_mode: 'installment',
     amount_cents: plan.installment_amount_cents,
@@ -300,7 +353,14 @@ export function toPlanChanges(
     addMonths(body.current_reference_month!, -(body.current_installment! - 1));
   const changes: UpdatePlanBody = { ...split };
   if (body.description !== plan.description) changes.description = body.description;
-  if (body.account_id !== plan.account_id) changes.account_id = body.account_id;
+  if (plan.type === 'income') {
+    if (body.counterparty_person_id !== plan.counterparty_person_id) {
+      changes.counterparty_person_id = body.counterparty_person_id;
+    }
+    if (body.due_day !== plan.due_day) changes.due_day = body.due_day;
+  } else if (body.account_id !== plan.account_id) {
+    changes.account_id = body.account_id;
+  }
   if ((body.category_id ?? null) !== plan.category_id) changes.category_id = body.category_id;
   if (body.installments_count !== plan.installments_count) {
     changes.installments_count = body.installments_count;

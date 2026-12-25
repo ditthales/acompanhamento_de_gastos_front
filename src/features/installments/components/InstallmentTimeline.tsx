@@ -24,6 +24,8 @@ export interface InstallmentTimelineProps {
   /** Mês do ciclo mais antigo conhecido. */
   firstCycleMonth: string | undefined;
   cancelled: boolean;
+  /** O que uma pessoa me paga (FE-135): a parcela é "recebida", não "paga". */
+  income?: boolean;
 }
 
 type StubLabel = PlanInstallment['state'] | 'closed' | 'cancelled';
@@ -40,6 +42,7 @@ function Stub({
   current,
   closed,
   amountCents,
+  income,
 }: {
   item: PlanInstallment;
   label: StubLabel;
@@ -47,7 +50,9 @@ function Stub({
   closed: boolean;
   /** `null` quando o lançamento pode ter outro valor: o de ciclo fechado não muda com o plano. */
   amountCents: number | null;
+  income: boolean;
 }) {
+  const settledText = t(income ? 'installments.income.settled' : 'installments.timeline.settled');
   const settled = item.state === 'generated' ? (item.is_settled ?? false) : undefined;
   // O `aria-label` esconde o texto de dentro, então o valor vai junto.
   const spoken = amountCents === null ? '' : `, ${formatMoney(amountCents)}`;
@@ -60,7 +65,7 @@ function Stub({
         {t(`installments.timeline.${label}`)}
         {settled !== undefined && (
           <span className={classes.settled} data-settled={settled}>
-            {t(settled ? 'installments.timeline.settled' : 'installments.timeline.pending')}
+            {settled ? settledText : t('installments.timeline.pending')}
           </span>
         )}
       </span>
@@ -90,7 +95,7 @@ function Stub({
           className={classes.inner}
           aria-label={`${t('installments.timeline.open', { number: item.number })}: ${formatMonth(
             item.reference_month,
-          )}${spoken}, ${t(settled ? 'installments.timeline.settled' : 'installments.timeline.pending')}`}
+          )}${spoken}, ${settled ? settledText : t('installments.timeline.pending')}`}
         >
           {body}
         </Link>
@@ -123,6 +128,7 @@ export function InstallmentTimeline({
   cycleOfMonth,
   firstCycleMonth,
   cancelled,
+  income = false,
 }: InstallmentTimelineProps) {
   const labelOf = (item: PlanInstallment): StubLabel => {
     if (item.state !== 'not_generated') return item.state;
@@ -154,6 +160,7 @@ export function InstallmentTimeline({
           <Stub
             key={item.number}
             item={item}
+            income={income}
             label={labelOf(item)}
             current={item.reference_month === referenceMonth}
             amountCents={mayDiffer(item) ? null : amountOf(amounts, item.number)}

@@ -19,7 +19,12 @@ export interface InstallmentTableProps {
   sort: DataTableSort | null;
   onSort: (key: string) => void;
   empty: ReactNode;
+  /** O que me pagam (FE-135): quem paga no lugar do local, sem as colunas de divisão. */
+  income?: boolean;
 }
+
+/** Receita não se divide: estas colunas só valem para o que eu pago. */
+const SPLIT_COLUMNS = ['mine', 'responsibility'];
 
 const money = (cents: number) => <span className={classes.num}>{formatMoney(cents)}</span>;
 
@@ -58,6 +63,7 @@ export function InstallmentTable({
   sort,
   onSort,
   empty,
+  income = false,
 }: InstallmentTableProps) {
   const base: DataColumn<InstallmentPlan>[] = [
     {
@@ -76,11 +82,17 @@ export function InstallmentTable({
         </span>
       ),
     },
-    {
-      key: 'account',
-      header: t('installments.columns.account'),
-      render: (plan) => plan.account_name,
-    },
+    income
+      ? {
+          key: 'person',
+          header: t('installments.income.person'),
+          render: (plan) => plan.counterparty_person_name,
+        }
+      : {
+          key: 'account',
+          header: t('installments.columns.account'),
+          render: (plan) => plan.account_name,
+        },
     {
       key: 'category',
       header: t('installments.columns.category'),
@@ -114,7 +126,7 @@ export function InstallmentTable({
     },
     {
       key: 'outstanding',
-      header: t('installments.columns.outstanding'),
+      header: t(income ? 'installments.income.outstanding' : 'installments.columns.outstanding'),
       align: 'right',
       render: (plan) => money(plan.status.outstanding_cents),
     },
@@ -131,14 +143,15 @@ export function InstallmentTable({
       render: (plan) => t(`installments.responsibility.${plan.status.responsibility}`),
     },
   ];
-  const columns = base.map((column) => ({
+  const shown = income ? base.filter((c) => !SPLIT_COLUMNS.includes(c.key)) : base;
+  const columns = shown.map((column) => ({
     ...column,
     sortable: SORTABLE_COLUMNS.includes(column.key),
   }));
 
   return (
     <DataTable
-      label={t('installments.tableLabel')}
+      label={t(income ? 'installments.income.tableLabel' : 'installments.tableLabel')}
       columns={columns}
       rows={plans}
       rowKey={(plan) => plan.id}

@@ -8,7 +8,14 @@ import classes from './PlanSummary.module.css';
 const MAX_CELLS = 60;
 
 /** Resumo antes de salvar (FE-061): parcela X de Y no mês, término e saldo depois dela. */
-export function PlanSummary({ summary }: { summary: PlanSummaryData }) {
+export function PlanSummary({
+  summary,
+  income = false,
+}: {
+  summary: PlanSummaryData;
+  /** O que uma pessoa me paga (FE-135): "falta receber" no lugar de "saldo devedor". */
+  income?: boolean;
+}) {
   const { current, count, referenceMonth, lastMonth, outstandingCents } = summary;
   const firstMonth = addMonths(referenceMonth, -(current - 1));
   return (
@@ -42,8 +49,13 @@ export function PlanSummary({ summary }: { summary: PlanSummaryData }) {
           last: formatMonth(lastMonth),
         })}{' '}
         {outstandingCents > 0
-          ? t('installments.form.summaryOutstanding', { amount: formatMoney(outstandingCents) })
-          : t('installments.form.summaryDone')}
+          ? t(
+              income
+                ? 'installments.income.form.summaryOutstanding'
+                : 'installments.form.summaryOutstanding',
+              { amount: formatMoney(outstandingCents) },
+            )
+          : t(income ? 'installments.income.form.summaryDone' : 'installments.form.summaryDone')}
       </p>
     </section>
   );
