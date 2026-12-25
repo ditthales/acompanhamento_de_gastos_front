@@ -1,0 +1,6 @@
+/* No celular, acima da barra de navegação (60px): em cima dela, o aviso bloqueava o menu (FE-134). */
+@media (max-width: 47.99em) {
+  .toaster[data-position^='bottom'] {
+    bottom: calc(60px + var(--mantine-spacing-md));
+  }
+}

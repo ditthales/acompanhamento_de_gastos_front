@@ -1,6 +1,7 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from '@/app/App';
+import { preventPinchZoom } from '@/app/prevent-zoom';
 import { errorReporter } from '@/app/report-error';
 // Valida as variáveis VITE_* no boot: sem elas o app nem renderiza.
 import '@/config';
@@ -17,6 +18,7 @@ const root = document.getElementById('root');
 if (!root) throw new Error('Elemento #root não encontrado em index.html');
 
 errorReporter.listen();
+preventPinchZoom();
 await enableMocks();
 
 createRoot(root).render(

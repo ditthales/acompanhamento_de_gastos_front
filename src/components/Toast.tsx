@@ -2,6 +2,7 @@ import { Button, Group, Text } from '@mantine/core';
 import { notifications, Notifications } from '@mantine/notifications';
 import { IconCheck, IconX } from '@tabler/icons-react';
 import { t } from '@/i18n/pt-BR';
+import classes from './Toast.module.css';
 
 /** Quanto tempo o aviso de sucesso fica na tela; com "Desfazer", é o prazo para desfazer. */
 export const TOAST_DURATION_MS = 5000;
@@ -9,7 +10,9 @@ const ERROR_DURATION_MS = 8000;
 
 /** Onde os avisos aparecem. Fica uma vez em `AppProviders`; até 3 na tela, o resto em fila. */
 export function Toaster() {
-  return <Notifications position="bottom-center" limit={3} zIndex={1000} />;
+  return (
+    <Notifications className={classes.toaster} position="bottom-center" limit={3} zIndex={1000} />
+  );
 }
 
 let counter = 0;
