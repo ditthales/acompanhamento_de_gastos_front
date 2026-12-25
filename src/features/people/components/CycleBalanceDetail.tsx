@@ -17,6 +17,7 @@ import { useDeleteSettlement } from '../hooks/useDeleteSettlement';
 import { usePersonCycleDetail } from '../hooks/usePersonBalances';
 import classes from './CycleBalance.module.css';
 import { PersonCycleSummary, PersonLedger } from './PersonLedger';
+import { ShareStatementButton } from './ShareStatementButton';
 
 /** `?ciclo=<id>` no extrato: o ciclo que abre e recebe o foco. */
 export const CYCLE_PARAM = 'ciclo';
@@ -201,14 +202,16 @@ export function CycleBalanceDetail({ person, cycle, canEdit, linked }: CycleBala
         </section>
       )}
       {!isEmpty && <PersonCycleSummary person={person} cycle={cycle} linked={linked} />}
-      <Anchor
-        component={Link}
-        to={`/ciclos/${encodeURIComponent(cycle.cycle_id)}/lancamentos?person_id=${encodeURIComponent(person.id)}`}
-        size="sm"
-        className={classes.transactionsLink}
-      >
-        {t('people.statement.seeTransactions')}
-      </Anchor>
+      <Group gap="md">
+        {!isEmpty && <ShareStatementButton person={person} cycleId={cycle.cycle_id} />}
+        <Anchor
+          component={Link}
+          to={`/ciclos/${encodeURIComponent(cycle.cycle_id)}/lancamentos?person_id=${encodeURIComponent(person.id)}`}
+          size="sm"
+        >
+          {t('people.statement.seeTransactions')}
+        </Anchor>
+      </Group>
 
       <ConfirmDialog
         opened={deleting !== null}

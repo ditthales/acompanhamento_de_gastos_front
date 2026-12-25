@@ -289,10 +289,6 @@
   padding-left: calc(var(--mantine-spacing-md) + 18px + var(--mantine-spacing-sm));
 }
 
-.transactionsLink {
-  align-self: flex-start;
-}
-
 @media (max-width: 48em) {
   .summary {
     grid-template-columns: 18px repeat(3, minmax(0, 1fr));
