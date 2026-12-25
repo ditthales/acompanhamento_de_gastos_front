@@ -160,10 +160,8 @@ export function InstallmentPlanPage() {
         description: t('installments.cancel.payoffDescription', { name: target.description }),
         account_id: target.account_id,
         category_id: target.category_id,
-        ...(target.type === 'income' && {
-          type: 'income' as const,
-          counterparty_person_id: target.counterparty_person_id,
-        }),
+        counterparty_person_id: target.counterparty_person_id,
+        ...(target.type === 'income' && { type: 'income' as const }),
       }),
     );
 
@@ -184,20 +182,23 @@ export function InstallmentPlanPage() {
               )}
             </Group>
             <dl className={classes.meta}>
-              {income ? (
+              {plan.counterparty_person_id && (
                 <div>
-                  <dt>{t('installments.income.person')}</dt>
+                  <dt>
+                    {t(income ? 'installments.income.person' : 'installments.form.beneficiary')}
+                  </dt>
                   <dd>
                     <Anchor
                       component={Link}
-                      to={`/pessoas/${encodeURIComponent(plan.counterparty_person_id ?? '')}`}
+                      to={`/pessoas/${encodeURIComponent(plan.counterparty_person_id)}`}
                       inherit
                     >
                       {plan.counterparty_person_name}
                     </Anchor>
                   </dd>
                 </div>
-              ) : (
+              )}
+              {plan.account_name && (
                 <div>
                   <dt>{t('installments.detail.account')}</dt>
                   <dd>{plan.account_name}</dd>

@@ -39,7 +39,7 @@ function spyByAccount() {
   return urls;
 }
 
-const table = () => screen.findByRole('table', { name: 'Saldo devedor por local' });
+const table = () => screen.findByRole('table', { name: 'Saldo devedor por credor' });
 const nbsp = (s: string | null | undefined) => s?.replace(/\u00a0/g, ' ');
 const cells = (row: HTMLElement) =>
   within(row)

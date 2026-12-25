@@ -5,6 +5,7 @@ import { t } from '@/i18n/pt-BR';
 import { formatMonth } from '@/lib/dates';
 import { formatMoney } from '@/lib/money';
 import { useInstallmentPlans } from '../hooks/useInstallmentPlans';
+import { planPlace } from '../lib/place';
 import classes from './Projection.module.css';
 
 /**
@@ -42,7 +43,7 @@ export function EndingPlans({ month, onClose }: { month: string; onClose: () => 
                 {plan.description}
               </Anchor>
               <span className={classes.endingMeta}>
-                {plan.account_name},{' '}
+                {planPlace(plan)},{' '}
                 {t('projection.ending.item', {
                   count: plan.installments_count,
                   amount: formatMoney(plan.installment_amount_cents),
