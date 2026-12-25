@@ -520,7 +520,8 @@ Alias `@/` aponta para `src/`.
   automático do iPhone ao focar um campo ficam desligados. São três peças: o `viewport` do
   `index.html` (Android), `src/app/touch.css` (`touch-action` e campos com pelo menos 16px) e
   `src/app/prevent-zoom.ts` (pinça no Safari). Quem precisa ampliar usa o zoom do sistema. No
-  computador nada muda.
+  computador nada muda. No celular, os avisos (`Toaster`) ficam acima da barra de navegação, para
+  não bloquear o menu.
 - **Textos** só em `src/i18n/pt-BR.ts`, com o helper `t('chave')` tipado (chave errada não
   compila). `t(chave, { nome })` troca os `{nome}` do texto. Sem biblioteca de i18n no MVP.
 - **`fetch` direto é proibido** fora de `src/api/` (regra `no-restricted-globals` do ESLint):
