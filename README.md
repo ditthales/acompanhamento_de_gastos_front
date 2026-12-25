@@ -516,6 +516,12 @@ Alias `@/` aponta para `src/`.
   `useSettleItem` do checklist: o otimista vale também nas páginas da lista e no detalhe, erro
   reverte e o toast tem "Desfazer". Em cartão não há selo (a coluna fica vazia para alinhar os
   blocos); ciclo fechado ou `viewer` deixam o selo só leitura.
+- **Sem zoom no celular** (FE-134, D-023): em tela de toque, a pinça, o toque duplo e o zoom
+  automático do iPhone ao focar um campo ficam desligados. São três peças: o `viewport` do
+  `index.html` (Android), `src/app/touch.css` (`touch-action` e campos com pelo menos 16px) e
+  `src/app/prevent-zoom.ts` (pinça no Safari). Quem precisa ampliar usa o zoom do sistema. No
+  computador nada muda. No celular, os avisos (`Toaster`) ficam acima da barra de navegação, para
+  não bloquear o menu.
 - **Textos** só em `src/i18n/pt-BR.ts`, com o helper `t('chave')` tipado (chave errada não
   compila). `t(chave, { nome })` troca os `{nome}` do texto. Sem biblioteca de i18n no MVP.
 - **`fetch` direto é proibido** fora de `src/api/` (regra `no-restricted-globals` do ESLint):

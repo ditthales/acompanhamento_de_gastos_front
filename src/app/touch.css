@@ -1,0 +1,18 @@
+/* Sem zoom em telas de toque (FE-134, D-023). O viewport do index.html resolve no Android. */
+@media (pointer: coarse) {
+  /* Só rolagem: sem pinça nem toque duplo. */
+  html,
+  body {
+    touch-action: pan-x pan-y;
+  }
+
+  /*
+   * O Safari do iPhone aproxima a página ao focar um campo com letra menor que 16px, e não desfaz
+   * ao sair. O !important cobre os tamanhos do Mantine (14px no padrão, 12px no xs).
+   */
+  input,
+  select,
+  textarea {
+    font-size: max(16px, 1rem) !important;
+  }
+}
