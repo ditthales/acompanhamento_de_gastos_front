@@ -10,6 +10,17 @@
   border-radius: var(--mantine-radius-md);
 }
 
+/* "Eu recebo" (FE-135): só duas somas, lado a lado também no celular. */
+.strip[data-pair] {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+
+  & .block:last-child {
+    grid-column: auto;
+    border-top: 0;
+    border-left: 1px solid var(--mantine-color-default-border);
+  }
+}
+
 .block {
   display: flex;
   flex-direction: column;

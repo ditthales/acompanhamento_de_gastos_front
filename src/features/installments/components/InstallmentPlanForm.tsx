@@ -22,7 +22,9 @@ import {
 import { AccountPicker } from '@/components/AccountPicker';
 import { CategoryPicker } from '@/components/CategoryPicker';
 import { MoneyInput } from '@/components/MoneyInput';
+import { PersonPicker } from '@/components/PersonPicker';
 import { toast } from '@/components/Toast';
+import { useCategories } from '@/features/categories/api';
 import { SplitEditor } from '@/features/split-rules/components/SplitEditor';
 import {
   MINE,
@@ -49,6 +51,7 @@ import {
   type EditablePlan,
   type PlanFormDefaults,
   type PlanFormValues,
+  type PlanType,
 } from '../schemas';
 import type { UpdatedInstallmentPlan } from '../types';
 import { PlanSummary } from './PlanSummary';
@@ -67,6 +70,8 @@ export const planErrors: ErrorMessageOverrides = {
     plan_cancelled: t('installments.errors.plan_cancelled'),
     archived_reference: t('installments.errors.archived_reference'),
     category_scope_mismatch: t('installments.errors.category_scope_mismatch'),
+    person_required: t('installments.errors.person_required'),
+    self_person: t('installments.errors.self_person'),
   },
 };
 
@@ -104,11 +109,13 @@ export interface InstallmentPlanFormProps {
   /** Valores iniciais (quando vem do "É parcelado?" do lançamento, FE-051). */
   prefill?: PlanFormDefaults;
   /** Edição (FE-062): o plano que o formulário corrige; o `PATCH` leva só o que mudou. */
-  plan?: EditablePlan & { id: string };
+  plan?: EditablePlan & { id: string; counterparty_person_name?: string | null };
   /** Mês do ciclo atual (`YYYY-MM-01`), ou o de hoje sem ciclo atual. */
   currentMonth: string;
   /** Há ciclo atual? Sem ele, "Começa agora" avisa que usa o mês de hoje. */
   hasOpenCycle: boolean;
+  /** "Eu pago" ou "Eu recebo" trocado no formulário, para o título do diálogo. */
+  onTypeChange?: (type: PlanType) => void;
   onDone: () => void;
 }
 
@@ -117,12 +124,16 @@ export interface InstallmentPlanFormProps {
  * início como "Começa agora", "Já estou pagando" (parcela N em mês M) ou "Começa em". O resumo
  * mostra antes de salvar o que a tela de Prestações vai mostrar depois. As partes da divisão manual
  * são de cada parcela (BE-169).
+ *
+ * "Eu recebo" (FE-135) é o que uma pessoa me paga: ela entra no lugar do local, com o dia combinado, e
+ * não há divisão. O tipo não muda na edição.
  */
 export function InstallmentPlanForm({
   prefill = {},
   plan,
   currentMonth,
   hasOpenCycle,
+  onTypeChange,
   onDone,
 }: InstallmentPlanFormProps) {
   const create = useCreatePlan();
@@ -139,7 +150,9 @@ export function InstallmentPlanForm({
     control,
     handleSubmit,
     setError,
+    clearErrors,
     setValue,
+    getValues,
     formState: { errors },
   } = useForm<PlanFormValues>({
     resolver: zodResolver(planFormSchema),
@@ -148,6 +161,8 @@ export function InstallmentPlanForm({
       : planFormDefaults(prefill, currentMonth),
   });
   const values = useWatch({ control }) as PlanFormValues;
+  const income = values.type === 'income';
+  const categories = useCategories().data;
   const amountMode = values.amount_mode;
   const startMode = values.start_mode;
   const resolved = resolvedAmounts(values);
@@ -184,7 +199,18 @@ export function InstallmentPlanForm({
     });
   })();
 
-  const splitProblem = splitError(split, perInstallment);
+  const splitProblem = income ? null : splitError(split, perInstallment);
+
+  /** A categoria de um tipo pode não servir para o outro. */
+  const changeType = (next: PlanType) => {
+    setValue('type', next);
+    clearErrors(['account_id', 'counterparty_person_id', 'due_day', 'category_id']);
+    const category = categories?.find((c) => c.id === getValues('category_id'));
+    if (category && category.scope !== 'both' && category.scope !== next) {
+      setValue('category_id', null);
+    }
+    onTypeChange?.(next);
+  };
 
   const onSubmit = handleSubmit(async (form) => {
     setFormError(null);
@@ -194,10 +220,12 @@ export function InstallmentPlanForm({
       if (plan) {
         const changes = toPlanChanges(form, plan, {
           currentMonth,
-          split: splitChange(
-            { state: initialSplit, amountCents: plan.installment_amount_cents },
-            { state: split, amountCents: installment },
-          ),
+          split: income
+            ? {}
+            : splitChange(
+                { state: initialSplit, amountCents: plan.installment_amount_cents },
+                { state: split, amountCents: installment },
+              ),
         });
         if (Object.keys(changes).length === 0) {
           toast.success(t('installments.edit.unchanged'));
@@ -267,10 +295,12 @@ export function InstallmentPlanForm({
   const showFirst = count !== 1;
   const differs = values.first_different && showFirst;
 
+  const createTitle = t(income ? 'installments.income.newPlan' : 'installments.form.title');
+
   return (
     <form
       noValidate
-      aria-label={t(editing ? 'installments.edit.title' : 'installments.form.title')}
+      aria-label={editing ? t('installments.edit.title') : createTitle}
       onSubmit={(event) => void onSubmit(event)}
     >
       <Stack gap="md">
@@ -285,10 +315,27 @@ export function InstallmentPlanForm({
           </Alert>
         )}
 
+        {!editing && (
+          <SegmentedControl
+            fullWidth
+            aria-label={t('installments.types.label')}
+            value={values.type}
+            onChange={(v) => changeType(v)}
+            data={(['expense', 'income'] as const).map((type) => ({
+              value: type,
+              label: t(`installments.types.${type}`),
+            }))}
+          />
+        )}
+
         <TextInput
           label={t('installments.form.description')}
           description={t('installments.form.descriptionHint')}
-          placeholder={t('installments.form.descriptionPlaceholder')}
+          placeholder={t(
+            income
+              ? 'installments.income.form.descriptionPlaceholder'
+              : 'installments.form.descriptionPlaceholder',
+          )}
           required
           maxLength={140}
           data-autofocus
@@ -298,27 +345,51 @@ export function InstallmentPlanForm({
         />
 
         <SimpleGrid cols={{ base: 1, xs: 2 }} spacing="md">
-          <Controller
-            control={control}
-            name="account_id"
-            render={({ field }) => (
-              <AccountPicker
-                label={t('installments.form.account')}
-                required
-                value={field.value}
-                onChange={(id) => field.onChange(id)}
-                onBlur={field.onBlur}
-                error={errors.account_id?.message}
-              />
-            )}
-          />
+          {income ? (
+            <Controller
+              key="person"
+              control={control}
+              name="counterparty_person_id"
+              render={({ field }) => (
+                <PersonPicker
+                  label={t('installments.income.person')}
+                  placeholder={
+                    // Arquivada não está nas opções: o nome aparece no lugar.
+                    plan?.counterparty_person_name ?? undefined
+                  }
+                  required
+                  excludeSelf
+                  value={field.value}
+                  onChange={(id) => field.onChange(id)}
+                  onBlur={field.onBlur}
+                  error={errors.counterparty_person_id?.message}
+                />
+              )}
+            />
+          ) : (
+            <Controller
+              key="account"
+              control={control}
+              name="account_id"
+              render={({ field }) => (
+                <AccountPicker
+                  label={t('installments.form.account')}
+                  required
+                  value={field.value}
+                  onChange={(id) => field.onChange(id)}
+                  onBlur={field.onBlur}
+                  error={errors.account_id?.message}
+                />
+              )}
+            />
+          )}
           <Controller
             control={control}
             name="category_id"
             render={({ field }) => (
               <CategoryPicker
                 label={t('installments.form.category')}
-                scope="expense"
+                scope={values.type}
                 value={field.value}
                 onChange={(id) => field.onChange(id)}
                 onBlur={field.onBlur}
@@ -355,7 +426,9 @@ export function InstallmentPlanForm({
                   label={t(
                     amountMode === 'installment' && differs
                       ? 'installments.form.amount.others'
-                      : `installments.form.amount.${amountMode}`,
+                      : income && amountMode === 'total'
+                        ? 'installments.income.form.total'
+                        : `installments.form.amount.${amountMode}`,
                   )}
                   required
                   value={field.value}
@@ -437,7 +510,11 @@ export function InstallmentPlanForm({
                   onChange={(v) => field.onChange(v)}
                   data={(['now', 'paying', 'starts'] as const).map((m) => ({
                     value: m,
-                    label: t(`installments.form.startModes.${m}`),
+                    label: t(
+                      income && m === 'paying'
+                        ? 'installments.income.form.receiving'
+                        : `installments.form.startModes.${m}`,
+                    ),
                   }))}
                 />
               </Input.Wrapper>
@@ -479,26 +556,43 @@ export function InstallmentPlanForm({
           )}
         </Stack>
 
-        <SplitEditor
-          amountCents={perInstallment}
-          value={split}
-          onChange={setSplit}
-          manualHint={t(
-            differs
-              ? 'installments.form.manualSplitFirstDifferent'
-              : 'installments.form.manualSplit',
+        {!income && (
+          <SplitEditor
+            amountCents={perInstallment}
+            value={split}
+            onChange={setSplit}
+            manualHint={t(
+              differs
+                ? 'installments.form.manualSplitFirstDifferent'
+                : 'installments.form.manualSplit',
+            )}
+          />
+        )}
+
+        <SimpleGrid cols={{ base: 1, xs: 2 }} spacing="md" style={{ alignItems: 'start' }}>
+          {income && (
+            <TextInput
+              label={t('installments.income.form.day')}
+              description={t('installments.income.form.dayHint')}
+              inputWrapperOrder={['label', 'input', 'description', 'error']}
+              inputMode="numeric"
+              maxLength={2}
+              autoComplete="off"
+              error={errors.due_day?.message}
+              {...register('due_day')}
+            />
           )}
-        />
+          <TextInput
+            type="date"
+            label={t(
+              income ? 'installments.income.form.purchaseDate' : 'installments.form.purchaseDate',
+            )}
+            error={errors.purchase_date?.message}
+            {...register('purchase_date')}
+          />
+        </SimpleGrid>
 
-        <TextInput
-          type="date"
-          label={t('installments.form.purchaseDate')}
-          maw={220}
-          error={errors.purchase_date?.message}
-          {...register('purchase_date')}
-        />
-
-        {summary && <PlanSummary summary={summary} />}
+        {summary && <PlanSummary summary={summary} income={income} />}
 
         <Group justify="flex-end" gap="sm" mt="xs">
           <Button variant="default" onClick={onDone}>
@@ -509,7 +603,13 @@ export function InstallmentPlanForm({
             loading={create.isPending || update.isPending}
             disabled={splitProblem !== null}
           >
-            {t(editing ? 'installments.edit.save' : 'installments.form.save')}
+            {t(
+              editing
+                ? 'installments.edit.save'
+                : income
+                  ? 'installments.income.form.save'
+                  : 'installments.form.save',
+            )}
           </Button>
         </Group>
       </Stack>

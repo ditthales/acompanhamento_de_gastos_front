@@ -5867,7 +5867,7 @@ export interface paths {
     };
     /**
      * Listar parcelamentos (tabela de Prestações)
-     * @description Cada parcelamento ou empréstimo com a situação no mês de referência (`month`, padrão o do ciclo aberto): parcela atual, restantes, saldo devedor e a minha parte pela regra. Filtra por `state` (padrão `active`; `all` traz todos) e por `account_id`. Ordem: os que terminam antes primeiro, depois pela descrição. `totals` soma só os planos **ativos no mês**, qualquer que seja o `state`, no geral e por responsável (`mine`, `shared`, `others`), com a proporção real da regra em vez do `/2` da planilha.
+     * @description Cada parcelamento ou empréstimo com a situação no mês de referência (`month`, padrão o do ciclo aberto): parcela atual, restantes, saldo devedor e a minha parte pela regra. Filtra por `type` (padrão `expense`, o que eu pago; `income`, o que me pagam), por `state` (padrão `active`; `all` traz todos) e por `account_id`. Ordem: os que terminam antes primeiro, depois pela descrição. `totals` soma só os planos **ativos no mês**, qualquer que seja o `state`, no geral e por responsável (`mine`, `shared`, `others`), com a proporção real da regra em vez do `/2` da planilha.
      */
     get: {
       parameters: {
@@ -5876,6 +5876,8 @@ export interface paths {
           month?: string;
           /** @description Situação no mês. Padrão `active`; `all` traz todos. */
           state?: 'active' | 'not_started' | 'finished' | 'cancelled' | 'all';
+          /** @description `expense` (padrão): o que eu pago. `income`: o que me pagam. Os totais seguem o filtro. */
+          type?: 'expense' | 'income';
           /** @description Só os planos desta conta (o "local" da planilha). */
           account_id?: string;
         };
@@ -5937,7 +5939,7 @@ export interface paths {
     put?: never;
     /**
      * Registrar parcelamento ou empréstimo
-     * @description Registra uma compra parcelada ou um empréstimo, nova ou antiga. **Valor:** `installment_amount_cents` ou `total_amount_cents`. A soma das parcelas é sempre igual ao total: a primeira leva a diferença de centavos (R$ 100,00 em 3x = 33,34 + 33,33 + 33,33), ou o valor de `first_installment_amount_cents`. **Início:** `first_reference_month`, ou `current_installment` + `current_reference_month` para compra antiga ("estou na 6ª em dez/26" → 1ª em jul/26). Gera na hora as parcelas que caem nos ciclos abertos ou planejados que já existem (`generated_transactions`); ciclo fechado não recebe parcela, e as demais nascem quando o ciclo for criado. `status` é a situação no mês do ciclo aberto. A descrição não leva o `X/Y` (`400`). Erros de negócio em `422 BUSINESS_RULE`: `amount_required`, `total_too_small` (menos de 1 centavo por parcela), `installments_do_not_match_total` (vem com `suggestion`: `first_installment_amount_cents` e `installment_amount_cents` que somam o total), `start_required`, `current_out_of_range`, `account_archived`, `archived_reference` (categoria ou regra), `category_scope_mismatch`.
+     * @description Registra uma compra parcelada ou um empréstimo, nova ou antiga. Com `type: income`, é o que uma pessoa me paga em parcelas (emprestei e recebo em 10x): leva `counterparty_person_id` e, se combinado, `due_day`, no lugar da conta, e cada parcela é uma receita que entra na conta da pessoa. **Valor:** `installment_amount_cents` ou `total_amount_cents`. A soma das parcelas é sempre igual ao total: a primeira leva a diferença de centavos (R$ 100,00 em 3x = 33,34 + 33,33 + 33,33), ou o valor de `first_installment_amount_cents`. **Início:** `first_reference_month`, ou `current_installment` + `current_reference_month` para compra antiga ("estou na 6ª em dez/26" → 1ª em jul/26). Gera na hora as parcelas que caem nos ciclos abertos ou planejados que já existem (`generated_transactions`); ciclo fechado não recebe parcela, e as demais nascem quando o ciclo for criado. `status` é a situação no mês do ciclo aberto. A descrição não leva o `X/Y` (`400`). Erros de negócio em `422 BUSINESS_RULE`: `amount_required`, `total_too_small` (menos de 1 centavo por parcela), `installments_do_not_match_total` (vem com `suggestion`: `first_installment_amount_cents` e `installment_amount_cents` que somam o total), `start_required`, `current_out_of_range`, `account_archived`, `archived_reference` (categoria, pessoa ou regra), `category_scope_mismatch`, `account_required`, `person_required`, `self_person`, `income_cannot_be_split`, `account_not_allowed`, `person_not_allowed`, `due_day_not_allowed`.
      */
     post: {
       parameters: {
@@ -5950,18 +5952,6 @@ export interface paths {
       };
       requestBody: {
         content: {
-          /**
-           * @example {
-           *       "description": "Notebook",
-           *       "account_id": "c2000000-0000-4000-8000-000000000001",
-           *       "category_id": "d3000000-0000-4000-8000-000000000004",
-           *       "installments_count": 12,
-           *       "total_amount_cents": 336751,
-           *       "current_installment": 6,
-           *       "current_reference_month": "2026-12-01",
-           *       "purchase_date": "2026-07-02"
-           *     }
-           */
           'application/json': {
             /**
              * Format: uuid
@@ -5971,13 +5961,20 @@ export interface paths {
             /** @description 1 a 140 caracteres, **sem** o `X/Y` ("Notebook", não "Notebook 6/12"). */
             description: string;
             /**
-             * Format: uuid
-             * @description Conta ativa: cartão, loja, empréstimo ou conta.
+             * @description `expense` (padrão): uma compra ou empréstimo que eu pago. `income`: o que uma pessoa me paga em parcelas. Não muda depois.
+             * @default expense
+             * @enum {string}
              */
-            account_id: string;
-            /** @description Categoria ativa de despesa. */
+            type?: 'expense' | 'income';
+            /** @description Conta ativa: cartão, loja, empréstimo ou conta. Obrigatória em `expense`; não existe em `income`. */
+            account_id?: string | null;
+            /** @description Quem me paga: pessoa ativa, menos "eu". Obrigatória e exclusiva de `income`. */
+            counterparty_person_id?: string | null;
+            /** @description Dia em que a pessoa paga, dentro de cada ciclo. Só em `income`; sem ele, sem vencimento. */
+            due_day?: number | null;
+            /** @description Categoria ativa, do mesmo tipo do plano. */
             category_id?: string | null;
-            /** @description Regra ativa. Exclusivo com `shares`. */
+            /** @description Regra ativa. Exclusivo com `shares`. Receita não se divide. */
             split_rule_id?: string | null;
             /** @description Partes manuais das outras pessoas em **cada parcela** (o resto é meu). A primeira diferente é dividida na mesma proporção. Exclusivo com `split_rule_id`. No `PATCH`, substituem a regra e as partes atuais; `[]`: 100% meu. */
             shares?: {
@@ -6166,7 +6163,7 @@ export interface paths {
     head?: never;
     /**
      * Corrigir parcelamento
-     * @description Corrige o plano; só os campos enviados mudam. Depois sincroniza as parcelas dos ciclos abertos e planejados: as que continuam no intervalo recebem descrição, conta, categoria, valor e partes novos (`updated`); as que saíram, por exemplo ao reduzir de 12 para 10, são excluídas (`deleted`); as que entraram são criadas (`created`). Mudar `first_reference_month` renumera as parcelas (recriadas, contam em `updated`). Ciclo fechado não muda. O `occurred_on` que o usuário editou numa parcela é mantido. Valor novo menor que as partes manuais dá `422 shares_exceed_amount` (reenvie `shares`). `total_amount_cents` divide de novo, como no `POST`; mudar só a parcela ou só a quantidade ajusta o total do plano para a soma. Erros de negócio em `422 BUSINESS_RULE`: `plan_cancelled`, `account_archived`, `total_too_small`, `installments_do_not_match_total` (com `suggestion`), `installment_number_in_closed_cycle` (o novo mês inicial daria a uma parcela de ciclo aberto o número de uma parcela que já está num ciclo fechado; vem com `installment_number`), `archived_reference` (categoria ou regra novas), `category_scope_mismatch`.
+     * @description Corrige o plano; só os campos enviados mudam. Depois sincroniza as parcelas dos ciclos abertos e planejados: as que continuam no intervalo recebem descrição, conta, categoria, valor e partes novos (`updated`); as que saíram, por exemplo ao reduzir de 12 para 10, são excluídas (`deleted`); as que entraram são criadas (`created`). Mudar `first_reference_month` renumera as parcelas (recriadas, contam em `updated`). Ciclo fechado não muda. O `occurred_on` que o usuário editou numa parcela é mantido. Valor novo menor que as partes manuais dá `422 shares_exceed_amount` (reenvie `shares`). `total_amount_cents` divide de novo, como no `POST`; mudar só a parcela ou só a quantidade ajusta o total do plano para a soma. Erros de negócio em `422 BUSINESS_RULE`: `plan_cancelled`, `account_archived`, `total_too_small`, `installments_do_not_match_total` (com `suggestion`), `installment_number_in_closed_cycle` (o novo mês inicial daria a uma parcela de ciclo aberto o número de uma parcela que já está num ciclo fechado; vem com `installment_number`), `archived_reference` (categoria, pessoa ou regra novas), `category_scope_mismatch`. O `type` não muda, e os campos de um tipo dão no outro os mesmos erros do `POST`.
      */
     patch: {
       parameters: {
@@ -6185,12 +6182,16 @@ export interface paths {
             description?: string;
             /**
              * Format: uuid
-             * @description Conta ativa: cartão, loja, empréstimo ou conta.
+             * @description Conta ativa. Só em `expense`.
              */
             account_id?: string;
-            /** @description Categoria ativa de despesa. */
+            /** @description Quem me paga: pessoa ativa, menos "eu". Obrigatória e exclusiva de `income`. */
+            counterparty_person_id?: string | null;
+            /** @description Dia em que a pessoa paga, dentro de cada ciclo. Só em `income`; sem ele, sem vencimento. */
+            due_day?: number | null;
+            /** @description Categoria ativa, do mesmo tipo do plano. */
             category_id?: string | null;
-            /** @description Regra ativa. Exclusivo com `shares`. */
+            /** @description Regra ativa. Exclusivo com `shares`. Receita não se divide. */
             split_rule_id?: string | null;
             /** @description Partes manuais das outras pessoas em **cada parcela** (o resto é meu). A primeira diferente é dividida na mesma proporção. Exclusivo com `split_rule_id`. No `PATCH`, substituem a regra e as partes atuais; `[]`: 100% meu. */
             shares?: {
@@ -6382,7 +6383,7 @@ export interface paths {
     };
     /**
      * Projeção de término das prestações
-     * @description Para cada um dos `months` meses (padrão 24, máximo 120) a partir de `from` (padrão: o mês do ciclo aberto), quanto se paga de parcelas (`total_cents`) e quanto alivia porque algum plano termina naquele mês (`ending_cents`, `ending_count`): no mês seguinte, `total_cents` cai por esse valor. `my_*` usa a proporção real da regra de cada plano (0 numa regra sem "eu"), em vez do `/2` fixo da planilha. Planos cancelados não entram. Mês sem plano vem com zeros.
+     * @description Para cada um dos `months` meses (padrão 24, máximo 120) a partir de `from` (padrão: o mês do ciclo aberto), quanto se paga de parcelas (`total_cents`) e quanto alivia porque algum plano termina naquele mês (`ending_cents`, `ending_count`): no mês seguinte, `total_cents` cai por esse valor. `my_*` usa a proporção real da regra de cada plano (0 numa regra sem "eu"), em vez do `/2` fixo da planilha. Planos cancelados e os que uma pessoa me paga não entram. Mês sem plano vem com zeros.
      */
     get: {
       parameters: {
@@ -6464,7 +6465,7 @@ export interface paths {
     };
     /**
      * Saldo devedor por credor
-     * @description O consolidado de prestações da aba `divisão`: para cada cartão, loja ou empréstimo com plano ativo no mês (`month`, padrão o do ciclo aberto), quantos planos, quanto falta pagar depois da parcela atual (`outstanding_cents`), quanto se paga por mês (`monthly_cents`) e a minha parte do saldo pela regra de cada plano. `max_remaining` conta só os planos com até N parcelas restantes. Do maior saldo ao menor. Sem `max_remaining`, a soma de `outstanding_cents` é o saldo devedor total de `GET {ws}/installment-plans`.
+     * @description O consolidado de prestações da aba `divisão`: para cada cartão, loja ou empréstimo com plano ativo no mês (`month`, padrão o do ciclo aberto), quantos planos, quanto falta pagar depois da parcela atual (`outstanding_cents`), quanto se paga por mês (`monthly_cents`) e a minha parte do saldo pela regra de cada plano. `max_remaining` conta só os planos com até N parcelas restantes. Do maior saldo ao menor. Sem `max_remaining`, a soma de `outstanding_cents` é o saldo devedor total de `GET {ws}/installment-plans`. O que uma pessoa me paga não entra.
      */
     get: {
       parameters: {
@@ -10532,9 +10533,13 @@ export interface components {
      * @description Parcelamento ou empréstimo: uma linha da tabela de Prestações.
      * @example {
      *       "id": "80000000-0000-4000-8000-000000000001",
+     *       "type": "expense",
      *       "description": "Notebook",
      *       "account_id": "c2000000-0000-4000-8000-000000000001",
      *       "account_name": "Inter",
+     *       "counterparty_person_id": null,
+     *       "counterparty_person_name": null,
+     *       "due_day": null,
      *       "category_id": "d3000000-0000-4000-8000-000000000004",
      *       "split_rule_id": null,
      *       "shares": [],
@@ -10562,11 +10567,21 @@ export interface components {
     InstallmentPlanInput: {
       /** Format: uuid */
       id: string;
+      /**
+       * @description `expense`: eu pago. `income`: uma pessoa me paga.
+       * @enum {string}
+       */
+      type: 'expense' | 'income';
       /** @description Sem o `X/Y`: o número da parcela é calculado. */
       description: string;
-      /** Format: uuid */
-      account_id: string;
-      account_name: string;
+      /** @description `null` em `income`. */
+      account_id: string | null;
+      account_name: string | null;
+      /** @description Quem me paga; `null` em `expense`. */
+      counterparty_person_id: string | null;
+      counterparty_person_name: string | null;
+      /** @description Dia do pagamento em `income`; em `expense`, vale o vencimento da conta. */
+      due_day: number | null;
       category_id: string | null;
       /** @description `null` = divisão manual (`shares`) ou 100% meu. */
       split_rule_id: string | null;
@@ -10684,9 +10699,13 @@ export interface components {
      * @description Parcelamento com a lista de parcelas e quais já viraram lançamento.
      * @example {
      *       "id": "80000000-0000-4000-8000-000000000001",
+     *       "type": "expense",
      *       "description": "Notebook",
      *       "account_id": "c2000000-0000-4000-8000-000000000001",
      *       "account_name": "Inter",
+     *       "counterparty_person_id": null,
+     *       "counterparty_person_name": null,
+     *       "due_day": null,
      *       "category_id": "d3000000-0000-4000-8000-000000000004",
      *       "split_rule_id": null,
      *       "shares": [],
@@ -10746,11 +10765,21 @@ export interface components {
     InstallmentPlanDetailInput: {
       /** Format: uuid */
       id: string;
+      /**
+       * @description `expense`: eu pago. `income`: uma pessoa me paga.
+       * @enum {string}
+       */
+      type: 'expense' | 'income';
       /** @description Sem o `X/Y`: o número da parcela é calculado. */
       description: string;
-      /** Format: uuid */
-      account_id: string;
-      account_name: string;
+      /** @description `null` em `income`. */
+      account_id: string | null;
+      account_name: string | null;
+      /** @description Quem me paga; `null` em `expense`. */
+      counterparty_person_id: string | null;
+      counterparty_person_name: string | null;
+      /** @description Dia do pagamento em `income`; em `expense`, vale o vencimento da conta. */
+      due_day: number | null;
       category_id: string | null;
       /** @description `null` = divisão manual (`shares`) ou 100% meu. */
       split_rule_id: string | null;
@@ -11270,6 +11299,10 @@ export interface components {
           amount_cents: number;
           /** @description Marcado como pago, ou a conta da pessoa neste ciclo está zerada. */
           is_settled: boolean;
+          /** @description Número da parcela; `null` quando não é prestação. */
+          installment_number: number | null;
+          /** @description Total de parcelas do plano, para mostrar `4 de 10`. */
+          installments_count: number | null;
         }[];
         /** @description Despesas fora do cartão que eu pago a ela, por data, pelo valor inteiro. */
         expenses: {
@@ -11281,6 +11314,10 @@ export interface components {
           amount_cents: number;
           /** @description Marcado como pago, ou a conta da pessoa neste ciclo está zerada. */
           is_settled: boolean;
+          /** @description Número da parcela; `null` quando não é prestação. */
+          installment_number: number | null;
+          /** @description Total de parcelas do plano, para mostrar `4 de 10`. */
+          installments_count: number | null;
         }[];
         /** @description Transferências de saldo do ciclo: primeiro as que chegaram, por mês, e depois a que saiu. Somam `carried_in_cents` e `carried_out_cents`. */
         carryovers: {
@@ -14417,9 +14454,13 @@ export interface components {
      * @description Parcelamento ou empréstimo: uma linha da tabela de Prestações.
      * @example {
      *       "id": "80000000-0000-4000-8000-000000000001",
+     *       "type": "expense",
      *       "description": "Notebook",
      *       "account_id": "c2000000-0000-4000-8000-000000000001",
      *       "account_name": "Inter",
+     *       "counterparty_person_id": null,
+     *       "counterparty_person_name": null,
+     *       "due_day": null,
      *       "category_id": "d3000000-0000-4000-8000-000000000004",
      *       "split_rule_id": null,
      *       "shares": [],
@@ -14447,11 +14488,21 @@ export interface components {
     InstallmentPlan: {
       /** Format: uuid */
       id: string;
+      /**
+       * @description `expense`: eu pago. `income`: uma pessoa me paga.
+       * @enum {string}
+       */
+      type: 'expense' | 'income';
       /** @description Sem o `X/Y`: o número da parcela é calculado. */
       description: string;
-      /** Format: uuid */
-      account_id: string;
-      account_name: string;
+      /** @description `null` em `income`. */
+      account_id: string | null;
+      account_name: string | null;
+      /** @description Quem me paga; `null` em `expense`. */
+      counterparty_person_id: string | null;
+      counterparty_person_name: string | null;
+      /** @description Dia do pagamento em `income`; em `expense`, vale o vencimento da conta. */
+      due_day: number | null;
       category_id: string | null;
       /** @description `null` = divisão manual (`shares`) ou 100% meu. */
       split_rule_id: string | null;
@@ -14569,9 +14620,13 @@ export interface components {
      * @description Parcelamento com a lista de parcelas e quais já viraram lançamento.
      * @example {
      *       "id": "80000000-0000-4000-8000-000000000001",
+     *       "type": "expense",
      *       "description": "Notebook",
      *       "account_id": "c2000000-0000-4000-8000-000000000001",
      *       "account_name": "Inter",
+     *       "counterparty_person_id": null,
+     *       "counterparty_person_name": null,
+     *       "due_day": null,
      *       "category_id": "d3000000-0000-4000-8000-000000000004",
      *       "split_rule_id": null,
      *       "shares": [],
@@ -14631,11 +14686,21 @@ export interface components {
     InstallmentPlanDetail: {
       /** Format: uuid */
       id: string;
+      /**
+       * @description `expense`: eu pago. `income`: uma pessoa me paga.
+       * @enum {string}
+       */
+      type: 'expense' | 'income';
       /** @description Sem o `X/Y`: o número da parcela é calculado. */
       description: string;
-      /** Format: uuid */
-      account_id: string;
-      account_name: string;
+      /** @description `null` em `income`. */
+      account_id: string | null;
+      account_name: string | null;
+      /** @description Quem me paga; `null` em `expense`. */
+      counterparty_person_id: string | null;
+      counterparty_person_name: string | null;
+      /** @description Dia do pagamento em `income`; em `expense`, vale o vencimento da conta. */
+      due_day: number | null;
       category_id: string | null;
       /** @description `null` = divisão manual (`shares`) ou 100% meu. */
       split_rule_id: string | null;
@@ -15155,6 +15220,10 @@ export interface components {
           amount_cents: number;
           /** @description Marcado como pago, ou a conta da pessoa neste ciclo está zerada. */
           is_settled: boolean;
+          /** @description Número da parcela; `null` quando não é prestação. */
+          installment_number: number | null;
+          /** @description Total de parcelas do plano, para mostrar `4 de 10`. */
+          installments_count: number | null;
         }[];
         /** @description Despesas fora do cartão que eu pago a ela, por data, pelo valor inteiro. */
         expenses: {
@@ -15166,6 +15235,10 @@ export interface components {
           amount_cents: number;
           /** @description Marcado como pago, ou a conta da pessoa neste ciclo está zerada. */
           is_settled: boolean;
+          /** @description Número da parcela; `null` quando não é prestação. */
+          installment_number: number | null;
+          /** @description Total de parcelas do plano, para mostrar `4 de 10`. */
+          installments_count: number | null;
         }[];
         /** @description Transferências de saldo do ciclo: primeiro as que chegaram, por mês, e depois a que saiu. Somam `carried_in_cents` e `carried_out_cents`. */
         carryovers: {

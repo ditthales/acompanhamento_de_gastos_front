@@ -34,10 +34,25 @@ const shortDate = (date: string) => formatDate(date).slice(0, 5);
 const byDate = (items: LedgerItem[]) =>
   items.sort((a, b) => a.occurredOn.localeCompare(b.occurredOn));
 
+/** "4 de 10", só quando o item é uma parcela. */
+function installmentOf(item: {
+  installment_number: number | null;
+  installments_count: number | null;
+}): Pick<LedgerItem, 'installment'> {
+  if (item.installment_number === null || item.installments_count === null) return {};
+  return {
+    installment: t('people.statement.ledger.installment', {
+      number: item.installment_number,
+      total: item.installments_count,
+    }),
+  };
+}
+
 function entryItem(entry: Entry, settledLabel: string): LedgerItem {
   return {
     id: entry.transaction_id,
     description: entry.description,
+    ...installmentOf(entry),
     origin: entry.is_settled
       ? settledLabel
       : entry.due_date
@@ -54,13 +69,7 @@ function theyPayItems({ shares, incomes }: Detail): LedgerItem[] {
     ...shares.map((s) => ({
       id: s.transaction_id,
       description: s.description,
-      ...(s.installment_number !== null &&
-        s.installments_count !== null && {
-          installment: t('people.statement.ledger.installment', {
-            number: s.installment_number,
-            total: s.installments_count,
-          }),
-        }),
+      ...installmentOf(s),
       origin: t('people.statement.ledger.share', {
         total: formatMoney(s.amount_cents),
         date: shortDate(s.occurred_on),

@@ -21,6 +21,7 @@ import type { Cycle } from '@/features/cycles/types';
 import { addMonths, clampDay, monthsBetween, parseIsoDate, toIsoDate } from '@/lib/dates';
 import { db, inWorkspace, unscoped, type Scoped } from '../db';
 import { makeTransaction } from '../factories';
+import { personName } from '../person-balances';
 import { effectiveSettled } from './cycle-views';
 import {
   access,
@@ -106,6 +107,9 @@ export function planView(row: Scoped<InstallmentPlan>, month: string): Installme
   return {
     ...plan,
     account_name: account?.name ?? plan.account_name,
+    counterparty_person_name: plan.counterparty_person_id
+      ? personName(row.workspace_id, plan.counterparty_person_id)
+      : null,
     status: planStatus(plan, month, selfRatio(row.workspace_id, plan)),
   };
 }
@@ -193,12 +197,28 @@ function dayInCycle(cycle: Cycle, day: number): string {
   return candidate > cycle.end_date ? cycle.end_date : candidate;
 }
 
+/** Vencimento da parcela: o dia do plano (BE-175) ou o da conta; no cartão, quem vence é a fatura. */
+function dueDate(plan: InstallmentPlan, cycle: Cycle): string | null {
+  const account = db.accounts.find((a) => a.id === plan.account_id);
+  const day = account?.kind === 'credit_card' ? null : (plan.due_day ?? account?.due_day);
+  return day ? dayInCycle(cycle, day) : null;
+}
+
+/** Quem paga (BE-175): existe, está ativa e não é "eu". */
+function payerProblem(ws: string, id: string | undefined): Response | null {
+  const field = 'counterparty_person_id';
+  if (!id) return businessRule('person_required', { field });
+  const person = inWorkspace(db.people, ws).find((p) => p.id === id);
+  if (!person) return errorResponse(422, 'INVALID_REFERENCE', [{ field, issue: 'not_found' }]);
+  if (person.is_self) return businessRule('self_person', { field });
+  return person.archived_at ? businessRule('archived_reference', { field }) : null;
+}
+
 /**
  * Gera as parcelas nos ciclos que existem e aceitam escrita (BE-087): uma por ciclo cujo mês cai
  * no intervalo do plano, com as partes da regra. Devolve quantas criou.
  */
 export function generateInstallments(ws: string, plan: InstallmentPlan, userId: string): number {
-  const account = db.accounts.find((a) => a.id === plan.account_id);
   let count = 0;
   for (const cycle of inWorkspace(db.cycles, ws)) {
     if (cycle.status === 'closed') continue;
@@ -217,16 +237,14 @@ export function generateInstallments(ws: string, plan: InstallmentPlan, userId: 
     db.transactions.push({
       ...makeTransaction({
         cycle_id: cycle.id,
-        type: 'expense',
+        type: plan.type,
+        counterparty_person_id: plan.counterparty_person_id,
         account_id: plan.account_id,
         category_id: plan.category_id,
         description: plan.description,
         amount_cents: amount,
         occurred_on: n === 1 && purchaseInCycle ? plan.purchase_date! : cycle.start_date,
-        due_date:
-          account && account.kind !== 'credit_card' && account.due_day
-            ? dayInCycle(cycle, account.due_day)
-            : null,
+        due_date: dueDate(plan, cycle),
         split_rule_id: plan.split_rule_id,
         shares,
         my_amount_cents: amount - shares.reduce((sum, x) => sum + x.amount_cents, 0),
@@ -302,8 +320,14 @@ export const installmentHandlers: RequestHandler[] = [
     const monthParam = url.searchParams.get('month');
     const month = monthParam ? `${monthParam.slice(0, 7)}-01` : currentReferenceMonth(auth.ws);
     const accountId = url.searchParams.get('account_id');
+    const type = url.searchParams.get('type') ?? 'expense';
     const plans = db.plans
-      .filter((p) => p.workspace_id === auth.ws && (!accountId || p.account_id === accountId))
+      .filter(
+        (p) =>
+          p.workspace_id === auth.ws &&
+          p.type === type &&
+          (!accountId || p.account_id === accountId),
+      )
       .map((p) => planView(p, month))
       .sort(byEnd);
 
@@ -356,14 +380,14 @@ export const installmentHandlers: RequestHandler[] = [
     const month = monthParam ? `${monthParam.slice(0, 7)}-01` : currentReferenceMonth(auth.ws);
     const groups = new Map<string, InstallmentsByAccount['items'][number]>();
     for (const row of db.plans) {
-      if (row.workspace_id !== auth.ws) continue;
+      if (row.workspace_id !== auth.ws || row.account_id === null) continue;
       const plan = planView(row, month);
       if (plan.status.state !== 'active') continue;
       if (max !== undefined && plan.status.remaining > max) continue;
       const account = db.accounts.find((a) => a.id === plan.account_id);
-      const group = groups.get(plan.account_id) ?? {
-        account_id: plan.account_id,
-        account_name: account?.name ?? plan.account_name,
+      const group = groups.get(row.account_id) ?? {
+        account_id: row.account_id,
+        account_name: account?.name ?? '',
         kind: account?.kind ?? 'other',
         plans_count: 0,
         outstanding_cents: 0,
@@ -374,7 +398,7 @@ export const installmentHandlers: RequestHandler[] = [
       group.outstanding_cents += plan.status.outstanding_cents;
       group.monthly_cents += amountOf(plan, plan.status.current_number);
       group.my_outstanding_cents += plan.status.outstanding_cents * plan.status.my_ratio;
-      groups.set(plan.account_id, group);
+      groups.set(row.account_id, group);
     }
     const items = [...groups.values()]
       .map((g) => ({ ...g, my_outstanding_cents: Math.round(g.my_outstanding_cents) }))
@@ -398,7 +422,7 @@ export const installmentHandlers: RequestHandler[] = [
     const fromParam = url.searchParams.get('from');
     const from = fromParam ? `${fromParam.slice(0, 7)}-01` : currentReferenceMonth(auth.ws);
     const plans = db.plans
-      .filter((p) => p.workspace_id === auth.ws && !p.cancelled_at)
+      .filter((p) => p.workspace_id === auth.ws && p.type === 'expense' && !p.cancelled_at)
       .map((p) => ({
         plan: p,
         first: p.first_reference_month,
@@ -461,6 +485,10 @@ export const installmentHandlers: RequestHandler[] = [
       }
       if (account.archived_at) return businessRule('account_archived', { field: 'account_id' });
     }
+    if (body.counterparty_person_id !== undefined) {
+      const problem = payerProblem(auth.ws, body.counterparty_person_id);
+      if (problem) return problem;
+    }
     const count = body.installments_count ?? row.installments_count;
     const amounts = patchedAmounts(row, body, count);
     if ('error' in amounts) return amounts.error;
@@ -496,6 +524,10 @@ export const installmentHandlers: RequestHandler[] = [
     Object.assign(row, {
       ...(body.description !== undefined ? { description: body.description } : {}),
       ...(body.account_id !== undefined ? { account_id: body.account_id } : {}),
+      ...(body.counterparty_person_id !== undefined
+        ? { counterparty_person_id: body.counterparty_person_id }
+        : {}),
+      ...(body.due_day !== undefined ? { due_day: body.due_day } : {}),
       ...(body.category_id !== undefined ? { category_id: body.category_id } : {}),
       ...split,
       ...(body.purchase_date !== undefined ? { purchase_date: body.purchase_date } : {}),
@@ -522,6 +554,8 @@ export const installmentHandlers: RequestHandler[] = [
       Object.assign(tx, {
         description: row.description,
         account_id: row.account_id,
+        counterparty_person_id: row.counterparty_person_id,
+        due_date: tx.custom_dates ? tx.due_date : dueDate(row, cycle),
         category_id: row.category_id,
         amount_cents: amount,
         split_rule_id: row.split_rule_id,
@@ -588,18 +622,34 @@ export const installmentHandlers: RequestHandler[] = [
         ? addMonths(body.current_reference_month, -(body.current_installment - 1))
         : undefined);
     if (!first) return businessRule('start_required', { field: 'first_reference_month' });
+    const type = body.type ?? 'expense';
     const account = inWorkspace(db.accounts, auth.ws).find((a) => a.id === body.account_id);
-    if (!account) {
-      return errorResponse(422, 'INVALID_REFERENCE', [{ field: 'account_id', issue: 'not_found' }]);
+    if (type === 'income') {
+      const problem = payerProblem(auth.ws, body.counterparty_person_id);
+      if (problem) return problem;
+      if (body.account_id) return businessRule('account_not_allowed', { field: 'account_id' });
+      if (body.split_rule_id || body.shares?.length) {
+        return businessRule('income_cannot_be_split', { field: 'shares' });
+      }
+    } else {
+      if (!account) {
+        return errorResponse(422, 'INVALID_REFERENCE', [
+          { field: 'account_id', issue: 'not_found' },
+        ]);
+      }
+      if (account.archived_at) return businessRule('account_archived', { field: 'account_id' });
     }
-    if (account.archived_at) return businessRule('account_archived', { field: 'account_id' });
 
     const row: Scoped<InstallmentPlan> = {
       ...planStatusless({
         id: body.id ?? crypto.randomUUID(),
         description: body.description,
-        account_id: account.id,
-        account_name: account.name,
+        type,
+        account_id: account?.id ?? null,
+        account_name: account?.name ?? null,
+        counterparty_person_id: body.counterparty_person_id ?? null,
+        counterparty_person_name: null,
+        due_day: body.due_day ?? null,
         category_id: body.category_id ?? null,
         ...split,
         ...amounts,
