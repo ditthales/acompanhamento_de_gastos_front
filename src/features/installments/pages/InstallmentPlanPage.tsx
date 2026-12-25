@@ -290,8 +290,8 @@ export function InstallmentPlanPage() {
                 </>
               )}
               <Button
-                variant="subtle"
-                color="red"
+                variant="default"
+                c="var(--mantine-color-red-light-color)"
                 leftSection={<IconTrash size={18} aria-hidden="true" />}
                 onClick={() => setDeleting(true)}
               >
