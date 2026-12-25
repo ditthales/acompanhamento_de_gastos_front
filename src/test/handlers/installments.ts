@@ -626,6 +626,26 @@ export const installmentHandlers: RequestHandler[] = [
     return HttpResponse.json({ plan: planView(row, currentReferenceMonth(auth.ws)), deleted });
   }),
 
+  /** Excluir (BE-178): tudo ou nada; parcela em ciclo fechado recusa. */
+  http.delete(wsUrl('/installment-plans/:id'), ({ request, params }) => {
+    const auth = access(request, params.ws, 'editor');
+    if ('error' in auth) return auth.error;
+    const row = findPlan(auth.ws, params.id);
+    if (!row) return notFound();
+    const installments = db.transactions.filter((tx) => tx.installment_plan_id === row.id);
+    const closed = inWorkspace(db.cycles, auth.ws)
+      .filter((c) => c.status === 'closed' && installments.some((tx) => tx.cycle_id === c.id))
+      .sort((a, b) => a.reference_month.localeCompare(b.reference_month))
+      .map(({ id, label }) => ({ id, label }));
+    if (closed.length > 0) return businessRule('installments_in_closed_cycles', { cycles: closed });
+    for (const tx of installments) {
+      db.transactions.splice(db.transactions.indexOf(tx), 1);
+      db.deletedTransactions.push(tx);
+    }
+    db.plans.splice(db.plans.indexOf(row), 1);
+    return new HttpResponse(null, { status: 204 });
+  }),
+
   http.post(wsUrl('/installment-plans'), async ({ request, params }) => {
     const auth = access(request, params.ws, 'editor');
     if ('error' in auth) return auth.error;

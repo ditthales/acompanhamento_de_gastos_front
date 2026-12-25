@@ -12,12 +12,14 @@ import {
 import type { ChecklistItem as Item } from '@/features/cycles/types';
 import { GoalChecklistItem } from '@/features/goals/components/GoalChecklistItem';
 import { isGoalItem } from '@/features/goals/hooks/useGoalMovement';
+import { DeletePlanDialog } from '@/features/installments/components/DeletePlanDialog';
 import { settlementDialogParams } from '@/features/settlements/components/SettlementDialog';
 import { t } from '@/i18n/pt-BR';
 import { todayIn } from '@/lib/dates';
 import { formatMoney } from '@/lib/money';
 import {
   useChecklist,
+  type InstallmentItem,
   type RecurringItem,
   type SettleableItem,
   type StatementItem,
@@ -41,6 +43,7 @@ const pendingTotal = (items: Item[]) => items.reduce((sum, i) => sum + i.pending
  * devo a ela, já no sentido "Paguei a" e com o valor (FE-080).
  * "Ajustar data" muda o vencimento só neste ciclo (`AdjustDatesDialog`, FE-119), e
  * "Mudar valor neste ciclo", o valor de um recorrente (`AdjustAmountDialog`, FE-132).
+ * "Excluir parcelamento" apaga a prestação inteira (`DeletePlanDialog`, FE-138).
  * As reservas e os orçamentos têm a própria linha (`GoalChecklistItem`, FE-094, e
  * `BudgetChecklistItem`, FE-126).
  * Ciclo fechado ou `viewer`: caixas desabilitadas.
@@ -56,6 +59,7 @@ export function Checklist({ cycleId, readOnly }: { cycleId: string; readOnly: bo
   const [payingOther, setPayingOther] = useState<StatementItem | null>(null);
   const [adjusting, setAdjusting] = useState<SettleableItem | null>(null);
   const [adjustingAmount, setAdjustingAmount] = useState<RecurringItem | null>(null);
+  const [deletingPlan, setDeletingPlan] = useState<InstallmentItem | null>(null);
   const [unpaying, setUnpaying] = useState<StatementItem | null>(null);
 
   const setPendingOnly = (value: boolean) =>
@@ -157,6 +161,7 @@ export function Checklist({ cycleId, readOnly }: { cycleId: string; readOnly: bo
                       onPayOther={setPayingOther}
                       onAdjustDates={setAdjusting}
                       onAdjustAmount={setAdjustingAmount}
+                      onDeletePlan={setDeletingPlan}
                       onSettlePerson={(i) =>
                         setParams((current) =>
                           settlementDialogParams(current, {
@@ -206,6 +211,13 @@ export function Checklist({ cycleId, readOnly }: { cycleId: string; readOnly: bo
       />
       <AdjustDatesDialog item={adjusting} cycleId={cycleId} onClose={() => setAdjusting(null)} />
       <AdjustAmountDialog item={adjustingAmount} onClose={() => setAdjustingAmount(null)} />
+      {deletingPlan && (
+        <DeletePlanDialog
+          planId={deletingPlan.installment_plan_id}
+          name={deletingPlan.label}
+          onClose={() => setDeletingPlan(null)}
+        />
+      )}
       <ConfirmDialog
         opened={unpaying !== null}
         title={t('dashboard.checklist.unpay.title', { label: unpaying?.label ?? '' })}
