@@ -321,6 +321,13 @@ Alias `@/` aponta para `src/`.
   `?person_id=`. A linha do ciclo diz de onde o saldo veio e para onde passou (FE-084): "Veio de",
   "Previsto de" (em itálico, ainda pode mudar e fica fora do saldo), "já pagou" e "Passou para".
   O link de uma transferência abre o outro ciclo ali mesmo (`?ciclo=<id>`). Cada bloco só aparece com itens.
+- **Extrato em PDF** (FE-137, D-027): "Compartilhar PDF" em tela de toque (`navigator.share`), "Baixar PDF"
+  no resto (`deliverFile`, em `src/lib/share-file.ts`), do extrato inteiro ou de um ciclo. É montado no
+  aparelho: `statement-pdf/document.ts` decide o que entra (testável sem abrir PDF) e `render.ts` desenha
+  com [jsPDF](https://github.com/parallax/jsPDF) e a Hanken Grotesk embutida, num `import()` que só baixa no
+  primeiro uso. Quem lê é a outra pessoa: "Mãe deve a Ana", nunca "te deve", e sem as notas nem as
+  contas dos acertos. A folha do iPhone só abre logo depois de um toque; se o preparo demorar, o diálogo
+  "O PDF está pronto" pede outro.
 - **Registrar acerto** (`?dialog=acerto&person=…&cycle=…&direction=…&amount=…`, FE-071, `features/settlements/`):
   montado no `Layout` e aberto com `settlementDialogParams`. O seletor de ciclo junta os que têm
   saldo da pessoa (`usePersonBalances`) e os abertos ou planejados sem saldo (`useRecentCycles`);

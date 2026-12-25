@@ -187,6 +187,13 @@ test('do cadastro ao ciclo seguinte, com a API de verdade', async ({ page, conte
       ).toBeVisible();
       await page.waitForLoadState('networkidle');
       await expect(page.getByRole('alert'), path).toHaveCount(0);
+
+      // O PDF é montado no navegador, com a fonte e a biblioteca carregadas na hora (FE-137).
+      if (path.startsWith('/pessoas/')) {
+        const pdf = page.waitForEvent('download');
+        await page.getByRole('button', { name: 'Baixar PDF', exact: true }).click();
+        expect((await pdf).suggestedFilename()).toMatch(/^extrato-mae-\d{4}-\d{2}-\d{2}\.pdf$/);
+      }
     }
   });
 
