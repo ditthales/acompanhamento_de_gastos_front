@@ -65,7 +65,9 @@ export function CycleSelector({
         allowDeselect={false}
         checkIconPosition="right"
         maxDropdownHeight={320}
-        w={{ base: 150, xs: 180 }}
+        w={{ base: 168, xs: 180 }}
+        // Com 16px (touch.css), "dez-26-jan-27" só cabe em 360px com a seta mais perto da borda.
+        styles={{ input: { paddingInline: '10px 28px' } }}
         comboboxProps={{ width: 240, position: 'bottom-start' }}
         renderOption={({ option }) => (
           <Group justify="space-between" gap="xs" wrap="nowrap" style={{ flex: 1 }}>
