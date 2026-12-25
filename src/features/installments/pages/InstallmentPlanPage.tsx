@@ -1,8 +1,14 @@
 import { Anchor, Badge, Button, Group, Modal, Skeleton, Stack, Text, Title } from '@mantine/core';
 import { useMediaQuery } from '@mantine/hooks';
-import { IconArrowLeft, IconPencil, IconReceiptOff, IconSearch } from '@tabler/icons-react';
+import {
+  IconArrowLeft,
+  IconPencil,
+  IconReceiptOff,
+  IconSearch,
+  IconTrash,
+} from '@tabler/icons-react';
 import { useMemo, useState } from 'react';
-import { Link, useParams, useSearchParams } from 'react-router';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { errorMessage, isApiError } from '@/api/errors';
 import { CategoryChip } from '@/components/CategoryChip';
 import { EmptyState } from '@/components/EmptyState';
@@ -18,6 +24,7 @@ import { formatDate, formatMonth } from '@/lib/dates';
 import { installmentLabel } from '@/lib/installments';
 import { formatMoney } from '@/lib/money';
 import { CancelPlanDialog } from '../components/CancelPlanDialog';
+import { DeletePlanDialog } from '../components/DeletePlanDialog';
 import { InstallmentPlanForm } from '../components/InstallmentPlanForm';
 import { InstallmentTimeline } from '../components/InstallmentTimeline';
 import { amountsText } from '../lib/plan-math';
@@ -82,9 +89,9 @@ function Facts({ plan }: { plan: InstallmentPlanDetail }) {
 }
 
 /**
- * `/prestacoes/:planId` (FE-062): o plano, as parcelas da 1ª à última e as duas correções
- * possíveis, Editar (o formulário de FE-061 com `PATCH` só do que mudou) e Quitar ou cancelar.
- * Plano cancelado fica só para consulta.
+ * `/prestacoes/:planId` (FE-062): o plano, as parcelas da 1ª à última e o que se faz com ele: Editar
+ * (o formulário de FE-061 com `PATCH` só do que mudou), Quitar ou cancelar e Excluir (FE-138). Plano
+ * cancelado só se exclui.
  */
 export function InstallmentPlanPage() {
   const { planId } = useParams();
@@ -97,6 +104,8 @@ export function InstallmentPlanPage() {
   const [, setParams] = useSearchParams();
   const [editing, setEditing] = useState(false);
   const [cancelling, setCancelling] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const navigate = useNavigate();
   const small = useMediaQuery('(max-width: 40em)');
 
   const timelineCycles = useMemo(() => {
@@ -259,22 +268,34 @@ export function InstallmentPlanPage() {
               </Text>
             )}
           </Stack>
-          {canEdit && !cancelled && (
+          {canEdit && (
             <Group gap="xs">
+              {!cancelled && (
+                <>
+                  <Button
+                    variant="default"
+                    leftSection={<IconPencil size={18} aria-hidden="true" />}
+                    onClick={() => setEditing(true)}
+                  >
+                    {t('installments.detail.edit')}
+                  </Button>
+                  <Button
+                    variant="default"
+                    color="red"
+                    leftSection={<IconReceiptOff size={18} aria-hidden="true" />}
+                    onClick={() => setCancelling(true)}
+                  >
+                    {t('installments.detail.cancel')}
+                  </Button>
+                </>
+              )}
               <Button
-                variant="default"
-                leftSection={<IconPencil size={18} aria-hidden="true" />}
-                onClick={() => setEditing(true)}
-              >
-                {t('installments.detail.edit')}
-              </Button>
-              <Button
-                variant="default"
+                variant="subtle"
                 color="red"
-                leftSection={<IconReceiptOff size={18} aria-hidden="true" />}
-                onClick={() => setCancelling(true)}
+                leftSection={<IconTrash size={18} aria-hidden="true" />}
+                onClick={() => setDeleting(true)}
               >
-                {t('installments.detail.cancel')}
+                {t('installments.delete.confirm')}
               </Button>
             </Group>
           )}
@@ -325,6 +346,18 @@ export function InstallmentPlanPage() {
           opened={cancelling}
           onClose={() => setCancelling(false)}
           onRegisterPayment={registerPayment}
+        />
+      )}
+
+      {deleting && (
+        <DeletePlanDialog
+          planId={plan.id}
+          name={plan.description}
+          onClose={() => setDeleting(false)}
+          // `replace`: voltar cairia numa prestação que não existe mais.
+          onDeleted={() =>
+            void navigate(income ? '/prestacoes?tipo=receber' : '/prestacoes', { replace: true })
+          }
         />
       )}
     </Stack>

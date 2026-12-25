@@ -37,6 +37,12 @@ export type RecurringItem = Extract<ChecklistItem, { item_kind: 'transaction' }>
 export const isRecurringItem = (item: ChecklistItem): item is RecurringItem =>
   item.item_kind === 'transaction' && item.recurring_template_id !== null;
 
+/** Parcela de um parcelamento: dá para excluí-lo pelo menu (FE-138). */
+export type InstallmentItem = RecurringItem & { installment_plan_id: string };
+
+export const isInstallmentItem = (item: ChecklistItem): item is InstallmentItem =>
+  item.item_kind === 'transaction' && Boolean(item.installment_plan_id);
+
 /** Saldo com uma pessoa, a receber ou a pagar: a caixa abre "Registrar acerto" (FE-071, FE-080). */
 export type PersonItem = Extract<ChecklistItem, { item_kind: 'receivable' | 'payable' }>;
 

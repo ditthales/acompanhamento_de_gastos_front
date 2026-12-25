@@ -22,6 +22,7 @@ export const transactionItem = (tx: Transaction): TransactionItem => ({
   custom_dates: tx.custom_dates,
   recurring_template_id: tx.recurring_template_id,
   custom_amount: tx.custom_amount,
+  installment_plan_id: tx.installment_plan_id,
   amount_cents: tx.amount_cents,
   pending_cents: tx.is_settled ? 0 : tx.amount_cents,
   is_settled: tx.is_settled,
