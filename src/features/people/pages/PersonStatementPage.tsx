@@ -13,6 +13,7 @@ import { absMoney, balanceDirection, linkedCycles } from '../balance';
 import classes from '../components/CycleBalance.module.css';
 import { CYCLE_PARAM } from '../components/CycleBalanceDetail';
 import { CycleBalanceRow } from '../components/CycleBalanceRow';
+import { ShareStatementButton } from '../components/ShareStatementButton';
 import { usePeopleList } from '../hooks/usePeople';
 import { usePersonBalances } from '../hooks/usePersonBalances';
 
@@ -157,16 +158,21 @@ export function PersonStatementPage() {
         </Group>
         <Group justify="space-between" align="flex-end" gap="md">
           <Total name={person.name} cents={data.total_balance_cents} />
-          {canEdit && listed?.archived_at === null && (
-            <Button
-              leftSection={<IconCash size={18} aria-hidden="true" />}
-              onClick={() =>
-                setParams((current) => settlementDialogParams(current, { personId: person.id }))
-              }
-            >
-              {t('settlements.action')}
-            </Button>
-          )}
+          <Group gap="sm">
+            {cycles.length > 0 && (
+              <ShareStatementButton person={person} includeZero={includeZero} />
+            )}
+            {canEdit && listed?.archived_at === null && (
+              <Button
+                leftSection={<IconCash size={18} aria-hidden="true" />}
+                onClick={() =>
+                  setParams((current) => settlementDialogParams(current, { personId: person.id }))
+                }
+              >
+                {t('settlements.action')}
+              </Button>
+            )}
+          </Group>
         </Group>
       </Stack>
 

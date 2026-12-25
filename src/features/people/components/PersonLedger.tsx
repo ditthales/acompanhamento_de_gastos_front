@@ -4,7 +4,6 @@ import { Link } from 'react-router';
 import { MoneyText } from '@/components/MoneyText';
 import type { PersonBalances } from '@/features/settlements/types';
 import { t } from '@/i18n/pt-BR';
-import { formatDate } from '@/lib/dates';
 import { formatMoney } from '@/lib/money';
 import {
   absMoney,
@@ -13,93 +12,22 @@ import {
   balanceLines,
   type LinkedCycles,
 } from '../balance';
+import {
+  iPayItems,
+  sumItems,
+  theyPayItems,
+  type LedgerDetail,
+  type LedgerItem,
+  type LedgerWords,
+} from '../ledger';
 import classes from './CycleBalance.module.css';
 
-type Detail = NonNullable<PersonBalances['detail']>;
-type Entry = Detail['incomes'][number];
-
-interface LedgerItem {
-  id: string;
-  description: string;
-  /** "3 de 12", quando o item é uma parcela (FE-133). */
-  installment?: string;
-  /** De onde vem o valor: a parte de uma compra, o vencimento, ou se já foi pago. */
-  origin: string;
-  occurredOn: string;
-  cents: number;
-}
-
-const shortDate = (date: string) => formatDate(date).slice(0, 5);
-
-const byDate = (items: LedgerItem[]) =>
-  items.sort((a, b) => a.occurredOn.localeCompare(b.occurredOn));
-
-/** "4 de 10", só quando o item é uma parcela. */
-function installmentOf(item: {
-  installment_number: number | null;
-  installments_count: number | null;
-}): Pick<LedgerItem, 'installment'> {
-  if (item.installment_number === null || item.installments_count === null) return {};
-  return {
-    installment: t('people.statement.ledger.installment', {
-      number: item.installment_number,
-      total: item.installments_count,
-    }),
-  };
-}
-
-function entryItem(entry: Entry, settledLabel: string): LedgerItem {
-  return {
-    id: entry.transaction_id,
-    description: entry.description,
-    ...installmentOf(entry),
-    origin: entry.is_settled
-      ? settledLabel
-      : entry.due_date
-        ? t('people.statement.ledger.due', { date: shortDate(entry.due_date) })
-        : shortDate(entry.occurred_on),
-    occurredOn: entry.occurred_on,
-    cents: entry.amount_cents,
-  };
-}
-
-/** O que ela me paga: as partes dela nas minhas compras e as receitas que vêm dela. */
-function theyPayItems({ shares, incomes }: Detail): LedgerItem[] {
-  return byDate([
-    ...shares.map((s) => ({
-      id: s.transaction_id,
-      description: s.description,
-      ...installmentOf(s),
-      origin: t('people.statement.ledger.share', {
-        total: formatMoney(s.amount_cents),
-        date: shortDate(s.occurred_on),
-      }),
-      occurredOn: s.occurred_on,
-      cents: s.share_cents,
-    })),
-    ...incomes.map((entry) => entryItem(entry, t('people.statement.ledger.received'))),
-  ]);
-}
-
-/** O que eu pago a ela: a minha parte no que ela pagou e as despesas que são para ela. */
-function iPayItems({ paid_by_person, expenses }: Detail, name: string): LedgerItem[] {
-  return byDate([
-    ...paid_by_person
-      .filter((p) => p.my_amount_cents !== 0)
-      .map((p) => ({
-        id: p.transaction_id,
-        description: p.description,
-        origin: t('people.statement.ledger.paidByPerson', {
-          total: formatMoney(p.amount_cents),
-          name,
-          date: shortDate(p.occurred_on),
-        }),
-        occurredOn: p.occurred_on,
-        cents: p.my_amount_cents,
-      })),
-    ...expenses.map((entry) => entryItem(entry, t('people.statement.ledger.paid'))),
-  ]);
-}
+/** Na tela, quem lê sou eu: "Sua parte de…", "Recebido". */
+const screenWords = (name: string): LedgerWords => ({
+  received: t('people.statement.ledger.received'),
+  paid: t('people.statement.ledger.paid'),
+  myShare: (total, date) => t('people.statement.ledger.paidByPerson', { total, name, date }),
+});
 
 interface LedgerSideProps {
   title: string;
@@ -141,8 +69,7 @@ function LedgerSide({ title, empty, items, transactionHref }: LedgerSideProps) {
             ))}
           </ul>
           <p className={classes.sideTotal}>
-            <span>{t('people.statement.ledger.total')}</span>{' '}
-            <MoneyText cents={items.reduce((sum, item) => sum + item.cents, 0)} />
+            <span>{t('people.statement.ledger.total')}</span> <MoneyText cents={sumItems(items)} />
           </p>
         </>
       )}
@@ -152,7 +79,7 @@ function LedgerSide({ title, empty, items, transactionHref }: LedgerSideProps) {
 
 export interface PersonLedgerProps {
   person: PersonBalances['person'];
-  detail: Detail;
+  detail: LedgerDetail;
   /** Link que abre a edição do lançamento sem sair do extrato. */
   transactionHref: (id: string) => string;
 }
@@ -162,8 +89,9 @@ export interface PersonLedgerProps {
  * computador e um abaixo do outro no celular. Os totais são os mesmos valores da linha do ciclo.
  */
 export function PersonLedger({ person, detail, transactionHref }: PersonLedgerProps) {
-  const theyPay = theyPayItems(detail);
-  const iPay = iPayItems(detail, person.name);
+  const words = screenWords(person.name);
+  const theyPay = theyPayItems(detail, words);
+  const iPay = iPayItems(detail, words);
   if (theyPay.length === 0 && iPay.length === 0) return null;
   return (
     <div className={classes.ledger}>
