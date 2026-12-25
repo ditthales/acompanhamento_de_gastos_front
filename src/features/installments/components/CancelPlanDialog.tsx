@@ -28,6 +28,7 @@ export function CancelPlanDialog({
   onRegisterPayment,
 }: CancelPlanDialogProps) {
   const cancel = useCancelPlan(plan.id);
+  const income = plan.type === 'income';
   const currentMonth = plan.status.reference_month;
   const [from, setFrom] = useState(() => addMonths(currentMonth, 1).slice(0, 7));
   const [registerPayment, setRegisterPayment] = useState(false);
@@ -73,7 +74,9 @@ export function CancelPlanDialog({
             {error}
           </Alert>
         )}
-        <Text size="sm">{t('installments.cancel.body')}</Text>
+        <Text size="sm">
+          {t(income ? 'installments.income.cancel.body' : 'installments.cancel.body')}
+        </Text>
         <TextInput
           type="month"
           label={t('installments.cancel.from')}
@@ -84,8 +87,16 @@ export function CancelPlanDialog({
           maw={260}
         />
         <Checkbox
-          label={t('installments.cancel.registerPayment')}
-          description={t('installments.cancel.registerPaymentHint')}
+          label={t(
+            income
+              ? 'installments.income.cancel.registerPayment'
+              : 'installments.cancel.registerPayment',
+          )}
+          description={t(
+            income
+              ? 'installments.income.cancel.registerPaymentHint'
+              : 'installments.cancel.registerPaymentHint',
+          )}
           checked={registerPayment}
           onChange={(event) => setRegisterPayment(event.currentTarget.checked)}
         />

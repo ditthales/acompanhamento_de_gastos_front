@@ -115,8 +115,11 @@ describe('texto e resumo', () => {
 
 describe('corpo do POST e do PATCH', () => {
   const plan: EditablePlan = {
+    type: 'expense',
     description: 'Notebook',
     account_id: 'conta',
+    counterparty_person_id: null,
+    due_day: null,
     category_id: null,
     split_rule_id: null,
     shares: [],

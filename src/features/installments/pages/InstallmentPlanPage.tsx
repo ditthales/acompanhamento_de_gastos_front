@@ -25,9 +25,14 @@ import { useInstallmentPlan } from '../hooks/useInstallmentPlan';
 import type { InstallmentPlanDetail } from '../types';
 import classes from './InstallmentPlanPage.module.css';
 
-function BackLink() {
+function BackLink({ income = false }: { income?: boolean }) {
   return (
-    <Anchor component={Link} to="/prestacoes" size="sm" className={classes.back}>
+    <Anchor
+      component={Link}
+      to={income ? '/prestacoes?tipo=receber' : '/prestacoes'}
+      size="sm"
+      className={classes.back}
+    >
       <IconArrowLeft size={16} aria-hidden="true" />
       {t('installments.detail.back')}
     </Anchor>
@@ -45,7 +50,11 @@ function Facts({ plan }: { plan: InstallmentPlanDetail }) {
     { label: t('installments.detail.current'), value: current },
     { label: t('installments.detail.remaining'), value: String(status.remaining) },
     {
-      label: t('installments.detail.outstanding'),
+      label: t(
+        plan.type === 'income'
+          ? 'installments.income.outstanding'
+          : 'installments.detail.outstanding',
+      ),
       value: formatMoney(status.outstanding_cents),
       sub:
         status.responsibility === 'shared'
@@ -138,6 +147,7 @@ export function InstallmentPlanPage() {
     );
   }
 
+  const income = plan.type === 'income';
   const cancelled = plan.status.state === 'cancelled';
   const category = plan.category_id
     ? (categories ?? []).find((c) => c.id === plan.category_id)
@@ -150,13 +160,17 @@ export function InstallmentPlanPage() {
         description: t('installments.cancel.payoffDescription', { name: target.description }),
         account_id: target.account_id,
         category_id: target.category_id,
+        ...(target.type === 'income' && {
+          type: 'income' as const,
+          counterparty_person_id: target.counterparty_person_id,
+        }),
       }),
     );
 
   return (
     <Stack gap="xl">
       <Stack gap="sm">
-        <BackLink />
+        <BackLink income={income} />
         <Group justify="space-between" align="flex-start" gap="md">
           <Stack gap={6} style={{ flex: '1 1 320px' }}>
             <Group gap="sm" align="center">
@@ -170,10 +184,33 @@ export function InstallmentPlanPage() {
               )}
             </Group>
             <dl className={classes.meta}>
-              <div>
-                <dt>{t('installments.detail.account')}</dt>
-                <dd>{plan.account_name}</dd>
-              </div>
+              {income ? (
+                <div>
+                  <dt>{t('installments.income.person')}</dt>
+                  <dd>
+                    <Anchor
+                      component={Link}
+                      to={`/pessoas/${encodeURIComponent(plan.counterparty_person_id ?? '')}`}
+                      inherit
+                    >
+                      {plan.counterparty_person_name}
+                    </Anchor>
+                  </dd>
+                </div>
+              ) : (
+                <div>
+                  <dt>{t('installments.detail.account')}</dt>
+                  <dd>{plan.account_name}</dd>
+                </div>
+              )}
+              {plan.due_day !== null && (
+                <div>
+                  <dt>{t('installments.income.detail.day')}</dt>
+                  <dd className={classes.num}>
+                    {t('installments.income.detail.dayValue', { day: plan.due_day })}
+                  </dd>
+                </div>
+              )}
               <div>
                 <dt>{t('installments.detail.category')}</dt>
                 <dd>
@@ -184,16 +221,18 @@ export function InstallmentPlanPage() {
                   )}
                 </dd>
               </div>
-              <div>
-                <dt>{t('installments.detail.split')}</dt>
-                <dd className={classes.num}>
-                  {plan.shares.length > 0
-                    ? t('installments.detail.perInstallment', {
-                        shares: manualSharesText(plan.shares),
-                      })
-                    : (rule?.name ?? t('installments.detail.mine'))}
-                </dd>
-              </div>
+              {!income && (
+                <div>
+                  <dt>{t('installments.detail.split')}</dt>
+                  <dd className={classes.num}>
+                    {plan.shares.length > 0
+                      ? t('installments.detail.perInstallment', {
+                          shares: manualSharesText(plan.shares),
+                        })
+                      : (rule?.name ?? t('installments.detail.mine'))}
+                  </dd>
+                </div>
+              )}
               <div>
                 <dt>{t('installments.detail.installment')}</dt>
                 <dd className={classes.num}>{amountsText(plan, plan.installments_count)}</dd>
@@ -203,9 +242,14 @@ export function InstallmentPlanPage() {
               <Text size="sm" c="dimmed" className={classes.num}>
                 {[
                   plan.purchase_date &&
-                    t('installments.detail.purchase', { date: formatDate(plan.purchase_date) }),
+                    t(
+                      income
+                        ? 'installments.income.detail.purchase'
+                        : 'installments.detail.purchase',
+                      { date: formatDate(plan.purchase_date) },
+                    ),
                   plan.total_amount_cents !== null &&
-                    t('installments.detail.total', {
+                    t(income ? 'installments.income.detail.total' : 'installments.detail.total', {
                       amount: formatMoney(plan.total_amount_cents),
                     }),
                 ]
@@ -251,6 +295,7 @@ export function InstallmentPlanPage() {
         amounts={plan}
         referenceMonth={plan.status.reference_month}
         cancelled={cancelled}
+        income={income}
         {...timelineCycles}
       />
 

@@ -175,8 +175,12 @@ export function makePlan(overrides: Partial<InstallmentPlan> = {}): InstallmentP
   return {
     id: overrides.id ?? nextId('plan'),
     description: 'Notebook',
+    type: 'expense',
     account_id: mockId('account', 1),
     account_name: 'Inter',
+    counterparty_person_id: null,
+    counterparty_person_name: null,
+    due_day: null,
     category_id: mockId('category', 4),
     split_rule_id: null,
     shares: [],

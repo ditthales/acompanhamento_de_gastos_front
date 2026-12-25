@@ -85,10 +85,12 @@ export interface TransactionFormProps {
   /** Valores iniciais de um lançamento novo (ex.: a quitação de um parcelamento, FE-062). */
   prefill?: TransactionPrefill;
   /**
-   * "É parcelado?" (FE-061): troca para a compra parcelada levando descrição, conta, categoria e
-   * valor. Sem ela, o link não aparece.
+   * "É parcelado?" (FE-061): troca para o parcelamento levando descrição, conta, categoria e valor. Na
+   * receita (FE-135), leva quem paga no lugar da conta. Sem ela, o link não aparece.
    */
   onInstallments?: (prefill: {
+    type: 'expense' | 'income';
+    counterparty_person_id: string | null;
     description: string;
     account_id: string | null;
     category_id: string | null;
@@ -102,6 +104,8 @@ export interface TransactionFormProps {
 }
 
 export interface TransactionPrefill {
+  type?: 'expense' | 'income';
+  counterparty_person_id?: string | null;
   description?: string;
   account_id?: string | null;
   category_id?: string | null;
@@ -147,9 +151,10 @@ export function TransactionForm({
   const form = useForm<TransactionFormValues>({
     resolver: zodResolver(transactionFormSchema),
     defaultValues: initial ?? {
-      type: 'expense',
+      type: prefill?.type ?? 'expense',
       occurred_on: todayIn(user?.timezone),
-      account_id: prefill?.account_id ?? lastAccount,
+      // A última conta pode ser um cartão, que não aceita receita.
+      account_id: prefill?.account_id ?? (prefill?.type === 'income' ? null : lastAccount),
       description: prefill?.description ?? '',
       category_id: prefill?.category_id ?? null,
       amount_cents: null,
@@ -157,7 +162,7 @@ export function TransactionForm({
       cycle_id: defaultCycleId ?? '',
       due_date: '',
       settled: null,
-      counterparty_person_id: null,
+      counterparty_person_id: prefill?.counterparty_person_id ?? null,
       paid_by_person_id: null,
       notes: '',
     },
@@ -184,7 +189,13 @@ export function TransactionForm({
   const [split, setSplit] = useState<SplitState>(initialSplit);
   const [splitOpen, setSplitOpen] = useState(initialSplit.mode !== 'mine');
   const [moreOpen, setMoreOpen] = useState(
-    Boolean(tx?.due_date || tx?.notes || tx?.counterparty_person_id || tx?.paid_by_person_id),
+    Boolean(
+      tx?.due_date ||
+      tx?.notes ||
+      tx?.counterparty_person_id ||
+      tx?.paid_by_person_id ||
+      prefill?.counterparty_person_id,
+    ),
   );
   // Na edição o ciclo é o do lançamento: a sugestão não o troca sozinha.
   const [cycleManual, setCycleManual] = useState(editing);
@@ -717,14 +728,18 @@ export function TransactionForm({
             </Button>
           ) : !editing ? (
             <Group gap={0} ml={-10}>
-              {!isIncome && onInstallments && (
+              {onInstallments && (
                 <Button
                   variant="subtle"
                   size="compact-md"
                   onClick={() =>
                     onInstallments({
+                      type,
+                      counterparty_person_id: isIncome
+                        ? form.getValues('counterparty_person_id')
+                        : null,
                       description: form.getValues('description'),
-                      account_id: form.getValues('account_id'),
+                      account_id: isIncome ? null : form.getValues('account_id'),
                       category_id: form.getValues('category_id'),
                       amount_cents: form.getValues('amount_cents'),
                     })

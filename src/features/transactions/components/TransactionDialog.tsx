@@ -24,9 +24,14 @@ export const TRANSACTION_PREFILL_PARAMS = {
   description: 'descricao',
   account: 'conta',
   category: 'categoria',
+  type: 'lancar',
+  person: 'pessoa',
 } as const;
 
-/** `?dialog=lancamento` com descrição, conta e categoria preenchidas. */
+/** `?lancar=receita`: o lançamento novo começa em Receita (a quitação do que recebo, FE-135). */
+const INCOME = 'receita';
+
+/** `?dialog=lancamento` com descrição, conta, categoria, tipo e pessoa preenchidos. */
 export function transactionDialogParams(current: URLSearchParams, prefill: TransactionPrefill) {
   const next = new URLSearchParams(current);
   next.set('dialog', NEW_TRANSACTION_DIALOG);
@@ -37,6 +42,8 @@ export function transactionDialogParams(current: URLSearchParams, prefill: Trans
   set(TRANSACTION_PREFILL_PARAMS.description, prefill.description);
   set(TRANSACTION_PREFILL_PARAMS.account, prefill.account_id);
   set(TRANSACTION_PREFILL_PARAMS.category, prefill.category_id);
+  set(TRANSACTION_PREFILL_PARAMS.type, prefill.type === 'income' ? INCOME : null);
+  set(TRANSACTION_PREFILL_PARAMS.person, prefill.counterparty_person_id);
   return next;
 }
 
@@ -45,6 +52,8 @@ function prefillFrom(params: URLSearchParams): TransactionPrefill | undefined {
     description: params.get(TRANSACTION_PREFILL_PARAMS.description) ?? undefined,
     account_id: params.get(TRANSACTION_PREFILL_PARAMS.account) ?? undefined,
     category_id: params.get(TRANSACTION_PREFILL_PARAMS.category) ?? undefined,
+    type: params.get(TRANSACTION_PREFILL_PARAMS.type) === INCOME ? 'income' : undefined,
+    counterparty_person_id: params.get(TRANSACTION_PREFILL_PARAMS.person) ?? undefined,
   };
   return Object.values(prefill).some(Boolean) ? prefill : undefined;
 }

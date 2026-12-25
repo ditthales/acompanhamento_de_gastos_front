@@ -2,13 +2,14 @@ import {
   Button,
   Group,
   NativeSelect,
+  SegmentedControl,
   Skeleton,
   Stack,
   Text,
   TextInput,
   Title,
 } from '@mantine/core';
-import { IconChartLine, IconCreditCard, IconPlus } from '@tabler/icons-react';
+import { IconChartLine, IconCreditCard, IconPlus, IconUserDollar } from '@tabler/icons-react';
 import { useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { errorMessage } from '@/api/errors';
@@ -19,13 +20,16 @@ import { useCan } from '@/features/auth/guards';
 import { useCategories } from '@/features/categories/api';
 import { t } from '@/i18n/pt-BR';
 import { formatMonth } from '@/lib/dates';
-import { NEW_PLAN_DIALOG } from '../components/InstallmentPlanDialog';
+import { planDialogParams } from '../components/InstallmentPlanDialog';
 import { InstallmentTable } from '../components/InstallmentTable';
 import { InstallmentTotals } from '../components/InstallmentTotals';
 import { useInstallmentPlans, type PlanStateFilter } from '../hooks/useInstallmentPlans';
 import { nextSort, sortPlans } from '../lib/sort';
 
 const STATES: PlanStateFilter[] = ['active', 'not_started', 'finished', 'cancelled', 'all'];
+
+/** `?tipo=receber`: o que me pagam. */
+const RECEIVE = 'receber';
 
 const isState = (value: string | null): value is PlanStateFilter =>
   STATES.includes(value as PlanStateFilter);
@@ -38,16 +42,23 @@ function monthParam(value: string | null): string | undefined {
 /**
  * `/prestacoes` (FE-060): a tabela de Prestações do mês. Parcela atual, restantes, saldo e
  * término vêm calculados do servidor (BE-080) para o mês escolhido; os filtros ficam na URL
- * (`mes`, `situacao`, `local`) para o link poder ser compartilhado.
+ * (`mes`, `situacao`, `local`) para o link poder ser compartilhado. Com `tipo=receber`, mostra o que me
+ * pagam em parcelas (FE-135), que não tem local nem divisão e não entra na projeção.
  */
 export function InstallmentsPage() {
   const [params, setParams] = useSearchParams();
   const month = monthParam(params.get('mes'));
   const stateParam = params.get('situacao');
   const state: PlanStateFilter = isState(stateParam) ? stateParam : 'active';
-  const accountId = params.get('local') ?? undefined;
+  const income = params.get('tipo') === RECEIVE;
+  const accountId = income ? undefined : (params.get('local') ?? undefined);
 
-  const query = useInstallmentPlans({ month, state, account_id: accountId });
+  const query = useInstallmentPlans({
+    month,
+    state,
+    account_id: accountId,
+    ...(income ? { type: 'income' as const } : {}),
+  });
   const accounts = useAccounts().data;
   const categories = useCategories().data;
   const categoryMap = useMemo(
@@ -99,22 +110,35 @@ export function InstallmentsPage() {
     const filtered = state !== 'active' || accountId !== undefined;
     content = (
       <Stack gap="lg" aria-busy={query.isPlaceholderData || undefined}>
-        <InstallmentTotals totals={query.data.totals} referenceMonth={query.data.reference_month} />
+        <InstallmentTotals
+          totals={query.data.totals}
+          referenceMonth={query.data.reference_month}
+          income={income}
+        />
         <InstallmentTable
           plans={rows}
+          income={income}
           categories={categoryMap}
           sort={sort}
           onSort={(key) => setSort((current) => nextSort(current, key))}
           empty={
             <EmptyState
-              icon={<IconCreditCard size={30} stroke={1.5} />}
-              title={t('installments.empty.title')}
+              icon={
+                income ? (
+                  <IconUserDollar size={30} stroke={1.5} />
+                ) : (
+                  <IconCreditCard size={30} stroke={1.5} />
+                )
+              }
+              title={t(income ? 'installments.income.emptyTitle' : 'installments.empty.title')}
               description={
-                filtered
-                  ? t('installments.empty.filtered')
-                  : t('installments.empty.active', {
-                      month: formatMonth(query.data.reference_month),
-                    })
+                income
+                  ? t(`installments.income.${filtered ? 'emptyFiltered' : 'emptyActive'}`)
+                  : filtered
+                    ? t('installments.empty.filtered')
+                    : t('installments.empty.active', {
+                        month: formatMonth(query.data.reference_month),
+                      })
               }
               headingOrder={2}
             />
@@ -132,31 +156,54 @@ export function InstallmentsPage() {
             {t('installments.title')}
           </Title>
           <Text c="dimmed" size="sm" maw={560}>
-            {t('installments.description')}
+            {t(income ? 'installments.income.description' : 'installments.description')}
           </Text>
         </Stack>
         <Group gap="xs">
-          <Button
-            component={Link}
-            to="/prestacoes/projecao"
-            variant="default"
-            leftSection={<IconChartLine size={18} aria-hidden="true" />}
-          >
-            {t('installments.projection')}
-          </Button>
-          <Button component={Link} to="/prestacoes/credores" variant="default">
-            {t('installments.byCreditor')}
-          </Button>
+          {!income && (
+            <>
+              <Button
+                component={Link}
+                to="/prestacoes/projecao"
+                variant="default"
+                leftSection={<IconChartLine size={18} aria-hidden="true" />}
+              >
+                {t('installments.projection')}
+              </Button>
+              <Button component={Link} to="/prestacoes/credores" variant="default">
+                {t('installments.byCreditor')}
+              </Button>
+            </>
+          )}
           {canEdit && (
             <Button
               leftSection={<IconPlus size={18} aria-hidden="true" />}
-              onClick={() => setParam('dialog', NEW_PLAN_DIALOG)}
+              onClick={() =>
+                setParams(
+                  (current) => planDialogParams(current, { type: income ? 'income' : 'expense' }),
+                  { replace: true },
+                )
+              }
             >
-              {t('installments.newPlan')}
+              {t(income ? 'installments.income.newPlan' : 'installments.newPlan')}
             </Button>
           )}
         </Group>
       </Group>
+
+      <SegmentedControl
+        aria-label={t('installments.types.label')}
+        value={income ? 'income' : 'expense'}
+        onChange={(value) => {
+          setSort(null);
+          setParam('tipo', value === 'income' ? RECEIVE : null);
+        }}
+        data={(['expense', 'income'] as const).map((type) => ({
+          value: type,
+          label: t(`installments.types.${type}`),
+        }))}
+        style={{ alignSelf: 'flex-start' }}
+      />
 
       <Group gap="md" align="flex-end">
         <TextInput
@@ -178,13 +225,15 @@ export function InstallmentsPage() {
           data={STATES.map((s) => ({ value: s, label: t(`installments.filters.states.${s}`) }))}
           w={180}
         />
-        <NativeSelect
-          label={t('installments.filters.account')}
-          value={accountId ?? ''}
-          onChange={(event) => setParam('local', event.currentTarget.value || null)}
-          data={[{ value: '', label: t('installments.filters.allAccounts') }, ...accountOptions]}
-          w={200}
-        />
+        {!income && (
+          <NativeSelect
+            label={t('installments.filters.account')}
+            value={accountId ?? ''}
+            onChange={(event) => setParam('local', event.currentTarget.value || null)}
+            data={[{ value: '', label: t('installments.filters.allAccounts') }, ...accountOptions]}
+            w={200}
+          />
+        )}
       </Group>
 
       {content}

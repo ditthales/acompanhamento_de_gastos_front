@@ -808,6 +808,47 @@ export const ptBR = {
     lastInstallment: 'Última parcela',
     progress: 'Parcela {current} de {total}',
     newPlan: 'Nova compra parcelada',
+    /** O que uma pessoa me paga em parcelas (FE-135). */
+    types: { label: 'Tipo', expense: 'Eu pago', income: 'Eu recebo' },
+    income: {
+      description:
+        'O que alguém te paga em parcelas, como um empréstimo. Cada parcela entra na conta da pessoa no ciclo.',
+      newPlan: 'Novo recebimento parcelado',
+      tableLabel: 'Recebimentos do mês',
+      totalsLabel: 'Totais dos recebimentos em andamento em {month}',
+      monthly: 'Por mês',
+      outstanding: 'Falta receber',
+      afterMonth: 'depois das parcelas de {month}',
+      person: 'Quem paga',
+      emptyTitle: 'Nenhum recebimento parcelado aqui',
+      emptyActive:
+        'Emprestou dinheiro ou vendeu algo em parcelas? Cadastre e acompanhe quanto falta receber.',
+      emptyFiltered: 'Nada com esses filtros. Troque a situação ou o mês.',
+      form: {
+        descriptionPlaceholder: 'Ex.: Empréstimo',
+        total: 'Valor total a receber',
+        day: 'Dia do pagamento',
+        dayHint: 'Opcional. É o vencimento de cada parcela.',
+        receiving: 'Já recebo',
+        purchaseDate: 'Data do empréstimo ou da venda',
+        summaryOutstanding: 'Falta receber depois dela: {amount}.',
+        summaryDone: 'Última parcela: depois dela não falta mais nada.',
+        save: 'Salvar recebimento',
+      },
+      detail: {
+        day: 'Vencimento',
+        dayValue: 'dia {day}',
+        purchase: 'Combinado em {date}',
+        total: 'Total a receber {amount}',
+      },
+      settled: 'recebida',
+      cancel: {
+        body: 'O plano para de gerar parcelas. As parcelas a partir do mês escolhido saem dos ciclos abertos e planejados; ciclos fechados não mudam.',
+        registerPayment: 'Registrar o valor recebido na quitação',
+        registerPaymentHint:
+          'Abre uma receita com a descrição, quem paga e a categoria preenchidas.',
+      },
+    },
     /** Como as parcelas são ditas no formulário e no detalhe (FE-100). */
     amounts: {
       equal: '{count}x de {amount}',
@@ -855,6 +896,8 @@ export const ptBR = {
     validation: {
       counter: 'Tire o 6/12 da descrição: a parcela é calculada.',
       account: 'Escolha o local.',
+      person: 'Escolha quem paga.',
+      day: 'Use um dia de 1 a 31.',
       amount: 'Informe um valor maior que zero.',
       count: 'Use de 1 a 480 parcelas.',
       current: 'Informe a parcela.',
@@ -871,8 +914,10 @@ export const ptBR = {
       current_out_of_range: 'A parcela atual não pode passar do número de parcelas.',
       account_archived: 'Este local está arquivado. Escolha outro.',
       plan_cancelled: 'Este parcelamento foi cancelado e não pode mais ser editado.',
-      archived_reference: 'A categoria ou a regra escolhida está arquivada. Escolha outra.',
-      category_scope_mismatch: 'Esta categoria não serve para despesas.',
+      archived_reference: 'O cadastro escolhido está arquivado. Escolha outro.',
+      category_scope_mismatch: 'Esta categoria não serve para este tipo de parcelamento.',
+      person_required: 'Escolha quem paga.',
+      self_person: 'Quem paga precisa ser outra pessoa.',
       installment_number_in_closed_cycle:
         'A {number}ª parcela já está num ciclo fechado. Reabra o ciclo ou escolha outro mês.',
       installment_number_in_closed_cycle_generic:
