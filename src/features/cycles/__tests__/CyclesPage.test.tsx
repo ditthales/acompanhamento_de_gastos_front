@@ -96,12 +96,12 @@ describe('Lista de ciclos (FE-030)', () => {
 
   it('cada status mostra só suas ações', async () => {
     const { user } = await renderCycles();
-    const expected: Record<string, string> = {
-      'jan-fev-27': 'Tornar atual',
-      'dez-26-jan-27': 'Fechar ciclo',
-      'nov-dez-26': 'Reabrir',
+    const expected: Record<string, string[]> = {
+      'jan-fev-27': ['Tornar atual', 'Excluir ciclo'],
+      'dez-26-jan-27': ['Fechar ciclo'],
+      'nov-dez-26': ['Reabrir'],
     };
-    for (const [label, action] of Object.entries(expected)) {
+    for (const [label, actions] of Object.entries(expected)) {
       expect(
         within(row(label)).getByRole('link', { name: `Abrir o painel de ${label}` }),
       ).toBeVisible();
@@ -111,7 +111,7 @@ describe('Lista de ciclos (FE-030)', () => {
         within(menu)
           .getAllByRole('menuitem')
           .map((i) => i.textContent),
-      ).toEqual(['Editar', action]);
+      ).toEqual(['Editar', ...actions]);
       await user.keyboard('{Escape}');
       await waitFor(() => expect(screen.queryByRole('menu')).not.toBeInTheDocument());
     }

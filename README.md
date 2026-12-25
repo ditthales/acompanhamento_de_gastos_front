@@ -255,6 +255,10 @@ Alias `@/` aponta para `src/`.
 - **Excluir parcelamento** (FE-138, D-026 do backend): na página da prestação e nos três pontinhos da parcela
   no checklist, também na já paga. O `DeletePlanDialog` serve aos dois: conta as parcelas que somem e, com
   parcela em ciclo fechado, diz quais ciclos reabrir em vez de excluir. Quitar ou cancelar mantém o histórico.
+- **Excluir ciclo planejado** (FE-139, D-028 do backend): nos três pontinhos da lista de ciclos, só no
+  planejado e no reaberto. O `DeleteCycleDialog` mostra o que foi feito à mão e some junto
+  (`deletion-preview`); é um aviso, e confirmar apaga assim mesmo. Se era o ciclo lembrado no cabeçalho, o
+  `Layout` volta para o atual.
 - **Categorias** (`/cadastros/categorias`, FE-021): a lista lê
   `GET {ws}/categories?include_archived=true` (`keys.categoriesAll`, abaixo de `keys.categories`)
   e monta a árvore pai › filhas com `categoryTree` (`features/categories/tree.ts`). O código é
