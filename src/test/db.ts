@@ -1,3 +1,4 @@
+import type { AgentGrant, OAuthRequest } from '@/features/agents/types';
 import type { Account } from '@/features/accounts/types';
 import type { MeWorkspace, Registration, Role, SessionUser } from '@/features/auth/types';
 import type { Category } from '@/features/categories/types';
@@ -95,6 +96,9 @@ export interface DbGoalPlan {
   planned_cents: number;
 }
 
+/** Pedido de autorização como no banco: sabe o espaço e a URL de volta inteira (BE-165). */
+export type DbOAuthRequest = Scoped<Omit<OAuthRequest, 'workspace'>> & { redirect_uri: string };
+
 export interface Db {
   /**
    * "Cookie de refresh" simulado: `signedIn` diz se o navegador tem o cookie, e `userId` de quem.
@@ -131,6 +135,9 @@ export interface Db {
   goals: DbGoal[];
   goalMovements: DbGoalMovement[];
   goalPlans: DbGoalPlan[];
+  /** Acessos de agentes de IA (BE-162), sem o token, como no banco. */
+  agentGrants: Scoped<AgentGrant>[];
+  oauthRequests: DbOAuthRequest[];
 }
 
 function empty(): Db {
@@ -161,6 +168,8 @@ function empty(): Db {
     goals: [],
     goalMovements: [],
     goalPlans: [],
+    agentGrants: [],
+    oauthRequests: [],
   };
 }
 

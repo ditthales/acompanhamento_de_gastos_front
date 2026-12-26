@@ -8,6 +8,8 @@ export const keys = {
   me: ['me'] as const,
   /** Modo do cadastro (BE-145), lido sem sessão. */
   registration: ['registration'] as const,
+  /** Pedido de autorização de um agente (BE-165). O espaço dele pode não ser o atual. */
+  oauthRequest: (id: string) => ['oauth-request', id] as const,
   workspace: (ws: string) => ['ws', ws] as const,
   cycles: (ws: string) => ['ws', ws, 'cycles'] as const,
   cycle: (ws: string, id: string) => ['ws', ws, 'cycles', id] as const,
@@ -21,6 +23,8 @@ export const keys = {
   statements: (ws: string, id: string) => ['ws', ws, 'cycles', id, 'statements'] as const,
   /** Gasto contra limite no ciclo (BE-122). Abaixo de `cycle`: o `invalidateCycle` já alcança. */
   cycleBudgets: (ws: string, id: string) => ['ws', ws, 'cycles', id, 'budgets'] as const,
+  /** Vários ciclos lado a lado (BE-161). O `invalidateCycle` alcança pela posição do nome. */
+  comparison: (ws: string, p: object) => ['ws', ws, 'cycles', 'reports', 'comparison', p] as const,
   budgetsAll: (ws: string) => ['ws', ws, 'budgets'] as const,
   /** Limites padrão (`cycleId` nulo) ou os próprios de um ciclo (BE-121). */
   budgets: (ws: string, cycleId: string | null) =>
@@ -53,11 +57,19 @@ export const keys = {
   projection: (ws: string, f: object) => ['ws', ws, 'installments', 'projection', f] as const,
   byAccount: (ws: string, f: object) => ['ws', ws, 'installments', 'by-account', f] as const,
   recurring: (ws: string) => ['ws', ws, 'recurring-templates'] as const,
+  /** Acessos de agentes de IA (BE-162). Nunca o token. */
+  agentGrants: (ws: string) => ['ws', ws, 'agent-grants'] as const,
   settlements: (ws: string, f: object) => ['ws', ws, 'settlements', f] as const,
 };
 
 /** O que uma escrita num ciclo pode mudar nos outros, pelo que passa de um para o seguinte. */
-const CARRIED_VIEWS: unknown[] = ['summary', 'checklist', 'statements', 'people-balances'];
+const CARRIED_VIEWS: unknown[] = [
+  'summary',
+  'checklist',
+  'statements',
+  'people-balances',
+  'comparison',
+];
 
 /**
  * Invalidação "do ciclo": quase toda escrita financeira muda resumo, checklist, gráficos e

@@ -131,8 +131,9 @@ Os `types.ts` de cada feature só dão nomes aos schemas gerados
 (`components['schemas']['Account']`), nunca reescrevem campos. Hoje o contrato cobre auth, `/v1/me`,
 workspaces, pessoas, contas, categorias, regras de divisão, ciclos (com resumo, checklist, totais
 por categoria e faturas), lançamentos, parcelamentos (com projeção e saldo por credor),
-recorrentes, acertos e saldos (extrato da pessoa e saldos do ciclo), orçamentos, reservas e o corpo
-de erro com o catálogo de códigos (`openapi.json` do fim do M10 do backend). Nenhuma resposta da API tem tipo escrito à mão
+recorrentes, acertos e saldos (extrato da pessoa e saldos do ciclo), orçamentos, reservas, comparação de
+ciclos, agentes de IA (acessos e autorização) e o corpo de erro com o catálogo de códigos (`openapi.json` do
+fim do M11 do backend). Nenhuma resposta da API tem tipo escrito à mão
 (#43); as listas também usam o schema gerado (`AccountList`, `PersonList`…).
 
 ## Estrutura
@@ -259,6 +260,30 @@ Alias `@/` aponta para `src/`.
   planejado e no reaberto. O `DeleteCycleDialog` mostra o que foi feito à mão e some junto
   (`deletion-preview`); é um aviso, e confirmar apaga assim mesmo. Se era o ciclo lembrado no cabeçalho, o
   `Layout` volta para o atual.
+- **Busca em todo o histórico** (`/busca?q=…`, FE-120): o cabeçalho abre a página (`/` ou `Ctrl K`, que não
+  valem dentro de um campo nem com diálogo aberto) e o campo fica só nela. `useTransactionSearch` chama o
+  mesmo `GET {ws}/transactions` da lista, sem `cycle_id`, a partir de 2 letras; texto e filtros moram na URL
+  (`readSearchFilters`). Os grupos seguem a ordem dos ciclos (`groupByCycle`, com os nomes de
+  `useAllCycles`), e só o total do topo é mostrado, porque o do grupo não vem da API. O destaque
+  (`src/lib/highlight.ts`) compara sem acento e devolve posições do texto original.
+- **Comparar ciclos** (`/comparar`, FE-121): receitas, despesas e categorias de 6 a 24 ciclos, tudo de uma
+  chamada só (`GET {ws}/reports/cycles`, chave abaixo de `cycles`). Período, "Só meu", agrupamento e a
+  categoria do gráfico moram na URL (`readCompareParams`); os "últimos" só trazem ciclos já começados, e o
+  intervalo de meses traz também os planejados, listrados. A tabela tem todos os números do gráfico, e cada
+  valor abre os lançamentos já filtrados. O destaque (`lib/change.ts`) compara o ciclo atual com a média.
+  Nos mocks, os dez ciclos a mais vêm de `seedHistory`, que só entra no navegador.
+- **Agentes de IA** (`/configuracoes/agentes`, FE-122): quem lê o espaço (`GET {ws}/agent-grants`), o endereço
+  do servidor MCP (`agentServerUrl`, de `VITE_API_URL`) com o passo a passo do Claude, e a criação de tokens.
+  O token vive só no estado do `CreateTokenDialog`, que a página monta e desmonta: a mutação usa
+  `gcTime: 0` e a lista nunca o recebe. O acesso por OAuth se renova a cada uso, então o prazo dele diz "se
+  não for usado". `viewer` não consulta a lista (a API recusa).
+- **Autorizar um agente** (`/autorizar?request=<id>`, FE-123): a parte da pessoa no OAuth do backend (BE-165),
+  fora do `Layout` e dentro do `RequireAuth`, que passa pelo login e volta. `useConsent` responde uma vez só e
+  sai do app (`src/lib/leave-app.ts`) apenas para a URL da API, conferida por `safeReturnUrl`: `https:`, ou
+  `http:` para este aparelho, no domínio que a tela mostrou. O `frame-ancestors 'none'` do Caddy vale em
+  todas as rotas. Nos mocks, o pedido de `seedOAuthRequest` abre a tela.
+- **Lançamento de ciclo fechado** (FE-120): de qualquer tela, abre só para consulta, num `fieldset`
+  desligado, com "Reabrir" no aviso (`ClosedCycleAlert`).
 - **Categorias** (`/cadastros/categorias`, FE-021): a lista lê
   `GET {ws}/categories?include_archived=true` (`keys.categoriesAll`, abaixo de `keys.categories`)
   e monta a árvore pai › filhas com `categoryTree` (`features/categories/tree.ts`). O código é

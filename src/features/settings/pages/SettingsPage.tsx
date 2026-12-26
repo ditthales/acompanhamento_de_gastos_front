@@ -1,5 +1,7 @@
 import { Badge, Button, Group, Skeleton, Stack, Text, Title } from '@mantine/core';
+import { IconRobot } from '@tabler/icons-react';
 import { useState } from 'react';
+import { Link } from 'react-router';
 import { errorMessage } from '@/api/errors';
 import { Can } from '@/features/auth/guards';
 import { t } from '@/i18n/pt-BR';
@@ -15,7 +17,7 @@ import { useWorkspace } from '@/features/workspace/api';
 
 /**
  * `/configuracoes`: Perfil (nome e fuso, FE-013), Espaço (nome e moeda do workspace, FE-025),
- * Senha e Sessões (FE-013), Seus dados e Excluir a conta (FE-114).
+ * Agentes de IA (FE-122), Senha e Sessões (FE-013), Seus dados e Excluir a conta (FE-114).
  */
 export function SettingsPage() {
   const me = useMe();
@@ -128,6 +130,19 @@ export function SettingsPage() {
       >
         {space}
       </SettingsSection>
+
+      <Can role="editor">
+        <SettingsSection title={t('agents.title')} description={t('agents.settingsDescription')}>
+          <Button
+            component={Link}
+            to="/configuracoes/agentes"
+            variant="default"
+            leftSection={<IconRobot size={16} stroke={1.6} aria-hidden="true" />}
+          >
+            {t('agents.settingsLink')}
+          </Button>
+        </SettingsSection>
+      </Can>
 
       <SettingsSection
         title={t('settings.password.title')}

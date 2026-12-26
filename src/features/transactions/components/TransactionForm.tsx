@@ -31,7 +31,7 @@ import { withOverruns } from '@/features/budgets/lib/overruns';
 import { useAccounts } from '@/features/accounts/api';
 import { useSession } from '@/features/auth/session';
 import { useCategories } from '@/features/categories/api';
-import { useRecentCycles, useReopenCycle } from '@/features/cycles/api';
+import { useRecentCycles } from '@/features/cycles/api';
 import { usePeople } from '@/features/people/api';
 import { usePeopleList } from '@/features/people/hooks/usePeople';
 import type { RecurringDraft } from '@/features/recurring/components/RecurringDialog';
@@ -72,6 +72,7 @@ import { settledWithPerson } from '../lib/settled';
 import type { TransactionDetail } from '../types';
 import { CycleSuggestionField } from './CycleSuggestionField';
 import { DebtSentence } from './DebtSentence';
+import { ClosedCycleAlert } from './ClosedCycleAlert';
 import classes from './TransactionForm.module.css';
 
 export interface TransactionFormProps {
@@ -82,6 +83,8 @@ export interface TransactionFormProps {
   onCreateCycle: (referenceMonth: string) => void;
   /** Edição (FE-053): o lançamento que o formulário corrige. */
   transaction?: TransactionDetail;
+  /** O ciclo do lançamento, se estiver fechado: tudo só para consulta, com a opção de reabrir. */
+  readOnlyCycle?: { id: string; label: string };
   /** Valores iniciais de um lançamento novo (ex.: a quitação de um parcelamento, FE-062). */
   prefill?: TransactionPrefill;
   /**
@@ -126,6 +129,7 @@ export function TransactionForm({
   onClose,
   onCreateCycle,
   transaction: tx,
+  readOnlyCycle,
   prefill,
   onInstallments,
   onRecurring,
@@ -140,10 +144,10 @@ export function TransactionForm({
   const watchBudgets = useBudgetWatch();
   const remove = useDeleteTransaction();
   const restore = useRestoreTransaction();
-  const reopen = useReopenCycle();
   const editing = tx !== undefined;
   // Parcela: só Data e Notas; o resto é do parcelamento.
   const locked = tx?.installment_plan_id != null;
+  const readOnly = readOnlyCycle !== undefined;
   const [initial] = useState(() => (tx ? formValuesFrom(tx) : null));
   const [initialSplit] = useState(() => (tx ? splitStateFrom(tx) : MINE));
 
@@ -429,354 +433,352 @@ export function TransactionForm({
       onSubmit={(event) => void save(false)(event)}
       aria-label={t('transactions.form.title')}
     >
-      <Stack gap="sm">
-        {tx && locked && (
-          <Alert color="gray" icon={<IconLock size={16} aria-hidden="true" />}>
-            {t('transactions.edit.installment', {
-              label: installmentLabel(tx.installment_number ?? 0, tx.installments_count ?? 0),
-              plan: tx.installment_plan?.description ?? '',
-            })}
-          </Alert>
-        )}
-        {tx?.recurring_template_id && (
-          <Alert color="blue" icon={<IconRepeat size={16} aria-hidden="true" />}>
-            {t('transactions.edit.recurring')}{' '}
-            <Anchor component={Link} to="/cadastros/recorrentes" size="sm">
-              {t('transactions.edit.recurringLink')}
-            </Anchor>
-          </Alert>
-        )}
-        <SegmentedControl
-          disabled={locked}
-          aria-label={t('transactions.form.type')}
-          value={type}
-          onChange={(v) => changeType(v === 'income' ? 'income' : 'expense')}
-          data={[
-            { value: 'expense', label: t('transactions.form.expense') },
-            { value: 'income', label: t('transactions.form.income') },
-          ]}
-          className={classes.type}
+      {readOnlyCycle && (
+        <ClosedCycleAlert
+          cycle={readOnlyCycle}
+          message={t('transactions.form.readOnly', { label: readOnlyCycle.label })}
         />
-
-        <SimpleGrid cols={{ base: 1, xs: 2 }} spacing="sm">
-          <TextInput
-            type="date"
-            label={t('transactions.form.date')}
-            required
-            data-autofocus
-            error={errors.occurred_on?.message}
-            {...register('occurred_on')}
-          />
-          {!payer && (
-            <Controller
-              control={control}
-              name="account_id"
-              render={({ field }) => (
-                <AccountPicker
-                  label={t('transactions.form.account')}
-                  description={isIncome ? t('transactions.form.accountIncomeHint') : undefined}
-                  inputWrapperOrder={['label', 'input', 'description', 'error']}
-                  excludeKinds={isIncome ? NOT_FOR_INCOME : undefined}
-                  disabled={locked}
-                  value={field.value}
-                  onChange={(id, chosen) => {
-                    field.onChange(id);
-                    // No cartão, quem se paga é a fatura.
-                    if (chosen?.kind === 'credit_card') setValue('counterparty_person_id', null);
-                  }}
-                  onBlur={field.onBlur}
-                  clearable
-                  error={errors.account_id?.message}
-                />
-              )}
-            />
+      )}
+      <fieldset disabled={readOnly} className={classes.fields}>
+        <Stack gap="sm">
+          {tx && locked && (
+            <Alert color="gray" icon={<IconLock size={16} aria-hidden="true" />}>
+              {t('transactions.edit.installment', {
+                label: installmentLabel(tx.installment_number ?? 0, tx.installments_count ?? 0),
+                plan: tx.installment_plan?.description ?? '',
+              })}
+            </Alert>
           )}
-        </SimpleGrid>
-
-        <TextInput
-          label={t('transactions.form.description')}
-          required
-          disabled={locked}
-          autoComplete="off"
-          error={errors.description?.message}
-          {...register('description')}
-        />
-
-        <SimpleGrid cols={{ base: 1, xs: 2 }} spacing="sm">
-          <Controller
-            control={control}
-            name="category_id"
-            render={({ field }) => (
-              <CategoryPicker
-                label={t('transactions.form.category')}
-                disabled={locked}
-                scope={type}
-                value={field.value}
-                onChange={(id) => {
-                  field.onChange(id);
-                  if (!isIncome) setSplit((s) => applySuggestion(s, id, rules));
-                }}
-                onBlur={field.onBlur}
-                error={errors.category_id?.message}
-              />
-            )}
-          />
-          <Stack gap={4}>
-            <Controller
-              control={control}
-              name="amount_cents"
-              render={({ field }) => (
-                <MoneyInput
-                  label={t('transactions.form.amount')}
-                  required
-                  disabled={locked}
-                  value={field.value}
-                  onChange={field.onChange}
-                  onBlur={field.onBlur}
-                  error={errors.amount_cents?.message}
-                />
-              )}
-            />
-            {!isIncome && (
-              <Checkbox
-                size="sm"
-                label={t('transactions.form.refund')}
-                disabled={locked}
-                description={refund ? t('transactions.form.refundHint') : undefined}
-                {...register('refund')}
-              />
-            )}
-          </Stack>
-        </SimpleGrid>
-
-        {/* Do dinheiro que entra ou sai com uma pessoa (FE-127), à vista desde a FE-136. */}
-        {!payer && (!locked || tx?.counterparty_person_id) && (
-          <Controller
-            control={control}
-            name="counterparty_person_id"
-            render={({ field }) => (
-              <PersonPicker
-                label={t(
-                  isIncome ? 'transactions.form.counterparty' : 'transactions.form.beneficiary',
-                )}
-                description={t(
-                  isIncome
-                    ? 'transactions.form.counterpartyHint'
-                    : isCard
-                      ? 'transactions.form.beneficiaryOnCard'
-                      : 'transactions.form.beneficiaryHint',
-                )}
-                inputWrapperOrder={['label', 'input', 'description', 'error']}
-                disabled={locked || (isCard && !isIncome)}
-                excludeSelf
-                clearable
-                value={field.value}
-                onChange={(id) => field.onChange(id)}
-                error={errors.counterparty_person_id?.message}
-              />
-            )}
-          />
-        )}
-
-        {payer &&
-          splitError(split, signed) === null &&
-          thirdParties(split, ruleOf(split), payer.id).length === 0 && (
-            <DebtSentence name={payer.name} myCents={amount === null ? null : myCents} />
+          {tx?.recurring_template_id && (
+            <Alert color="blue" icon={<IconRepeat size={16} aria-hidden="true" />}>
+              {t('transactions.edit.recurring')}{' '}
+              <Anchor component={Link} to="/cadastros/recorrentes" size="sm">
+                {t('transactions.edit.recurringLink')}
+              </Anchor>
+            </Alert>
           )}
-        {!editing && !payer && !isCard && !dueDate && settled === null && (
-          <Text size="sm" c="dimmed">
-            {t('transactions.form.autoSettled')}
-          </Text>
-        )}
+          <SegmentedControl
+            disabled={locked}
+            aria-label={t('transactions.form.type')}
+            value={type}
+            onChange={(v) => changeType(v === 'income' ? 'income' : 'expense')}
+            data={[
+              { value: 'expense', label: t('transactions.form.expense') },
+              { value: 'income', label: t('transactions.form.income') },
+            ]}
+            className={classes.type}
+          />
 
-        <CycleSuggestionField
-          value={cycleId}
-          onChange={(id) => {
-            setCycleManual(true);
-            setValue('cycle_id', id, { shouldValidate: true });
-          }}
-          suggestion={suggestion.data}
-          manual={cycleManual}
-          onCreateCycle={onCreateCycle}
-          error={errors.cycle_id?.message}
-          disabled={locked}
-        />
-
-        {!isIncome && !locked && (
-          <div>
-            <Button
-              variant={split.mode === 'mine' ? 'default' : 'light'}
-              size="compact-sm"
-              aria-expanded={splitOpen}
-              onClick={() => setSplitOpen((v) => !v)}
-            >
-              {splitOpen ? t('transactions.form.splitHide') : t('transactions.form.split')}
-            </Button>
-            <Collapse expanded={splitOpen} mt={splitOpen ? 'xs' : 0}>
-              {splitOpen && (
-                <SplitEditor
-                  amountCents={amount === null ? null : signed}
-                  value={split}
-                  onChange={setSplit}
-                  payer={payer}
-                />
-              )}
-            </Collapse>
-          </div>
-        )}
-
-        <div>
-          <UnstyledButton
-            className={classes.moreToggle}
-            aria-expanded={moreOpen}
-            onClick={() => setMoreOpen((v) => !v)}
-          >
-            <IconChevronDown
-              size={16}
-              aria-hidden="true"
-              className={classes.chevron}
-              data-open={moreOpen || undefined}
+          <SimpleGrid cols={{ base: 1, xs: 2 }} spacing="sm">
+            <TextInput
+              type="date"
+              label={t('transactions.form.date')}
+              required
+              data-autofocus={!readOnly || undefined}
+              error={errors.occurred_on?.message}
+              {...register('occurred_on')}
             />
-            {t('transactions.form.more')}
-          </UnstyledButton>
-          <Collapse expanded={moreOpen}>
-            <Stack gap="sm" pt="xs">
-              <SimpleGrid cols={{ base: 1, xs: 2 }} spacing="sm">
-                {canChoosePayer && (
-                  <PersonPicker
-                    label={t('transactions.form.paidBy')}
-                    // Arquivada não está nas opções: o nome aparece no lugar.
-                    placeholder={payer?.name}
-                    allowDeselect={false}
-                    value={paidBy ?? self?.id ?? null}
-                    onChange={(id, person) => changePayer(person?.is_self ? null : id)}
-                    error={errors.paid_by_person_id?.message}
+            {!payer && (
+              <Controller
+                control={control}
+                name="account_id"
+                render={({ field }) => (
+                  <AccountPicker
+                    label={t('transactions.form.account')}
+                    description={isIncome ? t('transactions.form.accountIncomeHint') : undefined}
+                    inputWrapperOrder={['label', 'input', 'description', 'error']}
+                    excludeKinds={isIncome ? NOT_FOR_INCOME : undefined}
+                    disabled={locked}
+                    value={field.value}
+                    onChange={(id, chosen) => {
+                      field.onChange(id);
+                      // No cartão, quem se paga é a fatura.
+                      if (chosen?.kind === 'credit_card') setValue('counterparty_person_id', null);
+                    }}
+                    onBlur={field.onBlur}
+                    clearable={!readOnly}
+                    error={errors.account_id?.message}
                   />
                 )}
-                <TextInput
-                  type="date"
-                  label={t('transactions.form.dueDate')}
+              />
+            )}
+          </SimpleGrid>
+
+          <TextInput
+            label={t('transactions.form.description')}
+            required
+            disabled={locked}
+            autoComplete="off"
+            error={errors.description?.message}
+            {...register('description')}
+          />
+
+          <SimpleGrid cols={{ base: 1, xs: 2 }} spacing="sm">
+            <Controller
+              control={control}
+              name="category_id"
+              render={({ field }) => (
+                <CategoryPicker
+                  label={t('transactions.form.category')}
                   disabled={locked}
-                  error={errors.due_date?.message}
-                  {...register('due_date')}
-                />
-              </SimpleGrid>
-              {!isCard && !locked && !payer && (
-                <Checkbox
-                  disabled={tx !== undefined && tx !== null && settledWithPerson(tx)}
-                  description={
-                    tx && settledWithPerson(tx)
-                      ? t('transactions.form.settledWithPerson')
-                      : undefined
-                  }
-                  label={t(
-                    isIncome ? 'transactions.form.settledIncome' : 'transactions.form.settled',
-                  )}
-                  checked={settled ?? (tx ? tx.is_settled : !dueDate)}
-                  onChange={(event) => setValue('settled', event.currentTarget.checked)}
+                  scope={type}
+                  value={field.value}
+                  onChange={(id) => {
+                    field.onChange(id);
+                    if (!isIncome) setSplit((s) => applySuggestion(s, id, rules));
+                  }}
+                  onBlur={field.onBlur}
+                  error={errors.category_id?.message}
                 />
               )}
-              <Textarea
-                label={t('transactions.form.notes')}
-                autosize
-                minRows={2}
-                error={errors.notes?.message}
-                {...register('notes')}
+            />
+            <Stack gap={4}>
+              <Controller
+                control={control}
+                name="amount_cents"
+                render={({ field }) => (
+                  <MoneyInput
+                    label={t('transactions.form.amount')}
+                    required
+                    disabled={locked}
+                    value={field.value}
+                    onChange={field.onChange}
+                    onBlur={field.onBlur}
+                    error={errors.amount_cents?.message}
+                  />
+                )}
               />
+              {!isIncome && (
+                <Checkbox
+                  size="sm"
+                  label={t('transactions.form.refund')}
+                  disabled={locked}
+                  description={refund ? t('transactions.form.refundHint') : undefined}
+                  {...register('refund')}
+                />
+              )}
             </Stack>
-          </Collapse>
-        </div>
+          </SimpleGrid>
 
-        {closedCycle && (
-          <Alert color="orange" role="alert">
-            <Stack gap="xs" align="flex-start">
-              <Text size="sm">{t('transactions.form.closed', { label: closedCycle.label })}</Text>
-              <Button
-                size="compact-sm"
-                variant="light"
-                color="orange"
-                loading={reopen.isPending}
-                onClick={() =>
-                  reopen.mutate(closedCycle.id, {
-                    onSuccess: () => {
-                      toast.success(t('transactions.form.reopened', { label: closedCycle.label }));
-                      setClosedCycle(null);
-                    },
-                    onError: (error) => toast.error(errorMessage(error)),
-                  })
-                }
+          {/* Do dinheiro que entra ou sai com uma pessoa (FE-127), à vista desde a FE-136. */}
+          {!payer && (!locked || tx?.counterparty_person_id) && (
+            <Controller
+              control={control}
+              name="counterparty_person_id"
+              render={({ field }) => (
+                <PersonPicker
+                  label={t(
+                    isIncome ? 'transactions.form.counterparty' : 'transactions.form.beneficiary',
+                  )}
+                  description={t(
+                    isIncome
+                      ? 'transactions.form.counterpartyHint'
+                      : isCard
+                        ? 'transactions.form.beneficiaryOnCard'
+                        : 'transactions.form.beneficiaryHint',
+                  )}
+                  inputWrapperOrder={['label', 'input', 'description', 'error']}
+                  disabled={locked || (isCard && !isIncome)}
+                  excludeSelf
+                  clearable={!readOnly}
+                  value={field.value}
+                  onChange={(id) => field.onChange(id)}
+                  error={errors.counterparty_person_id?.message}
+                />
+              )}
+            />
+          )}
+
+          {payer &&
+            splitError(split, signed) === null &&
+            thirdParties(split, ruleOf(split), payer.id).length === 0 && (
+              <DebtSentence name={payer.name} myCents={amount === null ? null : myCents} />
+            )}
+          {!editing && !payer && !isCard && !dueDate && settled === null && (
+            <Text size="sm" c="dimmed">
+              {t('transactions.form.autoSettled')}
+            </Text>
+          )}
+
+          <CycleSuggestionField
+            value={cycleId}
+            onChange={(id) => {
+              setCycleManual(true);
+              setValue('cycle_id', id, { shouldValidate: true });
+            }}
+            suggestion={suggestion.data}
+            manual={cycleManual}
+            onCreateCycle={onCreateCycle}
+            error={errors.cycle_id?.message}
+            disabled={locked}
+          />
+
+          {!isIncome && !locked && (
+            <div>
+              {!readOnly && (
+                <Button
+                  variant={split.mode === 'mine' ? 'default' : 'light'}
+                  size="compact-sm"
+                  aria-expanded={splitOpen}
+                  onClick={() => setSplitOpen((v) => !v)}
+                >
+                  {splitOpen ? t('transactions.form.splitHide') : t('transactions.form.split')}
+                </Button>
+              )}
+              <Collapse expanded={splitOpen} mt={splitOpen ? 'xs' : 0}>
+                {splitOpen && (
+                  <SplitEditor
+                    amountCents={amount === null ? null : signed}
+                    value={split}
+                    onChange={setSplit}
+                    payer={payer}
+                  />
+                )}
+              </Collapse>
+            </div>
+          )}
+
+          <div>
+            {!readOnly && (
+              <UnstyledButton
+                className={classes.moreToggle}
+                aria-expanded={moreOpen}
+                onClick={() => setMoreOpen((v) => !v)}
               >
-                {t('transactions.form.reopen', { label: closedCycle.label })}
-              </Button>
-            </Stack>
-          </Alert>
-        )}
-        {formError && (
-          <Alert color="red" role="alert">
-            {formError}
-          </Alert>
-        )}
+                <IconChevronDown
+                  size={16}
+                  aria-hidden="true"
+                  className={classes.chevron}
+                  data-open={moreOpen || undefined}
+                />
+                {t('transactions.form.more')}
+              </UnstyledButton>
+            )}
+            <Collapse expanded={moreOpen}>
+              <Stack gap="sm" pt="xs">
+                <SimpleGrid cols={{ base: 1, xs: 2 }} spacing="sm">
+                  {canChoosePayer && (
+                    <PersonPicker
+                      label={t('transactions.form.paidBy')}
+                      // Arquivada não está nas opções: o nome aparece no lugar.
+                      placeholder={payer?.name}
+                      allowDeselect={false}
+                      value={paidBy ?? self?.id ?? null}
+                      onChange={(id, person) => changePayer(person?.is_self ? null : id)}
+                      error={errors.paid_by_person_id?.message}
+                    />
+                  )}
+                  <TextInput
+                    type="date"
+                    label={t('transactions.form.dueDate')}
+                    disabled={locked}
+                    error={errors.due_date?.message}
+                    {...register('due_date')}
+                  />
+                </SimpleGrid>
+                {!isCard && !locked && !payer && (
+                  <Checkbox
+                    disabled={tx !== undefined && tx !== null && settledWithPerson(tx)}
+                    description={
+                      tx && settledWithPerson(tx)
+                        ? t('transactions.form.settledWithPerson')
+                        : undefined
+                    }
+                    label={t(
+                      isIncome ? 'transactions.form.settledIncome' : 'transactions.form.settled',
+                    )}
+                    checked={settled ?? (tx ? tx.is_settled : !dueDate)}
+                    onChange={(event) => setValue('settled', event.currentTarget.checked)}
+                  />
+                )}
+                <Textarea
+                  label={t('transactions.form.notes')}
+                  autosize
+                  minRows={2}
+                  error={errors.notes?.message}
+                  {...register('notes')}
+                />
+              </Stack>
+            </Collapse>
+          </div>
 
-        <Group justify="space-between" gap="sm" mt="xs">
-          {tx && !locked ? (
-            <Button
-              variant="subtle"
-              color="red"
-              leftSection={<IconTrash size={16} aria-hidden="true" />}
-              onClick={() => setConfirmDelete(true)}
-            >
-              {t('transactions.edit.delete')}
-            </Button>
-          ) : !editing ? (
-            <Group gap={0} ml={-10}>
-              {onInstallments && (
+          {closedCycle && (
+            <ClosedCycleAlert
+              role="alert"
+              cycle={closedCycle}
+              message={t('transactions.form.closed', { label: closedCycle.label })}
+              onReopened={() => setClosedCycle(null)}
+            />
+          )}
+          {formError && (
+            <Alert color="red" role="alert">
+              {formError}
+            </Alert>
+          )}
+
+          {!readOnly && (
+            <Group justify="space-between" gap="sm" mt="xs">
+              {tx && !locked ? (
                 <Button
                   variant="subtle"
-                  size="compact-md"
-                  onClick={() =>
-                    onInstallments({
-                      type,
-                      counterparty_person_id:
-                        isIncome || (!isCard && !payer)
-                          ? form.getValues('counterparty_person_id')
-                          : null,
-                      description: form.getValues('description'),
-                      account_id: isIncome ? null : form.getValues('account_id'),
-                      category_id: form.getValues('category_id'),
-                      amount_cents: form.getValues('amount_cents'),
-                    })
-                  }
+                  color="red"
+                  leftSection={<IconTrash size={16} aria-hidden="true" />}
+                  onClick={() => setConfirmDelete(true)}
                 >
-                  {t('transactions.form.isInstallment')}
+                  {t('transactions.edit.delete')}
                 </Button>
+              ) : !editing ? (
+                <Group gap={0} ml={-10}>
+                  {onInstallments && (
+                    <Button
+                      variant="subtle"
+                      size="compact-md"
+                      onClick={() =>
+                        onInstallments({
+                          type,
+                          counterparty_person_id:
+                            isIncome || (!isCard && !payer)
+                              ? form.getValues('counterparty_person_id')
+                              : null,
+                          description: form.getValues('description'),
+                          account_id: isIncome ? null : form.getValues('account_id'),
+                          category_id: form.getValues('category_id'),
+                          amount_cents: form.getValues('amount_cents'),
+                        })
+                      }
+                    >
+                      {t('transactions.form.isInstallment')}
+                    </Button>
+                  )}
+                  {/* Estorno e conta paga por outra pessoa não se repetem sozinhos. */}
+                  {onRecurring && !payer && (isIncome || !refund) && (
+                    <Button variant="subtle" size="compact-md" onClick={openRecurring}>
+                      {t('transactions.form.isRecurring')}
+                    </Button>
+                  )}
+                </Group>
+              ) : (
+                <span />
               )}
-              {/* Estorno e conta paga por outra pessoa não se repetem sozinhos. */}
-              {onRecurring && !payer && (isIncome || !refund) && (
-                <Button variant="subtle" size="compact-md" onClick={openRecurring}>
-                  {t('transactions.form.isRecurring')}
+              <Group gap="sm">
+                {!editing && (
+                  <Button
+                    variant="default"
+                    onClick={() => void save(true)()}
+                    loading={create.isPending}
+                    title={t('transactions.form.saveAnotherHint')}
+                  >
+                    {t('transactions.form.saveAnother')}
+                  </Button>
+                )}
+                <Button type="submit" loading={create.isPending || update.isPending}>
+                  {t('transactions.form.save')}
                 </Button>
-              )}
+              </Group>
             </Group>
-          ) : (
-            <span />
           )}
-          <Group gap="sm">
-            {!editing && (
-              <Button
-                variant="default"
-                onClick={() => void save(true)()}
-                loading={create.isPending}
-                title={t('transactions.form.saveAnotherHint')}
-              >
-                {t('transactions.form.saveAnother')}
-              </Button>
-            )}
-            <Button type="submit" loading={create.isPending || update.isPending}>
-              {t('transactions.form.save')}
-            </Button>
-          </Group>
-        </Group>
-      </Stack>
+        </Stack>
+      </fieldset>
       {tx && (
         <ConfirmDialog
           opened={confirmDelete}

@@ -1,12 +1,15 @@
 import type { RequestHandler } from 'msw';
+import { agentHandlers } from './agents';
 import { authHandlers } from './auth';
 import { budgetHandlers } from './budgets';
 import { cycleHandlers } from './cycles';
 import { goalHandlers } from './goals';
 import { installmentHandlers } from './installments';
 import { meHandlers } from './me';
+import { oauthHandlers } from './oauth';
 import { recurringHandlers } from './recurring';
 import { registerHandlers } from './registers';
+import { reportHandlers } from './reports';
 import { settlementHandlers } from './settlements';
 import { transactionHandlers } from './transactions';
 import { workspaceHandlers } from './workspaces';
@@ -31,4 +34,7 @@ export const handlers: RequestHandler[] = [
   ...installmentHandlers,
   ...transactionHandlers,
   ...settlementHandlers,
+  ...reportHandlers,
+  ...agentHandlers,
+  ...oauthHandlers,
 ];

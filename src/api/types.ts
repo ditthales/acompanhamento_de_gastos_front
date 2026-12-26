@@ -8255,6 +8255,575 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/v1/workspaces/{workspaceId}/reports/cycles': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Comparar ciclos
+     * @description Receitas, despesas e gastos por categoria de vários ciclos, para ver a evolução e a média. Conta os lançamentos de cada ciclo, pagos ou não; saldos e faturas que vieram de outro ciclo, reservas e orçamentos ficam fora. Use `from` e `to` (até 24 meses, inclusive ciclos planejados) ou `last` (padrão 6, só os já começados). A média não conta ciclos planejados.
+     */
+    get: {
+      parameters: {
+        query?: {
+          /** @description Primeiro mês de referência (dia 1, `YYYY-MM-01`). Junto com `to`. */
+          from?: string;
+          /** @description Último mês de referência (dia 1, `YYYY-MM-01`). Junto com `from`. */
+          to?: string;
+          /** @description Os últimos ciclos já começados (atual e fechados), de 1 a 24. Padrão 6. Não vale junto com `from` e `to`. */
+          last?: number;
+          /** @description `category` (padrão): uma linha por categoria. `parent`: subcategorias somam na categoria-pai. */
+          group_by?: 'category' | 'parent';
+          /** @description `mine` (padrão): só a minha parte. `total`: o valor cheio. */
+          share?: 'mine' | 'total';
+        };
+        header?: never;
+        path: {
+          workspaceId: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Default Response */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['CycleComparison'];
+          };
+        };
+        /** @description Default Response */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        429: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/workspaces/{workspaceId}/agent-grants': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Listar agentes com acesso
+     * @description Os acessos de agentes de IA a este espaço, do mais novo para o mais antigo. Cada pessoa vê os seus; o dono do espaço, os de todos. Os vencidos aparecem até 30 dias depois; os revogados, não. O token nunca aparece aqui.
+     */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          workspaceId: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Default Response */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              items: components['schemas']['AgentGrant'][];
+            };
+          };
+        };
+        /** @description Default Response */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        429: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    put?: never;
+    /**
+     * Criar token de agente
+     * @description Cria um token para um agente de IA ler este espaço. O token aparece **só nesta resposta**. Vale de 1 a 365 dias (padrão 90) e não serve em outro espaço nem no resto da API. A pessoa recebe um e-mail de aviso. Com 10 acessos ativos no espaço, `422 too_many_agent_grants`.
+     */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          workspaceId: string;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          /**
+           * @example {
+           *       "name": "Claude do Thales",
+           *       "expires_in_days": 90
+           *     }
+           */
+          'application/json': {
+            /**
+             * Format: uuid
+             * @description Gerado pelo cliente, se quiser.
+             */
+            id?: string;
+            name: string;
+            /** @default 90 */
+            expires_in_days?: number;
+            /**
+             * @description Por enquanto, só leitura.
+             * @default [
+             *       "finance:read"
+             *     ]
+             */
+            scopes?: 'finance:read'[];
+          };
+        };
+      };
+      responses: {
+        /** @description Default Response */
+        201: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['CreatedAgentGrant'];
+          };
+        };
+        /** @description Default Response */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        422: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        429: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/workspaces/{workspaceId}/agent-grants/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /**
+     * Revogar o acesso de um agente
+     * @description O agente para de ler já na próxima consulta. Cada pessoa revoga os seus; o dono do espaço, os de todos. Acesso de outra pessoa, inexistente ou já revogado dá `404`.
+     */
+    delete: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          workspaceId: string;
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Revogado. */
+        204: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+        /** @description Default Response */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        429: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/oauth/requests/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Ver um pedido de acesso de agente
+     * @description O que a tela de autorização mostra: quem pede, qual espaço e o que poderá ler. O pedido nasce em `/oauth/authorize` e vale 10 minutos; vencido, respondido ou inexistente dá `404 NOT_FOUND`. Quem não é membro do espaço recebe `404 WORKSPACE_NOT_FOUND`; `viewer`, `403`.
+     */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Default Response */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['OAuthRequest'];
+          };
+        };
+        /** @description Default Response */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        429: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/oauth/consent': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Autorizar ou recusar um agente
+     * @description Responde ao pedido, uma vez só, e devolve para onde mandar o navegador. Ao autorizar, a volta leva um código que o aplicativo troca por acesso em até 60 segundos. Ao recusar, leva `error=access_denied`. Autorizar exige papel `editor` no espaço; com 10 acessos ativos, `422 too_many_agent_grants`.
+     */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          /**
+           * @example {
+           *       "request_id": "93000000-0000-4000-8000-000000000001",
+           *       "approve": true
+           *     }
+           */
+          'application/json': {
+            /** Format: uuid */
+            request_id: string;
+            /** @description `false`: recusar. */
+            approve: boolean;
+          };
+        };
+      };
+      responses: {
+        /** @description Default Response */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['OAuthConsentResult'];
+          };
+        };
+        /** @description Default Response */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        422: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        429: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -8493,6 +9062,91 @@ export interface components {
        * @constant
        */
       archived?: false;
+    };
+    /**
+     * @example {
+     *       "id": "92000000-0000-4000-8000-000000000001",
+     *       "kind": "token",
+     *       "name": "Claude do Thales",
+     *       "scopes": [
+     *         "finance:read"
+     *       ],
+     *       "user_id": "a1000000-0000-4000-8000-000000000001",
+     *       "user_name": "Thales",
+     *       "created_at": "2026-12-26T12:00:00.000Z",
+     *       "expires_at": "2027-03-26T12:00:00.000Z",
+     *       "last_used_at": null
+     *     }
+     */
+    AgentGrantInput: {
+      /** Format: uuid */
+      id: string;
+      /**
+       * @description `token`: criado à mão. `oauth`: autorizado por um aplicativo.
+       * @enum {string}
+       */
+      kind: 'token' | 'oauth';
+      name: string;
+      scopes: ('finance:read' | 'finance:write')[];
+      /**
+       * Format: uuid
+       * @description Quem autorizou. O agente vê o que essa pessoa vê neste espaço.
+       */
+      user_id: string;
+      user_name: string;
+      /** Format: date-time */
+      created_at: string;
+      /**
+       * Format: date-time
+       * @description Pode já ter passado: a lista mostra também os vencidos.
+       */
+      expires_at: string;
+      /** @description `null`: nunca usado. */
+      last_used_at: string | null;
+    };
+    /**
+     * @example {
+     *       "id": "92000000-0000-4000-8000-000000000001",
+     *       "kind": "token",
+     *       "name": "Claude do Thales",
+     *       "scopes": [
+     *         "finance:read"
+     *       ],
+     *       "user_id": "a1000000-0000-4000-8000-000000000001",
+     *       "user_name": "Thales",
+     *       "created_at": "2026-12-26T12:00:00.000Z",
+     *       "expires_at": "2027-03-26T12:00:00.000Z",
+     *       "last_used_at": null,
+     *       "token": "agt_EXEMPLO-nao-e-um-token-de-verdade-0000000000"
+     *     }
+     */
+    CreatedAgentGrantInput: {
+      /** Format: uuid */
+      id: string;
+      /**
+       * @description `token`: criado à mão. `oauth`: autorizado por um aplicativo.
+       * @enum {string}
+       */
+      kind: 'token' | 'oauth';
+      name: string;
+      scopes: ('finance:read' | 'finance:write')[];
+      /**
+       * Format: uuid
+       * @description Quem autorizou. O agente vê o que essa pessoa vê neste espaço.
+       */
+      user_id: string;
+      user_name: string;
+      /** Format: date-time */
+      created_at: string;
+      /**
+       * Format: date-time
+       * @description Pode já ter passado: a lista mostra também os vencidos.
+       */
+      expires_at: string;
+      /** @description `null`: nunca usado. */
+      last_used_at: string | null;
+      /** @description Aparece só nesta resposta. O servidor guarda apenas o hash. */
+      token: string;
     };
     /**
      * @example {
@@ -11209,6 +11863,80 @@ export interface components {
       }[];
     };
     /**
+     * @description Receitas, despesas e gastos por categoria de vários ciclos.
+     * @example {
+     *       "share": "mine",
+     *       "cycles": [
+     *         {
+     *           "id": "e4000000-0000-4000-8000-000000000001",
+     *           "label": "nov-26",
+     *           "reference_month": "2026-11-01",
+     *           "status": "closed",
+     *           "income_cents": 900000,
+     *           "expense_cents": 610000,
+     *           "net_cents": 290000
+     *         },
+     *         {
+     *           "id": "e4000000-0000-4000-8000-000000000002",
+     *           "label": "dez-26",
+     *           "reference_month": "2026-12-01",
+     *           "status": "open",
+     *           "income_cents": 900000,
+     *           "expense_cents": 700000,
+     *           "net_cents": 200000
+     *         }
+     *       ],
+     *       "categories": [
+     *         {
+     *           "category_id": "d3000000-0000-4000-8000-000000000007",
+     *           "name": "Comer fora",
+     *           "color": "#E06666",
+     *           "values_cents": [
+     *             45000,
+     *             61000
+     *           ],
+     *           "total_cents": 106000,
+     *           "average_cents": 53000
+     *         }
+     *       ]
+     *     }
+     */
+    CycleComparisonInput: {
+      /** @enum {string} */
+      share: 'mine' | 'total';
+      /** @description Do mais antigo para o mais novo. Mês sem ciclo não aparece. */
+      cycles: {
+        /** Format: uuid */
+        id: string;
+        label: string;
+        reference_month: string;
+        /**
+         * @description `planned` (ciclo futuro em simulação, ou fechado que foi reaberto), `open` (o ciclo atual, no máximo um por workspace) ou `closed` (somente leitura).
+         * @enum {string}
+         */
+        status: 'planned' | 'open' | 'closed';
+        /** @description Receitas lançadas no ciclo, recebidas ou não. */
+        income_cents: number;
+        /** @description Despesas lançadas no ciclo, pagas ou não. Estornos reduzem. */
+        expense_cents: number;
+        /** @description `income_cents` − `expense_cents`. */
+        net_cents: number;
+      }[];
+      /** @description Só despesas, do maior `total_cents` para o menor. */
+      categories: {
+        /** @description `null` para lançamentos sem categoria. */
+        category_id: string | null;
+        name: string;
+        color: string | null;
+        /** @description Um valor por ciclo, na ordem de `cycles`; 0 onde não houve gasto. */
+        values_cents: number[];
+        /** @description Soma de `values_cents`. */
+        total_cents: number;
+        /** @description Média por ciclo, sem contar os planejados. 0 se todos são planejados. */
+        average_cents: number;
+      }[];
+    };
+    /**
      * @description Workspace não arquivado em que o usuário é membro, com o papel dele.
      * @example {
      *       "id": "4c1d2e3f-5a6b-4c7d-8e9f-0a1b2c3d4e5f",
@@ -11262,6 +11990,57 @@ export interface components {
       workspaces: components['schemas']['WorkspaceMembershipInput'][];
       /** @description Primeiro workspace da lista em que o usuário é owner (no MVP, o pessoal). `null` se não houver nenhum. */
       default_workspace_id: string | null;
+    };
+    /**
+     * @description Pedido de acesso de um agente de IA, à espera da resposta da pessoa.
+     * @example {
+     *       "id": "93000000-0000-4000-8000-000000000001",
+     *       "client_name": "Claude",
+     *       "client_host": "claude.ai",
+     *       "redirect_host": "claude.ai",
+     *       "workspace": {
+     *         "id": "b1000000-0000-4000-8000-000000000001",
+     *         "name": "Casa"
+     *       },
+     *       "scopes": [
+     *         "finance:read"
+     *       ],
+     *       "idle_days": 30,
+     *       "expires_at": "2026-12-26T12:10:00.000Z"
+     *     }
+     */
+    OAuthRequestInput: {
+      /** Format: uuid */
+      id: string;
+      /** @description Nome que o aplicativo se deu. **Não é verificado**: mostrar com `client_host`. */
+      client_name: string;
+      /** @description Domínio do aplicativo, conferido por esta API. */
+      client_host: string;
+      /** @description Para onde a pessoa volta. `localhost` ou `127.0.0.1`: um programa nesta máquina. */
+      redirect_host: string;
+      /** @description O espaço que ele poderá ler. */
+      workspace: {
+        /** Format: uuid */
+        id: string;
+        name: string;
+      };
+      scopes: ('finance:read' | 'finance:write')[];
+      /** @description O acesso se renova enquanto é usado e acaba depois de tantos dias parado. */
+      idle_days: number;
+      /**
+       * Format: date-time
+       * @description Até quando dá para responder a este pedido.
+       */
+      expires_at: string;
+    };
+    /**
+     * @example {
+     *       "redirect_to": "https://claude.ai/api/mcp/auth_callback?code=…&state=…&iss=…"
+     *     }
+     */
+    OAuthConsentResultInput: {
+      /** @description Para onde mandar o navegador, tanto ao autorizar quanto ao recusar. */
+      redirect_to: string;
     };
     /**
      * @description Acerto: dinheiro que a pessoa me passou (+) ou que eu passei a ela (−).
@@ -12423,6 +13202,91 @@ export interface components {
        * @constant
        */
       archived?: false;
+    };
+    /**
+     * @example {
+     *       "id": "92000000-0000-4000-8000-000000000001",
+     *       "kind": "token",
+     *       "name": "Claude do Thales",
+     *       "scopes": [
+     *         "finance:read"
+     *       ],
+     *       "user_id": "a1000000-0000-4000-8000-000000000001",
+     *       "user_name": "Thales",
+     *       "created_at": "2026-12-26T12:00:00.000Z",
+     *       "expires_at": "2027-03-26T12:00:00.000Z",
+     *       "last_used_at": null
+     *     }
+     */
+    AgentGrant: {
+      /** Format: uuid */
+      id: string;
+      /**
+       * @description `token`: criado à mão. `oauth`: autorizado por um aplicativo.
+       * @enum {string}
+       */
+      kind: 'token' | 'oauth';
+      name: string;
+      scopes: ('finance:read' | 'finance:write')[];
+      /**
+       * Format: uuid
+       * @description Quem autorizou. O agente vê o que essa pessoa vê neste espaço.
+       */
+      user_id: string;
+      user_name: string;
+      /** Format: date-time */
+      created_at: string;
+      /**
+       * Format: date-time
+       * @description Pode já ter passado: a lista mostra também os vencidos.
+       */
+      expires_at: string;
+      /** @description `null`: nunca usado. */
+      last_used_at: string | null;
+    };
+    /**
+     * @example {
+     *       "id": "92000000-0000-4000-8000-000000000001",
+     *       "kind": "token",
+     *       "name": "Claude do Thales",
+     *       "scopes": [
+     *         "finance:read"
+     *       ],
+     *       "user_id": "a1000000-0000-4000-8000-000000000001",
+     *       "user_name": "Thales",
+     *       "created_at": "2026-12-26T12:00:00.000Z",
+     *       "expires_at": "2027-03-26T12:00:00.000Z",
+     *       "last_used_at": null,
+     *       "token": "agt_EXEMPLO-nao-e-um-token-de-verdade-0000000000"
+     *     }
+     */
+    CreatedAgentGrant: {
+      /** Format: uuid */
+      id: string;
+      /**
+       * @description `token`: criado à mão. `oauth`: autorizado por um aplicativo.
+       * @enum {string}
+       */
+      kind: 'token' | 'oauth';
+      name: string;
+      scopes: ('finance:read' | 'finance:write')[];
+      /**
+       * Format: uuid
+       * @description Quem autorizou. O agente vê o que essa pessoa vê neste espaço.
+       */
+      user_id: string;
+      user_name: string;
+      /** Format: date-time */
+      created_at: string;
+      /**
+       * Format: date-time
+       * @description Pode já ter passado: a lista mostra também os vencidos.
+       */
+      expires_at: string;
+      /** @description `null`: nunca usado. */
+      last_used_at: string | null;
+      /** @description Aparece só nesta resposta. O servidor guarda apenas o hash. */
+      token: string;
     };
     /**
      * @example {
@@ -15169,6 +16033,80 @@ export interface components {
       }[];
     };
     /**
+     * @description Receitas, despesas e gastos por categoria de vários ciclos.
+     * @example {
+     *       "share": "mine",
+     *       "cycles": [
+     *         {
+     *           "id": "e4000000-0000-4000-8000-000000000001",
+     *           "label": "nov-26",
+     *           "reference_month": "2026-11-01",
+     *           "status": "closed",
+     *           "income_cents": 900000,
+     *           "expense_cents": 610000,
+     *           "net_cents": 290000
+     *         },
+     *         {
+     *           "id": "e4000000-0000-4000-8000-000000000002",
+     *           "label": "dez-26",
+     *           "reference_month": "2026-12-01",
+     *           "status": "open",
+     *           "income_cents": 900000,
+     *           "expense_cents": 700000,
+     *           "net_cents": 200000
+     *         }
+     *       ],
+     *       "categories": [
+     *         {
+     *           "category_id": "d3000000-0000-4000-8000-000000000007",
+     *           "name": "Comer fora",
+     *           "color": "#E06666",
+     *           "values_cents": [
+     *             45000,
+     *             61000
+     *           ],
+     *           "total_cents": 106000,
+     *           "average_cents": 53000
+     *         }
+     *       ]
+     *     }
+     */
+    CycleComparison: {
+      /** @enum {string} */
+      share: 'mine' | 'total';
+      /** @description Do mais antigo para o mais novo. Mês sem ciclo não aparece. */
+      cycles: {
+        /** Format: uuid */
+        id: string;
+        label: string;
+        reference_month: string;
+        /**
+         * @description `planned` (ciclo futuro em simulação, ou fechado que foi reaberto), `open` (o ciclo atual, no máximo um por workspace) ou `closed` (somente leitura).
+         * @enum {string}
+         */
+        status: 'planned' | 'open' | 'closed';
+        /** @description Receitas lançadas no ciclo, recebidas ou não. */
+        income_cents: number;
+        /** @description Despesas lançadas no ciclo, pagas ou não. Estornos reduzem. */
+        expense_cents: number;
+        /** @description `income_cents` − `expense_cents`. */
+        net_cents: number;
+      }[];
+      /** @description Só despesas, do maior `total_cents` para o menor. */
+      categories: {
+        /** @description `null` para lançamentos sem categoria. */
+        category_id: string | null;
+        name: string;
+        color: string | null;
+        /** @description Um valor por ciclo, na ordem de `cycles`; 0 onde não houve gasto. */
+        values_cents: number[];
+        /** @description Soma de `values_cents`. */
+        total_cents: number;
+        /** @description Média por ciclo, sem contar os planejados. 0 se todos são planejados. */
+        average_cents: number;
+      }[];
+    };
+    /**
      * @description Workspace não arquivado em que o usuário é membro, com o papel dele.
      * @example {
      *       "id": "4c1d2e3f-5a6b-4c7d-8e9f-0a1b2c3d4e5f",
@@ -15222,6 +16160,57 @@ export interface components {
       workspaces: components['schemas']['WorkspaceMembership'][];
       /** @description Primeiro workspace da lista em que o usuário é owner (no MVP, o pessoal). `null` se não houver nenhum. */
       default_workspace_id: string | null;
+    };
+    /**
+     * @description Pedido de acesso de um agente de IA, à espera da resposta da pessoa.
+     * @example {
+     *       "id": "93000000-0000-4000-8000-000000000001",
+     *       "client_name": "Claude",
+     *       "client_host": "claude.ai",
+     *       "redirect_host": "claude.ai",
+     *       "workspace": {
+     *         "id": "b1000000-0000-4000-8000-000000000001",
+     *         "name": "Casa"
+     *       },
+     *       "scopes": [
+     *         "finance:read"
+     *       ],
+     *       "idle_days": 30,
+     *       "expires_at": "2026-12-26T12:10:00.000Z"
+     *     }
+     */
+    OAuthRequest: {
+      /** Format: uuid */
+      id: string;
+      /** @description Nome que o aplicativo se deu. **Não é verificado**: mostrar com `client_host`. */
+      client_name: string;
+      /** @description Domínio do aplicativo, conferido por esta API. */
+      client_host: string;
+      /** @description Para onde a pessoa volta. `localhost` ou `127.0.0.1`: um programa nesta máquina. */
+      redirect_host: string;
+      /** @description O espaço que ele poderá ler. */
+      workspace: {
+        /** Format: uuid */
+        id: string;
+        name: string;
+      };
+      scopes: ('finance:read' | 'finance:write')[];
+      /** @description O acesso se renova enquanto é usado e acaba depois de tantos dias parado. */
+      idle_days: number;
+      /**
+       * Format: date-time
+       * @description Até quando dá para responder a este pedido.
+       */
+      expires_at: string;
+    };
+    /**
+     * @example {
+     *       "redirect_to": "https://claude.ai/api/mcp/auth_callback?code=…&state=…&iss=…"
+     *     }
+     */
+    OAuthConsentResult: {
+      /** @description Para onde mandar o navegador, tanto ao autorizar quanto ao recusar. */
+      redirect_to: string;
     };
     /**
      * @description Acerto: dinheiro que a pessoa me passou (+) ou que eu passei a ela (−).

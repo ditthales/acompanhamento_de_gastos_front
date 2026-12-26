@@ -1,3 +1,21 @@
+/* Em 360px cabem o seletor de ciclo com o nome inteiro, lançar, buscar e a conta (FE-120). */
+.header {
+  gap: var(--mantine-spacing-xs);
+
+  @media (max-width: 36em) {
+    gap: 4px;
+  }
+}
+
+.headerEnd {
+  flex-shrink: 0;
+  gap: var(--mantine-spacing-sm);
+
+  @media (max-width: 36em) {
+    gap: 4px;
+  }
+}
+
 .bottomLink {
   display: flex;
   flex-direction: column;

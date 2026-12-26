@@ -6,6 +6,7 @@ import { useWorkspace } from '@/features/workspace/api';
 import { t } from '@/i18n/pt-BR';
 import { cycleBadge, type CycleBadgeKind } from '@/lib/dates';
 import { useCycle, useRecentCycles } from './api';
+import classes from './CycleSelector.module.css';
 import type { Cycle } from './types';
 
 interface Option extends ComboboxItem {
@@ -46,10 +47,12 @@ export function CycleSelector({
   const nextId = selected.data?.next_id ?? null;
 
   return (
-    <Group gap={6} wrap="nowrap" style={{ minWidth: 0 }}>
+    <Group wrap="nowrap" className={classes.selector}>
       <ActionIcon
         variant="subtle"
         size="lg"
+        miw={0}
+        w={{ base: 26, xs: 34 }}
         aria-label={t('cycles.selector.previous')}
         disabled={!previousId}
         onClick={() => previousId && onSelect(previousId)}
@@ -65,9 +68,10 @@ export function CycleSelector({
         allowDeselect={false}
         checkIconPosition="right"
         maxDropdownHeight={320}
-        w={{ base: 168, xs: 180 }}
-        // Com 16px (touch.css), "dez-26-jan-27" só cabe em 360px com a seta mais perto da borda.
-        styles={{ input: { paddingInline: '10px 28px' } }}
+        w={{ base: 160, xs: 180 }}
+        // Com 16px (touch.css), "dez-26-jan-27" só cabe em 360px com a seta mais perto da borda
+        // e, no celular, as setas mais estreitas (a busca entrou no cabeçalho na FE-120).
+        styles={{ input: { paddingInline: '10px 26px' } }}
         comboboxProps={{ width: 240, position: 'bottom-start' }}
         renderOption={({ option }) => (
           <Group justify="space-between" gap="xs" wrap="nowrap" style={{ flex: 1 }}>
@@ -84,6 +88,8 @@ export function CycleSelector({
       <ActionIcon
         variant="subtle"
         size="lg"
+        miw={0}
+        w={{ base: 26, xs: 34 }}
         aria-label={t('cycles.selector.next')}
         disabled={!nextId}
         onClick={() => nextId && onSelect(nextId)}

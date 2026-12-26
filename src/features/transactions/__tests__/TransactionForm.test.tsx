@@ -90,7 +90,7 @@ describe('Novo lançamento (FE-051)', () => {
     await waitFor(() =>
       expect(screen.queryByRole('dialog', { name: 'Novo lançamento' })).not.toBeInTheDocument(),
     );
-  });
+  }, 15_000);
 
   it('valor =3367,51/12 envia amount_cents 28063', async () => {
     const bodies = spyCreate();

@@ -41,6 +41,21 @@ export function useRecentCycles() {
   });
 }
 
+/** O máximo que o BE-050 devolve de uma vez: dez anos de ciclos. */
+const ALL_CYCLES_LIMIT = 120;
+
+/** Os ciclos de uma vez, mais novo primeiro, para dar nome aos de uma busca no histórico (FE-120). */
+export function useAllCycles() {
+  const { workspaceId: ws } = useSession();
+  return useQuery({
+    queryKey: [...keys.cycles(ws ?? ''), 'all'] as const,
+    queryFn: ({ signal }) =>
+      api.get<CycleList>(cyclesPath(ws!), { query: { limit: ALL_CYCLES_LIMIT }, signal }),
+    enabled: ws !== null,
+    select: (data) => data.items,
+  });
+}
+
 /** Um ciclo com `previous_id`/`next_id` (BE-053). `id` nulo não consulta. */
 export function useCycle(id: string | null | undefined) {
   const { workspaceId: ws } = useSession();

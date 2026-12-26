@@ -29,6 +29,8 @@ export const ID_PREFIX = {
   statement: '60000000',
   goal: '91000000',
   goalMovement: '92000000',
+  agentGrant: '93000000',
+  oauthRequest: '94000000',
 } as const;
 
 export type IdKind = keyof typeof ID_PREFIX;

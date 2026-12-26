@@ -14,6 +14,7 @@ import {
   makeTransaction,
   mockId,
 } from './factories';
+import { defaultLabel } from '@/lib/dates';
 
 /**
  * Cenário dos mocks (FE-007), o mesmo no navegador (`VITE_USE_MOCKS=true`) e no começo de cada
@@ -549,4 +550,121 @@ export function seedGoals(db: Db): void {
     planned_cents,
   });
   db.goalPlans = [plan(1, 50000), plan(2, 50000)];
+}
+
+/**
+ * Dez ciclos fechados antes dos do `seed`, para comparar (FE-121): salário, mercado, casa e comer fora,
+ * com valores fixos que sobem e descem. Fica fora do `seed`; no navegador, entra junto com ele.
+ */
+export function seedHistory(db: Db): void {
+  const amounts: [string, number, number[]][] = [
+    ['Salário', 15, [820, 820, 820, 850, 850, 850, 850, 900, 900, 900]],
+    ['Mercado', 1, [110, 124, 98, 131, 120, 142, 118, 125, 137, 129]],
+    ['Aluguel', 2, [210, 210, 210, 210, 210, 225, 225, 225, 225, 225]],
+    ['Restaurantes', 7, [45, 38, 62, 51, 70, 44, 58, 95, 61, 48]],
+    ['Viagem de férias', 5, [0, 0, 0, 0, 310, 480, 0, 0, 0, 0]],
+    ['Gasolina', 10, [32, 35, 28, 40, 55, 30, 33, 36, 31, 34]],
+  ];
+  for (let n = 0; n < 10; n += 1) {
+    const start = `2026-${String(n + 1).padStart(2, '0')}-05`;
+    const end = `2026-${String(n + 2).padStart(2, '0')}-04`;
+    const id = mockId('cycle', 100 + n);
+    db.cycles.push({
+      ...makeCycle({
+        id,
+        label: defaultLabel(start, end),
+        reference_month: `${start.slice(0, 7)}-01`,
+        start_date: start,
+        end_date: end,
+        status: 'closed',
+        closed_at: `${end}T12:00:00Z`,
+      }),
+      workspace_id: SEED_WS,
+    });
+    amounts.forEach(([description, category, values], i) => {
+      const cents = values[n]! * 1000;
+      if (cents === 0) return;
+      db.transactions.push({
+        ...makeTransaction({
+          id: mockId('transaction', 300 + n * 10 + i),
+          cycle_id: id,
+          type: category === 15 ? 'income' : 'expense',
+          account_id: SEED.accounts.checking,
+          category_id: cat(category),
+          description,
+          amount_cents: cents,
+          my_amount_cents: cents,
+          occurred_on: start,
+          is_settled: true,
+          created_at: `${start}T12:00:00Z`,
+        }),
+        workspace_id: SEED_WS,
+      });
+    });
+  }
+}
+
+const DAY_MS = 86_400_000;
+const daysFromNow = (days: number) => new Date(Date.now() + days * DAY_MS).toISOString();
+
+/**
+ * Acessos de agentes (FE-122): um autorizado por OAuth e em uso, um token vencendo que nunca foi usado
+ * e o de outra pessoa do espaço. As datas contam a partir de hoje. Só no navegador.
+ */
+export function seedAgents(db: Db): void {
+  const grant = {
+    scopes: ['finance:read' as const],
+    user_id: SEED.user,
+    user_name: 'Ana',
+    workspace_id: SEED_WS,
+  };
+  db.agentGrants = [
+    {
+      ...grant,
+      id: mockId('agentGrant', 1),
+      kind: 'oauth',
+      name: 'Claude',
+      created_at: daysFromNow(-40),
+      expires_at: daysFromNow(30),
+      last_used_at: daysFromNow(0),
+    },
+    {
+      ...grant,
+      id: mockId('agentGrant', 2),
+      kind: 'token',
+      name: 'Claude Code do notebook',
+      created_at: daysFromNow(-25),
+      expires_at: daysFromNow(5),
+      last_used_at: null,
+    },
+    {
+      ...grant,
+      id: mockId('agentGrant', 3),
+      kind: 'token',
+      name: 'Assistente da casa',
+      user_id: mockId('user', 2),
+      user_name: 'Bia',
+      created_at: daysFromNow(-60),
+      expires_at: daysFromNow(120),
+      last_used_at: daysFromNow(-9),
+    },
+  ];
+}
+
+/** Pedido do Claude à espera de resposta (FE-123): `/autorizar?request=<id>`, com o id daqui. */
+export function seedOAuthRequest(db: Db, overrides: Partial<Db['oauthRequests'][number]> = {}) {
+  const request: Db['oauthRequests'][number] = {
+    id: mockId('oauthRequest', 1),
+    workspace_id: SEED_WS,
+    client_name: 'Claude',
+    client_host: 'claude.ai',
+    redirect_host: 'claude.ai',
+    redirect_uri: 'https://claude.ai/api/mcp/auth_callback?state=abc',
+    scopes: ['finance:read'],
+    idle_days: 30,
+    expires_at: new Date(Date.now() + 10 * 60_000).toISOString(),
+    ...overrides,
+  };
+  db.oauthRequests = [request];
+  return request;
 }

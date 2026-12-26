@@ -1,0 +1,8 @@
+.selector {
+  gap: 6px;
+  min-width: 0;
+
+  @media (max-width: 36em) {
+    gap: 2px;
+  }
+}

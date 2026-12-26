@@ -79,6 +79,14 @@ export const routes: RouteObject[] = [
               (m) => m.WelcomePage,
             ),
           },
+          // Sem o menu: quem chega vem de outro site, e só há uma coisa a decidir (FE-123).
+          {
+            path: 'autorizar',
+            lazy: page(
+              () => import('@/features/agents/pages/AuthorizePage'),
+              (m) => m.AuthorizePage,
+            ),
+          },
           {
             element: <Layout />,
             children: [
@@ -111,6 +119,20 @@ export const routes: RouteObject[] = [
                         ),
                       },
                     ],
+                  },
+                  {
+                    path: 'busca',
+                    lazy: page(
+                      () => import('@/features/transactions/pages/SearchPage'),
+                      (m) => m.SearchPage,
+                    ),
+                  },
+                  {
+                    path: 'comparar',
+                    lazy: page(
+                      () => import('@/features/reports/pages/ComparePage'),
+                      (m) => m.ComparePage,
+                    ),
                   },
                   {
                     path: 'prestacoes',
@@ -216,6 +238,13 @@ export const routes: RouteObject[] = [
                     lazy: page(
                       () => import('@/features/settings/pages/SettingsPage'),
                       (m) => m.SettingsPage,
+                    ),
+                  },
+                  {
+                    path: 'configuracoes/agentes',
+                    lazy: page(
+                      () => import('@/features/agents/pages/AgentsPage'),
+                      (m) => m.AgentsPage,
                     ),
                   },
                   { path: '*', element: <NotFoundPage /> },
