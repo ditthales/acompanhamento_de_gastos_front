@@ -55,6 +55,8 @@ export const keys = {
   projection: (ws: string, f: object) => ['ws', ws, 'installments', 'projection', f] as const,
   byAccount: (ws: string, f: object) => ['ws', ws, 'installments', 'by-account', f] as const,
   recurring: (ws: string) => ['ws', ws, 'recurring-templates'] as const,
+  /** Acessos de agentes de IA (BE-162). Nunca o token. */
+  agentGrants: (ws: string) => ['ws', ws, 'agent-grants'] as const,
   settlements: (ws: string, f: object) => ['ws', ws, 'settlements', f] as const,
 };
 

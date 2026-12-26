@@ -1,3 +1,4 @@
+import type { AgentGrant } from '@/features/agents/types';
 import type { Account } from '@/features/accounts/types';
 import type { MeWorkspace, Registration, Role, SessionUser } from '@/features/auth/types';
 import type { Category } from '@/features/categories/types';
@@ -131,6 +132,8 @@ export interface Db {
   goals: DbGoal[];
   goalMovements: DbGoalMovement[];
   goalPlans: DbGoalPlan[];
+  /** Acessos de agentes de IA (BE-162), sem o token, como no banco. */
+  agentGrants: Scoped<AgentGrant>[];
 }
 
 function empty(): Db {
@@ -161,6 +164,7 @@ function empty(): Db {
     goals: [],
     goalMovements: [],
     goalPlans: [],
+    agentGrants: [],
   };
 }
 

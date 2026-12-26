@@ -99,6 +99,15 @@ export function dayInCycle(cycle: { start_date: string; end_date: string }, day:
   return date > cycle.end_date ? cycle.end_date : date;
 }
 
+/** Dias de `from` até `to`, em datas civis: negativo quando `to` vem antes. */
+export function daysBetween(from: string, to: string): number {
+  const utc = (iso: string) => {
+    const { year, month, day } = parseIsoDate(iso);
+    return Date.UTC(year, month - 1, day);
+  };
+  return Math.round((utc(to) - utc(from)) / 86_400_000);
+}
+
 /**
  * Hoje (`YYYY-MM-DD`) no fuso do usuário (`America/Sao_Paulo`); sem fuso, o do navegador.
  * `now` é para os testes.

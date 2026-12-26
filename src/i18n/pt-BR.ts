@@ -27,6 +27,90 @@ export const ptBR = {
     settings: 'Configurações',
     signOut: 'Sair',
   },
+  /** `/configuracoes/agentes` (FE-122). */
+  agents: {
+    title: 'Agentes de IA',
+    back: 'Configurações',
+    intro:
+      'Um agente conectado lê este espaço e responde perguntas sobre ele. Ele não cria, muda nem apaga nada.',
+    privacy: 'O que o agente consulta vai para a empresa que faz o agente.',
+    viewer:
+      'Seu acesso a este espaço é só de leitura. Para conectar um agente, peça ao dono do espaço para mudar o seu papel.',
+    settingsDescription: 'Deixe um agente, como o Claude, ler este espaço e responder perguntas.',
+    settingsLink: 'Ver agentes conectados',
+    list: {
+      title: 'Com acesso',
+      empty: 'Nenhum agente tem acesso a este espaço.',
+      loadError: 'Não foi possível carregar os agentes.',
+      token: 'Token',
+      oauth: 'Login do aplicativo',
+      created: 'Criado em {date}',
+      by: 'De {name}',
+    },
+    expiry: {
+      on: 'Vence em {date}',
+      today: 'Vence hoje',
+      tomorrow: 'Vence amanhã',
+      inDays: 'Vence em {count} dias',
+      past: 'Venceu em {date}',
+      unlessUsed: 'se não for usado',
+    },
+    lastUse: {
+      never: 'Nunca usado',
+      today: 'Usado hoje',
+      yesterday: 'Usado ontem',
+      on: 'Usado em {date}',
+    },
+    revoke: {
+      action: 'Revogar',
+      label: 'Revogar {name}',
+      title: 'Revogar {name}?',
+      message:
+        'O agente para de ler este espaço já na próxima consulta. Para usar de novo, é preciso conectar outra vez.',
+      done: 'Acesso de {name} revogado.',
+    },
+    connect: {
+      title: 'Conectar o Claude',
+      address: 'Endereço deste espaço',
+      open: 'Abra os {link} e escolha adicionar um conector personalizado ("Add custom connector").',
+      openLink: 'conectores do Claude',
+      paste:
+        'Cole o endereço acima e adicione. Se ele perguntar como entrar, deixe a opção que já vem marcada.',
+      authorize: 'Clique em conectar. O Tudo Acertado abre e pergunta se você autoriza.',
+    },
+    token: {
+      title: 'Usar um token',
+      hint: 'Para agentes que não fazem login e pedem um token.',
+      action: 'Criar token',
+      dialogTitle: 'Criar token',
+      name: 'Nome',
+      namePlaceholder: 'Ex.: Claude Code do notebook',
+      nameHint: 'Para você reconhecer na lista.',
+      validity: 'Vale por',
+      days: '{count} dias',
+      year: '1 ano',
+      submit: 'Criar token',
+      readyTitle: 'Token criado',
+      once: 'Copie agora: o token não aparece de novo.',
+      value: 'Token',
+      address: 'Endereço do servidor',
+      usage:
+        'O agente manda o token no cabeçalho "Authorization: Bearer". Quem tiver o token lê este espaço: não mande por mensagem nem deixe em arquivo compartilhado.',
+      done: 'Fechar',
+      leaveTitle: 'Fechar sem copiar?',
+      leaveMessage:
+        'O token não aparece de novo. Se fechar agora, revogue este na lista e crie outro.',
+      leave: 'Fechar sem copiar',
+      stay: 'Voltar',
+      limit: 'Você já tem 10 acessos ativos neste espaço. Revogue um para criar outro.',
+    },
+    copy: {
+      action: 'Copiar',
+      label: 'Copiar {name}',
+      done: 'Copiado',
+      failed: 'O navegador não deixou copiar. O texto está selecionado: copie por ele.',
+    },
+  },
   /** `/configuracoes` (FE-013 Perfil; FE-025 Espaço). */
   settings: {
     title: 'Configurações',
@@ -2161,6 +2245,7 @@ export const ptBR = {
    * o corpo nos mocks da API (FE-007).
    */
   validation: {
+    agentName: 'Informe um nome de até 60 caracteres.',
     goalName: 'Informe um nome de até 80 caracteres.',
     goalTarget: 'Informe um alvo maior que zero.',
     movementAmount: 'Informe um valor maior que zero.',
