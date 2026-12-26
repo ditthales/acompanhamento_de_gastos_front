@@ -5,6 +5,8 @@ import { Link } from 'react-router';
 import { errorMessage } from '@/api/errors';
 import { useCan } from '@/features/auth/guards';
 import { useSession } from '@/features/auth/session';
+import { DemoNotice } from '@/features/demo/DemoNotice';
+import { useIsDemo } from '@/features/demo/use-is-demo';
 import { t } from '@/i18n/pt-BR';
 import { agentServerUrl, useAgentGrants } from '../api';
 import classes from '../components/Agents.module.css';
@@ -22,6 +24,7 @@ const CLAUDE_CONNECTORS = 'https://claude.ai/customize/connectors';
 export function AgentsPage() {
   const { workspaceId } = useSession();
   const canConnect = useCan('editor');
+  const isDemo = useIsDemo();
 
   return (
     <Stack gap="xl" className={classes.page}>
@@ -33,11 +36,15 @@ export function AgentsPage() {
         <Title order={1} size="h2">
           {t('agents.title')}
         </Title>
-        <Text>
-          {t('agents.intro')} {t('agents.privacy')}
-        </Text>
+        {!isDemo && (
+          <Text>
+            {t('agents.intro')} {t('agents.privacy')}
+          </Text>
+        )}
       </Stack>
-      {canConnect && workspaceId ? (
+      {isDemo ? (
+        <DemoNotice homeLink />
+      ) : canConnect && workspaceId ? (
         <Connected serverUrl={agentServerUrl(workspaceId)} />
       ) : (
         <Text>{t('agents.viewer')}</Text>
