@@ -6,6 +6,7 @@ import { axe } from 'vitest-axe';
 import { App } from '@/app/App';
 import { createQueryClient } from '@/api/query-client';
 import { createSessionStore, type SessionStore } from '@/features/auth/session-store';
+import type { CategoryTotals } from '@/features/cycles/types';
 import { formatMoney } from '@/lib/money';
 import { db } from '@/test/db';
 import { makeTransaction, mockId } from '@/test/factories';
@@ -54,18 +55,32 @@ function spyTotals() {
   return searches;
 }
 
-/** Responde com o cálculo do mock, mas com o "Saldo positivo" pedido. */
-function withPositiveBalance(cents: number) {
+/** Responde com o cálculo do mock, mudado por `change`. */
+function withTotals(change: (body: CategoryTotals) => Partial<CategoryTotals>) {
   server.use(
     http.get(wsUrl('/cycles/:id/category-totals'), ({ request, params }) => {
       const query = new URL(request.url).searchParams;
       const share = query.get('share') === 'mine' ? 'mine' : 'total';
       const groupBy = query.get('group_by') === 'parent' ? 'parent' : 'category';
       const body = categoryTotals(SEED_WS, String(params.id), { share, groupBy });
-      return HttpResponse.json({ ...body, positive_balance_cents: cents });
+      return HttpResponse.json({ ...body, ...change(body) });
     }),
   );
 }
+
+const withPositiveBalance = (cents: number) =>
+  withTotals(() => ({ positive_balance_cents: cents }));
+
+const NO_DIFFERENCE = {
+  expenses_cents: 130000,
+  people_cents: 0,
+  statement_carried_in_cents: 0,
+  goal_contributions_cents: 0,
+  budget_reserved_cents: 0,
+  total_expense_cents: 130000,
+};
+const withReconciliation = (change: Partial<typeof NO_DIFFERENCE>) =>
+  withTotals(() => ({ reconciliation: { ...NO_DIFFERENCE, ...change } }));
 
 describe('Painel: Gráficos por categoria (FE-042)', () => {
   it('tabela com as cores das categorias, e a soma bate com total_cents', async () => {
@@ -224,5 +239,120 @@ describe('Painel: Gráficos por categoria (FE-042)', () => {
       'Não foi possível carregar os gastos por categoria.',
     );
     expect(within(section).getByRole('button', { name: 'Tentar de novo' })).toBeInTheDocument();
+  });
+});
+
+describe('Painel: do total por categoria às despesas do resumo (FE-147)', () => {
+  const SUM = 'Do total por categoria às despesas do resumo';
+  /** As linhas da conta, como o leitor de tela as lê: nome e valor juntos. */
+  const sumRows = (section: HTMLElement) =>
+    within(within(section).getByRole('list', { name: SUM }))
+      .getAllByRole('listitem')
+      .map((li) => li.textContent.replace(/\s/g, ' '));
+
+  it('mostra só as parcelas diferentes de zero, com sinal, e chega ao total do resumo', async () => {
+    withReconciliation({
+      people_cents: -12000,
+      budget_reserved_cents: 5000,
+      total_expense_cents: 123000,
+    });
+    const { section } = await renderDashboard();
+    await tableOf(section);
+    expect(sumRows(section)).toEqual([
+      `Total por categoria ${money(130000)}`,
+      `Contas com pessoasO que elas devem abate o que você paga. ${money(-12000)}`,
+      `Reservado em orçamentos +${money(5000)}`,
+      `Despesas no resumo do mês ${money(123000)}`,
+    ]);
+    // Na pizza, a linha da conta é também a legenda da fatia: não aparece duas vezes.
+    expect(within(section).getAllByText('Reservado em orçamentos')).toHaveLength(1);
+    expect(await axe(section)).toHaveNoViolations();
+  });
+
+  it('resto de fatura, aportes e contas com pessoas que somam aparecem com "+"', async () => {
+    withReconciliation({
+      people_cents: 7000,
+      statement_carried_in_cents: 20000,
+      goal_contributions_cents: 30000,
+      total_expense_cents: 187000,
+    });
+    const { section } = await renderDashboard();
+    await tableOf(section);
+    expect(sumRows(section).slice(1, 4)).toEqual([
+      `Contas com pessoasO que você deve a elas além do lançado neste ciclo. +${money(7000)}`,
+      `Resto de fatura do ciclo anterior +${money(20000)}`,
+      `Aportes em reservas +${money(30000)}`,
+    ]);
+  });
+
+  it('a última linha é o total de despesas de "Total do ciclo"', async () => {
+    const { section } = await renderDashboard();
+    await tableOf(section);
+    const total = /R\$ [\d.,]+$/.exec(sumRows(section).at(-1)!)![0];
+    const summary = screen.getByRole('region', { name: 'Resumo do mês' });
+    expect(summary.textContent.replace(/\s/g, ' ')).toContain(`despesas ${total}`);
+  });
+
+  it('sem diferença, a conta não aparece', async () => {
+    withReconciliation({});
+    const { section } = await renderDashboard();
+    await tableOf(section);
+    expect(within(section).queryByRole('list', { name: SUM })).not.toBeInTheDocument();
+  });
+
+  it('"Só meu" troca a conta por uma frase, e a pizza volta a ter a legenda do reservado', async () => {
+    withTotals(() => ({
+      budget_reserved_cents: 5000,
+      reconciliation: {
+        ...NO_DIFFERENCE,
+        budget_reserved_cents: 5000,
+        total_expense_cents: 135000,
+      },
+    }));
+    const { user, section } = await renderDashboard();
+    await tableOf(section);
+    const hint = 'Só a sua parte dos gastos. O resumo do mês usa o valor cheio.';
+    expect(within(section).queryByText(hint)).not.toBeInTheDocument();
+
+    await user.click(within(section).getByRole('radio', { name: 'Só meu' }));
+    expect(await within(section).findByText(hint)).toBeInTheDocument();
+    expect(within(section).queryByRole('list', { name: SUM })).not.toBeInTheDocument();
+    expect(within(section).getByText('Reservado em orçamentos')).toBeInTheDocument();
+
+    await user.click(within(section).getByRole('radio', { name: 'Barras' }));
+    await waitFor(() =>
+      expect(within(section).queryByText('Reservado em orçamentos')).not.toBeInTheDocument(),
+    );
+  });
+
+  it('nas barras e com as subcategorias agrupadas, a conta continua', async () => {
+    withReconciliation({ goal_contributions_cents: 5000, total_expense_cents: 135000 });
+    const { section } = await renderDashboard(SEED.cycles.open, '?chart=bars&group_by=parent');
+    await tableOf(section);
+    expect(sumRows(section)).toHaveLength(3);
+  });
+
+  it('com categoria negativa, as porcentagens dividem a soma das positivas', async () => {
+    withTotals((body) => ({
+      items: [
+        { ...body.items[0]!, name: 'Mercado', amount_cents: 90000, percent: 0.9 },
+        { ...body.items[1]!, name: 'Lazer', amount_cents: 30000, percent: 0.3 },
+        {
+          ...body.items[2]!,
+          category_id: null,
+          name: 'Sem categoria',
+          amount_cents: -20000,
+          percent: -0.2,
+        },
+      ],
+      total_cents: 100000,
+    }));
+    const { section } = await renderDashboard();
+    const table = await tableOf(section);
+    const lastCell = (row: HTMLElement) => within(row).getAllByRole('cell').at(-1)!.textContent;
+    expect(lastCell(rowOf(table, 'Mercado'))).toBe('75%');
+    expect(lastCell(rowOf(table, 'Lazer'))).toBe('25%');
+    expect(lastCell(rowOf(table, 'Sem categoria'))).toBe('–');
+    expect(lastCell(within(table).getAllByRole('row').at(-1)!)).toBe('');
   });
 });

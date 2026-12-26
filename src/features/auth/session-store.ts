@@ -220,8 +220,8 @@ export function createSessionStore(options: SessionStoreOptions = {}) {
       if (expiresAt === null || Date.now() >= expiresAt) await refresh();
       const me = await loadMe();
       if (current !== generation) return;
-      const { id, email, display_name, locale, timezone, email_verified_at } = me;
-      const user = { id, email, display_name, locale, timezone, email_verified_at };
+      const { id, email, display_name, locale, timezone, email_verified_at, is_demo } = me;
+      const user = { id, email, display_name, locale, timezone, email_verified_at, is_demo };
       authenticate(me, user, me.default_workspace_id);
     } catch (error) {
       if (current !== generation) return;

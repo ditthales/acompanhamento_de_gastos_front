@@ -16,8 +16,8 @@ export function useUpdateMe() {
   return useMutation({
     mutationFn: (body: UpdateMeBody) => api.patch<SessionUser>('/v1/me', body),
     onSuccess: async (user, body) => {
-      const { id, email, display_name, locale, timezone, email_verified_at } = user;
-      session.updateUser({ id, email, display_name, locale, timezone, email_verified_at });
+      const { id, email, display_name, locale, timezone, email_verified_at, is_demo } = user;
+      session.updateUser({ id, email, display_name, locale, timezone, email_verified_at, is_demo });
       const invalidations = [queryClient.invalidateQueries({ queryKey: keys.me })];
       if (body.display_name !== undefined) {
         invalidations.push(

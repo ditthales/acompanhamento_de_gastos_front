@@ -67,6 +67,7 @@ export const authHandlers: RequestHandler[] = [
       locale: 'pt-BR',
       timezone: 'America/Sao_Paulo',
       email_verified_at: null,
+      is_demo: false,
       password: body.data.password,
     };
     const ws = nextId('workspace');

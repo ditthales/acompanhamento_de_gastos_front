@@ -483,7 +483,10 @@ Alias `@/` aponta para `src/`.
   Total; os ângulos saem dos valores, porque o saldo não entra no `total_cents`. A tabela ao lado
   (chip, valor, %, total no rodapé) é a alternativa acessível ao gráfico, e cada categoria leva a
   `/ciclos/:id/lancamentos?category_id=…` (`none` para "Sem categoria"). Categoria negativa por
-  estorno fica só na tabela.
+  estorno fica só na tabela, com "–" no lugar do %, e as outras dividem a soma das positivas, como na
+  pizza (`lib/category-shares.ts`). No modo Total, `CategoryReconciliation` mostra a conta entre esse
+  total e as despesas do "Resumo do mês" (`reconciliation`, FE-147): contas com pessoas, resto de fatura,
+  aportes e reservado, só as parcelas diferentes de zero. No modo Só meu, uma frase no lugar.
 - **Contas por pessoa, no painel** (FE-043, `features/dashboard/components/PeopleReceivables.tsx`): lê
   `GET …/people-balances` (`useCyclePeopleBalances`) e mostra um cartão por pessoa com movimento no
   ciclo ou saldo anterior, na ordem do servidor. O saldo do ciclo e o "De ciclos anteriores" (só

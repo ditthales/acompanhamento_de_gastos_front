@@ -82,6 +82,13 @@
       var(--mantine-color-gray-1) 1.5px
     )
     0 0 / 4.67px 4.67px;
+
+  /* Dentro do texto da linha, na conta do total (FE-147). */
+  &[data-inline] {
+    display: inline-block;
+    margin: 0 var(--mantine-spacing-xs) 0 0;
+    vertical-align: -2px;
+  }
 }
 
 .legend {
@@ -116,6 +123,48 @@
   & td {
     border-top: 1px solid var(--mantine-color-default-border);
   }
+}
+
+/*
+ * A conta até o "Resumo do mês" (FE-147): armada como no papel, com o traço só antes do resultado. As
+ * margens são as das células da tabela, para os valores não saírem da coluna.
+ */
+.sum {
+  margin-top: var(--mantine-spacing-lg);
+  padding: 0 var(--mantine-spacing-xs);
+  font-size: var(--mantine-font-size-sm);
+}
+
+.sumTitle {
+  margin: 0 0 var(--mantine-spacing-xs);
+  font-weight: 600;
+}
+
+.sumList {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sumRow {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--mantine-spacing-md);
+  padding: 4px 0;
+
+  &[data-total] {
+    margin-top: 4px;
+    padding-top: 8px;
+    border-top: 1px solid var(--mantine-color-default-border);
+    font-weight: 600;
+  }
+}
+
+.mineHint {
+  margin: var(--mantine-spacing-sm) 0 0;
+  padding: 0 var(--mantine-spacing-xs);
+  color: var(--mantine-color-dimmed);
+  font-size: var(--mantine-font-size-sm);
 }
 
 .balance {
