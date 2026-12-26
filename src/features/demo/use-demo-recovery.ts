@@ -30,7 +30,8 @@ export function useDemoRecovery({ notFound, loaded }: { notFound: boolean; loade
     if (!recover || recovering.has(queryClient)) return;
     recovering.add(queryClient);
     toast.success(t('demo.rebuilt'));
-    queryClient.clear();
+    // Tudo menos o ciclo que falhou: sem ele no cache, a tela que está saindo o buscaria de novo.
+    queryClient.removeQueries({ predicate: ({ state }) => state.status !== 'error' });
     void navigate('/', { replace: true });
   }, [recover, queryClient, navigate]);
 
