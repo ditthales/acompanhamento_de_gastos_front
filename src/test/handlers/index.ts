@@ -6,6 +6,7 @@ import { cycleHandlers } from './cycles';
 import { goalHandlers } from './goals';
 import { installmentHandlers } from './installments';
 import { meHandlers } from './me';
+import { oauthHandlers } from './oauth';
 import { recurringHandlers } from './recurring';
 import { registerHandlers } from './registers';
 import { reportHandlers } from './reports';
@@ -35,4 +36,5 @@ export const handlers: RequestHandler[] = [
   ...settlementHandlers,
   ...reportHandlers,
   ...agentHandlers,
+  ...oauthHandlers,
 ];

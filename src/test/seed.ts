@@ -650,3 +650,21 @@ export function seedAgents(db: Db): void {
     },
   ];
 }
+
+/** Pedido do Claude à espera de resposta (FE-123): `/autorizar?request=<id>`, com o id daqui. */
+export function seedOAuthRequest(db: Db, overrides: Partial<Db['oauthRequests'][number]> = {}) {
+  const request: Db['oauthRequests'][number] = {
+    id: mockId('oauthRequest', 1),
+    workspace_id: SEED_WS,
+    client_name: 'Claude',
+    client_host: 'claude.ai',
+    redirect_host: 'claude.ai',
+    redirect_uri: 'https://claude.ai/api/mcp/auth_callback?state=abc',
+    scopes: ['finance:read'],
+    idle_days: 30,
+    expires_at: new Date(Date.now() + 10 * 60_000).toISOString(),
+    ...overrides,
+  };
+  db.oauthRequests = [request];
+  return request;
+}

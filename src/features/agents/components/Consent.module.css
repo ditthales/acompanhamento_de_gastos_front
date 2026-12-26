@@ -1,0 +1,43 @@
+.asker {
+  padding: var(--mantine-spacing-md);
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-md);
+}
+
+/* O domínio inteiro, sem cortar: o fim dele é o que diz de quem ele é. */
+.host {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 1.5rem;
+  font-weight: 650;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.details {
+  display: grid;
+  gap: var(--mantine-spacing-sm);
+  margin: 0;
+}
+
+.details > div {
+  display: grid;
+  grid-template-columns: 7.5rem minmax(0, 1fr);
+  gap: var(--mantine-spacing-sm);
+}
+
+.details dt {
+  color: var(--mantine-color-dimmed);
+}
+
+.details dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+/* Mesma largura e mesma aparência: a tela não empurra para nenhum dos dois. */
+.answers {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--mantine-spacing-sm);
+}

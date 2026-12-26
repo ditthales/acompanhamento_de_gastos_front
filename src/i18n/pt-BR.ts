@@ -104,6 +104,40 @@ export const ptBR = {
       stay: 'Voltar',
       limit: 'Você já tem 10 acessos ativos neste espaço. Revogue um para criar outro.',
     },
+    /** `/autorizar` (FE-123). */
+    consent: {
+      title: 'Autorizar um agente?',
+      unverified:
+        'Diz se chamar "{name}". O nome foi escolhido por ele; confira se o endereço acima é o que você espera.',
+      space: 'Espaço',
+      can: 'O que pode',
+      canRead: 'Ler tudo neste espaço, como lançamentos, saldos e pessoas. Não altera nada.',
+      canWrite: 'Ler e alterar tudo neste espaço, como lançamentos, saldos e pessoas.',
+      howLong: 'Por quanto tempo',
+      idle: 'Até você revogar, ou até ficar {count} dias sem uso.',
+      returnsTo: 'Você volta para',
+      thisDevice: 'um programa neste aparelho',
+      caution: 'Só autorize se foi você que começou esta conexão agora.',
+      approve: 'Autorizar',
+      refuse: 'Recusar',
+      signedInAs: 'Você entrou como {email}.',
+      approved: 'Autorizado',
+      refused: 'Recusado',
+      leaving: 'Voltando para o aplicativo…',
+      goneTitle: 'Este pedido não vale mais',
+      gone: 'Ele venceu, já foi respondido ou o link está incompleto. Volte ao aplicativo e conecte de novo.',
+      home: 'Abrir o Tudo Acertado',
+      blockedTitle: 'Você não pode autorizar este acesso',
+      noAccess:
+        'O pedido é para um espaço de que você não faz parte. Confira o endereço que você colou no aplicativo e a conta em que entrou.',
+      viewer:
+        'Seu acesso a este espaço é só de leitura. Quem pode autorizar é o dono ou quem edita o espaço.',
+      refuseAndReturn: 'Recusar e voltar ao aplicativo',
+      errorTitle: 'Não foi possível abrir o pedido',
+      unsafeTitle: 'O endereço de volta não é seguro',
+      unsafe:
+        'O aplicativo pediu para voltar a um endereço diferente do informado, e o Tudo Acertado não abriu. Se ele aparecer na lista de agentes, revogue.',
+    },
     copy: {
       action: 'Copiar',
       label: 'Copiar {name}',
