@@ -97,12 +97,12 @@ describe('Aviso da conta de demonstração (FE-148)', () => {
 });
 
 describe('O que a demonstração não muda (FE-148)', () => {
-  it('Configurações: uma frase no lugar do que é da conta; Espaço e Seus dados continuam', async () => {
+  it('Configurações: uma frase no lugar do que é da conta; o que é do espaço continua', async () => {
     asDemo();
     const { container } = renderAt('/configuracoes');
     await settings();
     expect(screen.getByText(LOCKED)).toBeVisible();
-    await waitFor(() => expect(sections()).toEqual(['Espaço', 'Seus dados']));
+    await waitFor(() => expect(sections()).toEqual(['Espaço', 'Histórico', 'Seus dados']));
     expect(await axe(container)).toHaveNoViolations();
   });
 
@@ -110,7 +110,7 @@ describe('O que a demonstração não muda (FE-148)', () => {
     renderAt('/configuracoes');
     await settings();
     expect(screen.queryByText(LOCKED)).not.toBeInTheDocument();
-    expect(sections()).toHaveLength(7);
+    expect(sections()).toHaveLength(8);
   });
 
   it.each([

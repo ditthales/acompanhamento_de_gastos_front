@@ -1,0 +1,195 @@
+/*
+ * Histórico (FE-130). Lê-se como a correção num livro de contas: o valor de antes continua ali, mais
+ * claro, ao lado do que vale agora. Os dias são blocos, como os ciclos na busca.
+ */
+.page {
+  max-width: 860px;
+}
+
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
+  gap: var(--mantine-spacing-xs);
+  align-items: start;
+}
+
+.clear {
+  grid-column: 1 / -1;
+  justify-self: start;
+}
+
+/* "Filtros" só existe no celular, onde esconde o resto. */
+.filtersToggle {
+  display: none;
+}
+
+@media (max-width: 40em) {
+  .filters {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .filtersToggle {
+    display: inline-flex;
+    justify-self: start;
+  }
+
+  .filters:not([data-open]) .collapsible {
+    display: none;
+  }
+}
+
+/* A resposta anterior, enquanto a nova não chega. */
+.days[data-stale] {
+  opacity: 0.55;
+}
+
+.day {
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-md);
+  overflow: hidden;
+}
+
+.dayName {
+  margin: 0;
+  padding: var(--mantine-spacing-xs) var(--mantine-spacing-md);
+  background: var(--mantine-color-default-hover);
+  font-size: var(--mantine-font-size-md);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.events,
+.others {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.event {
+  display: grid;
+  grid-template-columns: 3rem minmax(0, 1fr);
+  column-gap: var(--mantine-spacing-sm);
+  padding: var(--mantine-spacing-sm) var(--mantine-spacing-md);
+}
+
+.event + .event {
+  border-top: 1px solid var(--mantine-color-default-border);
+}
+
+.time {
+  font-size: var(--mantine-font-size-sm);
+  line-height: 1.6rem;
+  color: var(--mantine-color-dimmed);
+  font-variant-numeric: tabular-nums;
+}
+
+.body {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.text {
+  margin: 0;
+  line-height: 1.6rem;
+}
+
+.subject,
+.now {
+  font-weight: 600;
+}
+
+.was {
+  color: var(--mantine-color-dimmed);
+}
+
+.arrow {
+  margin-inline: 5px;
+  vertical-align: -2px;
+  color: var(--mantine-color-dimmed);
+}
+
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--mantine-spacing-md);
+  font-size: var(--mantine-font-size-sm);
+  color: var(--mantine-color-dimmed);
+}
+
+.toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  min-height: 28px;
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 500;
+  color: var(--mantine-color-anchor);
+  border-radius: var(--mantine-radius-sm);
+
+  &:focus-visible {
+    outline: 2px solid var(--mantine-primary-color-filled);
+    outline-offset: 2px;
+  }
+}
+
+.chevron {
+  transition: transform 150ms ease;
+
+  &[data-open] {
+    transform: rotate(180deg);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+}
+
+.fields {
+  display: grid;
+  gap: 2px;
+  margin: 2px 0 4px;
+  font-size: var(--mantine-font-size-sm);
+}
+
+.field {
+  display: grid;
+  grid-template-columns: minmax(7rem, 11rem) minmax(0, 1fr);
+  column-gap: var(--mantine-spacing-sm);
+
+  & dt {
+    color: var(--mantine-color-dimmed);
+  }
+
+  & dd {
+    margin: 0;
+  }
+
+  /* No celular, o valor vem logo depois do nome do campo e só desce se não couber. */
+  @media (max-width: 40em) {
+    display: flex;
+    flex-wrap: wrap;
+  }
+}
+
+.details {
+  margin-top: 4px;
+}
+
+.others {
+  display: grid;
+  gap: 6px;
+  margin-top: 6px;
+  font-size: var(--mantine-font-size-sm);
+  line-height: 1.5;
+}
+
+.loadMore {
+  align-self: center;
+}

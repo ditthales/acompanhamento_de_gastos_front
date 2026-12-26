@@ -1,4 +1,5 @@
 import type { AgentGrant, OAuthRequest } from '@/features/agents/types';
+import type { AuditEvent } from '@/features/audit/types';
 import type { Account } from '@/features/accounts/types';
 import type { MeWorkspace, Registration, Role, SessionUser } from '@/features/auth/types';
 import type { Category } from '@/features/categories/types';
@@ -138,6 +139,8 @@ export interface Db {
   /** Acessos de agentes de IA (BE-162), sem o token, como no banco. */
   agentGrants: Scoped<AgentGrant>[];
   oauthRequests: DbOAuthRequest[];
+  /** Histórico de alterações (BE-170), do mais novo para o mais antigo. Os mocks não o gravam. */
+  auditEvents: Scoped<AuditEvent>[];
 }
 
 function empty(): Db {
@@ -170,6 +173,7 @@ function empty(): Db {
     goalPlans: [],
     agentGrants: [],
     oauthRequests: [],
+    auditEvents: [],
   };
 }
 

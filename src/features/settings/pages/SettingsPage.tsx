@@ -1,5 +1,5 @@
 import { Badge, Box, Button, Group, Skeleton, Stack, Text, Title } from '@mantine/core';
-import { IconRobot } from '@tabler/icons-react';
+import { IconHistory, IconRobot } from '@tabler/icons-react';
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { errorMessage } from '@/api/errors';
@@ -19,8 +19,9 @@ import { useWorkspace } from '@/features/workspace/api';
 
 /**
  * `/configuracoes`: Perfil (nome e fuso, FE-013), Espaço (nome e moeda do workspace, FE-025),
- * Agentes de IA (FE-122), Senha e Sessões (FE-013), Seus dados e Excluir a conta (FE-114). Na conta de
- * demonstração, o que é da conta vira uma frase; Espaço e Seus dados continuam (FE-148).
+ * Agentes de IA (FE-122), Senha e Sessões (FE-013), Histórico (FE-130), Seus dados e Excluir a conta
+ * (FE-114). Na conta de demonstração, o que é da conta vira uma frase; o que é do espaço continua
+ * (FE-148).
  */
 export function SettingsPage() {
   const isDemo = useIsDemo();
@@ -175,6 +176,16 @@ export function SettingsPage() {
       )}
 
       <Can role="owner">
+        <SettingsSection title={t('audit.title')} description={t('audit.settingsDescription')}>
+          <Button
+            component={Link}
+            to="/configuracoes/historico"
+            variant="default"
+            leftSection={<IconHistory size={16} stroke={1.6} aria-hidden="true" />}
+          >
+            {t('audit.settingsLink')}
+          </Button>
+        </SettingsSection>
         <SettingsSection
           title={t('settings.export.title')}
           description={t('settings.export.description')}

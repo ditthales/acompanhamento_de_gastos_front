@@ -656,6 +656,213 @@
           }
         ]
       },
+      "AuditChangeInput": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "table": {
+            "type": "string",
+            "enum": [
+              "transactions",
+              "transaction_shares",
+              "account_statements",
+              "settlements",
+              "balance_carryovers",
+              "person_cycle_agreements",
+              "installment_plans",
+              "installment_plan_shares",
+              "recurring_templates",
+              "recurring_template_shares",
+              "cycles",
+              "budgets",
+              "budget_closures",
+              "goals",
+              "goal_cycle_plans",
+              "goal_movements"
+            ]
+          },
+          "row_id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "description": "O item alterado. Nas tabelas sem `id` próprio, o item a que a linha pertence: o lançamento, o parcelamento ou o recorrente nas partes, a pessoa no combinado, a categoria no orçamento encerrado e a reserva no aporte."
+          },
+          "action": {
+            "type": "string",
+            "enum": ["INSERT", "UPDATE", "DELETE"]
+          },
+          "item": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {},
+            "description": "O que identifica o item, mesmo que não tenha mudado: descrição, nome ou os ids de pessoa, conta, categoria e ciclo. É de quando a alteração foi feita."
+          },
+          "before": {
+            "anyOf": [
+              {
+                "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
+                "additionalProperties": {}
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Valores antes: só os campos que mudaram, ou todos os preenchidos num `DELETE`. `null` num `INSERT`."
+          },
+          "after": {
+            "anyOf": [
+              {
+                "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
+                "additionalProperties": {}
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Valores depois: só os campos que mudaram, ou todos os preenchidos num `INSERT`. `null` num `DELETE`."
+          }
+        },
+        "required": ["id", "table", "row_id", "action", "item", "before", "after"],
+        "description": "Uma linha criada, alterada ou apagada."
+      },
+      "AuditEventInput": {
+        "type": "object",
+        "properties": {
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+          },
+          "source": {
+            "type": "string",
+            "enum": ["app", "agent", "system"]
+          },
+          "user": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                  },
+                  "name": {
+                    "type": ["string", "null"]
+                  }
+                },
+                "required": ["id", "name"]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Quem fez. `name` é `null` se a conta foi apagada; `user`, se foi o sistema."
+          },
+          "agent": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                  },
+                  "name": {
+                    "type": ["string", "null"]
+                  }
+                },
+                "required": ["id", "name"]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A credencial do agente, com o nome de quando foi usada."
+          },
+          "request_id": {
+            "description": "O `X-Request-Id` da requisição.",
+            "type": ["string", "null"]
+          },
+          "changes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AuditChangeInput"
+            },
+            "description": "Na ordem em que foram gravadas."
+          }
+        },
+        "required": ["at", "source", "user", "agent", "request_id", "changes"],
+        "description": "Tudo o que uma requisição mudou.",
+        "examples": [
+          {
+            "at": "2026-12-26T18:00:00.000Z",
+            "source": "app",
+            "user": {
+              "id": "b0000000-0000-4000-8000-000000000001",
+              "name": "Thales"
+            },
+            "agent": null,
+            "request_id": "01JF3Q9X2B7Y8Z",
+            "changes": [
+              {
+                "id": 1042,
+                "table": "transactions",
+                "row_id": "f5000000-0000-4000-8000-000000000001",
+                "action": "UPDATE",
+                "item": {
+                  "description": "Mercado",
+                  "type": "expense",
+                  "cycle_id": "e4000000-0000-4000-8000-000000000001"
+                },
+                "before": {
+                  "amount_cents": 4890
+                },
+                "after": {
+                  "amount_cents": 8490
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "AuditLogInput": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AuditEventInput"
+            },
+            "description": "Do mais recente para o mais antigo."
+          },
+          "next_cursor": {
+            "description": "Cursor da próxima página; `null` na última.",
+            "type": ["string", "null"]
+          }
+        },
+        "required": ["items", "next_cursor"],
+        "description": "Uma página do histórico de alterações.",
+        "examples": [
+          {
+            "items": [],
+            "next_cursor": null
+          }
+        ]
+      },
       "RegistrationInput": {
         "type": "object",
         "properties": {
@@ -4078,6 +4285,16 @@
               },
               "additionalProperties": {}
             }
+          },
+          "audit_log": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "propertyNames": {
+                "type": "string"
+              },
+              "additionalProperties": {}
+            }
           }
         },
         "required": [
@@ -4105,7 +4322,8 @@
           "budget_closures",
           "goals",
           "goal_cycle_plans",
-          "goal_movements"
+          "goal_movements",
+          "audit_log"
         ],
         "description": "Todos os registros do espaço, um array por tabela, com os nomes das colunas do banco. Inclui arquivados (`archived_at`) e excluídos (`deleted_at`). Valores em centavos."
       },
@@ -9840,6 +10058,218 @@
           }
         ]
       },
+      "AuditChange": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "table": {
+            "type": "string",
+            "enum": [
+              "transactions",
+              "transaction_shares",
+              "account_statements",
+              "settlements",
+              "balance_carryovers",
+              "person_cycle_agreements",
+              "installment_plans",
+              "installment_plan_shares",
+              "recurring_templates",
+              "recurring_template_shares",
+              "cycles",
+              "budgets",
+              "budget_closures",
+              "goals",
+              "goal_cycle_plans",
+              "goal_movements"
+            ]
+          },
+          "row_id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "description": "O item alterado. Nas tabelas sem `id` próprio, o item a que a linha pertence: o lançamento, o parcelamento ou o recorrente nas partes, a pessoa no combinado, a categoria no orçamento encerrado e a reserva no aporte."
+          },
+          "action": {
+            "type": "string",
+            "enum": ["INSERT", "UPDATE", "DELETE"]
+          },
+          "item": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {},
+            "description": "O que identifica o item, mesmo que não tenha mudado: descrição, nome ou os ids de pessoa, conta, categoria e ciclo. É de quando a alteração foi feita."
+          },
+          "before": {
+            "anyOf": [
+              {
+                "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
+                "additionalProperties": {}
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Valores antes: só os campos que mudaram, ou todos os preenchidos num `DELETE`. `null` num `INSERT`."
+          },
+          "after": {
+            "anyOf": [
+              {
+                "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
+                "additionalProperties": {}
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Valores depois: só os campos que mudaram, ou todos os preenchidos num `INSERT`. `null` num `DELETE`."
+          }
+        },
+        "required": ["id", "table", "row_id", "action", "item", "before", "after"],
+        "additionalProperties": false,
+        "description": "Uma linha criada, alterada ou apagada."
+      },
+      "AuditEvent": {
+        "type": "object",
+        "properties": {
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+          },
+          "source": {
+            "type": "string",
+            "enum": ["app", "agent", "system"]
+          },
+          "user": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                  },
+                  "name": {
+                    "type": ["string", "null"]
+                  }
+                },
+                "required": ["id", "name"],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Quem fez. `name` é `null` se a conta foi apagada; `user`, se foi o sistema."
+          },
+          "agent": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                  },
+                  "name": {
+                    "type": ["string", "null"]
+                  }
+                },
+                "required": ["id", "name"],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A credencial do agente, com o nome de quando foi usada."
+          },
+          "request_id": {
+            "description": "O `X-Request-Id` da requisição.",
+            "type": ["string", "null"]
+          },
+          "changes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AuditChange"
+            },
+            "description": "Na ordem em que foram gravadas."
+          }
+        },
+        "required": ["at", "source", "user", "agent", "request_id", "changes"],
+        "additionalProperties": false,
+        "description": "Tudo o que uma requisição mudou.",
+        "examples": [
+          {
+            "at": "2026-12-26T18:00:00.000Z",
+            "source": "app",
+            "user": {
+              "id": "b0000000-0000-4000-8000-000000000001",
+              "name": "Thales"
+            },
+            "agent": null,
+            "request_id": "01JF3Q9X2B7Y8Z",
+            "changes": [
+              {
+                "id": 1042,
+                "table": "transactions",
+                "row_id": "f5000000-0000-4000-8000-000000000001",
+                "action": "UPDATE",
+                "item": {
+                  "description": "Mercado",
+                  "type": "expense",
+                  "cycle_id": "e4000000-0000-4000-8000-000000000001"
+                },
+                "before": {
+                  "amount_cents": 4890
+                },
+                "after": {
+                  "amount_cents": 8490
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "AuditLog": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AuditEvent"
+            },
+            "description": "Do mais recente para o mais antigo."
+          },
+          "next_cursor": {
+            "description": "Cursor da próxima página; `null` na última.",
+            "type": ["string", "null"]
+          }
+        },
+        "required": ["items", "next_cursor"],
+        "additionalProperties": false,
+        "description": "Uma página do histórico de alterações.",
+        "examples": [
+          {
+            "items": [],
+            "next_cursor": null
+          }
+        ]
+      },
       "Registration": {
         "type": "object",
         "properties": {
@@ -13331,6 +13761,16 @@
               },
               "additionalProperties": {}
             }
+          },
+          "audit_log": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "propertyNames": {
+                "type": "string"
+              },
+              "additionalProperties": {}
+            }
           }
         },
         "required": [
@@ -13358,7 +13798,8 @@
           "budget_closures",
           "goals",
           "goal_cycle_plans",
-          "goal_movements"
+          "goal_movements",
+          "audit_log"
         ],
         "additionalProperties": false,
         "description": "Todos os registros do espaço, um array por tabela, com os nomes das colunas do banco. Inclui arquivados (`archived_at`) e excluídos (`deleted_at`). Valores em centavos."
@@ -19699,6 +20140,188 @@
               "text/csv": {
                 "schema": {
                   "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/workspaces/{workspaceId}/audit-log": {
+      "get": {
+        "summary": "Histórico de alterações",
+        "tags": ["audit"],
+        "description": "Quem mudou o quê, quando e qual era o valor antes, do mais recente para o mais antigo. Cada evento junta tudo o que uma requisição mudou: fechar um ciclo é um evento, com as transferências dentro. Cobre lançamentos, partes, faturas, acertos, transferências entre ciclos, combinados, parcelamentos, recorrentes, ciclos, orçamentos e reservas; cadastros ficam de fora. Os campos têm os nomes das colunas do banco. Com `table`, `row_id`, `source` ou `user_id`, o evento traz só as alterações que passam no filtro. Só o owner pode ver, e ninguém altera nem apaga. Guarda 24 meses. Paginado por `cursor`; cursor inválido dá `400`.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "transactions",
+                  "transaction_shares",
+                  "account_statements",
+                  "settlements",
+                  "balance_carryovers",
+                  "person_cycle_agreements",
+                  "installment_plans",
+                  "installment_plan_shares",
+                  "recurring_templates",
+                  "recurring_template_shares",
+                  "cycles",
+                  "budgets",
+                  "budget_closures",
+                  "goals",
+                  "goal_cycle_plans",
+                  "goal_movements"
+                ]
+              }
+            },
+            "in": "query",
+            "name": "table",
+            "required": false,
+            "description": "Só alterações nesta tabela. Pode repetir: `?table=goals&table=goal_movements`."
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "query",
+            "name": "row_id",
+            "required": false,
+            "description": "Só alterações deste item. O `id` de um lançamento, parcelamento ou recorrente traz também as das partes dele."
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": ["app", "agent", "system"]
+            },
+            "in": "query",
+            "name": "source",
+            "required": false,
+            "description": "Só o que veio do app, de um agente ou do sistema."
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "query",
+            "name": "user_id",
+            "required": false,
+            "description": "Só o que esta pessoa fez, direto ou por um agente dela."
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "description": "A partir deste dia, no fuso de quem pede."
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "description": "Até este dia, inclusive."
+          },
+          {
+            "schema": {
+              "default": 30,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            },
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "description": "Eventos por página. Padrão 30, máximo 100."
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "description": "O `next_cursor` da página anterior."
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "workspaceId",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuditLog"
                 }
               }
             }
@@ -28984,6 +29607,10 @@
     {
       "name": "agents",
       "description": "Agentes de IA"
+    },
+    {
+      "name": "audit",
+      "description": "Histórico de alterações"
     }
   ]
 }
