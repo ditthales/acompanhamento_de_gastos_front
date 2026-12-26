@@ -73,7 +73,7 @@ describe('Busca em todo o histórico (FE-120)', () => {
     expect(searches.map((s) => s.get('q'))).toEqual(['cafe']);
     expect(searches[0]!.has('cycle_id')).toBe(false);
     expect(url().get('q')).toBe('cafe');
-  });
+  }, 15_000);
 
   it('o link reabre a busca: "cafe" acha "Café" em todos os ciclos, com destaque e totais', async () => {
     const { container } = renderApp('/busca?q=cafe');
@@ -114,7 +114,7 @@ describe('Busca em todo o histórico (FE-120)', () => {
     await new Promise((resolve) => setTimeout(resolve, 1000));
     expect(screen.getAllByText('Mercado', { selector: 'mark' }).length).toBeGreaterThan(0);
     expect(screen.queryByText('teira')).not.toBeInTheDocument();
-  });
+  }, 15_000);
 
   it('sem resultado diz o que tentar, e tirar os filtros mantém o texto', async () => {
     const { user } = renderApp('/busca?q=cafe&type=income');

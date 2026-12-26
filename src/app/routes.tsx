@@ -79,6 +79,14 @@ export const routes: RouteObject[] = [
               (m) => m.WelcomePage,
             ),
           },
+          // Sem o menu: quem chega vem de outro site, e só há uma coisa a decidir (FE-123).
+          {
+            path: 'autorizar',
+            lazy: page(
+              () => import('@/features/agents/pages/AuthorizePage'),
+              (m) => m.AuthorizePage,
+            ),
+          },
           {
             element: <Layout />,
             children: [

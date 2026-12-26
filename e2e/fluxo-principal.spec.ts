@@ -173,6 +173,10 @@ test('do cadastro ao ciclo seguinte, com a API de verdade', async ({ page, conte
       ['/cadastros/orcamentos', 'Orçamentos'],
       ['/cadastros/divisao', 'Regras de divisão'],
       ['/cadastros/recorrentes', 'Itens recorrentes'],
+      ['/busca', 'Busca'],
+      ['/comparar', 'Comparar ciclos'],
+      ['/configuracoes/agentes', 'Agentes de IA'],
+      ['/autorizar', 'Este pedido não vale mais'],
       ['/configuracoes', 'Configurações'],
     ];
     for (const [path, heading] of screens) {
@@ -195,6 +199,16 @@ test('do cadastro ao ciclo seguinte, com a API de verdade', async ({ page, conte
         expect((await pdf).suggestedFilename()).toMatch(/^extrato-mae-\d{4}-\d{2}-\d{2}\.pdf$/);
       }
     }
+  });
+
+  await test.step('a tela de autorizar não abre dentro de outra página', async () => {
+    // O cabeçalho é do proxy: sem ele, como em `vite preview`, não há o que conferir.
+    if (!process.env.E2E_BASE_URL) return;
+    // De dentro da página: só o navegador sabe chegar ao endereço de teste do CI.
+    const policy = await page.evaluate(async () =>
+      (await fetch('/autorizar')).headers.get('content-security-policy'),
+    );
+    expect(policy).toContain("frame-ancestors 'none'");
   });
 
   await test.step('um erro no navegador chega à API, sem dado pessoal', async () => {

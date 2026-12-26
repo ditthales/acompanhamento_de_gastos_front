@@ -6,3 +6,6 @@ export type AgentGrant = components['schemas']['AgentGrant'];
 /** Só a resposta da criação traz o token. */
 export type CreatedAgentGrant = components['schemas']['CreatedAgentGrant'];
 export type AgentGrantList = { items: AgentGrant[] };
+/** Pedido de acesso à espera de resposta (BE-165). O nome do aplicativo não é verificado. */
+export type OAuthRequest = components['schemas']['OAuthRequest'];
+export type OAuthConsentResult = components['schemas']['OAuthConsentResult'];

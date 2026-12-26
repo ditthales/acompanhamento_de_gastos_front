@@ -277,6 +277,11 @@ Alias `@/` aponta para `src/`.
   O token vive só no estado do `CreateTokenDialog`, que a página monta e desmonta: a mutação usa
   `gcTime: 0` e a lista nunca o recebe. O acesso por OAuth se renova a cada uso, então o prazo dele diz "se
   não for usado". `viewer` não consulta a lista (a API recusa).
+- **Autorizar um agente** (`/autorizar?request=<id>`, FE-123): a parte da pessoa no OAuth do backend (BE-165),
+  fora do `Layout` e dentro do `RequireAuth`, que passa pelo login e volta. `useConsent` responde uma vez só e
+  sai do app (`src/lib/leave-app.ts`) apenas para a URL da API, conferida por `safeReturnUrl`: `https:`, ou
+  `http:` para este aparelho, no domínio que a tela mostrou. O `frame-ancestors 'none'` do Caddy vale em
+  todas as rotas. Nos mocks, o pedido de `seedOAuthRequest` abre a tela.
 - **Lançamento de ciclo fechado** (FE-120): de qualquer tela, abre só para consulta, num `fieldset`
   desligado, com "Reabrir" no aviso (`ClosedCycleAlert`).
 - **Categorias** (`/cadastros/categorias`, FE-021): a lista lê
