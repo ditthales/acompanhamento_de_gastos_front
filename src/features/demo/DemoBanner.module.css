@@ -1,0 +1,68 @@
+/*
+ * A faixa listrada na borda é a mesma textura que, na pizza do painel, marca o que não é gasto de
+ * verdade (`hatchSwatch`): aqui, a conta inteira.
+ */
+.banner {
+  position: relative;
+  margin-bottom: var(--mantine-spacing-md);
+  padding: 10px 12px 10px 22px;
+  overflow: hidden;
+  border-radius: var(--mantine-radius-sm);
+  background: var(--mantine-color-default-hover);
+  color: var(--mantine-color-text);
+  font-size: var(--mantine-font-size-sm);
+  line-height: var(--mantine-line-height-sm);
+
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 10px;
+    background: repeating-linear-gradient(
+      45deg,
+      var(--mantine-color-gray-6) 0 3px,
+      var(--mantine-color-gray-2) 3px 6.4px
+    );
+  }
+
+  & p {
+    margin: 0;
+  }
+}
+
+.short {
+  display: none;
+
+  & summary {
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  & p {
+    margin-top: 4px;
+  }
+}
+
+/* O mesmo ponto em que o menu desce para a barra de baixo. */
+@media (max-width: 48em) {
+  /* A linha inteira é o alvo do toque. */
+  .banner {
+    padding-block: 0;
+  }
+
+  .full {
+    display: none;
+  }
+
+  .short {
+    display: block;
+
+    & summary {
+      padding-block: 10px;
+    }
+
+    & p {
+      margin: 0 0 10px;
+    }
+  }
+}

@@ -8,6 +8,7 @@ import {
 import { api } from '@/api/client';
 import { keys } from '@/api/keys';
 import { useSession } from '@/features/auth/session';
+import { useIsDemo } from '@/features/demo/use-is-demo';
 import { wsPath } from '@/features/workspace/api';
 import { addMonths } from '@/lib/dates';
 import type {
@@ -56,10 +57,15 @@ export function useAllCycles() {
   });
 }
 
-/** Um ciclo com `previous_id`/`next_id` (BE-053). `id` nulo não consulta. */
+/**
+ * Um ciclo com `previous_id`/`next_id` (BE-053). `id` nulo não consulta. Na demonstração, busca de novo
+ * ao voltar para a janela: de um dia para o outro, o ciclo pode ter sido refeito (FE-148).
+ */
 export function useCycle(id: string | null | undefined) {
   const { workspaceId: ws } = useSession();
+  const isDemo = useIsDemo();
   return useQuery({
+    refetchOnWindowFocus: isDemo,
     queryKey: keys.cycle(ws ?? '', id ?? ''),
     queryFn: ({ signal }) => api.get<CycleDetail>(cyclePath(ws!, id!), { signal }),
     enabled: ws !== null && !!id,

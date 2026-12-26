@@ -27,6 +27,15 @@ export const ptBR = {
     settings: 'Configurações',
     signOut: 'Sair',
   },
+  /** Conta de demonstração (FE-148). */
+  demo: {
+    title: 'Conta de demonstração',
+    short: 'Demonstração: dados fictícios',
+    body: 'Os dados são fictícios. Mexa à vontade: tudo volta ao original todo dia às 5h. Não escreva dados reais.',
+    locked: 'Nome, senha e acesso de agentes não mudam na conta de demonstração.',
+    home: 'Voltar para o início',
+    rebuilt: 'Os dados da demonstração foram refeitos.',
+  },
   /** `/configuracoes/agentes` (FE-122). */
   agents: {
     title: 'Agentes de IA',
@@ -2329,6 +2338,7 @@ export const ptBR = {
   apiErrors: {
     codes: {
       INVALID_TOKEN: 'Este link não vale mais. Peça outro.',
+      DEMO_ACCOUNT: 'Isso não está disponível na conta de demonstração.',
       REGISTRATION_NOT_ALLOWED: 'O cadastro é só por convite, e este não vale.',
       CYCLE_CLOSED: 'Este ciclo está fechado. Reabra o ciclo para editar.',
       DUPLICATE_NAME: 'Já existe um item com esse nome.',

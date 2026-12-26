@@ -3,6 +3,8 @@ import { Link, useSearchParams } from 'react-router';
 import { errorMessage, isApiError } from '@/api/errors';
 import { AuthFrame } from '@/features/auth/components/AuthFrame';
 import { useSession } from '@/features/auth/session';
+import { DemoNotice } from '@/features/demo/DemoNotice';
+import { useIsDemo } from '@/features/demo/use-is-demo';
 import { t } from '@/i18n/pt-BR';
 import classes from '../components/Consent.module.css';
 import { blockOf, useConsent } from '../hooks/useConsent';
@@ -17,6 +19,18 @@ const returnName = (host: string) => (isLocalHost(host) ? t('agents.consent.this
  * Autorizar e Recusar têm o mesmo peso, e nenhum vem focado.
  */
 export function AuthorizePage() {
+  // A demonstração não dá acesso a agentes: nem busca o pedido (FE-148).
+  if (useIsDemo()) {
+    return (
+      <AuthFrame title={t('agents.title')} focusTitle>
+        <DemoNotice homeLink />
+      </AuthFrame>
+    );
+  }
+  return <Consent />;
+}
+
+function Consent() {
   const [params] = useSearchParams();
   const { request, blocked, answer, failure, unsafe, respond } = useConsent(params.get('request'));
 
