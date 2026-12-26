@@ -1308,6 +1308,126 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/v1/workspaces/{workspaceId}/audit-log': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Histórico de alterações
+     * @description Quem mudou o quê, quando e qual era o valor antes, do mais recente para o mais antigo. Cada evento junta tudo o que uma requisição mudou: fechar um ciclo é um evento, com as transferências dentro. Cobre lançamentos, partes, faturas, acertos, transferências entre ciclos, combinados, parcelamentos, recorrentes, ciclos, orçamentos e reservas; cadastros ficam de fora. Os campos têm os nomes das colunas do banco. Com `table`, `row_id`, `source` ou `user_id`, o evento traz só as alterações que passam no filtro. Só o owner pode ver, e ninguém altera nem apaga. Guarda 24 meses. Paginado por `cursor`; cursor inválido dá `400`.
+     */
+    get: {
+      parameters: {
+        query?: {
+          /** @description Só alterações nesta tabela. Pode repetir: `?table=goals&table=goal_movements`. */
+          table?: (
+            | 'transactions'
+            | 'transaction_shares'
+            | 'account_statements'
+            | 'settlements'
+            | 'balance_carryovers'
+            | 'person_cycle_agreements'
+            | 'installment_plans'
+            | 'installment_plan_shares'
+            | 'recurring_templates'
+            | 'recurring_template_shares'
+            | 'cycles'
+            | 'budgets'
+            | 'budget_closures'
+            | 'goals'
+            | 'goal_cycle_plans'
+            | 'goal_movements'
+          )[];
+          /** @description Só alterações deste item. O `id` de um lançamento, parcelamento ou recorrente traz também as das partes dele. */
+          row_id?: string;
+          /** @description Só o que veio do app, de um agente ou do sistema. */
+          source?: 'app' | 'agent' | 'system';
+          /** @description Só o que esta pessoa fez, direto ou por um agente dela. */
+          user_id?: string;
+          /** @description A partir deste dia, no fuso de quem pede. */
+          from?: string;
+          /** @description Até este dia, inclusive. */
+          to?: string;
+          /** @description Eventos por página. Padrão 30, máximo 100. */
+          limit?: number;
+          /** @description O `next_cursor` da página anterior. */
+          cursor?: string;
+        };
+        header?: never;
+        path: {
+          workspaceId: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Default Response */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['AuditLog'];
+          };
+        };
+        /** @description Default Response */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        429: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/v1/workspaces/{workspaceId}/people': {
     parameters: {
       query?: never;
@@ -9176,6 +9296,114 @@ export interface components {
       /** @description Aparece só nesta resposta. O servidor guarda apenas o hash. */
       token: string;
     };
+    /** @description Uma linha criada, alterada ou apagada. */
+    AuditChangeInput: {
+      id: number;
+      /** @enum {string} */
+      table:
+        | 'transactions'
+        | 'transaction_shares'
+        | 'account_statements'
+        | 'settlements'
+        | 'balance_carryovers'
+        | 'person_cycle_agreements'
+        | 'installment_plans'
+        | 'installment_plan_shares'
+        | 'recurring_templates'
+        | 'recurring_template_shares'
+        | 'cycles'
+        | 'budgets'
+        | 'budget_closures'
+        | 'goals'
+        | 'goal_cycle_plans'
+        | 'goal_movements';
+      /**
+       * Format: uuid
+       * @description O item alterado. Nas tabelas sem `id` próprio, o item a que a linha pertence: o lançamento, o parcelamento ou o recorrente nas partes, a pessoa no combinado, a categoria no orçamento encerrado e a reserva no aporte.
+       */
+      row_id: string;
+      /** @enum {string} */
+      action: 'INSERT' | 'UPDATE' | 'DELETE';
+      /** @description O que identifica o item, mesmo que não tenha mudado: descrição, nome ou os ids de pessoa, conta, categoria e ciclo. É de quando a alteração foi feita. */
+      item: {
+        [key: string]: unknown;
+      };
+      /** @description Valores antes: só os campos que mudaram, ou todos os preenchidos num `DELETE`. `null` num `INSERT`. */
+      before: {
+        [key: string]: unknown;
+      } | null;
+      /** @description Valores depois: só os campos que mudaram, ou todos os preenchidos num `INSERT`. `null` num `DELETE`. */
+      after: {
+        [key: string]: unknown;
+      } | null;
+    };
+    /**
+     * @description Tudo o que uma requisição mudou.
+     * @example {
+     *       "at": "2026-12-26T18:00:00.000Z",
+     *       "source": "app",
+     *       "user": {
+     *         "id": "b0000000-0000-4000-8000-000000000001",
+     *         "name": "Thales"
+     *       },
+     *       "agent": null,
+     *       "request_id": "01JF3Q9X2B7Y8Z",
+     *       "changes": [
+     *         {
+     *           "id": 1042,
+     *           "table": "transactions",
+     *           "row_id": "f5000000-0000-4000-8000-000000000001",
+     *           "action": "UPDATE",
+     *           "item": {
+     *             "description": "Mercado",
+     *             "type": "expense",
+     *             "cycle_id": "e4000000-0000-4000-8000-000000000001"
+     *           },
+     *           "before": {
+     *             "amount_cents": 4890
+     *           },
+     *           "after": {
+     *             "amount_cents": 8490
+     *           }
+     *         }
+     *       ]
+     *     }
+     */
+    AuditEventInput: {
+      /** Format: date-time */
+      at: string;
+      /** @enum {string} */
+      source: 'app' | 'agent' | 'system';
+      /** @description Quem fez. `name` é `null` se a conta foi apagada; `user`, se foi o sistema. */
+      user: {
+        /** Format: uuid */
+        id: string;
+        name: string | null;
+      } | null;
+      /** @description A credencial do agente, com o nome de quando foi usada. */
+      agent: {
+        /** Format: uuid */
+        id: string;
+        name: string | null;
+      } | null;
+      /** @description O `X-Request-Id` da requisição. */
+      request_id: string | null;
+      /** @description Na ordem em que foram gravadas. */
+      changes: components['schemas']['AuditChangeInput'][];
+    };
+    /**
+     * @description Uma página do histórico de alterações.
+     * @example {
+     *       "items": [],
+     *       "next_cursor": null
+     *     }
+     */
+    AuditLogInput: {
+      /** @description Do mais recente para o mais antigo. */
+      items: components['schemas']['AuditEventInput'][];
+      /** @description Cursor da próxima página; `null` na última. */
+      next_cursor: string | null;
+    };
     /**
      * @example {
      *       "mode": "invite"
@@ -10767,6 +10995,9 @@ export interface components {
         [key: string]: unknown;
       }[];
       goal_movements: {
+        [key: string]: unknown;
+      }[];
+      audit_log: {
         [key: string]: unknown;
       }[];
     };
@@ -13368,6 +13599,114 @@ export interface components {
       /** @description Aparece só nesta resposta. O servidor guarda apenas o hash. */
       token: string;
     };
+    /** @description Uma linha criada, alterada ou apagada. */
+    AuditChange: {
+      id: number;
+      /** @enum {string} */
+      table:
+        | 'transactions'
+        | 'transaction_shares'
+        | 'account_statements'
+        | 'settlements'
+        | 'balance_carryovers'
+        | 'person_cycle_agreements'
+        | 'installment_plans'
+        | 'installment_plan_shares'
+        | 'recurring_templates'
+        | 'recurring_template_shares'
+        | 'cycles'
+        | 'budgets'
+        | 'budget_closures'
+        | 'goals'
+        | 'goal_cycle_plans'
+        | 'goal_movements';
+      /**
+       * Format: uuid
+       * @description O item alterado. Nas tabelas sem `id` próprio, o item a que a linha pertence: o lançamento, o parcelamento ou o recorrente nas partes, a pessoa no combinado, a categoria no orçamento encerrado e a reserva no aporte.
+       */
+      row_id: string;
+      /** @enum {string} */
+      action: 'INSERT' | 'UPDATE' | 'DELETE';
+      /** @description O que identifica o item, mesmo que não tenha mudado: descrição, nome ou os ids de pessoa, conta, categoria e ciclo. É de quando a alteração foi feita. */
+      item: {
+        [key: string]: unknown;
+      };
+      /** @description Valores antes: só os campos que mudaram, ou todos os preenchidos num `DELETE`. `null` num `INSERT`. */
+      before: {
+        [key: string]: unknown;
+      } | null;
+      /** @description Valores depois: só os campos que mudaram, ou todos os preenchidos num `INSERT`. `null` num `DELETE`. */
+      after: {
+        [key: string]: unknown;
+      } | null;
+    };
+    /**
+     * @description Tudo o que uma requisição mudou.
+     * @example {
+     *       "at": "2026-12-26T18:00:00.000Z",
+     *       "source": "app",
+     *       "user": {
+     *         "id": "b0000000-0000-4000-8000-000000000001",
+     *         "name": "Thales"
+     *       },
+     *       "agent": null,
+     *       "request_id": "01JF3Q9X2B7Y8Z",
+     *       "changes": [
+     *         {
+     *           "id": 1042,
+     *           "table": "transactions",
+     *           "row_id": "f5000000-0000-4000-8000-000000000001",
+     *           "action": "UPDATE",
+     *           "item": {
+     *             "description": "Mercado",
+     *             "type": "expense",
+     *             "cycle_id": "e4000000-0000-4000-8000-000000000001"
+     *           },
+     *           "before": {
+     *             "amount_cents": 4890
+     *           },
+     *           "after": {
+     *             "amount_cents": 8490
+     *           }
+     *         }
+     *       ]
+     *     }
+     */
+    AuditEvent: {
+      /** Format: date-time */
+      at: string;
+      /** @enum {string} */
+      source: 'app' | 'agent' | 'system';
+      /** @description Quem fez. `name` é `null` se a conta foi apagada; `user`, se foi o sistema. */
+      user: {
+        /** Format: uuid */
+        id: string;
+        name: string | null;
+      } | null;
+      /** @description A credencial do agente, com o nome de quando foi usada. */
+      agent: {
+        /** Format: uuid */
+        id: string;
+        name: string | null;
+      } | null;
+      /** @description O `X-Request-Id` da requisição. */
+      request_id: string | null;
+      /** @description Na ordem em que foram gravadas. */
+      changes: components['schemas']['AuditChange'][];
+    };
+    /**
+     * @description Uma página do histórico de alterações.
+     * @example {
+     *       "items": [],
+     *       "next_cursor": null
+     *     }
+     */
+    AuditLog: {
+      /** @description Do mais recente para o mais antigo. */
+      items: components['schemas']['AuditEvent'][];
+      /** @description Cursor da próxima página; `null` na última. */
+      next_cursor: string | null;
+    };
     /**
      * @example {
      *       "mode": "invite"
@@ -14989,6 +15328,9 @@ export interface components {
         [key: string]: unknown;
       }[];
       goal_movements: {
+        [key: string]: unknown;
+      }[];
+      audit_log: {
         [key: string]: unknown;
       }[];
     };

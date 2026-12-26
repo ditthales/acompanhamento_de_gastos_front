@@ -1,4 +1,5 @@
 import type { AuthResponse, MeResponse } from '@/features/auth/types';
+import type { AuditChange, AuditEvent } from '@/features/audit/types';
 import type { Db, DbGoal } from './db';
 import {
   EXAMPLE_USER_ID,
@@ -670,4 +671,190 @@ export function seedOAuthRequest(db: Db, overrides: Partial<Db['oauthRequests'][
   };
   db.oauthRequests = [request];
   return request;
+}
+
+type ChangeInput = Pick<AuditChange, 'table' | 'action' | 'row_id' | 'item'> &
+  Partial<Pick<AuditChange, 'before' | 'after'>>;
+
+let auditId = 9000;
+/** Uma linha do histórico, com `before` e `after` nulos se não vierem. */
+export const auditChange = (change: ChangeInput): AuditChange => ({
+  id: auditId--,
+  before: null,
+  after: null,
+  ...change,
+});
+
+/** Um evento do histórico feito pela Ana no app, mudado por `fields`. */
+export const auditEvent = (
+  changes: ChangeInput[],
+  { at = '2026-12-20T17:32:00Z', ...fields }: Partial<Omit<AuditEvent, 'changes'>> = {},
+): AuditEvent => ({
+  at,
+  source: 'app',
+  user: { id: SEED.user, name: 'Ana' },
+  agent: null,
+  request_id: 'mock',
+  ...fields,
+  changes: changes.map(auditChange),
+});
+
+/**
+ * Histórico (FE-130) de alguns dias: valor corrigido, vários campos de uma vez, ciclo fechado com o que
+ * passou adiante, parcelamento, fatura, outra pessoa, um agente, o sistema e um lançamento excluído. Fica
+ * fora do `seed`; no navegador, entra junto com ele.
+ */
+export function seedAudit(db: Db): void {
+  const { cycles, accounts, people } = SEED;
+  const market = {
+    table: 'transactions',
+    row_id: mockId('transaction', 2),
+    item: { description: 'Mercado', type: 'expense', cycle_id: cycles.open },
+  } as const;
+  const bia = { id: mockId('user', 2), name: 'Bia' };
+  const at = (days: number, time: string) => `${daysFromNow(-days).slice(0, 10)}T${time}:00Z`;
+  const carried = (person_id: string | null, account_id: string | null, amount_cents: number) => {
+    const link = { from_cycle_id: cycles.closed, to_cycle_id: cycles.open };
+    return {
+      table: 'balance_carryovers',
+      action: 'INSERT',
+      row_id: mockId('statement', 70),
+      item: { person_id, account_id, ...link },
+      after: { ...(person_id ? { person_id } : { account_id }), ...link, amount_cents },
+    } as const;
+  };
+  const installment = (n: number, cycle_id: string) =>
+    ({
+      table: 'transactions',
+      action: 'INSERT',
+      row_id: mockId('transaction', 70 + n),
+      item: { description: 'Geladeira', type: 'expense', cycle_id },
+      after: {
+        description: 'Geladeira',
+        type: 'expense',
+        cycle_id,
+        account_id: accounts.nubank,
+        amount_cents: 32000,
+        installment_number: n,
+        occurred_on: '2026-12-15',
+      },
+    }) as const;
+
+  db.auditEvents = [
+    auditEvent(
+      [
+        {
+          ...market,
+          action: 'UPDATE',
+          before: { amount_cents: 4890 },
+          after: { amount_cents: 45230 },
+        },
+      ],
+      { at: at(0, '03:12') },
+    ),
+    auditEvent(
+      [
+        {
+          ...market,
+          action: 'UPDATE',
+          before: { category_id: cat(4), due_date: null, notes: null },
+          after: { category_id: cat(1), due_date: '2027-01-12', notes: 'Compras da ceia' },
+        },
+        {
+          table: 'transaction_shares',
+          action: 'INSERT',
+          row_id: market.row_id,
+          item: { person_id: people.partner, description: 'Mercado' },
+          after: { person_id: people.partner, amount_cents: 2000 },
+        },
+      ],
+      { at: at(0, '03:05') },
+    ),
+    auditEvent(
+      [
+        carried(CARRIED_PERSON, null, 90000),
+        carried(people.mother, null, 42650),
+        carried(null, accounts.inter, 15000),
+        {
+          table: 'cycles',
+          action: 'UPDATE',
+          row_id: cycles.closed,
+          item: { label: 'nov-dez-26' },
+          before: { status: 'open', closed_at: null },
+          after: { status: 'closed', closed_at: at(1, '22:40') },
+        },
+      ],
+      { at: at(1, '22:40') },
+    ),
+    auditEvent(
+      [
+        {
+          table: 'installment_plans',
+          action: 'INSERT',
+          row_id: mockId('plan', 70),
+          item: { description: 'Geladeira', type: 'expense' },
+          after: {
+            description: 'Geladeira',
+            type: 'expense',
+            account_id: accounts.nubank,
+            category_id: cat(2),
+            installments_count: 10,
+            installment_amount_cents: 32000,
+            first_reference_month: '2026-12-01',
+          },
+        },
+        installment(1, cycles.open),
+        installment(2, cycles.planned),
+      ],
+      { at: at(1, '15:20'), user: bia },
+    ),
+    auditEvent(
+      [
+        {
+          table: 'account_statements',
+          action: 'UPDATE',
+          row_id: mockId('statement', 2),
+          item: { account_id: accounts.nubank, cycle_id: cycles.closed },
+          before: { settled_at: null, settled_amount_cents: null },
+          after: { settled_at: at(4, '13:02'), settled_amount_cents: 277175 },
+        },
+      ],
+      { at: at(4, '13:02') },
+    ),
+    auditEvent(
+      [
+        {
+          table: 'budgets',
+          action: 'UPDATE',
+          row_id: mockId('statement', 71),
+          item: { category_id: cat(1), cycle_id: null },
+          before: { amount_cents: 40000 },
+          after: { amount_cents: 50000 },
+        },
+      ],
+      {
+        at: at(4, '12:48'),
+        source: 'agent',
+        agent: { id: mockId('agentGrant', 1), name: 'Claude' },
+      },
+    ),
+    auditEvent(
+      [
+        {
+          table: 'transactions',
+          action: 'DELETE',
+          row_id: mockId('transaction', 80),
+          item: { description: 'Cinema', type: 'expense', cycle_id: cycles.closed },
+          before: {
+            description: 'Cinema',
+            type: 'expense',
+            cycle_id: cycles.closed,
+            amount_cents: 6400,
+            occurred_on: '2026-11-22',
+          },
+        },
+      ],
+      { at: at(6, '06:00'), source: 'system', user: null },
+    ),
+  ].map((event) => ({ ...event, workspace_id: SEED_WS }));
 }

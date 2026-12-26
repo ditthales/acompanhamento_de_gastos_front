@@ -1,6 +1,9 @@
-import { Modal, Skeleton, Stack, Text } from '@mantine/core';
+import { Anchor, Modal, Skeleton, Stack, Text } from '@mantine/core';
 import { useMediaQuery } from '@mantine/hooks';
-import { useSearchParams } from 'react-router';
+import { IconHistory } from '@tabler/icons-react';
+import { Link, useSearchParams } from 'react-router';
+import { itemHistoryPath } from '@/features/audit/lib/audit-filters';
+import { Can } from '@/features/auth/guards';
 import { NEW_CYCLE_DIALOG } from '@/features/cycles/components/NewCycleDialog';
 import { useCycle } from '@/features/cycles/api';
 import { useSelectedCycle } from '@/features/cycles/selected-cycle';
@@ -13,6 +16,7 @@ import { errorMessage, isApiError } from '@/api/errors';
 import { t } from '@/i18n/pt-BR';
 import { useTransaction } from '../hooks/useTransaction';
 import { TransactionForm, type TransactionPrefill } from './TransactionForm';
+import classes from './TransactionForm.module.css';
 
 /** `?dialog=lancamento` abre o lançamento rápido de qualquer tela (FE-051). */
 export const NEW_TRANSACTION_DIALOG = 'lancamento';
@@ -117,14 +121,27 @@ export function TransactionDialog() {
         </Stack>
       )}
       {editId && detail.data && !cycle.isPending && (
-        <TransactionForm
-          key={detail.data.id}
-          transaction={detail.data}
-          defaultCycleId={detail.data.cycle_id}
-          readOnlyCycle={cycle.data?.status === 'closed' ? cycle.data : undefined}
-          onClose={close}
-          onCreateCycle={() => undefined}
-        />
+        <>
+          <TransactionForm
+            key={detail.data.id}
+            transaction={detail.data}
+            defaultCycleId={detail.data.cycle_id}
+            readOnlyCycle={cycle.data?.status === 'closed' ? cycle.data : undefined}
+            onClose={close}
+            onCreateCycle={() => undefined}
+          />
+          <Can role="owner">
+            <Anchor
+              component={Link}
+              to={itemHistoryPath(detail.data.id)}
+              size="sm"
+              className={classes.history}
+            >
+              <IconHistory size={16} stroke={1.6} aria-hidden="true" />
+              {t('audit.transactionLink')}
+            </Anchor>
+          </Can>
+        </>
       )}
       {dialog === NEW_TRANSACTION_DIALOG && (
         <TransactionForm

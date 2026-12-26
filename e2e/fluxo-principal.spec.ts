@@ -176,6 +176,7 @@ test('do cadastro ao ciclo seguinte, com a API de verdade', async ({ page, conte
       ['/busca', 'Busca'],
       ['/comparar', 'Comparar ciclos'],
       ['/configuracoes/agentes', 'Agentes de IA'],
+      ['/configuracoes/historico', 'Histórico'],
       ['/autorizar', 'Este pedido não vale mais'],
       ['/configuracoes', 'Configurações'],
     ];

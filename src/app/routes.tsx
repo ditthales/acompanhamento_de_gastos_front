@@ -247,6 +247,13 @@ export const routes: RouteObject[] = [
                       (m) => m.AgentsPage,
                     ),
                   },
+                  {
+                    path: 'configuracoes/historico',
+                    lazy: page(
+                      () => import('@/features/audit/pages/AuditPage'),
+                      (m) => m.AuditPage,
+                    ),
+                  },
                   { path: '*', element: <NotFoundPage /> },
                 ],
               },

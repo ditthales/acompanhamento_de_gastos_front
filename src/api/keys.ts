@@ -59,6 +59,8 @@ export const keys = {
   recurring: (ws: string) => ['ws', ws, 'recurring-templates'] as const,
   /** Acessos de agentes de IA (BE-162). Nunca o token. */
   agentGrants: (ws: string) => ['ws', ws, 'agent-grants'] as const,
+  /** Histórico de alterações (BE-170). */
+  auditLog: (ws: string, f: object) => ['ws', ws, 'audit-log', f] as const,
   settlements: (ws: string, f: object) => ['ws', ws, 'settlements', f] as const,
 };
 
