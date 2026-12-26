@@ -266,6 +266,12 @@ Alias `@/` aponta para `src/`.
   (`readSearchFilters`). Os grupos seguem a ordem dos ciclos (`groupByCycle`, com os nomes de
   `useAllCycles`), e só o total do topo é mostrado, porque o do grupo não vem da API. O destaque
   (`src/lib/highlight.ts`) compara sem acento e devolve posições do texto original.
+- **Comparar ciclos** (`/comparar`, FE-121): receitas, despesas e categorias de 6 a 24 ciclos, tudo de uma
+  chamada só (`GET {ws}/reports/cycles`, chave abaixo de `cycles`). Período, "Só meu", agrupamento e a
+  categoria do gráfico moram na URL (`readCompareParams`); os "últimos" só trazem ciclos já começados, e o
+  intervalo de meses traz também os planejados, listrados. A tabela tem todos os números do gráfico, e cada
+  valor abre os lançamentos já filtrados. O destaque (`lib/change.ts`) compara o ciclo atual com a média.
+  Nos mocks, os dez ciclos a mais vêm de `seedHistory`, que só entra no navegador.
 - **Lançamento de ciclo fechado** (FE-120): de qualquer tela, abre só para consulta, num `fieldset`
   desligado, com "Reabrir" no aviso (`ClosedCycleAlert`).
 - **Categorias** (`/cadastros/categorias`, FE-021): a lista lê

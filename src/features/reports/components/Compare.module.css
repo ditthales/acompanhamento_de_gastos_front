@@ -1,0 +1,235 @@
+/*
+ * Comparar ciclos (FE-121). Verde e laranja passam no validador de daltonismo nos dois temas, mas a
+ * leitura não depende deles: receita é linha com pontos, despesa é coluna e planejado é listrado.
+ */
+.page {
+  --income: light-dark(#099268, #0ca678);
+  --expense: #e8590c;
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--mantine-spacing-sm);
+}
+
+.body[data-stale] {
+  opacity: 0.55;
+}
+
+.sectionTitle {
+  margin: 0 0 var(--mantine-spacing-xs);
+  font-size: var(--mantine-font-size-lg);
+  font-weight: 600;
+}
+
+.swatch {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+}
+
+/* Destaques: frases lado a lado, sem cartão. */
+.changes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+  gap: var(--mantine-spacing-sm) var(--mantine-spacing-lg);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.change {
+  display: flex;
+  gap: 8px;
+  font-variant-numeric: tabular-nums;
+
+  & .swatch {
+    margin-top: 6px;
+  }
+}
+
+.changeText {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: var(--mantine-font-size-sm);
+  color: var(--mantine-color-dimmed);
+}
+
+.chart {
+  min-width: 0;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px var(--mantine-spacing-md);
+  margin: 0 0 var(--mantine-spacing-xs);
+  padding: 0;
+  list-style: none;
+  font-size: var(--mantine-font-size-sm);
+
+  & li {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+}
+
+.barKey,
+.plannedKey {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+}
+
+.plannedKey {
+  background: repeating-linear-gradient(45deg, currentcolor 0 2px, transparent 2px 4.2px);
+}
+
+.lineKey {
+  position: relative;
+  width: 20px;
+  height: 2px;
+  background: var(--income);
+
+  &::after {
+    content: '';
+    position: absolute;
+    top: -3px;
+    left: 6px;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--income);
+  }
+}
+
+.averageKey {
+  width: 20px;
+  border-top: 2px dashed var(--mantine-color-dimmed);
+}
+
+.tick {
+  font-size: 12px;
+  fill: var(--mantine-color-dimmed);
+}
+
+.tickNet {
+  fill: var(--mantine-color-text);
+  font-weight: 500;
+}
+
+.tooltip {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 11rem;
+  padding: 6px 10px;
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-sm);
+  background: var(--mantine-color-body);
+  box-shadow: var(--mantine-shadow-xs);
+  font-size: var(--mantine-font-size-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.tooltipTitle {
+  font-weight: 500;
+}
+
+.tooltipRow {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--mantine-spacing-md);
+}
+
+.matrix {
+  font-variant-numeric: tabular-nums;
+
+  & [data-planned] {
+    font-style: italic;
+    color: var(--mantine-color-dimmed);
+  }
+
+  & tr[data-selected] > * {
+    background: var(--mantine-color-default-hover);
+  }
+}
+
+.num {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.zero {
+  color: var(--mantine-color-dimmed);
+}
+
+/* Fica parada enquanto os ciclos rolam. */
+.sticky {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  min-width: 8rem;
+  max-width: 11rem;
+  background: var(--mantine-color-body);
+  box-shadow: 1px 0 0 var(--mantine-color-default-border);
+  font-weight: 500;
+}
+
+.status {
+  display: block;
+  font-size: var(--mantine-font-size-xs);
+  font-weight: 500;
+  color: var(--mantine-color-dimmed);
+}
+
+/* O total do ciclo, separado das categorias por um filete mais forte. */
+.flowRows {
+  border-bottom: 2px solid var(--mantine-color-default-border);
+}
+
+.categoryButton {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  border-radius: var(--mantine-radius-sm);
+  font-size: inherit;
+  font-weight: inherit;
+
+  &:hover .categoryName {
+    text-decoration: underline;
+  }
+
+  &[aria-pressed='true'] {
+    font-weight: 700;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--mantine-primary-color-filled);
+    outline-offset: 2px;
+  }
+}
+
+.categoryName {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.note {
+  max-width: 70ch;
+  margin: var(--mantine-spacing-xs) 0 0;
+  font-size: var(--mantine-font-size-sm);
+  color: var(--mantine-color-dimmed);
+}
+
+/* Ao rolar até o gráfico, o título não fica atrás do cabeçalho nem da barra de baixo. */
+.chartSection {
+  scroll-margin-block: 80px;
+}
