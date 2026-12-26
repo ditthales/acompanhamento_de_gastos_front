@@ -161,6 +161,10 @@ describe('Combinar valor (FE-083)', () => {
       expect(incomes).toHaveTextContent(`faltam ${money(140000)} de ${money(230000)}`),
     );
     await waitFor(() => expect(income).toHaveTextContent(money(140000 + 2350)));
+    // O resto sai das receitas do ciclo e aparece à parte (FE-146).
+    expect(summary).toHaveTextContent(
+      `${money(90000)} ficam para o próximo ciclo, pelo que foi combinado.`,
+    );
 
     await user.click(
       within(await card('Parceira')).getByRole('button', {
@@ -170,6 +174,7 @@ describe('Combinar valor (FE-083)', () => {
     await waitFor(async () => expect(await card('Parceira')).not.toHaveTextContent('Combinado'));
     expect(calls[1]?.method).toBe('DELETE');
     await waitFor(() => expect(income).toHaveTextContent(money(230000 + 2350)));
+    expect(summary).not.toHaveTextContent('ficam para o próximo ciclo');
     // "Desfazer" combina o mesmo valor de novo.
     await user.click(await screen.findByRole('button', { name: 'Desfazer' }));
     await waitFor(async () =>

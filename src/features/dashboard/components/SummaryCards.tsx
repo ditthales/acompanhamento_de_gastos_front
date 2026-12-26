@@ -8,7 +8,7 @@ import classes from './SummaryCards.module.css';
 
 /**
  * Resumo do mês (FE-040): A receber − A pagar = Saldo projetado (BE-058), mais os totais do
- * ciclo e quantos itens do checklist já foram pagos. Os valores vêm prontos do servidor; a
+ * ciclo, o que passou do combinado para o próximo (FE-146) e quantos itens do checklist já foram pagos. Os valores vêm prontos do servidor; a
  * invalidação do ciclo (`invalidateCycle`) atualiza tudo depois de marcar um item.
  */
 export function SummaryCards({ cycleId }: { cycleId: string }) {
@@ -80,8 +80,13 @@ export function SummaryCards({ cycleId }: { cycleId: string }) {
                 income: formatMoney(s.total_income_cents),
                 expense: formatMoney(s.total_expense_cents),
               })}
+          {s.deferred_income_cents > 0 && (
+            <span className={classes.note}>
+              {t('dashboard.summary.deferred', { value: formatMoney(s.deferred_income_cents) })}
+            </span>
+          )}
           {s.budget_reserved_cents > 0 && (
-            <span className={classes.reserved}>
+            <span className={classes.note}>
               {t('dashboard.summary.reserved', { value: formatMoney(s.budget_reserved_cents) })}
             </span>
           )}

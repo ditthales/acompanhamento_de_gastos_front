@@ -28,6 +28,7 @@ const cycle = (overrides: Partial<Cycle>): Cycle => ({
   balance_cents: 0,
   agreed_cents: null,
   forecast_in_cents: 0,
+  deferred_cents: 0,
   pending_cents: 0,
   ...overrides,
 });
