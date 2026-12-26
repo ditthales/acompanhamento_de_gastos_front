@@ -45,6 +45,7 @@ describe('balanceLines (FE-084)', () => {
 type Cycle = PersonBalances['cycles'][number];
 const cycle = (month: number, status: Cycle['status'], amounts: Partial<Cycle> = {}): Cycle => ({
   ...zero,
+  deferred_cents: 0,
   cycle_id: `c${month}`,
   label: `m${month}`,
   reference_month: `2026-${String(month).padStart(2, '0')}-01`,

@@ -9939,6 +9939,7 @@ export interface components {
      *       "projected_balance_cents": 270000,
      *       "total_income_cents": 1400000,
      *       "total_expense_cents": 1210000,
+     *       "deferred_income_cents": 0,
      *       "budget_reserved_cents": 8000,
      *       "pending_count": 9,
      *       "items_count": 17
@@ -9953,10 +9954,12 @@ export interface components {
       pending_expense_cents: number;
       /** @description `pending_income_cents − pending_expense_cents`. */
       projected_balance_cents: number;
-      /** @description Todas as receitas do ciclo, recebidas ou não. */
+      /** @description As receitas do ciclo, recebidas ou não. De quem combinou um valor, conta o que já pagou mais o que falta do combinado: o resto está em `deferred_income_cents`. */
       total_income_cents: number;
       /** @description Todas as despesas do ciclo, pagas ou não. */
       total_expense_cents: number;
+      /** @description O que passa dos valores combinados e fica para o próximo ciclo. Não está nas receitas acima. */
+      deferred_income_cents: number;
       /** @description O que falta gastar dos orçamentos abertos. Já está nas despesas acima. */
       budget_reserved_cents: number;
       /** @description Itens do checklist ainda não quitados. */
@@ -10072,6 +10075,10 @@ export interface components {
       owed_cents: number;
       /** @description O que já foi acertado no ciclo: o que ela pagou menos o que eu paguei a ela. */
       settled_cents: number;
+      /** @description O que ela já me pagou no ciclo: acertos e receitas com ela. */
+      received_cents: number;
+      /** @description O que passa do combinado e fica previsto no próximo ciclo. Não foi recebido; 0 sem combinado. */
+      deferred_cents: number;
       /** @description Quanto a pessoa combinou pagar no ciclo; `null` sem combinado. */
       agreed_cents: number | null;
       /** @description Saldo que veio de um ciclo fechado; já está em `amount_cents`. */
@@ -10107,6 +10114,10 @@ export interface components {
       owed_cents: number;
       /** @description O que já foi acertado no ciclo: o que ela pagou menos o que eu paguei a ela. */
       settled_cents: number;
+      /** @description O que ela já me pagou no ciclo: acertos e receitas com ela. */
+      received_cents: number;
+      /** @description O que passa do combinado e fica previsto no próximo ciclo. Não foi recebido; 0 sem combinado. */
+      deferred_cents: number;
       /** @description Quanto a pessoa combinou pagar no ciclo; `null` sem combinado. */
       agreed_cents: number | null;
       /** @description Saldo que veio de um ciclo fechado; já está em `amount_cents`. */
@@ -10502,6 +10513,7 @@ export interface components {
      *           "balance_cents": 48210,
      *           "agreed_cents": null,
      *           "forecast_in_cents": 0,
+     *           "deferred_cents": 0,
      *           "pending_cents": 48210,
      *           "previous_balance_cents": 50000
      *         },
@@ -10518,6 +10530,7 @@ export interface components {
      *           "balance_cents": 31540,
      *           "agreed_cents": null,
      *           "forecast_in_cents": 0,
+     *           "deferred_cents": 0,
      *           "pending_cents": 31540,
      *           "previous_balance_cents": 0
      *         }
@@ -10550,6 +10563,8 @@ export interface components {
         agreed_cents: number | null;
         /** @description Previsto do ciclo anterior ainda não fechado: o que passa do combinado lá, inclusive o que já tinha chegado previsto nele. Não está em `balance_cents`, porque ainda pode mudar. */
         forecast_in_cents: number;
+        /** @description O que passa do combinado e fica previsto no próximo ciclo. Não foi recebido; 0 sem combinado. */
+        deferred_cents: number;
         /** @description O que se espera receber dela no ciclo, com a previsão e o combinado, como no checklist. Negativo: o que eu devo pagar a ela. */
         pending_cents: number;
         /** @description Soma dos saldos dela nos ciclos com `reference_month` anterior. O que já passou para frente não conta; o que está em `forecast_in_cents` ainda conta, então não some os dois. */
@@ -12241,6 +12256,7 @@ export interface components {
      *           "balance_cents": 48210,
      *           "agreed_cents": null,
      *           "forecast_in_cents": 0,
+     *           "deferred_cents": 0,
      *           "pending_cents": 48210
      *         },
      *         {
@@ -12258,6 +12274,7 @@ export interface components {
      *           "balance_cents": 50000,
      *           "agreed_cents": null,
      *           "forecast_in_cents": 0,
+     *           "deferred_cents": 0,
      *           "pending_cents": 50000
      *         }
      *       ],
@@ -12321,6 +12338,8 @@ export interface components {
         agreed_cents: number | null;
         /** @description Previsto do ciclo anterior ainda não fechado: o que passa do combinado lá, inclusive o que já tinha chegado previsto nele. Não está em `balance_cents`, porque ainda pode mudar. */
         forecast_in_cents: number;
+        /** @description O que passa do combinado e fica previsto no próximo ciclo. Não foi recebido; 0 sem combinado. */
+        deferred_cents: number;
         /** @description O que se espera receber dela no ciclo, com a previsão e o combinado, como no checklist. Negativo: o que eu devo pagar a ela. */
         pending_cents: number;
       }[];
@@ -14109,6 +14128,7 @@ export interface components {
      *       "projected_balance_cents": 270000,
      *       "total_income_cents": 1400000,
      *       "total_expense_cents": 1210000,
+     *       "deferred_income_cents": 0,
      *       "budget_reserved_cents": 8000,
      *       "pending_count": 9,
      *       "items_count": 17
@@ -14123,10 +14143,12 @@ export interface components {
       pending_expense_cents: number;
       /** @description `pending_income_cents − pending_expense_cents`. */
       projected_balance_cents: number;
-      /** @description Todas as receitas do ciclo, recebidas ou não. */
+      /** @description As receitas do ciclo, recebidas ou não. De quem combinou um valor, conta o que já pagou mais o que falta do combinado: o resto está em `deferred_income_cents`. */
       total_income_cents: number;
       /** @description Todas as despesas do ciclo, pagas ou não. */
       total_expense_cents: number;
+      /** @description O que passa dos valores combinados e fica para o próximo ciclo. Não está nas receitas acima. */
+      deferred_income_cents: number;
       /** @description O que falta gastar dos orçamentos abertos. Já está nas despesas acima. */
       budget_reserved_cents: number;
       /** @description Itens do checklist ainda não quitados. */
@@ -14242,6 +14264,10 @@ export interface components {
       owed_cents: number;
       /** @description O que já foi acertado no ciclo: o que ela pagou menos o que eu paguei a ela. */
       settled_cents: number;
+      /** @description O que ela já me pagou no ciclo: acertos e receitas com ela. */
+      received_cents: number;
+      /** @description O que passa do combinado e fica previsto no próximo ciclo. Não foi recebido; 0 sem combinado. */
+      deferred_cents: number;
       /** @description Quanto a pessoa combinou pagar no ciclo; `null` sem combinado. */
       agreed_cents: number | null;
       /** @description Saldo que veio de um ciclo fechado; já está em `amount_cents`. */
@@ -14277,6 +14303,10 @@ export interface components {
       owed_cents: number;
       /** @description O que já foi acertado no ciclo: o que ela pagou menos o que eu paguei a ela. */
       settled_cents: number;
+      /** @description O que ela já me pagou no ciclo: acertos e receitas com ela. */
+      received_cents: number;
+      /** @description O que passa do combinado e fica previsto no próximo ciclo. Não foi recebido; 0 sem combinado. */
+      deferred_cents: number;
       /** @description Quanto a pessoa combinou pagar no ciclo; `null` sem combinado. */
       agreed_cents: number | null;
       /** @description Saldo que veio de um ciclo fechado; já está em `amount_cents`. */
@@ -14672,6 +14702,7 @@ export interface components {
      *           "balance_cents": 48210,
      *           "agreed_cents": null,
      *           "forecast_in_cents": 0,
+     *           "deferred_cents": 0,
      *           "pending_cents": 48210,
      *           "previous_balance_cents": 50000
      *         },
@@ -14688,6 +14719,7 @@ export interface components {
      *           "balance_cents": 31540,
      *           "agreed_cents": null,
      *           "forecast_in_cents": 0,
+     *           "deferred_cents": 0,
      *           "pending_cents": 31540,
      *           "previous_balance_cents": 0
      *         }
@@ -14720,6 +14752,8 @@ export interface components {
         agreed_cents: number | null;
         /** @description Previsto do ciclo anterior ainda não fechado: o que passa do combinado lá, inclusive o que já tinha chegado previsto nele. Não está em `balance_cents`, porque ainda pode mudar. */
         forecast_in_cents: number;
+        /** @description O que passa do combinado e fica previsto no próximo ciclo. Não foi recebido; 0 sem combinado. */
+        deferred_cents: number;
         /** @description O que se espera receber dela no ciclo, com a previsão e o combinado, como no checklist. Negativo: o que eu devo pagar a ela. */
         pending_cents: number;
         /** @description Soma dos saldos dela nos ciclos com `reference_month` anterior. O que já passou para frente não conta; o que está em `forecast_in_cents` ainda conta, então não some os dois. */
@@ -16411,6 +16445,7 @@ export interface components {
      *           "balance_cents": 48210,
      *           "agreed_cents": null,
      *           "forecast_in_cents": 0,
+     *           "deferred_cents": 0,
      *           "pending_cents": 48210
      *         },
      *         {
@@ -16428,6 +16463,7 @@ export interface components {
      *           "balance_cents": 50000,
      *           "agreed_cents": null,
      *           "forecast_in_cents": 0,
+     *           "deferred_cents": 0,
      *           "pending_cents": 50000
      *         }
      *       ],
@@ -16491,6 +16527,8 @@ export interface components {
         agreed_cents: number | null;
         /** @description Previsto do ciclo anterior ainda não fechado: o que passa do combinado lá, inclusive o que já tinha chegado previsto nele. Não está em `balance_cents`, porque ainda pode mudar. */
         forecast_in_cents: number;
+        /** @description O que passa do combinado e fica previsto no próximo ciclo. Não foi recebido; 0 sem combinado. */
+        deferred_cents: number;
         /** @description O que se espera receber dela no ciclo, com a previsão e o combinado, como no checklist. Negativo: o que eu devo pagar a ela. */
         pending_cents: number;
       }[];

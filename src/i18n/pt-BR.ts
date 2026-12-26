@@ -1693,6 +1693,7 @@ export const ptBR = {
       equals: 'igual a',
       balanceNegative: 'Saldo projetado negativo: {value}',
       totals: 'Total do ciclo: receitas {income} · despesas {expense}',
+      deferred: '{value} ficam para o próximo ciclo, pelo que foi combinado.',
       reserved: 'A pagar inclui {value} reservados nos orçamentos.',
       progress: '{paid} de {total} itens pagos',
       progressLabel: 'Itens pagos',

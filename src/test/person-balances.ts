@@ -49,6 +49,7 @@ export function personCycleAmounts(row?: PersonCycleBalance): PersonCycleAmounts
     balance_cents: row?.balance_cents ?? 0,
     agreed_cents: row?.agreed_cents ?? null,
     forecast_in_cents: row?.forecast_in_cents ?? 0,
+    deferred_cents: row?.deferred_cents ?? 0,
     pending_cents: row?.pending_cents ?? 0,
   };
 }
@@ -132,6 +133,10 @@ export function personCycleBalances(
     );
     const expected = row.balance_cents + row.forecast_in_cents;
     row.agreed_cents = agreed?.amount_cents ?? null;
+    row.deferred_cents =
+      agreed && openCycles.some((c) => c.id === row.cycle_id)
+        ? deferredCents(row, agreed.amount_cents)
+        : 0;
     row.pending_cents =
       agreed && expected > 0
         ? Math.min(expected, Math.max(agreed.amount_cents - row.received_cents, 0))

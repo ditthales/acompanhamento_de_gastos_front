@@ -435,7 +435,8 @@ Alias `@/` aponta para `src/`.
 - **Painel do ciclo** (`/ciclos/:cycleId`, `features/dashboard/`): título com o rótulo e o
   período, e as seções do painel. **Resumo do mês** (FE-040, `SummaryCards`): a conta "A receber −
   A pagar = Saldo projetado" numa faixa só, com o saldo maior e em verde (≥ 0) ou vermelho com
-  sinal e texto acessível ("Saldo projetado negativo: …"); abaixo, os totais do ciclo e "N de M
+  sinal e texto acessível ("Saldo projetado negativo: …"); abaixo, os totais do ciclo, quanto passa do
+  combinado e fica para o próximo (FE-146, `deferred_income_cents`: não está nas receitas) e "N de M
   itens pagos" num `<progress>`. Lê `GET …/summary` (`useCycleSummary`, `keys.summary`), então
   atualiza com o `invalidateCycle` de qualquer escrita do ciclo.
 - **Checklist** (FE-041, `features/dashboard/components/Checklist.tsx`): Despesas e Receitas do
