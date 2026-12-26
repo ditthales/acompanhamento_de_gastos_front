@@ -1,13 +1,20 @@
-import { Button, Group, MultiSelect, Select, Switch, TextInput } from '@mantine/core';
-import { useDebouncedCallback } from '@mantine/hooks';
-import { IconAdjustmentsHorizontal, IconSearch } from '@tabler/icons-react';
+import { Button, Group, MultiSelect, Select, Switch } from '@mantine/core';
+import { IconAdjustmentsHorizontal } from '@tabler/icons-react';
 import { useMemo, useState } from 'react';
 import type { Account } from '@/features/accounts/types';
 import { useCategories } from '@/features/categories/api';
 import { categoryTree } from '@/features/categories/tree';
 import { usePeople } from '@/features/people/api';
 import { t } from '@/i18n/pt-BR';
-import { activeCount, hasFilters, type TransactionFilters as Filters } from '../lib/filters';
+import {
+  activeCount,
+  hasFilters,
+  invalidPeriod,
+  type TransactionFilters as Filters,
+} from '../lib/filters';
+import { PeriodField } from './PeriodField';
+import { SearchBox } from './SearchBox';
+import { HISTORY_SEARCH_ID } from './SearchTrigger';
 import classes from './Transactions.module.css';
 
 export interface TransactionFiltersProps {
@@ -15,6 +22,8 @@ export interface TransactionFiltersProps {
   accounts: readonly Account[];
   onChange: <K extends keyof Filters>(key: K, value: Filters[K]) => void;
   onClear: () => void;
+  /** Busca em todos os ciclos (FE-120): período no lugar de parcelas e pendentes. */
+  history?: boolean;
 }
 
 /**
@@ -26,21 +35,13 @@ export function TransactionFilters({
   accounts,
   onChange,
   onClear,
+  history = false,
 }: TransactionFiltersProps) {
   const categories = useCategories().data;
   const people = usePeople().data;
-  // O texto digitado fica aqui; a URL (e a consulta) só muda depois da pausa.
-  const [text, setText] = useState(filters.q);
-  const [lastQ, setLastQ] = useState(filters.q);
-  if (filters.q !== lastQ) {
-    // A URL mudou por fora (ex.: "Limpar filtros" ou voltar no navegador).
-    setLastQ(filters.q);
-    if (filters.q !== text.trim()) setText(filters.q);
-  }
   // No celular, só a busca fica à mostra; o resto abre em "Filtros".
   const [open, setOpen] = useState(false);
   const active = activeCount(filters);
-  const search = useDebouncedCallback((value: string) => onChange('q', value.trim()), 300);
 
   const categoryOptions = useMemo(() => {
     const all = categories ?? [];
@@ -66,18 +67,14 @@ export function TransactionFilters({
       role="group"
       aria-label={t('transactions.filters.label')}
       data-open={open || undefined}
+      data-history={history || undefined}
     >
-      <TextInput
+      <SearchBox
         className={classes.search}
-        type="search"
-        aria-label={t('transactions.filters.search')}
-        placeholder={t('transactions.filters.search')}
-        leftSection={<IconSearch size={16} aria-hidden="true" />}
-        value={text}
-        onChange={(event) => {
-          setText(event.currentTarget.value);
-          search(event.currentTarget.value);
-        }}
+        label={t(history ? 'search.field' : 'transactions.filters.search')}
+        value={filters.q}
+        onSearch={(value) => onChange('q', value)}
+        {...(history && { id: HISTORY_SEARCH_ID, autoFocus: filters.q === '' })}
       />
       <Button
         variant="default"
@@ -133,35 +130,48 @@ export function TransactionFilters({
         value={filters.person_id}
         onChange={(value) => onChange('person_id', value || null)}
       />
-      <Select
-        className={classes.collapsible}
-        aria-label={t('transactions.filters.installments')}
-        placeholder={t('transactions.filters.installments')}
-        clearable
-        data={[
-          { value: 'only', label: t('transactions.filters.onlyInstallments') },
-          { value: 'exclude', label: t('transactions.filters.excludeInstallments') },
-        ]}
-        value={filters.installments}
-        onChange={(value) =>
-          onChange('installments', value === 'only' || value === 'exclude' ? value : null)
-        }
-      />
-      <Group gap="sm" wrap="nowrap" className={`${classes.filterEnd} ${classes.collapsible}`}>
-        <Switch
-          label={t('transactions.filters.pendingOnly')}
-          checked={filters.pending_only}
-          onChange={(event) => onChange('pending_only', event.currentTarget.checked)}
+      {history ? (
+        <>
+          <PeriodField
+            className={classes.collapsible}
+            label={t('search.from')}
+            value={filters.from ?? null}
+            onChange={(value) => onChange('from', value)}
+          />
+          <PeriodField
+            className={classes.collapsible}
+            label={t('search.to')}
+            value={filters.to ?? null}
+            onChange={(value) => onChange('to', value)}
+            error={invalidPeriod(filters) ? t('search.invalidPeriod') : undefined}
+          />
+        </>
+      ) : (
+        <Select
+          className={classes.collapsible}
+          aria-label={t('transactions.filters.installments')}
+          placeholder={t('transactions.filters.installments')}
+          clearable
+          data={[
+            { value: 'only', label: t('transactions.filters.onlyInstallments') },
+            { value: 'exclude', label: t('transactions.filters.excludeInstallments') },
+          ]}
+          value={filters.installments}
+          onChange={(value) =>
+            onChange('installments', value === 'only' || value === 'exclude' ? value : null)
+          }
         />
-        {hasFilters(filters) && (
-          <Button
-            variant="subtle"
-            size="compact-sm"
-            onClick={() => {
-              setText('');
-              onClear();
-            }}
-          >
+      )}
+      <Group gap="sm" wrap="nowrap" className={`${classes.filterEnd} ${classes.collapsible}`}>
+        {!history && (
+          <Switch
+            label={t('transactions.filters.pendingOnly')}
+            checked={filters.pending_only}
+            onChange={(event) => onChange('pending_only', event.currentTarget.checked)}
+          />
+        )}
+        {(history ? active > 0 : hasFilters(filters)) && (
+          <Button variant="subtle" size="compact-sm" onClick={onClear}>
             {t('transactions.filters.clear')}
           </Button>
         )}

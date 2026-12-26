@@ -1,3 +1,18 @@
+/* Um `fieldset` só para desligar tudo de uma vez num ciclo fechado. */
+.fields {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+
+  /* É para ler: os valores continuam com a cor de texto normal. */
+  &:disabled :is(input, textarea) {
+    color: var(--mantine-color-text);
+    opacity: 1;
+    -webkit-text-fill-color: currentcolor;
+  }
+}
+
 .type {
   align-self: flex-start;
 }

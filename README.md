@@ -131,8 +131,9 @@ Os `types.ts` de cada feature só dão nomes aos schemas gerados
 (`components['schemas']['Account']`), nunca reescrevem campos. Hoje o contrato cobre auth, `/v1/me`,
 workspaces, pessoas, contas, categorias, regras de divisão, ciclos (com resumo, checklist, totais
 por categoria e faturas), lançamentos, parcelamentos (com projeção e saldo por credor),
-recorrentes, acertos e saldos (extrato da pessoa e saldos do ciclo), orçamentos, reservas e o corpo
-de erro com o catálogo de códigos (`openapi.json` do fim do M10 do backend). Nenhuma resposta da API tem tipo escrito à mão
+recorrentes, acertos e saldos (extrato da pessoa e saldos do ciclo), orçamentos, reservas, comparação de
+ciclos, agentes de IA (acessos e autorização) e o corpo de erro com o catálogo de códigos (`openapi.json` do
+fim do M11 do backend). Nenhuma resposta da API tem tipo escrito à mão
 (#43); as listas também usam o schema gerado (`AccountList`, `PersonList`…).
 
 ## Estrutura
@@ -259,6 +260,14 @@ Alias `@/` aponta para `src/`.
   planejado e no reaberto. O `DeleteCycleDialog` mostra o que foi feito à mão e some junto
   (`deletion-preview`); é um aviso, e confirmar apaga assim mesmo. Se era o ciclo lembrado no cabeçalho, o
   `Layout` volta para o atual.
+- **Busca em todo o histórico** (`/busca?q=…`, FE-120): o cabeçalho abre a página (`/` ou `Ctrl K`, que não
+  valem dentro de um campo nem com diálogo aberto) e o campo fica só nela. `useTransactionSearch` chama o
+  mesmo `GET {ws}/transactions` da lista, sem `cycle_id`, a partir de 2 letras; texto e filtros moram na URL
+  (`readSearchFilters`). Os grupos seguem a ordem dos ciclos (`groupByCycle`, com os nomes de
+  `useAllCycles`), e só o total do topo é mostrado, porque o do grupo não vem da API. O destaque
+  (`src/lib/highlight.ts`) compara sem acento e devolve posições do texto original.
+- **Lançamento de ciclo fechado** (FE-120): de qualquer tela, abre só para consulta, num `fieldset`
+  desligado, com "Reabrir" no aviso (`ClosedCycleAlert`).
 - **Categorias** (`/cadastros/categorias`, FE-021): a lista lê
   `GET {ws}/categories?include_archived=true` (`keys.categoriesAll`, abaixo de `keys.categories`)
   e monta a árvore pai › filhas com `categoryTree` (`features/categories/tree.ts`). O código é

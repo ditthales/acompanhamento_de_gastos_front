@@ -113,6 +113,13 @@ export const routes: RouteObject[] = [
                     ],
                   },
                   {
+                    path: 'busca',
+                    lazy: page(
+                      () => import('@/features/transactions/pages/SearchPage'),
+                      (m) => m.SearchPage,
+                    ),
+                  },
+                  {
                     path: 'prestacoes',
                     lazy: page(
                       () => import('@/features/installments/pages/InstallmentsPage'),

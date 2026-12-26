@@ -2,6 +2,7 @@ import { Modal, Skeleton, Stack, Text } from '@mantine/core';
 import { useMediaQuery } from '@mantine/hooks';
 import { useSearchParams } from 'react-router';
 import { NEW_CYCLE_DIALOG } from '@/features/cycles/components/NewCycleDialog';
+import { useCycle } from '@/features/cycles/api';
 import { useSelectedCycle } from '@/features/cycles/selected-cycle';
 import { planDialogParams } from '@/features/installments/components/InstallmentPlanDialog';
 import {
@@ -68,6 +69,8 @@ export function TransactionDialog() {
   const editId = dialog === EDIT_TRANSACTION_DIALOG ? params.get('id') : null;
   const opened = dialog === NEW_TRANSACTION_DIALOG || editId !== null;
   const detail = useTransaction(editId);
+  // De um ciclo fechado, o lançamento abre só para consulta (FE-120).
+  const cycle = useCycle(detail.data?.cycle_id);
   const { cycleId } = useSelectedCycle();
   // No celular, o formulário ocupa a tela toda.
   const small = useMediaQuery('(max-width: 40em)');
@@ -88,7 +91,13 @@ export function TransactionDialog() {
     <Modal
       opened={opened}
       onClose={close}
-      title={t(editId ? 'transactions.edit.title' : 'transactions.form.title')}
+      title={t(
+        !editId
+          ? 'transactions.form.title'
+          : cycle.data?.status === 'closed'
+            ? 'transactions.edit.readOnlyTitle'
+            : 'transactions.edit.title',
+      )}
       size="lg"
       fullScreen={small}
       closeButtonProps={{ 'aria-label': t('actions.close') }}
@@ -100,18 +109,19 @@ export function TransactionDialog() {
             : errorMessage(detail.error)}
         </Text>
       )}
-      {editId && !detail.data && !detail.isError && (
+      {editId && !detail.isError && (!detail.data || cycle.isPending) && (
         <Stack gap="sm" role="status" aria-label={t('transactions.edit.loading')}>
           <Skeleton height={36} />
           <Skeleton height={36} />
           <Skeleton height={36} />
         </Stack>
       )}
-      {editId && detail.data && (
+      {editId && detail.data && !cycle.isPending && (
         <TransactionForm
           key={detail.data.id}
           transaction={detail.data}
           defaultCycleId={detail.data.cycle_id}
+          readOnlyCycle={cycle.data?.status === 'closed' ? cycle.data : undefined}
           onClose={close}
           onCreateCycle={() => undefined}
         />
