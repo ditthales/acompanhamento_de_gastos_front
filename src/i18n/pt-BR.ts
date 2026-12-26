@@ -1824,6 +1824,18 @@ export const ptBR = {
       positiveBalanceHint: 'O que sobra do saldo projetado. Fica na pizza, fora do total.',
       reserved: 'Reservado em orçamentos',
       reservedHint: 'O que ainda falta gastar dos limites. Fica na pizza, fora do total.',
+      /** A conta até o "Resumo do mês" (FE-147). */
+      sum: {
+        title: 'Do total por categoria às despesas do resumo',
+        byCategory: 'Total por categoria',
+        people: 'Contas com pessoas',
+        peopleLess: 'O que elas devem abate o que você paga.',
+        peopleMore: 'O que você deve a elas além do lançado neste ciclo.',
+        statement: 'Resto de fatura do ciclo anterior',
+        goals: 'Aportes em reservas',
+        result: 'Despesas no resumo do mês',
+        mine: 'Só a sua parte dos gastos. O resumo do mês usa o valor cheio.',
+      },
       open: 'Ver lançamentos de {name}',
       empty: 'Nenhuma despesa neste ciclo',
       emptyHint: 'Os gastos aparecem aqui por categoria assim que forem lançados.',

@@ -13,6 +13,7 @@ import {
   type GroupBy,
   type Share,
 } from '../hooks/useCategoryTotals';
+import { categoryShares } from '../lib/category-shares';
 import classes from './CategoryCharts.module.css';
 import { CategoryLegend } from './CategoryLegend';
 import type { ChartDatum } from './ChartTooltip';
@@ -99,13 +100,14 @@ export function CategoryCharts({ cycleId }: { cycleId: string }) {
   } else {
     const data = totals.data;
     // Estorno pode deixar uma categoria negativa: ela fica na tabela, mas não vira fatia nem barra.
+    const shares = categoryShares(data.items, share);
     const chartData: ChartDatum[] = data.items
-      .map((item) => ({
+      .map((item, i) => ({
         key: item.category_id ?? 'none',
         name: item.name,
         value: shownCents(item, share),
         fill: colorOrNeutral(item.color),
-        percent: item.percent,
+        percent: shares[i] ?? null,
         href: transactionsHref(cycleId, item),
       }))
       .filter((d) => d.value > 0);
@@ -131,7 +133,7 @@ export function CategoryCharts({ cycleId }: { cycleId: string }) {
           totals={data}
           share={share}
           showPositiveBalance={chart === 'pie' && positiveBalance > 0}
-          showReserved={chart === 'pie' && reserved > 0}
+          reservedInPie={chart === 'pie' && reserved > 0}
         />
       </div>
     );

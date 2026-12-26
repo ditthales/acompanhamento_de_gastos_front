@@ -276,12 +276,36 @@ export function categoryTotals(
     .sort((a, b) =>
       share === 'mine' ? b.my_amount_cents - a.my_amount_cents : b.amount_cents - a.amount_cents,
     );
+  const summary = cycleSummary(ws, cycleId);
+  const checklist = checklistItems(ws, cycleId);
+  const reconciliation = {
+    expenses_cents: [...groups.values()].reduce((sum, e) => sum + e.amount, 0),
+    people_cents: 0,
+    statement_carried_in_cents: checklist.reduce(
+      (sum, i) => sum + (i.item_kind === 'statement' ? i.carried_in_cents : 0),
+      0,
+    ),
+    goal_contributions_cents: goalChecklistItems(ws, cycleId).reduce(
+      (sum, i) => sum + i.amount_cents,
+      0,
+    ),
+    budget_reserved_cents: summary.budget_reserved_cents,
+    total_expense_cents: summary.total_expense_cents,
+  };
+  // O resto da diferença é o que as contas com pessoas abatem ou somam (BE-191).
+  reconciliation.people_cents =
+    reconciliation.total_expense_cents -
+    reconciliation.expenses_cents -
+    reconciliation.statement_carried_in_cents -
+    reconciliation.goal_contributions_cents -
+    reconciliation.budget_reserved_cents;
   return {
     share,
     items,
     total_cents: total,
-    positive_balance_cents: Math.max(cycleSummary(ws, cycleId).projected_balance_cents, 0),
-    budget_reserved_cents: cycleBudgets(ws, cycleId).totals.reserved_cents,
+    positive_balance_cents: Math.max(summary.projected_balance_cents, 0),
+    budget_reserved_cents: summary.budget_reserved_cents,
+    reconciliation,
   };
 }
 

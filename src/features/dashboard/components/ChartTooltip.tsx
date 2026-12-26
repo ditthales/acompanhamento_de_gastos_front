@@ -9,7 +9,7 @@ export interface ChartDatum {
   value: number;
   /** Cor da categoria (ou a neutra) ou `url(#…)` da textura do "Saldo positivo". */
   fill: string;
-  /** Fração do `total_cents`; `null` no "Saldo positivo", que não entra no total. */
+  /** Fração da soma das categorias; `null` no "Saldo positivo", que não entra no total. */
   percent: number | null;
   /** Lista de lançamentos filtrada pela categoria; `null` no "Saldo positivo". */
   href: string | null;
