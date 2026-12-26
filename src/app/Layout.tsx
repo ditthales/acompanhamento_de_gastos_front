@@ -33,6 +33,7 @@ import { MovementDialog } from '@/features/goals/components/MovementDialog';
 import { InstallmentPlanDialog } from '@/features/installments/components/InstallmentPlanDialog';
 import { RecurringDialog } from '@/features/recurring/components/RecurringDialog';
 import { SelectedCycleProvider } from '@/features/cycles/selected-cycle';
+import { SearchTrigger } from '@/features/transactions/components/SearchTrigger';
 import {
   NEW_TRANSACTION_DIALOG,
   TransactionDialog,
@@ -155,20 +156,20 @@ export function Layout() {
       >
         <AppShell.Header px={{ base: 'xs', sm: 'md' }}>
           {loadingRoute && <span className={classes.routeProgress} aria-hidden="true" />}
-          <Group h="100%" justify="space-between" wrap="nowrap" gap="xs">
+          <Group h="100%" justify="space-between" wrap="nowrap" className={classes.header}>
             <Group gap="lg" wrap="nowrap" style={{ minWidth: 0 }}>
               <Title order={1} size="h4" visibleFrom="md">
                 {t('app.name')}
               </Title>
               <CycleSelector selectedId={selectedId} onSelect={selectCycle} />
             </Group>
-            <Group gap="sm" wrap="nowrap" style={{ flexShrink: 0 }}>
+            <Group wrap="nowrap" className={classes.headerEnd}>
               <Can role="editor">
                 <Button
                   aria-label={t('quickEntry.label')}
                   disabled={!cycle || readOnly}
                   onClick={openEntry}
-                  px={{ base: 'sm', sm: 'md' }}
+                  px={{ base: 'xs', sm: 'md' }}
                   style={{ flexShrink: 0 }}
                 >
                   <IconPlus size={18} aria-hidden="true" />
@@ -177,6 +178,7 @@ export function Layout() {
                   </Text>
                 </Button>
               </Can>
+              <SearchTrigger />
               <UserMenu />
             </Group>
           </Group>

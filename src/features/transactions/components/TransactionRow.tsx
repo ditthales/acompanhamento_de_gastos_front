@@ -9,6 +9,7 @@ import { formatDate } from '@/lib/dates';
 import { installmentLabel } from '@/lib/installments';
 import { formatMoney } from '@/lib/money';
 import type { Transaction } from '../types';
+import { HighlightedText } from './HighlightedText';
 import classes from './Transactions.module.css';
 
 function initials(name: string): string {
@@ -33,6 +34,8 @@ export interface TransactionRowProps {
    * cartão), para as colunas dos blocos ficarem alinhadas.
    */
   settle?: React.ReactNode;
+  /** O texto da busca, marcado na descrição (FE-120). */
+  highlight?: string;
 }
 
 /**
@@ -48,6 +51,7 @@ export function TransactionRow({
   counterpartyName,
   editHref,
   settle,
+  highlight = '',
 }: TransactionRowProps) {
   const installment =
     tx.installment_number !== null && tx.installments_count !== null
@@ -72,7 +76,9 @@ export function TransactionRow({
       >
         <span className={classes.date}>{formatDate(tx.occurred_on).slice(0, 5)}</span>
         <span className={classes.description} data-payer={person !== undefined || undefined}>
-          <span className={classes.descriptionText}>{tx.description}</span>
+          <span className={classes.descriptionText}>
+            <HighlightedText text={tx.description} query={highlight} />
+          </span>
           {installment && (
             <span className={classes.installment}>
               <VisuallyHidden>{t('transactions.list.installment')} </VisuallyHidden>

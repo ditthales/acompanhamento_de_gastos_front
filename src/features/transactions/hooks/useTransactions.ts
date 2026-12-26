@@ -1,9 +1,9 @@
-import { useInfiniteQuery } from '@tanstack/react-query';
+import { keepPreviousData, useInfiniteQuery } from '@tanstack/react-query';
 import { api } from '@/api/client';
 import { keys } from '@/api/keys';
 import { useSession } from '@/features/auth/session';
 import { wsPath } from '@/features/workspace/api';
-import { toQuery, type TransactionFilters } from '../lib/filters';
+import { canSearch, toQuery, type TransactionFilters } from '../lib/filters';
 import type { Transaction, TransactionList } from '../types';
 
 /**
@@ -22,6 +22,29 @@ export function useCycleTransactions(cycleId: string, filters: TransactionFilter
     initialPageParam: null as string | null,
     getNextPageParam: (last) => last.next_cursor ?? undefined,
     enabled: ws !== null,
+  });
+}
+
+/** Resultados por página na busca do histórico. */
+const SEARCH_PAGE = 50;
+
+/**
+ * Busca em todos os ciclos (FE-120, BE-160). O `signal` cancela a chamada anterior quando o texto
+ * muda, e a resposta anterior fica na tela até a nova chegar.
+ */
+export function useTransactionSearch(filters: TransactionFilters) {
+  const { workspaceId: ws } = useSession();
+  return useInfiniteQuery({
+    queryKey: keys.transactions(ws ?? '', { search: true, ...filters }),
+    queryFn: ({ pageParam, signal }) =>
+      api.get<TransactionList>(`${wsPath(ws!)}/transactions`, {
+        query: { ...toQuery(filters), limit: SEARCH_PAGE, cursor: pageParam ?? undefined },
+        signal,
+      }),
+    initialPageParam: null as string | null,
+    getNextPageParam: (last) => last.next_cursor ?? undefined,
+    placeholderData: keepPreviousData,
+    enabled: ws !== null && canSearch(filters),
   });
 }
 

@@ -12,6 +12,9 @@ export interface TransactionFilters {
   installments: 'only' | 'exclude' | null;
   pending_only: boolean;
   q: string;
+  /** Período da compra (`YYYY-MM-DD`), só na busca do histórico (FE-120). */
+  from?: string | null;
+  to?: string | null;
 }
 
 export type TransactionView = 'conta' | 'lista';
@@ -33,6 +36,29 @@ export function readFilters(params: URLSearchParams): TransactionFilters {
     q: params.get('q')?.trim() ?? '',
   };
 }
+
+const ISO_DAY = /^(19|20)\d{2}-\d{2}-\d{2}$/;
+const day = (value: string | null) => (value && ISO_DAY.test(value) ? value : null);
+
+/** Os filtros de `/busca` (FE-120): os da lista, com período e sem parcelas nem pendentes. */
+export function readSearchFilters(params: URLSearchParams): TransactionFilters {
+  return {
+    ...readFilters(params),
+    installments: null,
+    pending_only: false,
+    from: day(params.get('from')),
+    to: day(params.get('to')),
+  };
+}
+
+/** A busca no histórico começa com 2 letras. */
+export const SEARCH_MIN_LENGTH = 2;
+
+/** Pronto para consultar: texto com 2 letras ou mais e período na ordem certa. */
+export const canSearch = (f: TransactionFilters) =>
+  f.q.length >= SEARCH_MIN_LENGTH && !invalidPeriod(f);
+
+export const invalidPeriod = (f: TransactionFilters) => Boolean(f.from && f.to && f.from > f.to);
 
 export function readView(params: URLSearchParams): TransactionView {
   return params.get('view') === 'lista' ? 'lista' : 'conta';
@@ -71,6 +97,8 @@ const FILTER_KEYS = [
   'installments',
   'pending_only',
   'q',
+  'from',
+  'to',
 ] as const satisfies readonly (keyof TransactionFilters)[];
 
 /** Quantos filtros, além da busca, estão ligados (o número no botão "Filtros" do celular). */
@@ -82,6 +110,8 @@ export const activeCount = (f: TransactionFilters) =>
     f.person_id !== null,
     f.installments !== null,
     f.pending_only,
+    Boolean(f.from),
+    Boolean(f.to),
   ].filter(Boolean).length;
 
 export const hasFilters = (f: TransactionFilters) => activeCount(f) > 0 || f.q !== '';
@@ -99,5 +129,7 @@ export function toQuery(f: TransactionFilters) {
     ...(f.installments ? { installments: f.installments } : {}),
     ...(f.pending_only ? { pending_only: true } : {}),
     ...(f.q ? { q: f.q } : {}),
+    ...(f.from ? { from: f.from } : {}),
+    ...(f.to ? { to: f.to } : {}),
   };
 }

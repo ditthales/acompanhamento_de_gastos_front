@@ -485,6 +485,176 @@
           }
         ]
       },
+      "AgentGrantInput": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "kind": {
+            "type": "string",
+            "enum": ["token", "oauth"],
+            "description": "`token`: criado à mão. `oauth`: autorizado por um aplicativo."
+          },
+          "name": {
+            "type": "string"
+          },
+          "scopes": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": ["finance:read", "finance:write"]
+            }
+          },
+          "user_id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "description": "Quem autorizou. O agente vê o que essa pessoa vê neste espaço."
+          },
+          "user_name": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
+            "description": "Pode já ter passado: a lista mostra também os vencidos."
+          },
+          "last_used_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "`null`: nunca usado."
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "name",
+          "scopes",
+          "user_id",
+          "user_name",
+          "created_at",
+          "expires_at",
+          "last_used_at"
+        ],
+        "examples": [
+          {
+            "id": "92000000-0000-4000-8000-000000000001",
+            "kind": "token",
+            "name": "Claude do Thales",
+            "scopes": ["finance:read"],
+            "user_id": "a1000000-0000-4000-8000-000000000001",
+            "user_name": "Thales",
+            "created_at": "2026-12-26T12:00:00.000Z",
+            "expires_at": "2027-03-26T12:00:00.000Z",
+            "last_used_at": null
+          }
+        ]
+      },
+      "CreatedAgentGrantInput": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "kind": {
+            "type": "string",
+            "enum": ["token", "oauth"],
+            "description": "`token`: criado à mão. `oauth`: autorizado por um aplicativo."
+          },
+          "name": {
+            "type": "string"
+          },
+          "scopes": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": ["finance:read", "finance:write"]
+            }
+          },
+          "user_id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "description": "Quem autorizou. O agente vê o que essa pessoa vê neste espaço."
+          },
+          "user_name": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
+            "description": "Pode já ter passado: a lista mostra também os vencidos."
+          },
+          "last_used_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "`null`: nunca usado."
+          },
+          "token": {
+            "type": "string",
+            "description": "Aparece só nesta resposta. O servidor guarda apenas o hash."
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "name",
+          "scopes",
+          "user_id",
+          "user_name",
+          "created_at",
+          "expires_at",
+          "last_used_at",
+          "token"
+        ],
+        "examples": [
+          {
+            "id": "92000000-0000-4000-8000-000000000001",
+            "kind": "token",
+            "name": "Claude do Thales",
+            "scopes": ["finance:read"],
+            "user_id": "a1000000-0000-4000-8000-000000000001",
+            "user_name": "Thales",
+            "created_at": "2026-12-26T12:00:00.000Z",
+            "expires_at": "2027-03-26T12:00:00.000Z",
+            "last_used_at": null,
+            "token": "agt_EXEMPLO-nao-e-um-token-de-verdade-0000000000"
+          }
+        ]
+      },
       "RegistrationInput": {
         "type": "object",
         "properties": {
@@ -6587,6 +6757,161 @@
           }
         ]
       },
+      "CycleComparisonInput": {
+        "type": "object",
+        "properties": {
+          "share": {
+            "type": "string",
+            "enum": ["mine", "total"]
+          },
+          "cycles": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                },
+                "label": {
+                  "type": "string"
+                },
+                "reference_month": {
+                  "type": "string"
+                },
+                "status": {
+                  "type": "string",
+                  "enum": ["planned", "open", "closed"],
+                  "description": "`planned` (ciclo futuro em simulação, ou fechado que foi reaberto), `open` (o ciclo atual, no máximo um por workspace) ou `closed` (somente leitura)."
+                },
+                "income_cents": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991,
+                  "description": "Receitas lançadas no ciclo, recebidas ou não."
+                },
+                "expense_cents": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991,
+                  "description": "Despesas lançadas no ciclo, pagas ou não. Estornos reduzem."
+                },
+                "net_cents": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991,
+                  "description": "`income_cents` − `expense_cents`."
+                }
+              },
+              "required": [
+                "id",
+                "label",
+                "reference_month",
+                "status",
+                "income_cents",
+                "expense_cents",
+                "net_cents"
+              ]
+            },
+            "description": "Do mais antigo para o mais novo. Mês sem ciclo não aparece."
+          },
+          "categories": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "category_id": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "`null` para lançamentos sem categoria."
+                },
+                "name": {
+                  "type": "string"
+                },
+                "color": {
+                  "type": ["string", "null"]
+                },
+                "values_cents": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "description": "Um valor por ciclo, na ordem de `cycles`; 0 onde não houve gasto."
+                },
+                "total_cents": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991,
+                  "description": "Soma de `values_cents`."
+                },
+                "average_cents": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991,
+                  "description": "Média por ciclo, sem contar os planejados. 0 se todos são planejados."
+                }
+              },
+              "required": [
+                "category_id",
+                "name",
+                "color",
+                "values_cents",
+                "total_cents",
+                "average_cents"
+              ]
+            },
+            "description": "Só despesas, do maior `total_cents` para o menor."
+          }
+        },
+        "required": ["share", "cycles", "categories"],
+        "description": "Receitas, despesas e gastos por categoria de vários ciclos.",
+        "examples": [
+          {
+            "share": "mine",
+            "cycles": [
+              {
+                "id": "e4000000-0000-4000-8000-000000000001",
+                "label": "nov-26",
+                "reference_month": "2026-11-01",
+                "status": "closed",
+                "income_cents": 900000,
+                "expense_cents": 610000,
+                "net_cents": 290000
+              },
+              {
+                "id": "e4000000-0000-4000-8000-000000000002",
+                "label": "dez-26",
+                "reference_month": "2026-12-01",
+                "status": "open",
+                "income_cents": 900000,
+                "expense_cents": 700000,
+                "net_cents": 200000
+              }
+            ],
+            "categories": [
+              {
+                "category_id": "d3000000-0000-4000-8000-000000000007",
+                "name": "Comer fora",
+                "color": "#E06666",
+                "values_cents": [45000, 61000],
+                "total_cents": 106000,
+                "average_cents": 53000
+              }
+            ]
+          }
+        ]
+      },
       "WorkspaceMembershipInput": {
         "type": "object",
         "properties": {
@@ -6701,6 +7026,103 @@
               }
             ],
             "default_workspace_id": "4c1d2e3f-5a6b-4c7d-8e9f-0a1b2c3d4e5f"
+          }
+        ]
+      },
+      "OAuthRequestInput": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "client_name": {
+            "type": "string",
+            "description": "Nome que o aplicativo se deu. **Não é verificado**: mostrar com `client_host`."
+          },
+          "client_host": {
+            "type": "string",
+            "description": "Domínio do aplicativo, conferido por esta API."
+          },
+          "redirect_host": {
+            "type": "string",
+            "description": "Para onde a pessoa volta. `localhost` ou `127.0.0.1`: um programa nesta máquina."
+          },
+          "workspace": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": ["id", "name"],
+            "description": "O espaço que ele poderá ler."
+          },
+          "scopes": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": ["finance:read", "finance:write"]
+            }
+          },
+          "idle_days": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "O acesso se renova enquanto é usado e acaba depois de tantos dias parado."
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
+            "description": "Até quando dá para responder a este pedido."
+          }
+        },
+        "required": [
+          "id",
+          "client_name",
+          "client_host",
+          "redirect_host",
+          "workspace",
+          "scopes",
+          "idle_days",
+          "expires_at"
+        ],
+        "description": "Pedido de acesso de um agente de IA, à espera da resposta da pessoa.",
+        "examples": [
+          {
+            "id": "93000000-0000-4000-8000-000000000001",
+            "client_name": "Claude",
+            "client_host": "claude.ai",
+            "redirect_host": "claude.ai",
+            "workspace": {
+              "id": "b1000000-0000-4000-8000-000000000001",
+              "name": "Casa"
+            },
+            "scopes": ["finance:read"],
+            "idle_days": 30,
+            "expires_at": "2026-12-26T12:10:00.000Z"
+          }
+        ]
+      },
+      "OAuthConsentResultInput": {
+        "type": "object",
+        "properties": {
+          "redirect_to": {
+            "type": "string",
+            "description": "Para onde mandar o navegador, tanto ao autorizar quanto ao recusar."
+          }
+        },
+        "required": ["redirect_to"],
+        "examples": [
+          {
+            "redirect_to": "https://claude.ai/api/mcp/auth_callback?code=…&state=…&iss=…"
           }
         ]
       },
@@ -9104,6 +9526,178 @@
           },
           {
             "archived": false
+          }
+        ]
+      },
+      "AgentGrant": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "kind": {
+            "type": "string",
+            "enum": ["token", "oauth"],
+            "description": "`token`: criado à mão. `oauth`: autorizado por um aplicativo."
+          },
+          "name": {
+            "type": "string"
+          },
+          "scopes": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": ["finance:read", "finance:write"]
+            }
+          },
+          "user_id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "description": "Quem autorizou. O agente vê o que essa pessoa vê neste espaço."
+          },
+          "user_name": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
+            "description": "Pode já ter passado: a lista mostra também os vencidos."
+          },
+          "last_used_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "`null`: nunca usado."
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "name",
+          "scopes",
+          "user_id",
+          "user_name",
+          "created_at",
+          "expires_at",
+          "last_used_at"
+        ],
+        "additionalProperties": false,
+        "examples": [
+          {
+            "id": "92000000-0000-4000-8000-000000000001",
+            "kind": "token",
+            "name": "Claude do Thales",
+            "scopes": ["finance:read"],
+            "user_id": "a1000000-0000-4000-8000-000000000001",
+            "user_name": "Thales",
+            "created_at": "2026-12-26T12:00:00.000Z",
+            "expires_at": "2027-03-26T12:00:00.000Z",
+            "last_used_at": null
+          }
+        ]
+      },
+      "CreatedAgentGrant": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "kind": {
+            "type": "string",
+            "enum": ["token", "oauth"],
+            "description": "`token`: criado à mão. `oauth`: autorizado por um aplicativo."
+          },
+          "name": {
+            "type": "string"
+          },
+          "scopes": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": ["finance:read", "finance:write"]
+            }
+          },
+          "user_id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "description": "Quem autorizou. O agente vê o que essa pessoa vê neste espaço."
+          },
+          "user_name": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
+            "description": "Pode já ter passado: a lista mostra também os vencidos."
+          },
+          "last_used_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "`null`: nunca usado."
+          },
+          "token": {
+            "type": "string",
+            "description": "Aparece só nesta resposta. O servidor guarda apenas o hash."
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "name",
+          "scopes",
+          "user_id",
+          "user_name",
+          "created_at",
+          "expires_at",
+          "last_used_at",
+          "token"
+        ],
+        "additionalProperties": false,
+        "examples": [
+          {
+            "id": "92000000-0000-4000-8000-000000000001",
+            "kind": "token",
+            "name": "Claude do Thales",
+            "scopes": ["finance:read"],
+            "user_id": "a1000000-0000-4000-8000-000000000001",
+            "user_name": "Thales",
+            "created_at": "2026-12-26T12:00:00.000Z",
+            "expires_at": "2027-03-26T12:00:00.000Z",
+            "last_used_at": null,
+            "token": "agt_EXEMPLO-nao-e-um-token-de-verdade-0000000000"
           }
         ]
       },
@@ -15315,6 +15909,164 @@
           }
         ]
       },
+      "CycleComparison": {
+        "type": "object",
+        "properties": {
+          "share": {
+            "type": "string",
+            "enum": ["mine", "total"]
+          },
+          "cycles": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                },
+                "label": {
+                  "type": "string"
+                },
+                "reference_month": {
+                  "type": "string"
+                },
+                "status": {
+                  "type": "string",
+                  "enum": ["planned", "open", "closed"],
+                  "description": "`planned` (ciclo futuro em simulação, ou fechado que foi reaberto), `open` (o ciclo atual, no máximo um por workspace) ou `closed` (somente leitura)."
+                },
+                "income_cents": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991,
+                  "description": "Receitas lançadas no ciclo, recebidas ou não."
+                },
+                "expense_cents": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991,
+                  "description": "Despesas lançadas no ciclo, pagas ou não. Estornos reduzem."
+                },
+                "net_cents": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991,
+                  "description": "`income_cents` − `expense_cents`."
+                }
+              },
+              "required": [
+                "id",
+                "label",
+                "reference_month",
+                "status",
+                "income_cents",
+                "expense_cents",
+                "net_cents"
+              ],
+              "additionalProperties": false
+            },
+            "description": "Do mais antigo para o mais novo. Mês sem ciclo não aparece."
+          },
+          "categories": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "category_id": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "`null` para lançamentos sem categoria."
+                },
+                "name": {
+                  "type": "string"
+                },
+                "color": {
+                  "type": ["string", "null"]
+                },
+                "values_cents": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "description": "Um valor por ciclo, na ordem de `cycles`; 0 onde não houve gasto."
+                },
+                "total_cents": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991,
+                  "description": "Soma de `values_cents`."
+                },
+                "average_cents": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991,
+                  "description": "Média por ciclo, sem contar os planejados. 0 se todos são planejados."
+                }
+              },
+              "required": [
+                "category_id",
+                "name",
+                "color",
+                "values_cents",
+                "total_cents",
+                "average_cents"
+              ],
+              "additionalProperties": false
+            },
+            "description": "Só despesas, do maior `total_cents` para o menor."
+          }
+        },
+        "required": ["share", "cycles", "categories"],
+        "additionalProperties": false,
+        "description": "Receitas, despesas e gastos por categoria de vários ciclos.",
+        "examples": [
+          {
+            "share": "mine",
+            "cycles": [
+              {
+                "id": "e4000000-0000-4000-8000-000000000001",
+                "label": "nov-26",
+                "reference_month": "2026-11-01",
+                "status": "closed",
+                "income_cents": 900000,
+                "expense_cents": 610000,
+                "net_cents": 290000
+              },
+              {
+                "id": "e4000000-0000-4000-8000-000000000002",
+                "label": "dez-26",
+                "reference_month": "2026-12-01",
+                "status": "open",
+                "income_cents": 900000,
+                "expense_cents": 700000,
+                "net_cents": 200000
+              }
+            ],
+            "categories": [
+              {
+                "category_id": "d3000000-0000-4000-8000-000000000007",
+                "name": "Comer fora",
+                "color": "#E06666",
+                "values_cents": [45000, 61000],
+                "total_cents": 106000,
+                "average_cents": 53000
+              }
+            ]
+          }
+        ]
+      },
       "WorkspaceMembership": {
         "type": "object",
         "properties": {
@@ -15431,6 +16183,106 @@
               }
             ],
             "default_workspace_id": "4c1d2e3f-5a6b-4c7d-8e9f-0a1b2c3d4e5f"
+          }
+        ]
+      },
+      "OAuthRequest": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "client_name": {
+            "type": "string",
+            "description": "Nome que o aplicativo se deu. **Não é verificado**: mostrar com `client_host`."
+          },
+          "client_host": {
+            "type": "string",
+            "description": "Domínio do aplicativo, conferido por esta API."
+          },
+          "redirect_host": {
+            "type": "string",
+            "description": "Para onde a pessoa volta. `localhost` ou `127.0.0.1`: um programa nesta máquina."
+          },
+          "workspace": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": ["id", "name"],
+            "additionalProperties": false,
+            "description": "O espaço que ele poderá ler."
+          },
+          "scopes": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": ["finance:read", "finance:write"]
+            }
+          },
+          "idle_days": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "O acesso se renova enquanto é usado e acaba depois de tantos dias parado."
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
+            "description": "Até quando dá para responder a este pedido."
+          }
+        },
+        "required": [
+          "id",
+          "client_name",
+          "client_host",
+          "redirect_host",
+          "workspace",
+          "scopes",
+          "idle_days",
+          "expires_at"
+        ],
+        "additionalProperties": false,
+        "description": "Pedido de acesso de um agente de IA, à espera da resposta da pessoa.",
+        "examples": [
+          {
+            "id": "93000000-0000-4000-8000-000000000001",
+            "client_name": "Claude",
+            "client_host": "claude.ai",
+            "redirect_host": "claude.ai",
+            "workspace": {
+              "id": "b1000000-0000-4000-8000-000000000001",
+              "name": "Casa"
+            },
+            "scopes": ["finance:read"],
+            "idle_days": 30,
+            "expires_at": "2026-12-26T12:10:00.000Z"
+          }
+        ]
+      },
+      "OAuthConsentResult": {
+        "type": "object",
+        "properties": {
+          "redirect_to": {
+            "type": "string",
+            "description": "Para onde mandar o navegador, tanto ao autorizar quanto ao recusar."
+          }
+        },
+        "required": ["redirect_to"],
+        "additionalProperties": false,
+        "examples": [
+          {
+            "redirect_to": "https://claude.ai/api/mcp/auth_callback?code=…&state=…&iss=…"
           }
         ]
       },
@@ -27108,6 +27960,635 @@
           }
         }
       }
+    },
+    "/v1/workspaces/{workspaceId}/reports/cycles": {
+      "get": {
+        "summary": "Comparar ciclos",
+        "tags": ["reports"],
+        "description": "Receitas, despesas e gastos por categoria de vários ciclos, para ver a evolução e a média. Conta os lançamentos de cada ciclo, pagos ou não; saldos e faturas que vieram de outro ciclo, reservas e orçamentos ficam fora. Use `from` e `to` (até 24 meses, inclusive ciclos planejados) ou `last` (padrão 6, só os já começados). A média não conta ciclos planejados.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "description": "Primeiro mês de referência (dia 1, `YYYY-MM-01`). Junto com `to`."
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "description": "Último mês de referência (dia 1, `YYYY-MM-01`). Junto com `from`."
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 24
+            },
+            "in": "query",
+            "name": "last",
+            "required": false,
+            "description": "Os últimos ciclos já começados (atual e fechados), de 1 a 24. Padrão 6. Não vale junto com `from` e `to`."
+          },
+          {
+            "schema": {
+              "default": "category",
+              "type": "string",
+              "enum": ["category", "parent"]
+            },
+            "in": "query",
+            "name": "group_by",
+            "required": false,
+            "description": "`category` (padrão): uma linha por categoria. `parent`: subcategorias somam na categoria-pai."
+          },
+          {
+            "schema": {
+              "default": "mine",
+              "type": "string",
+              "enum": ["mine", "total"]
+            },
+            "in": "query",
+            "name": "share",
+            "required": false,
+            "description": "`mine` (padrão): só a minha parte. `total`: o valor cheio."
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "workspaceId",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CycleComparison"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/workspaces/{workspaceId}/agent-grants": {
+      "get": {
+        "summary": "Listar agentes com acesso",
+        "tags": ["agents"],
+        "description": "Os acessos de agentes de IA a este espaço, do mais novo para o mais antigo. Cada pessoa vê os seus; o dono do espaço, os de todos. Os vencidos aparecem até 30 dias depois; os revogados, não. O token nunca aparece aqui.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "workspaceId",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/AgentGrant"
+                      }
+                    }
+                  },
+                  "required": ["items"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Criar token de agente",
+        "tags": ["agents"],
+        "description": "Cria um token para um agente de IA ler este espaço. O token aparece **só nesta resposta**. Vale de 1 a 365 dias (padrão 90) e não serve em outro espaço nem no resto da API. A pessoa recebe um e-mail de aviso. Com 10 acessos ativos no espaço, `422 too_many_agent_grants`.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "description": "Gerado pelo cliente, se quiser.",
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 60
+                  },
+                  "expires_in_days": {
+                    "default": 90,
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 365
+                  },
+                  "scopes": {
+                    "default": ["finance:read"],
+                    "description": "Por enquanto, só leitura.",
+                    "minItems": 1,
+                    "maxItems": 1,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": ["finance:read"]
+                    }
+                  }
+                },
+                "required": ["name"],
+                "additionalProperties": false
+              },
+              "example": {
+                "name": "Claude do Thales",
+                "expires_in_days": 90
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "workspaceId",
+            "required": true
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreatedAgentGrant"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/workspaces/{workspaceId}/agent-grants/{id}": {
+      "delete": {
+        "summary": "Revogar o acesso de um agente",
+        "tags": ["agents"],
+        "description": "O agente para de ler já na próxima consulta. Cada pessoa revoga os seus; o dono do espaço, os de todos. Acesso de outra pessoa, inexistente ou já revogado dá `404`.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "workspaceId",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Revogado."
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/oauth/requests/{id}": {
+      "get": {
+        "summary": "Ver um pedido de acesso de agente",
+        "tags": ["agents"],
+        "description": "O que a tela de autorização mostra: quem pede, qual espaço e o que poderá ler. O pedido nasce em `/oauth/authorize` e vale 10 minutos; vencido, respondido ou inexistente dá `404 NOT_FOUND`. Quem não é membro do espaço recebe `404 WORKSPACE_NOT_FOUND`; `viewer`, `403`.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OAuthRequest"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/oauth/consent": {
+      "post": {
+        "summary": "Autorizar ou recusar um agente",
+        "tags": ["agents"],
+        "description": "Responde ao pedido, uma vez só, e devolve para onde mandar o navegador. Ao autorizar, a volta leva um código que o aplicativo troca por acesso em até 60 segundos. Ao recusar, leva `error=access_denied`. Autorizar exige papel `editor` no espaço; com 10 acessos ativos, `422 too_many_agent_grants`.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "request_id": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                  },
+                  "approve": {
+                    "type": "boolean",
+                    "description": "`false`: recusar."
+                  }
+                },
+                "required": ["request_id", "approve"],
+                "additionalProperties": false
+              },
+              "example": {
+                "request_id": "93000000-0000-4000-8000-000000000001",
+                "approve": true
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OAuthConsentResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "servers": [
@@ -27188,6 +28669,14 @@
     {
       "name": "goals",
       "description": "Metas e reservas"
+    },
+    {
+      "name": "reports",
+      "description": "Relatórios"
+    },
+    {
+      "name": "agents",
+      "description": "Agentes de IA"
     }
   ]
 }

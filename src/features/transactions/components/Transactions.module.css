@@ -35,6 +35,23 @@
   }
 }
 
+/* Na busca do histórico (FE-120), o campo ocupa a linha inteira e os filtros vão embaixo. */
+@media (min-width: 40.01em) {
+  .filters[data-history] {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+
+    & .search {
+      grid-column: 1 / -1;
+    }
+  }
+}
+
+@media (min-width: 87.5em) {
+  .filters[data-history] {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+
 /* "Filtros" só existe no celular: lá, a busca fica ao lado dele e o resto abre embaixo. */
 .filtersToggle {
   display: none;
