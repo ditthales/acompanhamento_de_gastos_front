@@ -73,6 +73,20 @@ describe('Painel: Resumo (FE-040)', () => {
     expect(await axe(container)).toHaveNoViolations();
   });
 
+  it('o que passa do combinado aparece à parte, junto do reservado nos orçamentos (FE-146)', async () => {
+    summaryReturns({ deferred_income_cents: 200000, budget_reserved_cents: 8000 });
+    const { section, container } = await renderDashboard();
+    const note = within(section).getByText(
+      `${money(200000)} ficam para o próximo ciclo, pelo que foi combinado.`,
+    );
+    const reserved = within(section).getByText(
+      `A pagar inclui ${money(8000)} reservados nos orçamentos.`,
+    );
+    expect(note).toBeVisible();
+    expect(note.compareDocumentPosition(reserved)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(await axe(container)).toHaveNoViolations();
+  });
+
   it('saldo negativo aparece com sinal e o rótulo de alerta para leitor de tela', async () => {
     const { section } = await renderDashboard();
     const balance = cycleSummary(SEED_WS, SEED.cycles.open).projected_balance_cents;

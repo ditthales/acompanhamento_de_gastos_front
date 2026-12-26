@@ -124,7 +124,9 @@ export function checklistItems(ws: string, cycleId: string): ChecklistItem[] {
       label: personName(ws, b.person_id),
       owed_cents: b.owed_cents,
       settled_cents: b.settled_cents,
+      received_cents: b.received_cents,
       agreed_cents: b.agreed_cents,
+      deferred_cents: b.deferred_cents,
       carried_in_cents: b.carried_in_cents,
       forecast_in_cents: b.forecast_in_cents,
     };
@@ -210,13 +212,16 @@ export function cycleSummary(ws: string, cycleId: string): CycleSummary {
     items.filter((i) => i.type === type).reduce((total, i) => total + i[field], 0);
   const pendingIncome = sum('income', 'pending_cents');
   const pendingExpense = sum('expense', 'pending_cents');
+  // O que passa do combinado é receita do próximo ciclo (BE-186).
+  const deferred = personCycleBalances(ws, { cycleId }).reduce((n, b) => n + b.deferred_cents, 0);
   return {
     cycle_id: cycleId,
     pending_income_cents: pendingIncome,
     pending_expense_cents: pendingExpense,
     projected_balance_cents: pendingIncome - pendingExpense,
-    total_income_cents: sum('income', 'amount_cents'),
+    total_income_cents: sum('income', 'amount_cents') - deferred,
     total_expense_cents: sum('expense', 'amount_cents'),
+    deferred_income_cents: deferred,
     budget_reserved_cents: cycleBudgets(ws, cycleId).totals.reserved_cents,
     pending_count: items.filter((i) => !i.is_settled).length,
     items_count: items.length,
