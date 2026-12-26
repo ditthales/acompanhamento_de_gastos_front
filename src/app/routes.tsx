@@ -232,6 +232,13 @@ export const routes: RouteObject[] = [
                       (m) => m.SettingsPage,
                     ),
                   },
+                  {
+                    path: 'configuracoes/agentes',
+                    lazy: page(
+                      () => import('@/features/agents/pages/AgentsPage'),
+                      (m) => m.AgentsPage,
+                    ),
+                  },
                   { path: '*', element: <NotFoundPage /> },
                 ],
               },

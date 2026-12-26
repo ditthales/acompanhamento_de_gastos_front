@@ -603,3 +603,50 @@ export function seedHistory(db: Db): void {
     });
   }
 }
+
+const DAY_MS = 86_400_000;
+const daysFromNow = (days: number) => new Date(Date.now() + days * DAY_MS).toISOString();
+
+/**
+ * Acessos de agentes (FE-122): um autorizado por OAuth e em uso, um token vencendo que nunca foi usado
+ * e o de outra pessoa do espaço. As datas contam a partir de hoje. Só no navegador.
+ */
+export function seedAgents(db: Db): void {
+  const grant = {
+    scopes: ['finance:read' as const],
+    user_id: SEED.user,
+    user_name: 'Ana',
+    workspace_id: SEED_WS,
+  };
+  db.agentGrants = [
+    {
+      ...grant,
+      id: mockId('agentGrant', 1),
+      kind: 'oauth',
+      name: 'Claude',
+      created_at: daysFromNow(-40),
+      expires_at: daysFromNow(30),
+      last_used_at: daysFromNow(0),
+    },
+    {
+      ...grant,
+      id: mockId('agentGrant', 2),
+      kind: 'token',
+      name: 'Claude Code do notebook',
+      created_at: daysFromNow(-25),
+      expires_at: daysFromNow(5),
+      last_used_at: null,
+    },
+    {
+      ...grant,
+      id: mockId('agentGrant', 3),
+      kind: 'token',
+      name: 'Assistente da casa',
+      user_id: mockId('user', 2),
+      user_name: 'Bia',
+      created_at: daysFromNow(-60),
+      expires_at: daysFromNow(120),
+      last_used_at: daysFromNow(-9),
+    },
+  ];
+}

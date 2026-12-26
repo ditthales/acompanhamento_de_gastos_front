@@ -272,6 +272,11 @@ Alias `@/` aponta para `src/`.
   intervalo de meses traz também os planejados, listrados. A tabela tem todos os números do gráfico, e cada
   valor abre os lançamentos já filtrados. O destaque (`lib/change.ts`) compara o ciclo atual com a média.
   Nos mocks, os dez ciclos a mais vêm de `seedHistory`, que só entra no navegador.
+- **Agentes de IA** (`/configuracoes/agentes`, FE-122): quem lê o espaço (`GET {ws}/agent-grants`), o endereço
+  do servidor MCP (`agentServerUrl`, de `VITE_API_URL`) com o passo a passo do Claude, e a criação de tokens.
+  O token vive só no estado do `CreateTokenDialog`, que a página monta e desmonta: a mutação usa
+  `gcTime: 0` e a lista nunca o recebe. O acesso por OAuth se renova a cada uso, então o prazo dele diz "se
+  não for usado". `viewer` não consulta a lista (a API recusa).
 - **Lançamento de ciclo fechado** (FE-120): de qualquer tela, abre só para consulta, num `fieldset`
   desligado, com "Reabrir" no aviso (`ClosedCycleAlert`).
 - **Categorias** (`/cadastros/categorias`, FE-021): a lista lê
