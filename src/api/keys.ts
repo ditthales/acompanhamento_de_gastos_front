@@ -21,6 +21,8 @@ export const keys = {
   statements: (ws: string, id: string) => ['ws', ws, 'cycles', id, 'statements'] as const,
   /** Gasto contra limite no ciclo (BE-122). Abaixo de `cycle`: o `invalidateCycle` já alcança. */
   cycleBudgets: (ws: string, id: string) => ['ws', ws, 'cycles', id, 'budgets'] as const,
+  /** Vários ciclos lado a lado (BE-161). O `invalidateCycle` alcança pela posição do nome. */
+  comparison: (ws: string, p: object) => ['ws', ws, 'cycles', 'reports', 'comparison', p] as const,
   budgetsAll: (ws: string) => ['ws', ws, 'budgets'] as const,
   /** Limites padrão (`cycleId` nulo) ou os próprios de um ciclo (BE-121). */
   budgets: (ws: string, cycleId: string | null) =>
@@ -57,7 +59,13 @@ export const keys = {
 };
 
 /** O que uma escrita num ciclo pode mudar nos outros, pelo que passa de um para o seguinte. */
-const CARRIED_VIEWS: unknown[] = ['summary', 'checklist', 'statements', 'people-balances'];
+const CARRIED_VIEWS: unknown[] = [
+  'summary',
+  'checklist',
+  'statements',
+  'people-balances',
+  'comparison',
+];
 
 /**
  * Invalidação "do ciclo": quase toda escrita financeira muda resumo, checklist, gráficos e

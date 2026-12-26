@@ -120,6 +120,13 @@ export const routes: RouteObject[] = [
                     ),
                   },
                   {
+                    path: 'comparar',
+                    lazy: page(
+                      () => import('@/features/reports/pages/ComparePage'),
+                      (m) => m.ComparePage,
+                    ),
+                  },
+                  {
                     path: 'prestacoes',
                     lazy: page(
                       () => import('@/features/installments/pages/InstallmentsPage'),

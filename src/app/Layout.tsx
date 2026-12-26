@@ -2,6 +2,7 @@ import { AppShell, Button, Group, Menu, NavLink, Text, Title, UnstyledButton } f
 import {
   IconCalendarDollar,
   IconCalendarEvent,
+  IconChartBar,
   IconDots,
   IconFolders,
   IconLayoutDashboard,
@@ -129,6 +130,12 @@ export function Layout() {
       to: '/ciclos',
       active: pathname.replace(/\/$/, '') === '/ciclos',
     },
+    compare: {
+      label: 'nav.compare',
+      icon: IconChartBar,
+      to: '/comparar',
+      active: isUnder(pathname, '/comparar'),
+    },
     registers: {
       label: 'nav.registers',
       icon: IconFolders,
@@ -144,7 +151,7 @@ export function Layout() {
   } satisfies Record<string, NavItem>;
   const all: NavItem[] = Object.values(nav);
   const bottom = [nav.dashboard, nav.transactions, nav.installments, nav.people];
-  const more = [nav.goals, nav.cycles, nav.registers, nav.settings];
+  const more = [nav.goals, nav.cycles, nav.compare, nav.registers, nav.settings];
 
   return (
     <SelectedCycleProvider value={{ cycleId: selectedId, cycle, readOnly }}>
