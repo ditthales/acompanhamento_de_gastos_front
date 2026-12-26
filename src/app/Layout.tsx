@@ -29,6 +29,7 @@ import { isApiError } from '@/api/errors';
 import { useCycle } from '@/features/cycles/api';
 import { CycleSelector } from '@/features/cycles/CycleSelector';
 import { NewCycleDialog } from '@/features/cycles/components/NewCycleDialog';
+import { DemoBanner } from '@/features/demo/DemoBanner';
 import { GoalFormPanel } from '@/features/goals/components/GoalFormPanel';
 import { MovementDialog } from '@/features/goals/components/MovementDialog';
 import { InstallmentPlanDialog } from '@/features/installments/components/InstallmentPlanDialog';
@@ -206,6 +207,7 @@ export function Layout() {
         </AppShell.Navbar>
 
         <AppShell.Main aria-busy={loadingRoute || undefined}>
+          <DemoBanner />
           <VerifyEmailBanner />
           <Outlet />
         </AppShell.Main>

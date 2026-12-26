@@ -453,7 +453,7 @@ export interface paths {
     put?: never;
     /**
      * Sair
-     * @description Encerra a sessão deste navegador: revoga o refresh token do cookie `refresh_token` (e os outros da mesma sessão) e apaga o cookie. Com `{ "all_sessions": true }`, encerra todas as sessões do usuário, em todos os dispositivos. Exige o cabeçalho `X-Requested-With: fetch`. Sempre `204`, mesmo sem cookie ou com cookie inválido. Access tokens já emitidos continuam válidos até vencer (até 15 minutos).
+     * @description Encerra a sessão deste navegador: revoga o refresh token do cookie `refresh_token` (e os outros da mesma sessão) e apaga o cookie. Com `{ "all_sessions": true }`, encerra todas as sessões do usuário, em todos os dispositivos (na conta de demonstração, só esta, porque ela é compartilhada). Exige o cabeçalho `X-Requested-With: fetch`. Sempre `204`, mesmo sem cookie ou com cookie inválido. Access tokens já emitidos continuam válidos até vencer (até 15 minutos).
      */
     post: {
       parameters: {
@@ -523,7 +523,7 @@ export interface paths {
     put?: never;
     /**
      * Pedir a troca da senha
-     * @description Manda ao e-mail um link para criar outra senha, válido por 1 hora e de uso único; pedir outro cancela o anterior. Sempre `202`, no mesmo tempo, exista ou não a conta. Limites: 10 pedidos por hora por IP (`429`) e 3 por hora por conta, acima dos quais a resposta continua `202`, sem envio.
+     * @description Manda ao e-mail um link para criar outra senha, válido por 1 hora e de uso único; pedir outro cancela o anterior. Sempre `202`, no mesmo tempo, exista ou não a conta. Limites: 10 pedidos por hora por IP (`429`) e 3 por hora por conta, acima dos quais a resposta continua `202`, sem envio. A conta de demonstração também não recebe.
      */
     post: {
       parameters: {
@@ -769,7 +769,7 @@ export interface paths {
     post?: never;
     /**
      * Excluir a própria conta
-     * @description Pede a senha atual. Na hora, encerra todas as sessões (os access tokens já emitidos também param), arquiva os espaços em que a pessoa é a única dona e avisa por e-mail. Durante 30 dias, quem administra o servidor consegue desfazer, e o e-mail continua ocupado; depois, os dados são apagados de vez. Senha errada dá `401 INVALID_CREDENTIALS` e conta para o bloqueio do login (`429`). Espaço com outros membros e sem outro dono dá `409 LAST_OWNER`, com o `workspace_id` e o `name` de cada um em `details`.
+     * @description Pede a senha atual. Na hora, encerra todas as sessões (os access tokens já emitidos também param), arquiva os espaços em que a pessoa é a única dona e avisa por e-mail. Durante 30 dias, quem administra o servidor consegue desfazer, e o e-mail continua ocupado; depois, os dados são apagados de vez. Senha errada dá `401 INVALID_CREDENTIALS` e conta para o bloqueio do login (`429`). Espaço com outros membros e sem outro dono dá `409 LAST_OWNER`, com o `workspace_id` e o `name` de cada um em `details`. Na conta de demonstração, `403 DEMO_ACCOUNT`.
      */
     delete: {
       parameters: {
@@ -818,6 +818,15 @@ export interface paths {
           };
         };
         /** @description Default Response */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
         409: {
           headers: {
             [name: string]: unknown;
@@ -841,7 +850,7 @@ export interface paths {
     head?: never;
     /**
      * Alterar o usuário logado
-     * @description Muda nome, idioma, fuso e senha; todos os campos são opcionais e o e-mail não muda por aqui. O nome novo também vale para a pessoa "eu" de cada workspace em que o usuário é owner. Para trocar a senha, mande `current_password` e `new_password` juntos: senha atual errada devolve `401 INVALID_CREDENTIALS`, e a troca derruba as outras sessões (os refresh tokens delas param de valer), mantendo a atual.
+     * @description Muda nome, idioma, fuso e senha; todos os campos são opcionais e o e-mail não muda por aqui. O nome novo também vale para a pessoa "eu" de cada workspace em que o usuário é owner. Para trocar a senha, mande `current_password` e `new_password` juntos: senha atual errada devolve `401 INVALID_CREDENTIALS`, e a troca derruba as outras sessões (os refresh tokens delas param de valer), mantendo a atual. Na conta de demonstração, `403 DEMO_ACCOUNT`.
      */
     patch: {
       parameters: {
@@ -907,6 +916,15 @@ export interface paths {
           };
         };
         /** @description Default Response */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
         409: {
           headers: {
             [name: string]: unknown;
@@ -939,7 +957,7 @@ export interface paths {
     put?: never;
     /**
      * Reenviar a confirmação do e-mail
-     * @description Manda outro link de confirmação e cancela o anterior. Limite de 1 por minuto (contando o do cadastro) e 5 reenvios em 24 horas: acima disso, `429 RATE_LIMITED`, com `Retry-After`. E-mail já confirmado: `204`, sem enviar.
+     * @description Manda outro link de confirmação e cancela o anterior. Limite de 1 por minuto (contando o do cadastro) e 5 reenvios em 24 horas: acima disso, `429 RATE_LIMITED`, com `Retry-After`. E-mail já confirmado: `204`, sem enviar. Na conta de demonstração, `403 DEMO_ACCOUNT`.
      */
     post: {
       parameters: {
@@ -959,6 +977,15 @@ export interface paths {
         };
         /** @description Default Response */
         401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        403: {
           headers: {
             [name: string]: unknown;
           };
@@ -4275,7 +4302,7 @@ export interface paths {
     };
     /**
      * Totais por categoria do ciclo
-     * @description Os totais de despesas por categoria e a pizza da planilha, com os lançamentos de todas as contas (receitas não entram). `group_by=parent` soma as subcategorias na categoria-pai. `amount_cents` é sempre o valor cheio e `my_amount_cents` a minha parte; `share` escolhe qual dos dois entra em `total_cents`, `percent` e na ordenação. Lançamentos sem categoria vêm como "Sem categoria" (`category_id: null`). `positive_balance_cents` é a fatia "Saldo positivo" (`max(saldo projetado, 0)`), que não é categoria; nem `budget_reserved_cents`, o que falta gastar dos orçamentos. Estornos podem deixar uma linha negativa: a API devolve o valor real. Ciclo que não existe no workspace dá `404 NOT_FOUND`.
+     * @description Os totais de despesas por categoria e a pizza da planilha, com os lançamentos de todas as contas (receitas não entram). `group_by=parent` soma as subcategorias na categoria-pai. `amount_cents` é sempre o valor cheio e `my_amount_cents` a minha parte; `share` escolhe qual dos dois entra em `total_cents`, `percent` e na ordenação. Lançamentos sem categoria vêm como "Sem categoria" (`category_id: null`). `positive_balance_cents` é a fatia "Saldo positivo" (`max(saldo projetado, 0)`), que não é categoria; nem `budget_reserved_cents`, o que falta gastar dos orçamentos. Estornos podem deixar uma linha negativa: a API devolve o valor real. `reconciliation` traz as parcelas que levam do total por categoria ao total de despesas do resumo. Ciclo que não existe no workspace dá `404 NOT_FOUND`.
      */
     get: {
       parameters: {
@@ -8426,7 +8453,7 @@ export interface paths {
     put?: never;
     /**
      * Criar token de agente
-     * @description Cria um token para um agente de IA ler este espaço. O token aparece **só nesta resposta**. Vale de 1 a 365 dias (padrão 90) e não serve em outro espaço nem no resto da API. A pessoa recebe um e-mail de aviso. Com 10 acessos ativos no espaço, `422 too_many_agent_grants`.
+     * @description Cria um token para um agente de IA ler este espaço. O token aparece **só nesta resposta**. Vale de 1 a 365 dias (padrão 90) e não serve em outro espaço nem no resto da API. A pessoa recebe um e-mail de aviso. Com 10 acessos ativos no espaço, `422 too_many_agent_grants`. Na conta de demonstração, `403 DEMO_ACCOUNT`.
      */
     post: {
       parameters: {
@@ -8727,7 +8754,7 @@ export interface paths {
     put?: never;
     /**
      * Autorizar ou recusar um agente
-     * @description Responde ao pedido, uma vez só, e devolve para onde mandar o navegador. Ao autorizar, a volta leva um código que o aplicativo troca por acesso em até 60 segundos. Ao recusar, leva `error=access_denied`. Autorizar exige papel `editor` no espaço; com 10 acessos ativos, `422 too_many_agent_grants`.
+     * @description Responde ao pedido, uma vez só, e devolve para onde mandar o navegador. Ao autorizar, a volta leva um código que o aplicativo troca por acesso em até 60 segundos. Ao recusar, leva `error=access_denied`. Autorizar exige papel `editor` no espaço; com 10 acessos ativos, `422 too_many_agent_grants`. Na conta de demonstração, `403 DEMO_ACCOUNT`.
      */
     post: {
       parameters: {
@@ -8858,6 +8885,7 @@ export interface components {
           | 'INVALID_REFRESH_TOKEN'
           | 'INVALID_TOKEN'
           | 'FORBIDDEN'
+          | 'DEMO_ACCOUNT'
           | 'REGISTRATION_NOT_ALLOWED'
           | 'WORKSPACE_NOT_FOUND'
           | 'NOT_FOUND'
@@ -9168,7 +9196,8 @@ export interface components {
      *       "display_name": "Ana",
      *       "locale": "pt-BR",
      *       "timezone": "America/Sao_Paulo",
-     *       "email_verified_at": "2026-12-23T15:04:05.000Z"
+     *       "email_verified_at": "2026-12-23T15:04:05.000Z",
+     *       "is_demo": false
      *     }
      */
     UserInput: {
@@ -9180,6 +9209,8 @@ export interface components {
       timezone: string;
       /** @description Quando o e-mail foi confirmado. `null` se ainda não foi. */
       email_verified_at: string | null;
+      /** @description Conta de demonstração, dividida pelos visitantes: o que muda a conta dá `403 DEMO_ACCOUNT`. */
+      is_demo: boolean;
     };
     /**
      * @description Sessão criada. O refresh token vem no cookie `refresh_token` (`HttpOnly; Secure; SameSite=Strict; Path=/v1/auth`), nunca no corpo.
@@ -9193,7 +9224,8 @@ export interface components {
      *         "display_name": "Ana",
      *         "locale": "pt-BR",
      *         "timezone": "America/Sao_Paulo",
-     *         "email_verified_at": "2026-12-23T15:04:05.000Z"
+     *         "email_verified_at": "2026-12-23T15:04:05.000Z",
+     *         "is_demo": false
      *       },
      *       "default_workspace_id": "4c1d2e3f-5a6b-4c7d-8e9f-0a1b2c3d4e5f"
      *     }
@@ -10333,6 +10365,21 @@ export interface components {
       /** @description Valor (do `share` escolhido) ÷ `total_cents`, com 3 casas. 0 se o total é 0. */
       percent: number;
     };
+    /** @description As parcelas, com sinal, que levam do total por categoria ao total de despesas do resumo: `expenses + people + statement_carried_in + goal_contributions + budget_reserved = total_expense`. */
+    ExpenseReconciliationInput: {
+      /** @description Despesas lançadas no ciclo pelo valor cheio, qualquer que seja o `share`. */
+      expenses_cents: number;
+      /** @description Diferença entre o que há a pagar às pessoas e as despesas lançadas com elas ou pagas por elas. Negativo quando o que a pessoa me deve abate o que pago a ela; positivo quando, por exemplo, o saldo veio de um ciclo anterior. */
+      people_cents: number;
+      /** @description Resto de fatura que veio de um ciclo anterior. */
+      statement_carried_in_cents: number;
+      /** @description Aportes do ciclo nas reservas. */
+      goal_contributions_cents: number;
+      /** @description O que falta gastar dos orçamentos abertos. */
+      budget_reserved_cents: number;
+      /** @description O `total_expense_cents` do resumo do ciclo: a soma dos campos acima. */
+      total_expense_cents: number;
+    };
     /**
      * @description Totais de despesas por categoria do ciclo, para a tabela e a pizza. Lançamentos de todas as contas entram; receitas não.
      * @example {
@@ -10368,7 +10415,15 @@ export interface components {
      *       ],
      *       "total_cents": 788000,
      *       "positive_balance_cents": 270000,
-     *       "budget_reserved_cents": 8000
+     *       "budget_reserved_cents": 8000,
+     *       "reconciliation": {
+     *         "expenses_cents": 788000,
+     *         "people_cents": -12000,
+     *         "statement_carried_in_cents": 0,
+     *         "goal_contributions_cents": 25000,
+     *         "budget_reserved_cents": 8000,
+     *         "total_expense_cents": 809000
+     *       }
      *     }
      */
     CategoryTotalsInput: {
@@ -10382,6 +10437,8 @@ export interface components {
       positive_balance_cents: number;
       /** @description O que falta gastar dos orçamentos abertos, o mesmo do resumo. Os itens são só gastos reais, então não entra em `total_cents`. */
       budget_reserved_cents: number;
+      /** @description A conta entre o total por categoria e o total de despesas do resumo. Não muda com `share` nem com `group_by`. */
+      reconciliation: components['schemas']['ExpenseReconciliationInput'];
     };
     /**
      * @description Fatura de um cartão num ciclo, com valor e situação.
@@ -11981,6 +12038,7 @@ export interface components {
      *       "locale": "pt-BR",
      *       "timezone": "America/Sao_Paulo",
      *       "email_verified_at": null,
+     *       "is_demo": false,
      *       "workspaces": [
      *         {
      *           "id": "4c1d2e3f-5a6b-4c7d-8e9f-0a1b2c3d4e5f",
@@ -12001,6 +12059,8 @@ export interface components {
       timezone: string;
       /** @description Quando o e-mail foi confirmado. `null` se ainda não foi. */
       email_verified_at: string | null;
+      /** @description Conta de demonstração, dividida pelos visitantes: o que muda a conta dá `403 DEMO_ACCOUNT`. */
+      is_demo: boolean;
       /** @description Workspaces não arquivados em que o usuário é membro, do mais antigo ao mais novo. */
       workspaces: components['schemas']['WorkspaceMembershipInput'][];
       /** @description Primeiro workspace da lista em que o usuário é owner (no MVP, o pessoal). `null` se não houver nenhum. */
@@ -13017,6 +13077,7 @@ export interface components {
           | 'INVALID_REFRESH_TOKEN'
           | 'INVALID_TOKEN'
           | 'FORBIDDEN'
+          | 'DEMO_ACCOUNT'
           | 'REGISTRATION_NOT_ALLOWED'
           | 'WORKSPACE_NOT_FOUND'
           | 'NOT_FOUND'
@@ -13327,7 +13388,8 @@ export interface components {
      *       "display_name": "Ana",
      *       "locale": "pt-BR",
      *       "timezone": "America/Sao_Paulo",
-     *       "email_verified_at": "2026-12-23T15:04:05.000Z"
+     *       "email_verified_at": "2026-12-23T15:04:05.000Z",
+     *       "is_demo": false
      *     }
      */
     User: {
@@ -13339,6 +13401,8 @@ export interface components {
       timezone: string;
       /** @description Quando o e-mail foi confirmado. `null` se ainda não foi. */
       email_verified_at: string | null;
+      /** @description Conta de demonstração, dividida pelos visitantes: o que muda a conta dá `403 DEMO_ACCOUNT`. */
+      is_demo: boolean;
     };
     /**
      * @description Sessão criada. O refresh token vem no cookie `refresh_token` (`HttpOnly; Secure; SameSite=Strict; Path=/v1/auth`), nunca no corpo.
@@ -13352,7 +13416,8 @@ export interface components {
      *         "display_name": "Ana",
      *         "locale": "pt-BR",
      *         "timezone": "America/Sao_Paulo",
-     *         "email_verified_at": "2026-12-23T15:04:05.000Z"
+     *         "email_verified_at": "2026-12-23T15:04:05.000Z",
+     *         "is_demo": false
      *       },
      *       "default_workspace_id": "4c1d2e3f-5a6b-4c7d-8e9f-0a1b2c3d4e5f"
      *     }
@@ -14522,6 +14587,21 @@ export interface components {
       /** @description Valor (do `share` escolhido) ÷ `total_cents`, com 3 casas. 0 se o total é 0. */
       percent: number;
     };
+    /** @description As parcelas, com sinal, que levam do total por categoria ao total de despesas do resumo: `expenses + people + statement_carried_in + goal_contributions + budget_reserved = total_expense`. */
+    ExpenseReconciliation: {
+      /** @description Despesas lançadas no ciclo pelo valor cheio, qualquer que seja o `share`. */
+      expenses_cents: number;
+      /** @description Diferença entre o que há a pagar às pessoas e as despesas lançadas com elas ou pagas por elas. Negativo quando o que a pessoa me deve abate o que pago a ela; positivo quando, por exemplo, o saldo veio de um ciclo anterior. */
+      people_cents: number;
+      /** @description Resto de fatura que veio de um ciclo anterior. */
+      statement_carried_in_cents: number;
+      /** @description Aportes do ciclo nas reservas. */
+      goal_contributions_cents: number;
+      /** @description O que falta gastar dos orçamentos abertos. */
+      budget_reserved_cents: number;
+      /** @description O `total_expense_cents` do resumo do ciclo: a soma dos campos acima. */
+      total_expense_cents: number;
+    };
     /**
      * @description Totais de despesas por categoria do ciclo, para a tabela e a pizza. Lançamentos de todas as contas entram; receitas não.
      * @example {
@@ -14557,7 +14637,15 @@ export interface components {
      *       ],
      *       "total_cents": 788000,
      *       "positive_balance_cents": 270000,
-     *       "budget_reserved_cents": 8000
+     *       "budget_reserved_cents": 8000,
+     *       "reconciliation": {
+     *         "expenses_cents": 788000,
+     *         "people_cents": -12000,
+     *         "statement_carried_in_cents": 0,
+     *         "goal_contributions_cents": 25000,
+     *         "budget_reserved_cents": 8000,
+     *         "total_expense_cents": 809000
+     *       }
      *     }
      */
     CategoryTotals: {
@@ -14571,6 +14659,8 @@ export interface components {
       positive_balance_cents: number;
       /** @description O que falta gastar dos orçamentos abertos, o mesmo do resumo. Os itens são só gastos reais, então não entra em `total_cents`. */
       budget_reserved_cents: number;
+      /** @description A conta entre o total por categoria e o total de despesas do resumo. Não muda com `share` nem com `group_by`. */
+      reconciliation: components['schemas']['ExpenseReconciliation'];
     };
     /**
      * @description Fatura de um cartão num ciclo, com valor e situação.
@@ -16170,6 +16260,7 @@ export interface components {
      *       "locale": "pt-BR",
      *       "timezone": "America/Sao_Paulo",
      *       "email_verified_at": null,
+     *       "is_demo": false,
      *       "workspaces": [
      *         {
      *           "id": "4c1d2e3f-5a6b-4c7d-8e9f-0a1b2c3d4e5f",
@@ -16190,6 +16281,8 @@ export interface components {
       timezone: string;
       /** @description Quando o e-mail foi confirmado. `null` se ainda não foi. */
       email_verified_at: string | null;
+      /** @description Conta de demonstração, dividida pelos visitantes: o que muda a conta dá `403 DEMO_ACCOUNT`. */
+      is_demo: boolean;
       /** @description Workspaces não arquivados em que o usuário é membro, do mais antigo ao mais novo. */
       workspaces: components['schemas']['WorkspaceMembership'][];
       /** @description Primeiro workspace da lista em que o usuário é owner (no MVP, o pessoal). `null` se não houver nenhum. */

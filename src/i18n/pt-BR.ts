@@ -27,6 +27,15 @@ export const ptBR = {
     settings: 'Configurações',
     signOut: 'Sair',
   },
+  /** Conta de demonstração (FE-148). */
+  demo: {
+    title: 'Conta de demonstração',
+    short: 'Demonstração: dados fictícios',
+    body: 'Os dados são fictícios. Mexa à vontade: tudo volta ao original todo dia às 5h. Não escreva dados reais.',
+    locked: 'Nome, senha e acesso de agentes não mudam na conta de demonstração.',
+    home: 'Voltar para o início',
+    rebuilt: 'Os dados da demonstração foram refeitos.',
+  },
   /** `/configuracoes/agentes` (FE-122). */
   agents: {
     title: 'Agentes de IA',
@@ -1824,6 +1833,18 @@ export const ptBR = {
       positiveBalanceHint: 'O que sobra do saldo projetado. Fica na pizza, fora do total.',
       reserved: 'Reservado em orçamentos',
       reservedHint: 'O que ainda falta gastar dos limites. Fica na pizza, fora do total.',
+      /** A conta até o "Resumo do mês" (FE-147). */
+      sum: {
+        title: 'Do total por categoria às despesas do resumo',
+        byCategory: 'Total por categoria',
+        people: 'Contas com pessoas',
+        peopleLess: 'O que elas devem abate o que você paga.',
+        peopleMore: 'O que você deve a elas além do lançado neste ciclo.',
+        statement: 'Resto de fatura do ciclo anterior',
+        goals: 'Aportes em reservas',
+        result: 'Despesas no resumo do mês',
+        mine: 'Só a sua parte dos gastos. O resumo do mês usa o valor cheio.',
+      },
       open: 'Ver lançamentos de {name}',
       empty: 'Nenhuma despesa neste ciclo',
       emptyHint: 'Os gastos aparecem aqui por categoria assim que forem lançados.',
@@ -2317,6 +2338,7 @@ export const ptBR = {
   apiErrors: {
     codes: {
       INVALID_TOKEN: 'Este link não vale mais. Peça outro.',
+      DEMO_ACCOUNT: 'Isso não está disponível na conta de demonstração.',
       REGISTRATION_NOT_ALLOWED: 'O cadastro é só por convite, e este não vale.',
       CYCLE_CLOSED: 'Este ciclo está fechado. Reabra o ciclo para editar.',
       DUPLICATE_NAME: 'Já existe um item com esse nome.',

@@ -1,9 +1,11 @@
-import { Badge, Button, Group, Skeleton, Stack, Text, Title } from '@mantine/core';
+import { Badge, Box, Button, Group, Skeleton, Stack, Text, Title } from '@mantine/core';
 import { IconRobot } from '@tabler/icons-react';
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { errorMessage } from '@/api/errors';
 import { Can } from '@/features/auth/guards';
+import { DemoNotice } from '@/features/demo/DemoNotice';
+import { useIsDemo } from '@/features/demo/use-is-demo';
 import { t } from '@/i18n/pt-BR';
 import { ChangePasswordForm } from '../components/ChangePasswordForm';
 import { DeleteAccount } from '../components/DeleteAccount';
@@ -17,10 +19,12 @@ import { useWorkspace } from '@/features/workspace/api';
 
 /**
  * `/configuracoes`: Perfil (nome e fuso, FE-013), Espaço (nome e moeda do workspace, FE-025),
- * Agentes de IA (FE-122), Senha e Sessões (FE-013), Seus dados e Excluir a conta (FE-114).
+ * Agentes de IA (FE-122), Senha e Sessões (FE-013), Seus dados e Excluir a conta (FE-114). Na conta de
+ * demonstração, o que é da conta vira uma frase; Espaço e Seus dados continuam (FE-148).
  */
 export function SettingsPage() {
-  const me = useMe();
+  const isDemo = useIsDemo();
+  const me = useMe({ enabled: !isDemo });
   const [previewName, setPreviewName] = useState<string | null>(null);
 
   let profile;
@@ -87,24 +91,30 @@ export function SettingsPage() {
         {t('settings.title')}
       </Title>
 
-      <SettingsSection
-        title={t('settings.profile.title')}
-        description={t('settings.profile.description')}
-        aside={
-          shownName && (
-            <Group gap={8} mt={4} wrap="nowrap">
-              <Text size="xs" c="dimmed">
-                {t('settings.profile.asSelf')}
-              </Text>
-              <Badge variant="light" radius="sm" tt="none" fw={500} maw={200}>
-                {t('components.personPicker.self', { name: shownName })}
-              </Badge>
-            </Group>
-          )
-        }
-      >
-        {profile}
-      </SettingsSection>
+      {isDemo ? (
+        <Box mb="xl">
+          <DemoNotice />
+        </Box>
+      ) : (
+        <SettingsSection
+          title={t('settings.profile.title')}
+          description={t('settings.profile.description')}
+          aside={
+            shownName && (
+              <Group gap={8} mt={4} wrap="nowrap">
+                <Text size="xs" c="dimmed">
+                  {t('settings.profile.asSelf')}
+                </Text>
+                <Badge variant="light" radius="sm" tt="none" fw={500} maw={200}>
+                  {t('components.personPicker.self', { name: shownName })}
+                </Badge>
+              </Group>
+            )
+          }
+        >
+          {profile}
+        </SettingsSection>
+      )}
 
       <SettingsSection
         title={t('settings.workspace.title')}
@@ -131,32 +141,38 @@ export function SettingsPage() {
         {space}
       </SettingsSection>
 
-      <Can role="editor">
-        <SettingsSection title={t('agents.title')} description={t('agents.settingsDescription')}>
-          <Button
-            component={Link}
-            to="/configuracoes/agentes"
-            variant="default"
-            leftSection={<IconRobot size={16} stroke={1.6} aria-hidden="true" />}
+      {!isDemo && (
+        <Can role="editor">
+          <SettingsSection title={t('agents.title')} description={t('agents.settingsDescription')}>
+            <Button
+              component={Link}
+              to="/configuracoes/agentes"
+              variant="default"
+              leftSection={<IconRobot size={16} stroke={1.6} aria-hidden="true" />}
+            >
+              {t('agents.settingsLink')}
+            </Button>
+          </SettingsSection>
+        </Can>
+      )}
+
+      {!isDemo && (
+        <>
+          <SettingsSection
+            title={t('settings.password.title')}
+            description={t('settings.password.description')}
           >
-            {t('agents.settingsLink')}
-          </Button>
-        </SettingsSection>
-      </Can>
+            <ChangePasswordForm />
+          </SettingsSection>
 
-      <SettingsSection
-        title={t('settings.password.title')}
-        description={t('settings.password.description')}
-      >
-        <ChangePasswordForm />
-      </SettingsSection>
-
-      <SettingsSection
-        title={t('settings.sessions.title')}
-        description={t('settings.sessions.description')}
-      >
-        <SignOutEverywhere />
-      </SettingsSection>
+          <SettingsSection
+            title={t('settings.sessions.title')}
+            description={t('settings.sessions.description')}
+          >
+            <SignOutEverywhere />
+          </SettingsSection>
+        </>
+      )}
 
       <Can role="owner">
         <SettingsSection
@@ -167,12 +183,14 @@ export function SettingsPage() {
         </SettingsSection>
       </Can>
 
-      <SettingsSection
-        title={t('settings.delete.title')}
-        description={t('settings.delete.description')}
-      >
-        <DeleteAccount />
-      </SettingsSection>
+      {!isDemo && (
+        <SettingsSection
+          title={t('settings.delete.title')}
+          description={t('settings.delete.description')}
+        >
+          <DeleteAccount />
+        </SettingsSection>
+      )}
     </Stack>
   );
 }

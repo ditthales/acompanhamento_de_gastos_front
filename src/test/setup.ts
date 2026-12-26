@@ -1,12 +1,16 @@
 import '@testing-library/jest-dom/vitest';
 import { notifications } from '@mantine/notifications';
-import { cleanup } from '@testing-library/react';
+import { cleanup, configure } from '@testing-library/react';
 import { afterAll, afterEach, beforeAll, expect, vi } from 'vitest';
 import * as axeMatchers from 'vitest-axe/matchers';
 import { reset as resetDb } from './db';
 import { server } from './server';
 
 expect.extend(axeMatchers);
+
+// As telas são carregadas sob demanda, e numa máquina carregada isso passa do 1 s padrão (FE-144).
+// Fica abaixo do `testTimeout`, para o erro dizer qual elemento faltou.
+configure({ asyncUtilTimeout: 5000 });
 
 // O jsdom não tem matchMedia nem ResizeObserver, que o Mantine usa.
 Object.defineProperty(window, 'matchMedia', {

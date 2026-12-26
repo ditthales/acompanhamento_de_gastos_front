@@ -219,6 +219,12 @@ Alias `@/` aponta para `src/`.
 - **Confirmar o e-mail** (FE-113): `/confirmar-email#token=…` confirma ao abrir, com ou sem login.
   Quem não confirmou vê um aviso no topo (`VerifyEmailBanner`), que dá para dispensar por 7 dias, e o
   estado em Configurações. Enquanto falta confirmar, o `useMe` busca de novo ao voltar para a janela.
+- **Conta de demonstração** (FE-148, `features/demo/`): `useIsDemo()` lê `user.is_demo` da sessão, sem
+  outra busca. O `DemoBanner` fica no topo de todas as telas do menu e não dá para dispensar, porque a
+  conta é compartilhada; no celular, uma linha que abre o texto completo. Configurações, agentes e
+  `/autorizar` trocam o que a API recusa (`403 DEMO_ACCOUNT`) pelo `DemoNotice`. Os dados são refeitos
+  às 5h com outros `id`: `useDemoRecovery` leva do ciclo que sumiu ao atual, com o cache limpo, e só uma
+  vez seguida. Na demonstração, `useCycle` busca de novo ao voltar para a janela.
 - **Seus dados e excluir a conta** (FE-114), em Configurações: o download passa pela memória
   (`api.download` e `saveFile`), porque exige o `Authorization`, e só vira arquivo se chegar inteiro.
   Excluir pede a senha, leva a `/conta-excluida` e faz a mesma limpeza do Sair (`session.forget()`).
@@ -483,7 +489,10 @@ Alias `@/` aponta para `src/`.
   Total; os ângulos saem dos valores, porque o saldo não entra no `total_cents`. A tabela ao lado
   (chip, valor, %, total no rodapé) é a alternativa acessível ao gráfico, e cada categoria leva a
   `/ciclos/:id/lancamentos?category_id=…` (`none` para "Sem categoria"). Categoria negativa por
-  estorno fica só na tabela.
+  estorno fica só na tabela, com "–" no lugar do %, e as outras dividem a soma das positivas, como na
+  pizza (`lib/category-shares.ts`). No modo Total, `CategoryReconciliation` mostra a conta entre esse
+  total e as despesas do "Resumo do mês" (`reconciliation`, FE-147): contas com pessoas, resto de fatura,
+  aportes e reservado, só as parcelas diferentes de zero. No modo Só meu, uma frase no lugar.
 - **Contas por pessoa, no painel** (FE-043, `features/dashboard/components/PeopleReceivables.tsx`): lê
   `GET …/people-balances` (`useCyclePeopleBalances`) e mostra um cartão por pessoa com movimento no
   ciclo ou saldo anterior, na ordem do servidor. O saldo do ciclo e o "De ciclos anteriores" (só

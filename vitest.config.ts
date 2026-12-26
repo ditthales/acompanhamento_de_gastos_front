@@ -8,6 +8,7 @@ export default defineConfig((env) =>
       setupFiles: ['./src/test/setup.ts'],
       include: ['src/**/*.test.{ts,tsx}'],
       env: { VITE_API_URL: 'http://api.test', VITE_USE_MOCKS: 'false' },
+      testTimeout: 15_000,
       restoreMocks: true,
       unstubEnvs: true,
     },
