@@ -219,6 +219,12 @@ Alias `@/` aponta para `src/`.
 - **Confirmar o e-mail** (FE-113): `/confirmar-email#token=…` confirma ao abrir, com ou sem login.
   Quem não confirmou vê um aviso no topo (`VerifyEmailBanner`), que dá para dispensar por 7 dias, e o
   estado em Configurações. Enquanto falta confirmar, o `useMe` busca de novo ao voltar para a janela.
+- **Conta de demonstração** (FE-148, `features/demo/`): `useIsDemo()` lê `user.is_demo` da sessão, sem
+  outra busca. O `DemoBanner` fica no topo de todas as telas do menu e não dá para dispensar, porque a
+  conta é compartilhada; no celular, uma linha que abre o texto completo. Configurações, agentes e
+  `/autorizar` trocam o que a API recusa (`403 DEMO_ACCOUNT`) pelo `DemoNotice`. Os dados são refeitos
+  às 5h com outros `id`: `useDemoRecovery` leva do ciclo que sumiu ao atual, com o cache limpo, e só uma
+  vez seguida. Na demonstração, `useCycle` busca de novo ao voltar para a janela.
 - **Seus dados e excluir a conta** (FE-114), em Configurações: o download passa pela memória
   (`api.download` e `saveFile`), porque exige o `Authorization`, e só vira arquivo se chegar inteiro.
   Excluir pede a senha, leva a `/conta-excluida` e faz a mesma limpeza do Sair (`session.forget()`).

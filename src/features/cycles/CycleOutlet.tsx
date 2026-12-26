@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Link, Outlet, useParams } from 'react-router';
 import { errorMessage, isApiError } from '@/api/errors';
 import { Can } from '@/features/auth/guards';
+import { useDemoRecovery } from '@/features/demo/use-demo-recovery';
 import { t } from '@/i18n/pt-BR';
 import { useCycle } from './api';
 import { CycleStatusDialog } from './components/CycleStatusDialog';
@@ -36,15 +37,18 @@ function ClosedCycleBanner({ cycle }: { cycle: CycleDetail }) {
 
 /**
  * Elemento de `/ciclos/:cycleId`: espera o ciclo carregar, mostra "não encontrado" ou a faixa
- * de somente leitura do ciclo fechado, e então a sub-tela (painel ou lançamentos).
+ * de somente leitura do ciclo fechado, e então a sub-tela (painel ou lançamentos). Na demonstração, o
+ * ciclo que sumiu leva ao atual (FE-148).
  */
 export function CycleOutlet() {
   const { cycleId } = useParams();
   const query = useCycle(cycleId);
   const cycle = query.data;
 
-  if (query.error) {
-    const notFound = isApiError(query.error) && query.error.status === 404;
+  const notFound = isApiError(query.error) && query.error.status === 404;
+  const recovering = useDemoRecovery({ notFound, loaded: !!cycle && !query.error });
+
+  if (query.error && !recovering) {
     return (
       <Stack gap="xs">
         <Title order={2}>{notFound ? t('cycles.notFound') : errorMessage(query.error)}</Title>
@@ -54,7 +58,7 @@ export function CycleOutlet() {
       </Stack>
     );
   }
-  if (!cycle || !cycleId) {
+  if (recovering || !cycle || !cycleId) {
     return (
       <Center py="xl" role="status">
         <Loader aria-label={t('app.loading')} />
