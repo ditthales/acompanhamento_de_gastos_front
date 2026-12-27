@@ -11,6 +11,11 @@ export const keys = {
   /** As notificações neste aparelho (FE-158): lido do navegador, não da API. */
   pushDevice: ['push', 'device'] as const,
   notificationPreferences: ['push', 'preferences'] as const,
+  /** O que este aparelho faz com chaves de acesso (FE-160): lido do navegador, não da API. */
+  passkeySupport: ['passkeys', 'support'] as const,
+  /** O desafio para entrar com a chave, lido sem sessão. */
+  passkeyOptions: ['passkeys', 'options'] as const,
+  passkeys: ['passkeys', 'mine'] as const,
   /** O convite aberto em `/convite` (FE-142), que pode ser de quem nem tem conta. */
   invitation: (token: string) => ['invitation', token] as const,
   /** Modo do cadastro (BE-145), lido sem sessão. */

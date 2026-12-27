@@ -43,6 +43,8 @@ jobs:
             api:
               environment:
                 CORS_ORIGINS: https://app.tudoacertado.com.br
+                APP_URL: https://app.tudoacertado.com.br
+                WEBAUTHN_RP_ID: tudoacertado.com.br
                 COOKIE_DOMAIN: tudoacertado.com.br
                 TRUST_PROXY: 'true'
           YAML

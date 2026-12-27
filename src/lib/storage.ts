@@ -12,6 +12,12 @@
  */
 export const APP_STORAGE_PREFIX = 'gastos:';
 
+/**
+ * O convite da chave de acesso (FE-160) aparece uma vez por aparelho, logo depois de entrar com a senha. É a
+ * única preferência que sobrevive ao Sair: sem isso, ele voltaria a cada entrada. Não diz de quem é.
+ */
+export const PASSKEY_INVITE_SEEN = 'passkey-invite-seen';
+
 type Area = 'device' | 'tab';
 
 function storage(area: Area = 'device'): Storage | null {
@@ -57,6 +63,8 @@ export function clearAppStorage(): void {
   clearArea('tab');
 }
 
+const KEPT = APP_STORAGE_PREFIX + PASSKEY_INVITE_SEEN;
+
 function clearArea(area: Area): void {
   const store = storage(area);
   if (!store) return;
@@ -64,7 +72,7 @@ function clearArea(area: Area): void {
     const keys: string[] = [];
     for (let i = 0; i < store.length; i += 1) {
       const key = store.key(i);
-      if (key?.startsWith(APP_STORAGE_PREFIX)) keys.push(key);
+      if (key?.startsWith(APP_STORAGE_PREFIX) && key !== KEPT) keys.push(key);
     }
     keys.forEach((key) => store.removeItem(key));
   } catch {
