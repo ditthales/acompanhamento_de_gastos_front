@@ -96,9 +96,7 @@ describe('Consultar sem conexão (FE-156)', () => {
     within(checklist)
       .getAllByRole('checkbox')
       .forEach((box) => expect(box).toBeDisabled());
-    // Sem o cabeçalho: com a máquina carregada, o axe às vezes compara as iniciais do avatar com o nome do botão.
-    expect(await axe(screen.getByRole('alert'))).toHaveNoViolations();
-    expect(await axe(screen.getByRole('main'))).toHaveNoViolations();
+    expect(await axe(document.body)).toHaveNoViolations();
   });
 
   it('a internet volta: renova a sessão, atualiza e libera, sem recarregar', async () => {

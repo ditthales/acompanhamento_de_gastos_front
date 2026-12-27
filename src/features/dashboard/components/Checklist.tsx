@@ -13,6 +13,7 @@ import type { ChecklistItem as Item } from '@/features/cycles/types';
 import { GoalChecklistItem } from '@/features/goals/components/GoalChecklistItem';
 import { isGoalItem } from '@/features/goals/hooks/useGoalMovement';
 import { DeletePlanDialog } from '@/features/installments/components/DeletePlanDialog';
+import { NotificationInvite } from '@/features/notifications/components/NotificationInvite';
 import { settlementDialogParams } from '@/features/settlements/components/SettlementDialog';
 import { t } from '@/i18n/pt-BR';
 import { formatMoney } from '@/lib/money';
@@ -87,6 +88,11 @@ export function Checklist({
     if (!settled && item.item_kind === 'statement') setUnpaying(item);
     else toggle(item, settled);
   };
+
+  const hasUpcoming = [
+    ...(checklist.data?.expenses ?? []),
+    ...(checklist.data?.incomes ?? []),
+  ].some((item) => item.due_date !== null && item.pending_cents !== 0);
 
   let content;
   if (checklist.isLoadingError) {
@@ -212,6 +218,7 @@ export function Checklist({
           onChange={(event) => setPendingOnly(event.currentTarget.checked)}
         />
       </Group>
+      {isCurrent && hasUpcoming && <NotificationInvite />}
       {content}
       <SettleAmountDialog
         item={payingOther}

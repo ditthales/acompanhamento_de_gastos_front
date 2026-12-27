@@ -2556,6 +2556,42 @@ export const ptBR = {
       clear: 'Limpar filtros',
     },
   },
+  /** Lembretes de vencimento neste aparelho (FE-158). */
+  notifications: {
+    title: 'Notificações',
+    description: 'Um aviso quando algo vence, mesmo com o app fechado.',
+    thisDevice: 'Receber neste aparelho',
+    test: 'Mandar um teste',
+    testSent: 'O teste está a caminho. Chega em alguns segundos.',
+    turnedOn: 'Notificações ligadas neste aparelho',
+    notSaved: 'A mudança não foi salva',
+    needsInstall: 'No iPhone, primeiro ponha o app na tela inicial.',
+    howToInstall: 'Ver como',
+    denied: {
+      ios: 'Estão bloqueadas nos ajustes do iPhone. Para ligar, abra Ajustes, Notificações, Tudo Acertado.',
+      app: 'Estão bloqueadas nos ajustes do sistema. Para ligar, abra as informações do app Tudo Acertado e permita as notificações.',
+      browser:
+        'Estão bloqueadas no navegador. Para ligar, toque no ícone ao lado do endereço desta página e permita as notificações.',
+    },
+    everywhere: 'Em todos os seus aparelhos',
+    dueReminders: 'Lembretes de vencimento',
+    hour: 'Horário',
+    when: 'Avisar',
+    days: {
+      none: 'só no dia',
+      one: 'no dia e 1 dia antes',
+      two: 'no dia e 2 dias antes',
+      three: 'no dia e 3 dias antes',
+    },
+    includeIncome: 'Incluir o que tenho a receber',
+    showDetails: 'Mostrar nomes e valores',
+    showDetailsHint: 'Aparece também com a tela bloqueada.',
+    invite: {
+      question: 'Quer ser avisado no dia do vencimento?',
+      accept: 'Quero',
+      dismiss: 'Agora não',
+    },
+  },
   /** Lançamentos feitos sem conexão, à espera do envio (FE-157). */
   outbox: {
     saved: 'Guardado neste aparelho. Será enviado quando a conexão voltar.',
@@ -2958,6 +2994,7 @@ export const ptBR = {
       ALREADY_MEMBER: 'Esta pessoa já tem esse acesso.',
       LAST_OWNER: 'O espaço ficaria sem dono. Torne outra pessoa dona antes.',
       DEMO_ACCOUNT: 'Isso não está disponível na conta de demonstração.',
+      PUSH_DISABLED: 'As notificações estão desligadas no servidor.',
       REGISTRATION_NOT_ALLOWED: 'O cadastro é só por convite, e este não vale.',
       CYCLE_CLOSED: 'Este ciclo está fechado. Reabra o ciclo para editar.',
       DUPLICATE_NAME: 'Já existe um item com esse nome.',

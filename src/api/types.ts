@@ -1021,6 +1021,1051 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/v1/me/push': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Se há notificações neste servidor
+     * @description E a chave pública com que o navegador liga este aparelho.
+     */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Default Response */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['PushStatus'];
+          };
+        };
+        /** @description Default Response */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        429: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/me/push/subscription': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /**
+     * Ligar as notificações neste aparelho
+     * @description Guarda ou atualiza o aparelho; repetir não duplica. Se ele era de outra pessoa, passa para esta. Sair da conta o desliga. Até 10 por pessoa: o seguinte tira o usado há mais tempo. Servidor sem notificações: `409 PUSH_DISABLED`. Na conta de demonstração, `403 DEMO_ACCOUNT`.
+     */
+    put: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          /**
+           * @example {
+           *       "endpoint": "https://fcm.googleapis.com/fcm/send/EXEMPLO-nao-e-um-aparelho",
+           *       "keys": {
+           *         "p256dh": "BCVxsr7N_eNgVRqvHtD0zTZsEc6-VV-JvLexhqUzORcxaOzi6-AYWXvTBHm4bjyPjs7Vd8pZGH6SRpkNtoIAiw4",
+           *         "auth": "BTBZMqHH6r4Tts7J_aSIgg"
+           *       }
+           *     }
+           */
+          'application/json': {
+            /** @description Endereço de envio do aparelho, com até 2048 caracteres. */
+            endpoint: string;
+            keys: {
+              p256dh: string;
+              auth: string;
+            };
+            /** @description Vem no `toJSON()`. É ignorado. */
+            expirationTime?: number | null;
+          };
+        };
+      };
+      responses: {
+        /** @description Ligado. */
+        204: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+        /** @description Default Response */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        429: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    post?: never;
+    /**
+     * Desligar as notificações neste aparelho
+     * @description Responde `204` mesmo se o aparelho não existe ou é de outra pessoa.
+     */
+    delete: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          /**
+           * @example {
+           *       "endpoint": "https://fcm.googleapis.com/fcm/send/EXEMPLO-nao-e-um-aparelho"
+           *     }
+           */
+          'application/json': {
+            endpoint: string;
+          };
+        };
+      };
+      responses: {
+        /** @description Desligado. */
+        204: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+        /** @description Default Response */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        429: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/me/push/test': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Mandar uma notificação de teste
+     * @description Só para este aparelho, em alguns segundos. Aparelho não ligado, ou de outra pessoa: `404`. Servidor sem notificações: `409 PUSH_DISABLED`. Limite de 5 por hora. Na conta de demonstração, `403 DEMO_ACCOUNT`.
+     */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          /**
+           * @example {
+           *       "endpoint": "https://fcm.googleapis.com/fcm/send/EXEMPLO-nao-e-um-aparelho"
+           *     }
+           */
+          'application/json': {
+            endpoint: string;
+          };
+        };
+      };
+      responses: {
+        /** @description A caminho. */
+        204: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+        /** @description Default Response */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        429: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/me/notification-preferences': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Preferências de notificação
+     * @description Valem em todos os aparelhos da pessoa. Sem nada gravado, vêm os padrões.
+     */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Default Response */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['NotificationPreferences'];
+          };
+        };
+        /** @description Default Response */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        429: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /**
+     * Alterar as preferências de notificação
+     * @description Muda só os campos enviados. Na conta de demonstração, `403 DEMO_ACCOUNT`.
+     */
+    patch: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          /**
+           * @example {
+           *       "hour": 8,
+           *       "days_before": 2
+           *     }
+           */
+          'application/json': {
+            /** @description Lembretes de vencimento. Só chegam a quem ligou algum aparelho. */
+            due_reminders?: boolean;
+            /** @description Hora do aviso, no fuso da pessoa. */
+            hour?: number;
+            /** @description Também avisa tantos dias antes. `0`: só no dia. */
+            days_before?: number;
+            /** @description Inclui o que há para receber. */
+            include_income?: boolean;
+            /** @description Com `false`, o aviso não traz nomes nem valores: ele aparece com a tela bloqueada. */
+            show_details?: boolean;
+          };
+        };
+      };
+      responses: {
+        /** @description Default Response */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['NotificationPreferences'];
+          };
+        };
+        /** @description Default Response */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        429: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    trace?: never;
+  };
+  '/v1/me/passkeys/options': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Começar a criar uma chave de acesso
+     * @description Pede a senha atual e devolve as opções para o aparelho criar a chave, que valem 5 minutos e uma tentativa. Senha errada dá `401 INVALID_CREDENTIALS` e conta para o bloqueio do login (`429`). Com 10 chaves, `422 too_many_passkeys`. Na conta de demonstração, `403 DEMO_ACCOUNT`.
+     */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          /**
+           * @example {
+           *       "password": "uma-senha-longa"
+           *     }
+           */
+          'application/json': {
+            /** @description A senha atual. */
+            password: string;
+          };
+        };
+      };
+      responses: {
+        /** @description Default Response */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['PasskeyCreationOptions'];
+          };
+        };
+        /** @description Default Response */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        422: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        429: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/me/passkeys': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Listar as próprias chaves de acesso */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Default Response */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** @description Da mais nova para a mais antiga. */
+              data: components['schemas']['Passkey'][];
+            };
+          };
+        };
+        /** @description Default Response */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        429: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    put?: never;
+    /**
+     * Criar uma chave de acesso
+     * @description Confere a resposta do aparelho e guarda a chave pública. A pessoa recebe um e-mail de aviso. Desafio vencido, repetido ou de outra pessoa, origem errada ou aparelho que não conferiu quem é: `400 INVALID_PASSKEY`. Chave já cadastrada: `409 CONFLICT`. Na conta de demonstração, `403 DEMO_ACCOUNT`.
+     */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          /**
+           * @example {
+           *       "name": "iPhone",
+           *       "credential": {
+           *         "id": "q9Yx0b1mT2uW3vX4yZ5a6A",
+           *         "rawId": "q9Yx0b1mT2uW3vX4yZ5a6A",
+           *         "type": "public-key",
+           *         "response": {
+           *           "clientDataJSON": "eyJ0eXBlIjoid2ViYXV0aG4uY3JlYXRlIn0",
+           *           "attestationObject": "o2NmbXRkbm9uZWdhdHRTdG10oGhhdXRoRGF0YQ",
+           *           "transports": [
+           *             "internal",
+           *             "hybrid"
+           *           ]
+           *         }
+           *       }
+           *     }
+           */
+          'application/json': {
+            /**
+             * @description Como a pessoa reconhece a chave.
+             * @example iPhone
+             */
+            name: string;
+            /** @description O que `startRegistration` devolveu. */
+            credential: {
+              id: string;
+              rawId: string;
+              /** @enum {string} */
+              type: 'public-key';
+              authenticatorAttachment?: string | null;
+              response: {
+                clientDataJSON: string;
+                attestationObject: string;
+                transports?: string[];
+              };
+            };
+          };
+        };
+      };
+      responses: {
+        /** @description Default Response */
+        201: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['Passkey'];
+          };
+        };
+        /** @description Default Response */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        422: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        429: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/me/passkeys/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /**
+     * Apagar uma chave de acesso
+     * @description Ela deixa de entrar na hora, mesmo que continue aparecendo no aparelho. As sessões abertas com ela continuam.
+     */
+    delete: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Apagada. */
+        204: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+        /** @description Default Response */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        429: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    options?: never;
+    head?: never;
+    /** Renomear uma chave de acesso */
+    patch: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          /**
+           * @example {
+           *       "name": "iPhone da Ana"
+           *     }
+           */
+          'application/json': {
+            /**
+             * @description Como a pessoa reconhece a chave.
+             * @example iPhone
+             */
+            name: string;
+          };
+        };
+      };
+      responses: {
+        /** @description Default Response */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['Passkey'];
+          };
+        };
+        /** @description Default Response */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        429: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    trace?: never;
+  };
+  '/v1/auth/passkey/options': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Começar a entrar com uma chave de acesso
+     * @description Opções para o aparelho, que valem 5 minutos e uma tentativa. Não pede e-mail: a resposta é igual para qualquer um. Limite de 10 por minuto por IP.
+     */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Default Response */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['PasskeyRequestOptions'];
+          };
+        };
+        /** @description Default Response */
+        429: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/auth/passkey/login': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Entrar com uma chave de acesso
+     * @description Confere a resposta do aparelho e abre a sessão, com a mesma resposta e o mesmo cookie de `POST /v1/auth/login`. Toda recusa dá `401 INVALID_PASSKEY`, sem dizer o motivo. Limite de 10 por minuto por IP.
+     */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          /**
+           * @example {
+           *       "credential": {
+           *         "id": "q9Yx0b1mT2uW3vX4yZ5a6A",
+           *         "rawId": "q9Yx0b1mT2uW3vX4yZ5a6A",
+           *         "type": "public-key",
+           *         "response": {
+           *           "clientDataJSON": "eyJ0eXBlIjoid2ViYXV0aG4uZ2V0In0",
+           *           "authenticatorData": "SZYN5YgOjGh0NBcPZHZgW4_krrmihjLHmVzzuoMdl2MFAAAAAQ",
+           *           "signature": "MEUCIQDx",
+           *           "userHandle": "OWIyZjZjMWUtM2E0ZC00ZTVmLThhNmItN2M4ZDllMGYxYTJi"
+           *         }
+           *       }
+           *     }
+           */
+          'application/json': {
+            /** @description O que `startAuthentication` devolveu. */
+            credential: {
+              id: string;
+              rawId: string;
+              /** @enum {string} */
+              type: 'public-key';
+              authenticatorAttachment?: string | null;
+              response: {
+                clientDataJSON: string;
+                authenticatorData: string;
+                signature: string;
+                /** @description Vem sempre nas chaves criadas aqui. */
+                userHandle: string;
+              };
+            };
+          };
+        };
+      };
+      responses: {
+        /** @description Default Response */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['AuthSession'];
+          };
+        };
+        /** @description Default Response */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        429: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/v1/workspaces': {
     parameters: {
       query?: never;
@@ -6788,6 +7833,86 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/v1/workspaces/{workspaceId}/due-items': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * O que vence
+     * @description Faturas, lançamentos e saldos com pessoas que ainda faltam, dos ciclos não fechados, com vencimento até `until`, incluindo os atrasados. É a mesma conta do lembrete diário: `overdue_count + today_count` é o número no ícone do app e não muda com `until`. Quem desligou `include_income` nas preferências de notificação não vê aqui o que tem a receber.
+     */
+    get: {
+      parameters: {
+        query?: {
+          /** @description Último vencimento da lista. Padrão: hoje, no fuso da pessoa. */
+          until?: string;
+        };
+        header?: never;
+        path: {
+          workspaceId: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Default Response */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['DueItems'];
+          };
+        };
+        /** @description Default Response */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        429: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/v1/workspaces/{workspaceId}/transactions': {
     parameters: {
       query?: never;
@@ -10448,6 +11573,7 @@ export interface components {
           | 'INVALID_CREDENTIALS'
           | 'INVALID_REFRESH_TOKEN'
           | 'INVALID_TOKEN'
+          | 'INVALID_PASSKEY'
           | 'FORBIDDEN'
           | 'DEMO_ACCOUNT'
           | 'REGISTRATION_NOT_ALLOWED'
@@ -10466,6 +11592,7 @@ export interface components {
           | 'CYCLE_OVERLAP'
           | 'REFERENCE_MONTH_TAKEN'
           | 'CYCLE_CLOSED'
+          | 'PUSH_DISABLED'
           | 'CONFLICT'
           | 'INVALID_REFERENCE'
           | 'BUSINESS_RULE'
@@ -11196,6 +12323,39 @@ export interface components {
        * @constant
        */
       archived?: false;
+    };
+    /**
+     * @example {
+     *       "enabled": false,
+     *       "public_key": null
+     *     }
+     */
+    PushStatusInput: {
+      /** @description `false`: este servidor não envia notificações. */
+      enabled: boolean;
+      /** @description A `applicationServerKey` de `pushManager.subscribe()`. `null` se desligado. */
+      public_key: string | null;
+    };
+    /**
+     * @example {
+     *       "due_reminders": true,
+     *       "hour": 9,
+     *       "days_before": 1,
+     *       "include_income": true,
+     *       "show_details": false
+     *     }
+     */
+    NotificationPreferencesInput: {
+      /** @description Lembretes de vencimento. Só chegam a quem ligou algum aparelho. */
+      due_reminders: boolean;
+      /** @description Hora do aviso, no fuso da pessoa. */
+      hour: number;
+      /** @description Também avisa tantos dias antes. `0`: só no dia. */
+      days_before: number;
+      /** @description Inclui o que há para receber. */
+      include_income: boolean;
+      /** @description Com `false`, o aviso não traz nomes nem valores: ele aparece com a tela bloqueada. */
+      show_details: boolean;
     };
     /**
      * @description Ciclo de fatura (uma aba mensal da planilha).
@@ -12395,6 +13555,59 @@ export interface components {
       goal_movements_count: number;
       /** @description Ajustes que valem só neste ciclo: combinados com pessoas, orçamentos próprios ou encerrados e datas ou valores mudados. */
       adjustments_count: number;
+    };
+    /**
+     * @description O que falta pagar ou receber, por vencimento.
+     * @example {
+     *       "today": "2026-12-27",
+     *       "until": "2026-12-28",
+     *       "overdue_count": 0,
+     *       "today_count": 1,
+     *       "items": [
+     *         {
+     *           "cycle_id": "0b2f6a0e-4d53-4c43-9f0f-6a5c1d6f3b10",
+     *           "item_kind": "transaction",
+     *           "item_id": "5a4f7c52-63a8-4b0c-8a4e-0f1f7f0f9d21",
+     *           "label": "Aluguel",
+     *           "type": "expense",
+     *           "due_date": "2026-12-27",
+     *           "pending_cents": 120000
+     *         }
+     *       ]
+     *     }
+     */
+    DueItemsInput: {
+      /** @description Hoje, no fuso da pessoa. */
+      today: string;
+      until: string;
+      /** @description Quantos venceram antes de hoje. */
+      overdue_count: number;
+      /** @description Quantos vencem hoje. */
+      today_count: number;
+      items: {
+        /** Format: uuid */
+        cycle_id: string;
+        /**
+         * @description `statement` (fatura), `transaction` (lançamento fora do cartão), `receivable` ou `payable` (saldo com uma pessoa).
+         * @enum {string}
+         */
+        item_kind: 'statement' | 'transaction' | 'receivable' | 'payable';
+        /**
+         * Format: uuid
+         * @description Id da fatura, do lançamento ou da pessoa, conforme `item_kind`.
+         */
+        item_id: string;
+        /** @description Nome do cartão, da pessoa, da reserva ou da categoria, ou descrição do lançamento. */
+        label: string;
+        /**
+         * @description `expense` (a pagar) ou `income` (a receber).
+         * @enum {string}
+         */
+        type: 'expense' | 'income';
+        due_date: string;
+        /** @description Quanto ainda falta pagar ou receber, em centavos. Quitado: 0. */
+        pending_cents: number;
+      }[];
     };
     /** @description O que há entre você e o dono de um espaço. */
     DebtInput: {
@@ -14509,6 +15722,71 @@ export interface components {
       };
     };
     /**
+     * @description Chave de acesso: entrar com Face ID, Touch ID ou a digital.
+     * @example {
+     *       "id": "3f0c1d2e-5b6a-4c7d-8e9f-0a1b2c3d4e5f",
+     *       "name": "iPhone",
+     *       "created_at": "2026-12-27T12:00:00.000Z",
+     *       "last_used_at": null
+     *     }
+     */
+    PasskeyInput: {
+      /** Format: uuid */
+      id: string;
+      name: string;
+      /** Format: date-time */
+      created_at: string;
+      /** @description Última entrada com ela. `null` se nunca foi usada. */
+      last_used_at: string | null;
+    };
+    /** @description Vai como está para `startRegistration` do `@simplewebauthn/browser`. */
+    PasskeyCreationOptionsInput: {
+      challenge: string;
+      rp: {
+        id: string;
+        name: string;
+      };
+      user: {
+        id: string;
+        name: string;
+        displayName: string;
+      };
+      pubKeyCredParams: {
+        /** @constant */
+        type: 'public-key';
+        alg: number;
+      }[];
+      /** @description Validade do desafio, em milissegundos. */
+      timeout: number;
+      excludeCredentials: {
+        id: string;
+        /** @constant */
+        type: 'public-key';
+        transports?: string[];
+      }[];
+      authenticatorSelection: {
+        /** @constant */
+        residentKey: 'required';
+        requireResidentKey?: boolean;
+        /** @constant */
+        userVerification: 'required';
+      };
+      /** @constant */
+      attestation: 'none';
+      extensions?: {
+        credProps?: boolean;
+      };
+    };
+    /** @description Vai como está para `startAuthentication` do `@simplewebauthn/browser`. */
+    PasskeyRequestOptionsInput: {
+      challenge: string;
+      rpId: string;
+      /** @description Validade do desafio, em milissegundos. */
+      timeout: number;
+      /** @constant */
+      userVerification: 'required';
+    };
+    /**
      * @description Modelo recorrente: vira um lançamento em cada ciclo novo.
      * @example {
      *       "id": "90000000-0000-4000-8000-000000000001",
@@ -15130,6 +16408,7 @@ export interface components {
           | 'INVALID_CREDENTIALS'
           | 'INVALID_REFRESH_TOKEN'
           | 'INVALID_TOKEN'
+          | 'INVALID_PASSKEY'
           | 'FORBIDDEN'
           | 'DEMO_ACCOUNT'
           | 'REGISTRATION_NOT_ALLOWED'
@@ -15148,6 +16427,7 @@ export interface components {
           | 'CYCLE_OVERLAP'
           | 'REFERENCE_MONTH_TAKEN'
           | 'CYCLE_CLOSED'
+          | 'PUSH_DISABLED'
           | 'CONFLICT'
           | 'INVALID_REFERENCE'
           | 'BUSINESS_RULE'
@@ -15908,6 +17188,39 @@ export interface components {
        * @constant
        */
       archived?: false;
+    };
+    /**
+     * @example {
+     *       "enabled": false,
+     *       "public_key": null
+     *     }
+     */
+    PushStatus: {
+      /** @description `false`: este servidor não envia notificações. */
+      enabled: boolean;
+      /** @description A `applicationServerKey` de `pushManager.subscribe()`. `null` se desligado. */
+      public_key: string | null;
+    };
+    /**
+     * @example {
+     *       "due_reminders": true,
+     *       "hour": 9,
+     *       "days_before": 1,
+     *       "include_income": true,
+     *       "show_details": false
+     *     }
+     */
+    NotificationPreferences: {
+      /** @description Lembretes de vencimento. Só chegam a quem ligou algum aparelho. */
+      due_reminders: boolean;
+      /** @description Hora do aviso, no fuso da pessoa. */
+      hour: number;
+      /** @description Também avisa tantos dias antes. `0`: só no dia. */
+      days_before: number;
+      /** @description Inclui o que há para receber. */
+      include_income: boolean;
+      /** @description Com `false`, o aviso não traz nomes nem valores: ele aparece com a tela bloqueada. */
+      show_details: boolean;
     };
     /**
      * @description Ciclo de fatura (uma aba mensal da planilha).
@@ -17107,6 +18420,59 @@ export interface components {
       goal_movements_count: number;
       /** @description Ajustes que valem só neste ciclo: combinados com pessoas, orçamentos próprios ou encerrados e datas ou valores mudados. */
       adjustments_count: number;
+    };
+    /**
+     * @description O que falta pagar ou receber, por vencimento.
+     * @example {
+     *       "today": "2026-12-27",
+     *       "until": "2026-12-28",
+     *       "overdue_count": 0,
+     *       "today_count": 1,
+     *       "items": [
+     *         {
+     *           "cycle_id": "0b2f6a0e-4d53-4c43-9f0f-6a5c1d6f3b10",
+     *           "item_kind": "transaction",
+     *           "item_id": "5a4f7c52-63a8-4b0c-8a4e-0f1f7f0f9d21",
+     *           "label": "Aluguel",
+     *           "type": "expense",
+     *           "due_date": "2026-12-27",
+     *           "pending_cents": 120000
+     *         }
+     *       ]
+     *     }
+     */
+    DueItems: {
+      /** @description Hoje, no fuso da pessoa. */
+      today: string;
+      until: string;
+      /** @description Quantos venceram antes de hoje. */
+      overdue_count: number;
+      /** @description Quantos vencem hoje. */
+      today_count: number;
+      items: {
+        /** Format: uuid */
+        cycle_id: string;
+        /**
+         * @description `statement` (fatura), `transaction` (lançamento fora do cartão), `receivable` ou `payable` (saldo com uma pessoa).
+         * @enum {string}
+         */
+        item_kind: 'statement' | 'transaction' | 'receivable' | 'payable';
+        /**
+         * Format: uuid
+         * @description Id da fatura, do lançamento ou da pessoa, conforme `item_kind`.
+         */
+        item_id: string;
+        /** @description Nome do cartão, da pessoa, da reserva ou da categoria, ou descrição do lançamento. */
+        label: string;
+        /**
+         * @description `expense` (a pagar) ou `income` (a receber).
+         * @enum {string}
+         */
+        type: 'expense' | 'income';
+        due_date: string;
+        /** @description Quanto ainda falta pagar ou receber, em centavos. Quitado: 0. */
+        pending_cents: number;
+      }[];
     };
     /** @description O que há entre você e o dono de um espaço. */
     Debt: {
@@ -19222,6 +20588,71 @@ export interface components {
           amount_cents: number;
         }[];
       };
+    };
+    /**
+     * @description Chave de acesso: entrar com Face ID, Touch ID ou a digital.
+     * @example {
+     *       "id": "3f0c1d2e-5b6a-4c7d-8e9f-0a1b2c3d4e5f",
+     *       "name": "iPhone",
+     *       "created_at": "2026-12-27T12:00:00.000Z",
+     *       "last_used_at": null
+     *     }
+     */
+    Passkey: {
+      /** Format: uuid */
+      id: string;
+      name: string;
+      /** Format: date-time */
+      created_at: string;
+      /** @description Última entrada com ela. `null` se nunca foi usada. */
+      last_used_at: string | null;
+    };
+    /** @description Vai como está para `startRegistration` do `@simplewebauthn/browser`. */
+    PasskeyCreationOptions: {
+      challenge: string;
+      rp: {
+        id: string;
+        name: string;
+      };
+      user: {
+        id: string;
+        name: string;
+        displayName: string;
+      };
+      pubKeyCredParams: {
+        /** @constant */
+        type: 'public-key';
+        alg: number;
+      }[];
+      /** @description Validade do desafio, em milissegundos. */
+      timeout: number;
+      excludeCredentials: {
+        id: string;
+        /** @constant */
+        type: 'public-key';
+        transports?: string[];
+      }[];
+      authenticatorSelection: {
+        /** @constant */
+        residentKey: 'required';
+        requireResidentKey?: boolean;
+        /** @constant */
+        userVerification: 'required';
+      };
+      /** @constant */
+      attestation: 'none';
+      extensions?: {
+        credProps?: boolean;
+      };
+    };
+    /** @description Vai como está para `startAuthentication` do `@simplewebauthn/browser`. */
+    PasskeyRequestOptions: {
+      challenge: string;
+      rpId: string;
+      /** @description Validade do desafio, em milissegundos. */
+      timeout: number;
+      /** @constant */
+      userVerification: 'required';
     };
     /**
      * @description Modelo recorrente: vira um lançamento em cada ciclo novo.

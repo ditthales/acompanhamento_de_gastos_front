@@ -10,6 +10,9 @@ type Decision = [key: readonly unknown[], saved: boolean];
  */
 const DECISIONS: Record<keyof typeof keys, Decision> = {
   me: [keys.me, false],
+  pushStatus: [keys.pushStatus, false],
+  pushDevice: [keys.pushDevice, false],
+  notificationPreferences: [keys.notificationPreferences, false],
   invitation: [keys.invitation('t'), false],
   registration: [keys.registration, false],
   oauthRequest: [keys.oauthRequest('o'), false],

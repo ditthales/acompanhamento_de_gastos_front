@@ -7,6 +7,7 @@ import {
 import { NavigationRoute, registerRoute } from 'workbox-routing';
 import { CacheFirst } from 'workbox-strategies';
 import { CacheableResponsePlugin } from 'workbox-cacheable-response';
+import { ownUrl, readPush, type OpenMessage } from './lib/push-message';
 
 /**
  * Guarda o app no aparelho (FE-153): só os arquivos do build. Nenhuma rota responde pela API, então nenhum
@@ -40,4 +41,28 @@ registerRoute(
 // A versão nova espera a pessoa tocar em "Atualizar" (`src/app/app-update.ts`).
 self.addEventListener('message', (event) => {
   if ((event.data as { type?: string } | null)?.type === 'SKIP_WAITING') void self.skipWaiting();
+});
+
+self.addEventListener('push', (event) => {
+  const { title, options } = readPush(event.data?.text(), self.location.origin);
+  event.waitUntil(self.registration.showNotification(title, options));
+});
+
+/** Usa a janela já aberta, se houver: a página decide se navega (`NotificationRouting`). */
+async function openFromNotification(url: string): Promise<void> {
+  const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+  const client = windows.find((w) => w.visibilityState === 'visible') ?? windows[0];
+  if (!client) {
+    await self.clients.openWindow(url);
+    return;
+  }
+  // Primeiro o pedido: se o navegador não deixar trazer a janela para a frente, a tela já está certa.
+  client.postMessage({ type: 'OPEN_URL', url } satisfies OpenMessage);
+  await client.focus();
+}
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const { url } = (event.notification.data ?? {}) as { url?: unknown };
+  event.waitUntil(openFromNotification(ownUrl(url, self.location.origin)));
 });
