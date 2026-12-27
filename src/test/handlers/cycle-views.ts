@@ -64,9 +64,10 @@ export function checklistItems(ws: string, cycleId: string): ChecklistItem[] {
     .filter((s) => s.cycle_id === cycleId)
     .map((s) => {
       const carried = statementCarried(s.account_id, cycleId);
-      const amount = transactions
+      const projected = transactions
         .filter((t) => t.type === 'expense' && t.account_id === s.account_id)
         .reduce((sum, t) => sum + t.amount_cents, carried.carried_in_cents);
+      const amount = s.closed_amount_cents ?? projected;
       const payment = statementPayment(s, amount, carried.carried_out_cents);
       return {
         item_kind: 'statement',
@@ -80,6 +81,8 @@ export function checklistItems(ws: string, cycleId: string): ChecklistItem[] {
         account_id: s.account_id,
         custom_dates: s.custom_dates,
         ...carried,
+        closed_on: s.closed_on,
+        projected_cents: projected,
       };
     });
 
@@ -322,6 +325,10 @@ export function categoryTotals(
       (sum, i) => sum + (i.item_kind === 'statement' ? i.carried_in_cents : 0),
       0,
     ),
+    statement_adjustments_cents: checklist.reduce(
+      (sum, i) => sum + (i.item_kind === 'statement' ? i.amount_cents - i.projected_cents : 0),
+      0,
+    ),
     goal_contributions_cents: goalChecklistItems(ws, cycleId).reduce(
       (sum, i) => sum + i.amount_cents,
       0,
@@ -334,6 +341,7 @@ export function categoryTotals(
     reconciliation.total_expense_cents -
     reconciliation.expenses_cents -
     reconciliation.statement_carried_in_cents -
+    reconciliation.statement_adjustments_cents -
     reconciliation.goal_contributions_cents -
     reconciliation.budget_reserved_cents;
   return {
@@ -366,7 +374,8 @@ export function cycleStatements(ws: string, cycleId: string): Statement[] {
     .map((s) => {
       const own = expenses.filter((t) => t.account_id === s.account_id);
       const carried = statementCarried(s.account_id, cycleId);
-      const amount = own.reduce((sum, t) => sum + t.amount_cents, carried.carried_in_cents);
+      const projected = own.reduce((sum, t) => sum + t.amount_cents, carried.carried_in_cents);
+      const amount = s.closed_amount_cents ?? projected;
       return {
         id: s.id,
         account_id: s.account_id,
@@ -379,6 +388,8 @@ export function cycleStatements(ws: string, cycleId: string): Statement[] {
         ...statementPayment(s, amount, carried.carried_out_cents),
         transactions_count: own.length,
         ...carried,
+        closed_on: s.closed_on,
+        projected_cents: projected,
       };
     });
 }

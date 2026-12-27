@@ -1,5 +1,13 @@
 import { ActionIcon, Anchor, Checkbox, Menu } from '@mantine/core';
-import { IconCalendarEvent, IconCash, IconDots, IconPencil, IconTrash } from '@tabler/icons-react';
+import {
+  IconCalendarEvent,
+  IconCash,
+  IconDots,
+  IconLock,
+  IconLockOpen,
+  IconPencil,
+  IconTrash,
+} from '@tabler/icons-react';
 import { Link } from 'react-router';
 import type { ChecklistItem as Item } from '@/features/cycles/types';
 import { t } from '@/i18n/pt-BR';
@@ -16,6 +24,7 @@ import {
   type SettleableItem,
   type StatementItem,
 } from '../hooks/useChecklist';
+import { differenceText, statementDifference } from '../lib/close-statement';
 import classes from './Checklist.module.css';
 
 export interface ChecklistItemProps {
@@ -27,6 +36,9 @@ export interface ChecklistItemProps {
   canSettle: boolean;
   onToggle: (item: SettleableItem, settled: boolean) => void;
   onPayOther: (item: StatementItem) => void;
+  /** Fechar a fatura com a data e o valor reais, ou corrigir (FE-162). */
+  onCloseStatement: (item: StatementItem) => void;
+  onReopenStatement: (item: StatementItem) => void;
   /** Mudar a data só neste ciclo (FE-119). */
   onAdjustDates: (item: SettleableItem) => void;
   /** Mudar o valor de um recorrente só neste ciclo (FE-132). */
@@ -40,7 +52,8 @@ export interface ChecklistItemProps {
 /**
  * Uma linha do checklist: caixa, nome, vencimento (com "vencido") e valor. Pago em parte, o valor em
  * destaque é o que falta. O menu ajusta a data só
- * neste ciclo, muda o valor de um recorrente (FE-132), exclui um parcelamento (FE-138) e, na fatura, paga outro valor (FE-119). Na parcela já paga, só exclui. Um `item_kind` que o app ainda não conhece vira uma linha só de leitura.
+ * neste ciclo, muda o valor de um recorrente (FE-132), exclui um parcelamento (FE-138) e, na fatura, paga outro valor (FE-119) e informa o fechamento
+ * real (FE-162), também depois de paga. Na parcela já paga, só exclui. Um `item_kind` que o app ainda não conhece vira uma linha só de leitura.
  */
 export function ChecklistItem({
   item,
@@ -49,6 +62,8 @@ export function ChecklistItem({
   canSettle,
   onToggle,
   onPayOther,
+  onCloseStatement,
+  onReopenStatement,
   onAdjustDates,
   onAdjustAmount,
   onDeletePlan,
@@ -170,7 +185,9 @@ export function ChecklistItem({
       ) : (
         <span className={classes.amount}>{formatMoney(item.amount_cents)}</span>
       )}
-      {isSettleable(item) && canSettle && (!item.is_settled || isInstallmentItem(item)) ? (
+      {isSettleable(item) &&
+      canSettle &&
+      (!item.is_settled || isInstallmentItem(item) || item.item_kind === 'statement') ? (
         <Menu position="bottom-end" withinPortal>
           <Menu.Target>
             <ActionIcon
@@ -203,12 +220,36 @@ export function ChecklistItem({
                 {t('dashboard.checklist.adjustAmount')}
               </Menu.Item>
             )}
-            {item.item_kind === 'statement' && (
+            {item.item_kind === 'statement' && !item.is_settled && (
               <Menu.Item
                 leftSection={<IconCash size={16} aria-hidden="true" />}
                 onClick={() => onPayOther(item)}
               >
                 {t('dashboard.checklist.payOther')}
+              </Menu.Item>
+            )}
+            {item.item_kind === 'statement' && (
+              <Menu.Item
+                leftSection={
+                  item.closed_on === null ? (
+                    <IconLock size={16} aria-hidden="true" />
+                  ) : (
+                    <IconPencil size={16} aria-hidden="true" />
+                  )
+                }
+                onClick={() => onCloseStatement(item)}
+              >
+                {t(
+                  item.closed_on === null ? 'statements.actions.close' : 'statements.actions.edit',
+                )}
+              </Menu.Item>
+            )}
+            {item.item_kind === 'statement' && item.closed_on !== null && (
+              <Menu.Item
+                leftSection={<IconLockOpen size={16} aria-hidden="true" />}
+                onClick={() => onReopenStatement(item)}
+              >
+                {t('statements.actions.reopen')}
               </Menu.Item>
             )}
             {isInstallmentItem(item) && (
@@ -229,9 +270,14 @@ export function ChecklistItem({
   );
 }
 
-/** O que já foi pago de uma fatura em aberto e o que passou de uma fatura para outra (FE-085). */
+/** Quando a fatura fechou (FE-162), o que já foi pago dela e o que passou de uma para outra (FE-085). */
 function statementDetails(item: StatementItem): string[] {
   const details = [];
+  if (item.closed_on !== null) {
+    const closed = t('statements.closedOn', { date: formatDate(item.closed_on) });
+    const difference = differenceText(statementDifference(item));
+    details.push(difference ? `${closed}, ${difference}` : closed);
+  }
   if (item.status === 'partial') {
     details.push(t('statements.paidSoFar', { value: formatMoney(item.settled_amount_cents ?? 0) }));
   }

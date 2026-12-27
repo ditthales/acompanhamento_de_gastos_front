@@ -151,6 +151,23 @@ describe('Novo lançamento (FE-051)', () => {
     expect(within(dialog).queryByText('Será marcado como pago.')).not.toBeInTheDocument();
   });
 
+  it('cartão com a fatura já fechada avisa que a compra não muda o total (FE-162)', async () => {
+    Object.assign(
+      db.statements.find((s) => s.account_id === SEED.accounts.inter)!,
+      {
+        closed_on: '2026-12-29',
+        closed_amount_cents: 30000,
+      },
+    );
+    const { user, dialog } = await openForm();
+    await chooseAccount(user, dialog, 'Inter');
+    expect(await within(dialog).findByText(/^A fatura já fechou em R\$\s300,00\./)).toBeVisible();
+    await chooseAccount(user, dialog, 'Nubank');
+    await waitFor(() =>
+      expect(within(dialog).queryByText(/A fatura já fechou/)).not.toBeInTheDocument(),
+    );
+  });
+
   it('receita esconde "Dividir" e "É estorno"', async () => {
     const { user, dialog } = await openForm();
     expect(within(dialog).getByRole('button', { name: 'Dividir' })).toBeInTheDocument();

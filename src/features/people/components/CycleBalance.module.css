@@ -137,7 +137,16 @@
   color: var(--mantine-color-text);
 }
 
-/* Previsto ainda não é saldo: mesmo tratamento do cartão do painel. */
+/* O que ela disse que paga: a razão do valor ao lado, então vem antes e mais forte que as outras notas. */
+.note[data-kind='agreement'] {
+  color: var(--mantine-color-text);
+
+  & .noteAmount {
+    font-weight: 600;
+  }
+}
+
+/* O previsto ainda pode mudar: mesmo tratamento do cartão do painel. */
 .note[data-kind='forecast'] {
   font-style: italic;
   border-bottom: 1px dashed var(--mantine-color-default-border);
@@ -258,10 +267,24 @@
     }
   }
 
-  /* Previsto ainda não é saldo: mesmo tratamento da linha do ciclo. */
+  /* O previsto ainda pode mudar: mesmo tratamento da linha do ciclo. */
   & .forecast {
     font-style: italic;
     color: var(--mantine-color-dimmed);
+  }
+
+  /* Não é parcela da conta: explica o resultado logo abaixo. */
+  & .agreement {
+    margin-top: 4px;
+    padding-top: 8px;
+    border-top: 1px solid var(--mantine-color-default-border);
+    font-weight: 500;
+
+    & + .result {
+      margin-top: 0;
+      padding-top: 4px;
+      border-top: 0;
+    }
   }
 }
 

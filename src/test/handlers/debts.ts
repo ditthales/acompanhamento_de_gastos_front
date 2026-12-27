@@ -103,7 +103,12 @@ export const debtHandlers: RequestHandler[] = [
       return {
         ...header(linked),
         current_cycle: open
-          ? { cycle_id: open.id, label: open.label, balance_cents: row?.balance_cents ?? 0 }
+          ? {
+              cycle_id: open.id,
+              label: open.label,
+              balance_cents: row?.balance_cents ?? 0,
+              pending_cents: row?.pending_cents ?? 0,
+            }
           : null,
       };
     });
@@ -132,6 +137,10 @@ export const debtHandlers: RequestHandler[] = [
           carried_in_cents: b.carried_in_cents,
           carried_out_cents: b.carried_out_cents,
           balance_cents: b.balance_cents,
+          agreed_cents: b.agreed_cents,
+          forecast_in_cents: b.forecast_in_cents,
+          deferred_cents: b.deferred_cents,
+          pending_cents: b.pending_cents,
         };
       })
       .sort((a, b) => b.reference_month.localeCompare(a.reference_month));

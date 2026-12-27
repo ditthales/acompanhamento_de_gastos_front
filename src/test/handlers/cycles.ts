@@ -13,6 +13,8 @@ import type {
   PutBankBalanceBody,
   UpdatedCycle,
   UpdateStatementBody,
+  CloseStatementBody,
+  StatementClosePreview,
 } from '@/features/cycles/types';
 import { db, inWorkspace, unscoped } from '../db';
 import {
@@ -58,6 +60,67 @@ const newestFirst = (ws: string) =>
 /** Os intervalos `[a1, a2]` e `[b1, b2]` (datas ISO, inclusivas) se cruzam. */
 const overlaps = (a1: string, a2: string, b1: string, b2: string) => a1 <= b2 && b1 <= a2;
 
+/** As regras da data e as compras do lado errado do fechamento (BE-197), como no backend. */
+function closePreview(ws: string, id: string, closedOn: string) {
+  const statement = db.statements.find((s) => s.workspace_id === ws && s.id === id);
+  if (!statement) return { error: notFound() };
+  const cycle = db.cycles.find((c) => c.id === statement.cycle_id)!;
+  const neighbor = (months: number) =>
+    db.cycles.find(
+      (c) =>
+        c.workspace_id === ws && c.reference_month === addMonths(cycle.reference_month, months),
+    );
+  const previous = db.statements.find(
+    (s) => s.cycle_id === neighbor(-1)?.id && s.account_id === statement.account_id,
+  );
+  const previousClosing = previous?.closed_on ?? previous?.closing_date;
+  const issue =
+    closedOn > todayIn('America/Sao_Paulo')
+      ? 'must not be in the future'
+      : statement.due_date && closedOn >= statement.due_date
+        ? 'must be before due_date'
+        : previousClosing && closedOn <= previousClosing
+          ? 'must be after the previous statement closing'
+          : null;
+  if (issue) {
+    return { error: errorResponse(400, 'VALIDATION_ERROR', [{ field: 'closed_on', issue }]) };
+  }
+  const next = neighbor(1);
+  const canMove = next !== undefined && next.status !== 'closed';
+  const purchases = (cycleId: string, wrong: (date: string) => boolean) =>
+    inWorkspace(db.transactions, ws)
+      .filter(
+        (t) =>
+          t.cycle_id === cycleId &&
+          t.account_id === statement.account_id &&
+          t.type === 'expense' &&
+          !t.installment_plan_id &&
+          !t.recurring_template_id &&
+          wrong(t.occurred_on),
+      )
+      .sort((a, b) => a.occurred_on.localeCompare(b.occurred_on))
+      .map(({ id, description, occurred_on, amount_cents }) => ({
+        id,
+        description,
+        occurred_on,
+        amount_cents,
+        can_move: canMove,
+      }));
+  const leaving = purchases(cycle.id, (date) => date > closedOn);
+  const entering = canMove ? purchases(next.id, (date) => date <= closedOn) : [];
+  const projected = cycleStatements(ws, cycle.id).find((s) => s.id === id)!.projected_cents;
+  const sum = (items: typeof leaving) =>
+    items.reduce((total, i) => total + (i.can_move ? i.amount_cents : 0), 0);
+  const preview: StatementClosePreview = {
+    projected_cents: projected,
+    projected_after_move_cents: projected - sum(leaving) + sum(entering),
+    next_cycle: next ? { id: next.id, label: next.label } : null,
+    leaving,
+    entering,
+  };
+  return { statement, preview };
+}
+
 /**
  * Vencimentos pendentes do ciclo com as datas novas (BE-156), simplificado: faturas não pagas e sem
  * data ajustada, e recorrentes com dia que ainda estavam na data gerada. Devolve quantos mudaram.
@@ -75,7 +138,8 @@ function realignDueDates(
       s.workspace_id !== ws ||
       s.cycle_id !== before.id ||
       s.settled_at !== null ||
-      s.custom_dates
+      s.custom_dates ||
+      s.closed_on !== null
     )
       continue;
     const card = inWorkspace(db.accounts, ws).find((a) => a.id === s.account_id);
@@ -169,7 +233,8 @@ export const cycleHandlers: RequestHandler[] = [
           (s) => s.cycle_id === base.id && s.account_id === card.id,
         )
       : undefined;
-    if (statement?.closing_date && date > statement.closing_date) {
+    const closing = statement?.closed_on ?? statement?.closing_date;
+    if (closing && date > closing) {
       const month = addMonths(base.reference_month, 1);
       const next = cycles.find((c) => c.reference_month === month);
       const body: CycleSuggestion = {
@@ -467,6 +532,9 @@ export const cycleHandlers: RequestHandler[] = [
     const cycle = db.cycles.find((c) => c.id === statement.cycle_id)!;
     if (cycle.status === 'closed') return errorResponse(409, 'CYCLE_CLOSED');
     const body = (await request.json()) as UpdateStatementBody;
+    if (statement.closed_on && body.closing_date) {
+      return errorResponse(422, 'BUSINESS_RULE', [{ issue: 'statement_closed' }]);
+    }
     if (body.custom_dates === false) {
       const card = db.accounts.find((a) => a.id === statement.account_id)!;
       Object.assign(statement, { ...statementDates(cycle, card), custom_dates: false });
@@ -480,6 +548,60 @@ export const cycleHandlers: RequestHandler[] = [
       }
       Object.assign(statement, { closing_date: closing, due_date: due, custom_dates: true });
     }
+    return HttpResponse.json(
+      cycleStatements(auth.ws, statement.cycle_id).find((s) => s.id === statement.id),
+    );
+  }),
+
+  /** Fechar a fatura com a data e o valor reais (BE-197), a prévia e reabrir. */
+  http.get(wsUrl('/statements/:id/close-preview'), ({ request, params }) => {
+    const auth = access(request, params.ws);
+    if ('error' in auth) return auth.error;
+    const closedOn = new URL(request.url).searchParams.get('closed_on') ?? '';
+    const found = closePreview(auth.ws, String(params.id), closedOn);
+    return 'error' in found ? found.error : HttpResponse.json(found.preview);
+  }),
+
+  http.post(wsUrl('/statements/:id/close'), async ({ request, params }) => {
+    const auth = access(request, params.ws, 'editor');
+    if ('error' in auth) return auth.error;
+    const body = (await request.json()) as CloseStatementBody;
+    const found = closePreview(auth.ws, String(params.id), body.closed_on);
+    if ('error' in found) return found.error;
+    const { statement, preview } = found;
+    if (db.cycles.find((c) => c.id === statement.cycle_id)!.status === 'closed') {
+      return errorResponse(409, 'CYCLE_CLOSED');
+    }
+    const ids = body.move_transaction_ids ?? [];
+    const target = new Map([
+      ...preview.leaving
+        .filter((p) => p.can_move)
+        .map((p) => [p.id, preview.next_cycle!.id] as const),
+      ...preview.entering.map((p) => [p.id, statement.cycle_id] as const),
+    ]);
+    if (ids.some((id) => !target.has(id))) {
+      return errorResponse(422, 'BUSINESS_RULE', [{ issue: 'transaction_not_movable' }]);
+    }
+    for (const id of ids) {
+      db.transactions.find((t) => t.id === id)!.cycle_id = target.get(id)!;
+    }
+    statement.closed_on = body.closed_on;
+    statement.closed_amount_cents = body.closed_amount_cents;
+    return HttpResponse.json(
+      cycleStatements(auth.ws, statement.cycle_id).find((s) => s.id === statement.id),
+    );
+  }),
+
+  http.delete(wsUrl('/statements/:id/close'), ({ request, params }) => {
+    const auth = access(request, params.ws, 'editor');
+    if ('error' in auth) return auth.error;
+    const statement = db.statements.find((s) => s.workspace_id === auth.ws && s.id === params.id);
+    if (!statement) return notFound();
+    if (db.cycles.find((c) => c.id === statement.cycle_id)!.status === 'closed') {
+      return errorResponse(409, 'CYCLE_CLOSED');
+    }
+    statement.closed_on = null;
+    statement.closed_amount_cents = null;
     return HttpResponse.json(
       cycleStatements(auth.ws, statement.cycle_id).find((s) => s.id === statement.id),
     );

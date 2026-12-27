@@ -5,12 +5,13 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { axe } from 'vitest-axe';
 import { App } from '@/app/App';
 import { createSessionStore, type SessionStore } from '@/features/auth/session-store';
+import { cycleAmount } from '@/features/people/balance';
 import { formatMoney as format } from '@/lib/money';
 import { db, scoped } from '@/test/db';
 import { makeCycle, makePerson, mockId } from '@/test/factories';
 import { apiUrl } from '@/test/handlers';
-import { personTotal } from '@/test/person-balances';
-import { SEED, SEED_WS, SHARED_WS } from '@/test/seed';
+import { personCycleBalances, personTotal } from '@/test/person-balances';
+import { CARRIED_PERSON, SEED, SEED_WS, seedCarriedDebt, SHARED_WS } from '@/test/seed';
 import { server } from '@/test/server';
 import { createChannelHub } from '@/test/session';
 import type { DebtDetail } from '../types';
@@ -76,6 +77,10 @@ const cycle = (n: number, extra: Partial<DebtDetail['cycles'][number]> = {}) => 
   carried_in_cents: 0,
   carried_out_cents: 0,
   balance_cents: 0,
+  agreed_cents: null,
+  forecast_in_cents: 0,
+  deferred_cents: 0,
+  pending_cents: extra.balance_cents ?? 0,
   ...extra,
 });
 const item = (extra: Partial<NonNullable<DebtDetail['items']>[number]>) => ({
@@ -88,6 +93,14 @@ const item = (extra: Partial<NonNullable<DebtDetail['items']>[number]>) => ({
   installments_count: null,
   ...extra,
 });
+
+/** A conta do ciclo aberto na tela, linha a linha. */
+const reckoning = () => {
+  const values = screen.getAllByRole('definition').map((el) => el.textContent);
+  return screen
+    .getAllByRole('term')
+    .map((term, i) => `${term.textContent}: ${values[i]!.replace(/\s/g, ' ')}`);
+};
 
 describe('/o-que-devo (FE-143)', () => {
   it('mostra o mesmo saldo do extrato da dona, sem o total de nenhuma compra', async () => {
@@ -173,15 +186,135 @@ describe('/o-que-devo (FE-143)', () => {
     expect(within(payments).getByRole('listitem')).toHaveTextContent(
       `Você pagou a Ana 10/12 ${formatMoney(4000)}`,
     );
-    const terms = screen.getAllByRole('term').map((el) => el.textContent);
-    const values = screen.getAllByRole('definition').map((el) => el.textContent);
-    expect(terms.map((term, i) => `${term}: ${values[i]!.replace(/\s/g, ' ')}`)).toEqual([
-      `Veio de nov-26: ${formatMoney(2500)}`,
+    expect(reckoning()).toEqual([
+      `Saldo de meses anteriores, de nov-26: ${formatMoney(2500)}`,
       `Sua parte neste ciclo: ${formatMoney(10000)}`,
       `Você já pagou: ${formatMoney(-4000)}`,
       `Passou para jan-27: ${formatMoney(-8500)}`,
       `Tudo em dia: ${formatMoney(0)}`,
     ]);
+  });
+
+  describe('valor combinado (FE-164)', () => {
+    const agree = (cycle_id: string, amount_cents: number) =>
+      db.agreements.push({
+        workspace_id: SEED_WS,
+        cycle_id,
+        person_id: CARRIED_PERSON,
+        amount_cents,
+      });
+    const button = (label: string) =>
+      screen.findByRole('button', { name: new RegExp(`^${label}`) });
+    const text = (el: Element) => el.textContent.replace(/\s+/g, ' ');
+
+    it('o ciclo mostra o combinado, e o resto aparece no próximo', async () => {
+      seedCarriedDebt(db);
+      agree(SEED.cycles.open, 100000);
+      guest(CARRIED_PERSON);
+      const { user, container } = renderAt('/o-que-devo');
+      expect(await total()).toHaveTextContent(`Você deve ${formatMoney(140000)} a Ana`);
+
+      const current = await button('dez-26-jan-27');
+      expect(text(current)).toContain(`Você deve ${formatMoney(100000)}`);
+      expect(text(current)).toContain(`Combinado ${formatMoney(100000)} de ${formatMoney(140000)}`);
+      expect(text(current)).toContain(`Fica para jan-fev-27 ${formatMoney(-40000)}`);
+      await waitFor(() =>
+        expect(reckoning()).toEqual([
+          `Saldo de meses anteriores, de nov-dez-26: ${formatMoney(90000)}`,
+          `Sua parte neste ciclo: ${formatMoney(50000)}`,
+          `Fica para jan-fev-27: ${formatMoney(-40000)}`,
+          `Combinado: ${formatMoney(100000)} de ${formatMoney(140000)}`,
+          `Você deve a Ana: ${formatMoney(100000)}`,
+        ]),
+      );
+
+      const next = await button('jan-fev-27');
+      expect(text(next)).toContain(`Você deve ${formatMoney(40000)}`);
+      expect(text(next)).toContain(
+        `Saldo de meses anteriores, de dez-26-jan-27 ${formatMoney(40000)}, ainda pode mudar`,
+      );
+      await user.click(current);
+      await user.click(next);
+      await waitFor(() =>
+        expect(reckoning()).toEqual([
+          `Saldo de meses anteriores, de dez-26-jan-27, ainda pode mudar: ${formatMoney(40000)}`,
+          `Você deve a Ana: ${formatMoney(40000)}`,
+        ]),
+      );
+      expect(screen.queryByRole('button', { name: /combin/i })).toBe(current);
+      expect(await axe(container)).toHaveNoViolations();
+    });
+
+    it('cada ciclo vale o mesmo que no extrato da dona', async () => {
+      seedCarriedDebt(db);
+      agree(SEED.cycles.open, 100000);
+      const owner = personCycleBalances(SEED_WS, { personId: CARRIED_PERSON });
+      guest(CARRIED_PERSON);
+      renderAt('/o-que-devo');
+      for (const row of owner) {
+        const { label, status } = db.cycles.find((c) => c.id === row.cycle_id)!;
+        const cents = cycleAmount({ ...row, status });
+        expect(text(await button(label))).toContain(formatMoney(cents));
+      }
+    });
+
+    it('pago em parte e inteiro', async () => {
+      const agreed = { owed_cents: 500000, agreed_cents: 150000, deferred_cents: 350000 };
+      const half = cycle(12, {
+        ...agreed,
+        paid_cents: 50000,
+        balance_cents: 450000,
+        pending_cents: 100000,
+      });
+      const full = cycle(12, {
+        ...agreed,
+        paid_cents: 150000,
+        balance_cents: 350000,
+        pending_cents: 0,
+      });
+      guest();
+      answer({ total_balance_cents: 450000, cycles: [half], items: [] });
+      const { unmount } = renderAt('/o-que-devo');
+      expect(text(await button('ciclo 12'))).toContain(
+        `Você deve ${formatMoney(100000)} Combinado ${formatMoney(150000)} de ${formatMoney(500000)}, faltam ${formatMoney(100000)} Fica para o próximo ciclo ${formatMoney(-350000)}`,
+      );
+      unmount();
+      answer({ total_balance_cents: 350000, cycles: [full], items: [] });
+      renderAt('/o-que-devo');
+      const paid = text(await button('ciclo 12'));
+      expect(paid).toContain(
+        `Em dia ${formatMoney(0)} Combinado ${formatMoney(150000)} de ${formatMoney(500000)} Fica`,
+      );
+      expect(paid).not.toContain('faltam');
+    });
+
+    it('ciclo fechado vale o saldo real', async () => {
+      guest();
+      const closed = cycle(11, {
+        status: 'closed',
+        owed_cents: 500000,
+        paid_cents: 150000,
+        balance_cents: 350000,
+        agreed_cents: 150000,
+        pending_cents: 0,
+      });
+      answer({ total_balance_cents: 350000, cycles: [closed], items: [] });
+      renderAt('/o-que-devo');
+      expect(text(await button('ciclo 11'))).toContain(`Você deve ${formatMoney(350000)}`);
+    });
+
+    it('com várias contas, a lista diz o combinado do ciclo atual', async () => {
+      seedCarriedDebt(db);
+      agree(SEED.cycles.open, 100000);
+      guest(CARRIED_PERSON);
+      const other = makePerson({ name: 'Caio' });
+      db.people.push(...scoped(SHARED_WS, [other]));
+      db.personLinks.push({ person_id: other.id, user_id: CAIO });
+      renderAt('/o-que-devo');
+      const link = await screen.findByRole('link', { name: /Minhas finanças/ });
+      expect(text(link)).toContain(`Você deve ${formatMoney(140000)}`);
+      expect(text(link)).toContain(`${formatMoney(100000)} em dez-26-jan-27`);
+    });
   });
 
   it('várias contas: primeiro a lista, e cada uma abre a sua', async () => {

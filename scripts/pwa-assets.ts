@@ -51,6 +51,16 @@ const badge = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
   <g transform="translate(210 302) rotate(-45)" fill="#fff">${DART}</g>
 </svg>`;
 
+/**
+ * Só o alvo e o dardo, para o cabeçalho verde do extrato em PDF (FE-163): sem o quadrado, que sumiria nele,
+ * e com o contorno do dardo no verde do fundo. O jsPDF não desenha SVG.
+ */
+const symbol = icon
+  .replace(/<rect width="512"[^>]*\/>/, '')
+  .replaceAll('#087f5b', '#075e45')
+  .replace('viewBox="0 0 512 512"', 'viewBox="60 60 392 392"');
+if (/<rect width="512"/.test(symbol)) throw new Error('o icon.svg mudou de estrutura');
+
 /** Os atalhos do ícone, no Android (FE-155): os desenhos do menu, no verde do app. */
 const SHORTCUTS = {
   lancamento: IconPlus,
@@ -114,6 +124,7 @@ await render(browser, 'icons/icon-512.png', [512, 512, 1], sized(icon, 512));
 await render(browser, 'icons/maskable-512.png', [512, 512, 1], sized(maskable, 512));
 await render(browser, 'icons/apple-touch-icon-180.png', [180, 180, 1], sized(square, 180));
 await render(browser, 'icons/badge-96.png', [96, 96, 1], sized(badge, 96));
+await render(browser, '../src/assets/simbolo-pdf.png', [240, 240, 1], sized(symbol, 240));
 for (const [name, glyph] of Object.entries(SHORTCUTS)) {
   await render(browser, `icons/atalho-${name}-96.png`, [96, 96, 1], shortcut(glyph));
 }

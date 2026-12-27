@@ -187,6 +187,10 @@ Alias `@/` aponta para `src/`.
   `/o-que-devo` e as configurações dela, na moldura `DebtsOnlyLayout`; os outros endereços levam para lá.
   "Organizar meus gastos" abre o primeiro acesso, e o app inteiro aparece quando ela cadastra a primeira
   coisa. Nada fica gravado: `useDebtsOnly()` decide pelos dados. Quem usa o app para si vê "O que devo" no menu.
+- **O combinado em "O que devo" (FE-164, D-047 do backend).** A pessoa ligada vê em cada ciclo o que combinou
+  pagar e o que ficou para o próximo, com as contas e as palavras do extrato da dona (`features/people/balance.ts`).
+  `ownerView` (`features/debts/lib/owner-view.ts`) troca os nomes dos campos, que na visão dela são o contrário:
+  o que ela pagou é o que a dona recebeu. Regra nova no extrato vale nas duas telas.
 - **D-042 · Dados guardados no aparelho, só no app instalado (FE-156).** Até aqui, nenhum dado financeiro ficava no
   aparelho. Para consultar sem internet, o app aberto pelo ícone guarda por até 7 dias as respostas já vistas e o
   mínimo da sessão (nunca token, senha nem e-mail). No navegador comum nada fica, porque o computador pode ser
@@ -200,6 +204,12 @@ Alias `@/` aponta para `src/`.
 - **D-045 · Ver e apagar chaves de acesso em qualquer aparelho (FE-160).** A issue pedia que nada novo aparecesse sem
   biometria. Quem já tem alguma chave vê a seção assim mesmo, sem o botão de criar: é por onde se apaga a de um
   telefone perdido, a partir de um computador comum. Quem não tem chave nenhuma continua sem ver nada.
+- **D-046 · O valor do ciclo no extrato é o combinado (FE-163).** O extrato e o PDF mostravam a dívida inteira no
+  ciclo, e o que passava do combinado ficava fora da conta do seguinte. Agora o ciclo vale o que se espera
+  receber nele (`pending_cents`), e o resto entra no próximo como saldo de meses anteriores, marcado como
+  previsão até o ciclo fechar. O total no topo continua sendo a dívida inteira: o combinado adia, não perdoa.
+  No ciclo fechado vale o saldo real, porque lá nada fica para depois, e o combinado antigo esconderia um resto
+  que não foi transferido. O painel não muda.
 - **De quem são os números (FE-143).** "Eu" é uma pessoa só por espaço, quem o criou. Os outros membros veem
   um aviso, uma vez, dizendo de quem são "você" e "minha parte" (`PointOfViewNote`).
 - **Componentes base** (`src/components/`, FE-006), um arquivo por componente:
@@ -408,15 +418,19 @@ Alias `@/` aponta para `src/`.
   e as despesas para ela), cada um com o total igual ao da linha. Depois vêm os acertos, as
   transferências e, no fim, o resumo que faz a conta (`PersonCycleSummary`). Um item abre o lançamento (`?dialog=editar&id=…`); o acerto pode ser
   excluído com confirmação, menos em ciclo fechado. "Ver lançamentos" abre o ciclo com
-  `?person_id=`. A linha do ciclo diz de onde o saldo veio e para onde passou (FE-084): "Veio de",
-  "Previsto de" (em itálico, ainda pode mudar e fica fora do saldo), "já pagou" e "Passou para".
+  `?person_id=`. A linha do ciclo diz de onde o saldo veio e para onde passou (FE-084): "Saldo de meses
+  anteriores, de" (em itálico enquanto é previsão, e já conta no valor), "já pagou" e "Passou para".
+  O valor do ciclo é o combinado (`cycleAmount`, FE-163, D-046): com `Combinado R$ 1.500,00 de R$ 5.000,00`, o
+  ciclo mostra R$ 1.500,00, e o resto, "Fica para" o próximo. O total no topo é sempre a dívida inteira.
   O link de uma transferência abre o outro ciclo ali mesmo (`?ciclo=<id>`). Cada bloco só aparece com itens.
 - **Extrato em PDF** (FE-137, D-027): "Compartilhar PDF" em tela de toque (`navigator.share`), "Baixar PDF"
   no resto (`deliverFile`, em `src/lib/share-file.ts`), do extrato inteiro ou de um ciclo. É montado no
   aparelho: `statement-pdf/document.ts` decide o que entra (testável sem abrir PDF) e `render.ts` desenha
   com [jsPDF](https://github.com/parallax/jsPDF) e a Hanken Grotesk embutida, num `import()` que só baixa no
   primeiro uso. Quem lê é a outra pessoa: "Mãe deve a Ana", nunca "te deve", e sem as notas nem as
-  contas dos acertos. A folha do iPhone só abre logo depois de um toque; se o preparo demorar, o diálogo
+  contas dos acertos. Usa os mesmos valores por ciclo da tela, e o resto de um combinado no último ciclo
+  vira uma linha na lista de ciclos, que sempre soma o destaque (FE-163). O símbolo do cabeçalho é
+  `src/assets/simbolo-pdf.png`, gerado do ícone por `npm run pwa:assets`. A folha do iPhone só abre logo depois de um toque; se o preparo demorar, o diálogo
   "O PDF está pronto" pede outro.
 - **Registrar acerto** (`?dialog=acerto&person=…&cycle=…&direction=…&amount=…`, FE-071, `features/settlements/`):
   montado no `Layout` e aberto com `settlementDialogParams`. O seletor de ciclo junta os que têm
@@ -512,6 +526,13 @@ Alias `@/` aponta para `src/`.
   e clique direito) pede o total pago até agora, porque `settled_amount_cents` substitui o que havia; zerar
   apaga o pagamento. Desmarcar uma fatura paga pede confirmação. O que veio da fatura anterior ou
   passou para a próxima aparece na linha.
+  "Fechar fatura", no mesmo menu e no cabeçalho do cartão em Lançamentos (FE-162, `CloseStatementDialog` e
+  `useCloseStatement`, D-044 do backend), grava a data e o valor em que ela fechou de verdade. O valor real vale
+  em todas as contas do ciclo, e a diferença para os lançamentos só aparece escrita, sem virar lançamento. Ao
+  trocar a data, `close-preview` lista as compras do lado errado do fechamento, já marcadas para mudar de fatura.
+  Fechar não paga. "Corrigir fechamento" abre com o que foi salvo, "Reabrir fatura" volta à soma dos
+  lançamentos, e as duas valem também para a fatura paga. "Desfazer" só aparece se nenhuma compra mudou de
+  fatura, porque reabrir não as traz de volta. Fechada, "Ajustar data" só muda o vencimento.
   "Ajustar data", no menu de cada fatura, conta, salário ou empréstimo pendente, muda a data só
   neste ciclo (FE-119, `AdjustDatesDialog` e `useAdjustDates`): `PATCH statements/{id}`, com
   fechamento e vencimento (BE-157), ou `PATCH transactions/{id}` (BE-158). A linha mostra "data
@@ -547,7 +568,7 @@ Alias `@/` aponta para `src/`.
   estorno fica só na tabela, com "–" no lugar do %, e as outras dividem a soma das positivas, como na
   pizza (`lib/category-shares.ts`). No modo Total, `CategoryReconciliation` mostra a conta entre esse
   total e as despesas do "Resumo do mês" (`reconciliation`, FE-147): contas com pessoas, resto de fatura,
-  aportes e reservado, só as parcelas diferentes de zero. No modo Só meu, uma frase no lugar.
+  diferença das faturas fechadas (FE-162), aportes e reservado, só as parcelas diferentes de zero. No modo Só meu, uma frase no lugar.
 - **Contas por pessoa, no painel** (FE-043, `features/dashboard/components/PeopleReceivables.tsx`): lê
   `GET …/people-balances` (`useCyclePeopleBalances`) e mostra um cartão por pessoa com movimento no
   ciclo ou saldo anterior, na ordem do servidor. O saldo do ciclo e o "De ciclos anteriores" (só
@@ -579,7 +600,7 @@ Alias `@/` aponta para `src/`.
   Cartões mostram a fatura de `GET …/cycles/{id}/statements` (vencimento, "Em aberto",
   "Paga em parte" ou "Paga", e Pagar ou Completar). O resto da fatura anterior não é lançamento: tem
   uma linha própria e soma no total do grupo, menos em "Só meu" ou com filtro que
-  esconde compras (FE-085). Filtros na URL com os nomes da API (`account_id` e `category_id` repetidos, `type`, `person_id`, `installments`, `pending_only`, `q` com 300 ms de
+  esconde compras (FE-085). A diferença de uma fatura fechada segue a mesma regra (FE-162). Filtros na URL com os nomes da API (`account_id` e `category_id` repetidos, `type`, `person_id`, `installments`, `pending_only`, `q` com 300 ms de
   espera); no celular, ficam atrás do botão "Filtros". Páginas pelo `next_cursor`
   (`useInfiniteQuery`, "Carregar mais", sem repetir `id`). A linha abre a edição por
   `?dialog=editar&id=…` (FE-053).

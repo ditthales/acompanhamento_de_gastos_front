@@ -56,6 +56,7 @@ import { formatMoney } from '@/lib/money';
 import { readPreference, writePreference } from '@/lib/storage';
 import { useCreateTransaction, type Saved } from '../hooks/useCreateTransaction';
 import { useCycleSuggestion } from '../hooks/useCycleSuggestion';
+import { useCycleStatements } from '../hooks/useStatements';
 import {
   useDeleteTransaction,
   useRestoreTransaction,
@@ -246,6 +247,14 @@ export function TransactionForm({
 
   const { parts } = useSplitParts(split, signed);
   const myCents = parts.find((p) => p.is_self)?.amount_cents ?? 0;
+
+  // Fatura já fechada com o valor real (FE-162): a compra entra, mas o total não muda.
+  const statements = useCycleStatements(cycleId, {
+    enabled: isCard && !readOnly && cycleId !== '',
+  });
+  const closedStatement = isCard
+    ? statements.data?.find((s) => s.account_id === accountId && s.closed_on !== null)
+    : undefined;
 
   // A sugestão manda no ciclo até o usuário escolher um à mão.
   const suggestion = useCycleSuggestion(date, accountId);
@@ -659,6 +668,13 @@ export function TransactionForm({
             error={errors.cycle_id?.message}
             disabled={locked}
           />
+          {closedStatement && (
+            <Text size="sm" c="dimmed" role="status">
+              {t('transactions.form.closedStatement', {
+                value: formatMoney(closedStatement.amount_cents),
+              })}
+            </Text>
+          )}
 
           {!isIncome && !locked && (
             <div>
