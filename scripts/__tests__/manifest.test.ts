@@ -13,6 +13,7 @@ interface Image {
 interface Manifest extends Record<string, unknown> {
   icons: Image[];
   screenshots: Image[];
+  shortcuts: { name: string; url: string; icons: Image[] }[];
 }
 
 const file = (path: string) => `public${path}`;
@@ -53,10 +54,30 @@ describe('app na tela inicial (FE-150)', () => {
   });
 
   it('cada imagem do manifesto existe, com o tamanho que ele diz', () => {
-    for (const { src, sizes, type } of [...manifest.icons, ...manifest.screenshots]) {
+    for (const { src, sizes, type } of [
+      ...manifest.icons,
+      ...manifest.screenshots,
+      ...manifest.shortcuts.flatMap((s) => s.icons),
+    ]) {
       expect(type).toBe('image/png');
       expect(readPng(src).size, src).toBe(sizes);
     }
+  });
+
+  it('no Android, o ícone tem atalhos e o app recebe texto de outros (FE-155)', () => {
+    expect(manifest.shortcuts.map((s) => s.icons.map((i) => i.sizes))).toEqual(
+      Array(4).fill(['96x96']),
+    );
+    expect(manifest).toMatchObject({
+      launch_handler: { client_mode: 'navigate-existing' },
+      share_target: {
+        action: '/compartilhar',
+        method: 'GET',
+        // Sem ele, o Chrome acusa erro no manifesto.
+        enctype: 'application/x-www-form-urlencoded',
+        params: { title: 'title', text: 'text', url: 'url' },
+      },
+    });
   });
 
   it('as imagens da instalação seguem as regras do Chrome', () => {

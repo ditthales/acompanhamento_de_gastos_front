@@ -2,7 +2,7 @@ import { Anchor, Modal, Skeleton, Stack, Text } from '@mantine/core';
 import { useMediaQuery } from '@mantine/hooks';
 import { useEffect, useState } from 'react';
 import { IconHistory } from '@tabler/icons-react';
-import { Link, useSearchParams } from 'react-router';
+import { Link, useLocation, useSearchParams } from 'react-router';
 import { itemHistoryPath } from '@/features/audit/lib/audit-filters';
 import { Can, useCan } from '@/features/auth/guards';
 import { NEW_CYCLE_DIALOG } from '@/features/cycles/components/NewCycleDialog';
@@ -16,6 +16,7 @@ import {
 import { errorMessage, isApiError } from '@/api/errors';
 import { t } from '@/i18n/pt-BR';
 import { hold } from '../lib/outbox';
+import { sharedFrom } from '../lib/parse-shared';
 import { useOutbox } from '../hooks/useOutbox';
 import { useTransaction } from '../hooks/useTransaction';
 import { TransactionForm, type TransactionPrefill } from './TransactionForm';
@@ -74,6 +75,7 @@ function prefillFrom(params: URLSearchParams): TransactionPrefill | undefined {
 export function TransactionDialog() {
   const [params, setParams] = useSearchParams();
   const dialog = params.get('dialog');
+  const shared = sharedFrom(useLocation().state);
   // Sem conexão, só o lançamento novo funciona (FE-157): nem edição, nem os diálogos vizinhos.
   const connected = useCan('editor');
   const editId = dialog === EDIT_TRANSACTION_DIALOG && connected ? params.get('id') : null;
@@ -156,7 +158,7 @@ export function TransactionDialog() {
       {dialog === NEW_TRANSACTION_DIALOG && (
         <TransactionForm
           defaultCycleId={cycleId}
-          prefill={prefillFrom(params)}
+          prefill={shared ?? prefillFrom(params)}
           onClose={close}
           onCreateCycle={(referenceMonth) =>
             setParams((current) => {
