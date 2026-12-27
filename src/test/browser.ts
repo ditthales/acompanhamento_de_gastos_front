@@ -4,6 +4,7 @@ import { handlers } from './handlers';
 import {
   seedAgents,
   seedAudit,
+  seedMembers,
   seedOAuthRequest,
   seedBudgets,
   seedCarriedDebt,
@@ -18,5 +19,6 @@ seedHistory(db);
 seedAgents(db);
 seedAudit(db);
 seedOAuthRequest(db);
+seedMembers(db);
 
 export const worker = setupWorker(...handlers);

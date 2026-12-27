@@ -20,10 +20,7 @@ const KEY = `${APP_STORAGE_PREFIX}workspace:${SEED.user}`;
 const FAMILY_CYCLE = mockId('cycle', 90);
 
 const stores: SessionStore[] = [];
-afterEach(() => {
-  stores.splice(0).forEach((store) => store.stop());
-  localStorage.clear();
-});
+afterEach(() => stores.splice(0).forEach((store) => store.stop()));
 
 function newStore() {
   const hub = createChannelHub();
