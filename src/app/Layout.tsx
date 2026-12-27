@@ -23,6 +23,7 @@ import {
   IconRefresh,
   IconSettings,
   IconUsers,
+  IconWallet,
   type Icon,
 } from '@tabler/icons-react';
 import { useState } from 'react';
@@ -45,6 +46,7 @@ import { useDebts, useDebtsOnly } from '@/features/debts/hooks/useDebts';
 import { DemoBanner } from '@/features/demo/DemoBanner';
 import { GoalFormPanel } from '@/features/goals/components/GoalFormPanel';
 import { MovementDialog } from '@/features/goals/components/MovementDialog';
+import { PrepaidFormPanel } from '@/features/prepaid/components/PrepaidFormPanel';
 import { InstallmentPlanDialog } from '@/features/installments/components/InstallmentPlanDialog';
 import { RecurringDialog } from '@/features/recurring/components/RecurringDialog';
 import { SelectedCycleProvider } from '@/features/cycles/selected-cycle';
@@ -172,6 +174,12 @@ function WorkspaceLayout() {
       to: '/reservas',
       active: isUnder(pathname, '/reservas'),
     },
+    prepaid: {
+      label: 'nav.prepaid',
+      icon: IconWallet,
+      to: '/pre-pagos',
+      active: isUnder(pathname, '/pre-pagos'),
+    },
     cycles: {
       label: 'nav.cycles',
       icon: IconCalendarEvent,
@@ -212,7 +220,15 @@ function WorkspaceLayout() {
     item === nav.people ? [item, ...debts] : [item],
   );
   const bottom = [nav.dashboard, nav.transactions, nav.installments, nav.people];
-  const more = [...debts, nav.goals, nav.cycles, nav.compare, nav.registers, nav.settings];
+  const more = [
+    ...debts,
+    nav.goals,
+    nav.prepaid,
+    nav.cycles,
+    nav.compare,
+    nav.registers,
+    nav.settings,
+  ];
 
   return (
     <SelectedCycleProvider value={{ cycleId: selectedId, cycle, readOnly }}>
@@ -375,6 +391,11 @@ function WorkspaceLayout() {
       {/* Aportar e retirar (FE-094), da página da reserva e do checklist, por `?dialog=reserva`. */}
       <Can role="editor">
         <MovementDialog />
+      </Can>
+
+      {/* Criar ou editar cartão pré-pago (FE-165), por `?dialog=novo-pre-pago` ou `editar-pre-pago&card=`. */}
+      <Can role="editor">
+        <PrepaidFormPanel />
       </Can>
     </SelectedCycleProvider>
   );

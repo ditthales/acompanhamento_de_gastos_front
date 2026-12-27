@@ -182,6 +182,7 @@ test('do cadastro ao ciclo seguinte, com a API de verdade', async ({ page, conte
       [`/pessoas/${person?.id}`, 'Mãe'],
       ['/reservas', 'Reservas'],
       [`/reservas/${goal.id}`, 'Viagem'],
+      ['/pre-pagos', 'Pré-pagos'],
       ['/cadastros/contas', 'Contas e cartões'],
       ['/cadastros/categorias', 'Categorias'],
       ['/cadastros/orcamentos', 'Orçamentos'],

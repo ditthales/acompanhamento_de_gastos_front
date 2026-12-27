@@ -1,6 +1,7 @@
 import type { AuthResponse, MeResponse } from '@/features/auth/types';
 import type { AuditChange, AuditEvent } from '@/features/audit/types';
-import type { Db, DbGoal } from './db';
+import type { PrepaidMovement } from '@/features/prepaid/types';
+import type { Db, DbGoal, DbPrepaidCard } from './db';
 import {
   EXAMPLE_USER_ID,
   makeAccount,
@@ -15,7 +16,7 @@ import {
   makeTransaction,
   mockId,
 } from './factories';
-import { addDays, defaultLabel, todayIn } from '@/lib/dates';
+import { addDays, defaultLabel, parseIsoDate, todayIn } from '@/lib/dates';
 
 /**
  * Cenário dos mocks (FE-007), o mesmo no navegador (`VITE_USE_MOCKS=true`) e no começo de cada
@@ -560,6 +561,64 @@ export function seedGoals(db: Db): void {
     planned_cents,
   });
   db.goalPlans = [plan(1, 50000), plan(2, 50000)];
+}
+
+/**
+ * Cartões pré-pagos (FE-165): um com valor por dia, um sem recarga, um com a recarga atrasada e um
+ * arquivado. As datas partem de hoje, para as situações valerem em qualquer dia. Fica fora do `seed`; no
+ * navegador, entra junto com ele.
+ */
+export function seedPrepaid(db: Db, today = todayIn('America/Sao_Paulo')): void {
+  const dayOf = (offset: number) => parseIsoDate(addDays(today, offset)).day;
+  const card = (n: number, fields: Partial<DbPrepaidCard> & Pick<DbPrepaidCard, 'name'>) => ({
+    workspace_id: SEED_WS,
+    id: mockId('prepaidCard', n),
+    color: null,
+    topup_cents: null,
+    topup_day: null,
+    archived_at: null,
+    ...fields,
+  });
+  db.prepaidCards = [
+    card(1, { name: 'Refeição', color: '#11C76F', topup_cents: 80000, topup_day: dayOf(5) }),
+    card(2, { name: 'Alimentação', color: '#FF7A00' }),
+    card(3, { name: 'Combustível', color: '#4A86E8', topup_cents: 30000, topup_day: dayOf(-2) }),
+    card(4, { name: 'Cultura', archived_at: `${addDays(today, -30)}T12:00:00Z` }),
+  ];
+  let n = 0;
+  const movement = (
+    card: number,
+    kind: PrepaidMovement['kind'],
+    amount_cents: number,
+    offset: number,
+    description: string | null = null,
+  ) => {
+    n += 1;
+    const occurred_on = addDays(today, offset);
+    return {
+      workspace_id: SEED_WS,
+      id: mockId('prepaidMovement', n),
+      card_id: mockId('prepaidCard', card),
+      kind,
+      amount_cents,
+      occurred_on,
+      description,
+      created_at: `${occurred_on}T12:00:00.${String(n).padStart(3, '0')}Z`,
+    };
+  };
+  // Refeição: R$ 420,00 hoje, para 5 dias. Alimentação: R$ 300,00. Combustível: R$ 35,50.
+  db.prepaidMovements = [
+    movement(1, 'opening', 12000, -40),
+    movement(1, 'topup', 80000, -25),
+    movement(1, 'spend', -34500, -12, 'Almoço de aniversário'),
+    movement(1, 'spend', -9000, -9),
+    movement(1, 'adjustment', -2000, -7),
+    movement(1, 'spend', -4500, 0, 'Almoço'),
+    movement(2, 'opening', 30000, -7),
+    movement(3, 'opening', 30000, -20),
+    movement(3, 'spend', -26450, -4, 'Posto'),
+    movement(4, 'opening', 1500, -60),
+  ];
 }
 
 /**

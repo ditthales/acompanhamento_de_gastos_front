@@ -52,6 +52,8 @@ const plan = { description: 'Sofá', type: 'expense' };
 const planRow = { ...plan, installments_count: 10, installment_amount_cents: 35000 };
 const goal = { goal_id: row, cycle_id, name: 'Viagem' };
 
+const prepaid = { card_id: row, name: 'Refeição' };
+
 type Case = [AuditTable, Input['item'], Input['before'], Input['after'], string];
 const insert: Case[] = [
   [
@@ -159,6 +161,48 @@ const insert: Case[] = [
     null,
     { planned_cents: 700 },
     'planejou o aporte de Viagem em dez-26 | R$ 7,00',
+  ],
+  [
+    'prepaid_cards',
+    { name: 'Refeição' },
+    null,
+    { name: 'Refeição', topup_cents: 80000, topup_day: 1 },
+    'criou o cartão pré-pago Refeição',
+  ],
+  [
+    'prepaid_movements',
+    { ...prepaid, kind: 'spend', description: 'Almoço' },
+    null,
+    { amount_cents: -700 },
+    'lançou um gasto no pré-pago Refeição | R$ 7,00',
+  ],
+  [
+    'prepaid_movements',
+    { ...prepaid, kind: 'topup' },
+    null,
+    { amount_cents: 700 },
+    'registrou uma recarga no pré-pago Refeição | R$ 7,00',
+  ],
+  [
+    'prepaid_movements',
+    { ...prepaid, kind: 'adjustment' },
+    null,
+    { amount_cents: -700 },
+    'conferiu o saldo do pré-pago Refeição | -R$ 7,00',
+  ],
+  [
+    'prepaid_movements',
+    { ...prepaid, kind: 'adjustment' },
+    null,
+    { amount_cents: 0 },
+    'conferiu o saldo do pré-pago Refeição',
+  ],
+  [
+    'prepaid_card_shares',
+    { ...prepaid, person_id },
+    null,
+    { show_movements: false },
+    'deixou Laís ver o pré-pago Refeição',
   ],
   ['goal_movements', goal, null, { amount_cents: 700 }, 'aportou na reserva Viagem | R$ 7,00'],
   ['goal_movements', goal, null, { amount_cents: -700 }, 'retirou da reserva Viagem | R$ 7,00'],
@@ -401,6 +445,34 @@ const update: Case[] = [
     'restaurou a reserva Viagem',
   ],
   [
+    'prepaid_cards',
+    { name: 'Refeição' },
+    { topup_cents: 80000 },
+    { topup_cents: 90000 },
+    'mudou o cartão pré-pago Refeição | Recarga mensal: R$ 800,00 → R$ 900,00',
+  ],
+  [
+    'prepaid_cards',
+    { name: 'Refeição' },
+    { archived_at: null },
+    { archived_at: on },
+    'arquivou o cartão pré-pago Refeição',
+  ],
+  [
+    'prepaid_movements',
+    { ...prepaid, kind: 'spend', description: 'Almoço' },
+    { amount_cents: -700 },
+    { amount_cents: -800 },
+    'mudou um gasto do pré-pago Refeição | Valor: -R$ 7,00 → -R$ 8,00',
+  ],
+  [
+    'prepaid_card_shares',
+    { ...prepaid, person_id },
+    { show_movements: false },
+    { show_movements: true },
+    'mudou o que Laís vê do pré-pago Refeição',
+  ],
+  [
     'goal_cycle_plans',
     goal,
     { planned_cents: 1 },
@@ -515,6 +587,27 @@ const remove: Case[] = [
     { planned_cents: 700 },
     null,
     'tirou o aporte planejado de Viagem em dez-26 | R$ 7,00',
+  ],
+  [
+    'prepaid_cards',
+    { name: 'Refeição' },
+    { name: 'Refeição' },
+    null,
+    'excluiu o cartão pré-pago Refeição',
+  ],
+  [
+    'prepaid_movements',
+    { ...prepaid, kind: 'topup' },
+    { amount_cents: 700 },
+    null,
+    'excluiu uma recarga do pré-pago Refeição | R$ 7,00',
+  ],
+  [
+    'prepaid_card_shares',
+    { ...prepaid, person_id },
+    { show_movements: true },
+    null,
+    'tirou de Laís o acesso ao pré-pago Refeição',
   ],
   [
     'goal_movements',

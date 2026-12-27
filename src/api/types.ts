@@ -3248,6 +3248,166 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/v1/debts/{personId}/prepaid-cards': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Cartões pré-pagos compartilhados comigo
+     * @description Os cartões que o dono do espaço escolheu mostrar a você, com o saldo de hoje e a próxima recarga. Não fazem parte da dívida. Nenhum: lista vazia. Perdeu o acesso ao cadastro: `404`.
+     */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          personId: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Default Response */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['SharedPrepaidCardList'];
+          };
+        };
+        /** @description Default Response */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        429: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/debts/{personId}/prepaid-cards/{cardId}/movements': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Movimentos de um cartão compartilhado comigo
+     * @description Gastos, recargas e ajustes, do mais recente para o mais antigo, se o dono os mostra (`show_movements`). Senão, ou sem acesso ao cartão, `404`. Paginado por `cursor`.
+     */
+    get: {
+      parameters: {
+        query?: {
+          /** @description Itens por página. Padrão 100, máximo 500. */
+          limit?: number;
+          /** @description O `next_cursor` da página anterior. */
+          cursor?: string;
+        };
+        header?: never;
+        path: {
+          personId: string;
+          cardId: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Default Response */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['SharedPrepaidMovementList'];
+          };
+        };
+        /** @description Default Response */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        429: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/v1/workspaces/{workspaceId}/export': {
     parameters: {
       query?: never;
@@ -3371,6 +3531,9 @@ export interface paths {
             | 'goal_cycle_plans'
             | 'goal_movements'
             | 'workspace_members'
+            | 'prepaid_cards'
+            | 'prepaid_movements'
+            | 'prepaid_card_shares'
           )[];
           /** @description Só alterações deste item. O `id` de um lançamento, parcelamento ou recorrente traz também as das partes dele. */
           row_id?: string;
@@ -11232,6 +11395,1177 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/v1/workspaces/{workspaceId}/prepaid-cards': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Listar cartões pré-pagos
+     * @description Os cartões pré-pagos do espaço (vale-alimentação, vale-refeição), por nome, com o saldo de hoje e a próxima recarga. É só acompanhamento: nada daqui entra nos números do ciclo. Arquivados ficam de fora, a menos que `include_archived=true`.
+     */
+    get: {
+      parameters: {
+        query?: {
+          /** @description `true` inclui os arquivados. */
+          include_archived?: 'true' | 'false';
+        };
+        header?: never;
+        path: {
+          workspaceId: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Default Response */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['PrepaidCardList'];
+          };
+        };
+        /** @description Default Response */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        429: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    put?: never;
+    /**
+     * Criar cartão pré-pago
+     * @description Cria um cartão com o saldo de hoje. `topup_cents` e `topup_day` vão juntos: com eles, o cartão mostra a próxima recarga e quanto dá por dia. A recarga não entra sozinha: registre-a quando cair. Nome repetido entre os ativos dá `409 DUPLICATE_NAME`. Devolve `201` com o cabeçalho `Location`.
+     */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          workspaceId: string;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['CreatePrepaidCardInput'];
+        };
+      };
+      responses: {
+        /** @description Default Response */
+        201: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['PrepaidCard'];
+          };
+        };
+        /** @description Default Response */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        429: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/workspaces/{workspaceId}/prepaid-cards/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Ver cartão pré-pago
+     * @description Um cartão, arquivado ou não, com o saldo de hoje.
+     */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          workspaceId: string;
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Default Response */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['PrepaidCard'];
+          };
+        };
+        /** @description Default Response */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        429: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    /**
+     * Arquivar cartão pré-pago
+     * @description Arquiva o cartão: ele some da lista e não aceita mais movimentos, que ficam guardados. Devolve `204`, também se já estava arquivado. Restaurar é pelo `PATCH` (`"archived": false`).
+     */
+    delete: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          workspaceId: string;
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Cartão arquivado. */
+        204: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+        /** @description Default Response */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        429: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    options?: never;
+    head?: never;
+    /**
+     * Editar cartão pré-pago
+     * @description Edita o cartão ou o restaura (`"archived": false`). Só os campos enviados mudam. O saldo não se edita aqui: use `PUT …/balance`. Valor e dia da recarga precisam terminar os dois preenchidos ou os dois `null`: senão, `422 incomplete_topup`. Nome repetido entre os ativos, ao trocar ou ao restaurar, dá `409 DUPLICATE_NAME`.
+     */
+    patch: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          workspaceId: string;
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['UpdatePrepaidCardInput'];
+        };
+      };
+      responses: {
+        /** @description Default Response */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['PrepaidCard'];
+          };
+        };
+        /** @description Default Response */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        422: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        429: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    trace?: never;
+  };
+  '/v1/workspaces/{workspaceId}/prepaid-cards/{id}/movements': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Listar movimentos do cartão pré-pago
+     * @description Gastos, recargas, ajustes e o saldo de abertura, do mais recente para o mais antigo (`occurred_on`, depois `created_at`). Paginado por `cursor` (o `next_cursor` da página anterior; `null` na última); cursor inválido dá `400`.
+     */
+    get: {
+      parameters: {
+        query?: {
+          /** @description Itens por página. Padrão 100, máximo 500. */
+          limit?: number;
+          /** @description O `next_cursor` da página anterior. */
+          cursor?: string;
+        };
+        header?: never;
+        path: {
+          workspaceId: string;
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Default Response */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['PrepaidMovementList'];
+          };
+        };
+        /** @description Default Response */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        429: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    put?: never;
+    /**
+     * Registrar gasto ou recarga
+     * @description Registra um gasto (`spend`) ou uma recarga (`topup`), com valor sempre positivo, e devolve também o cartão com o saldo novo. O saldo pode ficar negativo. `occurred_on` padrão é hoje no fuso do usuário; data futura dá `422 future_date`. Cartão arquivado dá `422 archived_reference`.
+     */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          workspaceId: string;
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['CreatePrepaidMovementInput'];
+        };
+      };
+      responses: {
+        /** @description Default Response */
+        201: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['PrepaidMovementResult'];
+          };
+        };
+        /** @description Default Response */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        422: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        429: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/workspaces/{workspaceId}/prepaid-cards/{id}/balance': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /**
+     * Conferir o saldo
+     * @description Informa o saldo que o cartão mostra agora. A diferença para o calculado vira um `adjustment` com a data de hoje, mesmo que seja 0: a conferência fica registrada em `last_checked_on` e dispensa uma recarga atrasada, que o valor informado já inclui. Cartão arquivado dá `422 archived_reference`.
+     */
+    put: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          workspaceId: string;
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['PutPrepaidBalanceInput'];
+        };
+      };
+      responses: {
+        /** @description Default Response */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['PrepaidMovementResult'];
+          };
+        };
+        /** @description Default Response */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        422: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        429: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/workspaces/{workspaceId}/prepaid-movements/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /**
+     * Apagar movimento do cartão pré-pago
+     * @description Apaga de vez um gasto, uma recarga ou um ajuste, e devolve o cartão com o saldo novo. O saldo de abertura não sai (`422 opening_movement`). Cartão arquivado dá `422 archived_reference`.
+     */
+    delete: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          workspaceId: string;
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Default Response */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['PrepaidCard'];
+          };
+        };
+        /** @description Default Response */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        422: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        429: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    options?: never;
+    head?: never;
+    /**
+     * Editar gasto ou recarga
+     * @description Corrige valor, data ou descrição de um gasto ou de uma recarga, e devolve também o cartão com o saldo novo. O tipo não muda. O saldo de abertura dá `422 opening_movement` e o ajuste, `422 adjustment_movement`: confira o saldo de novo. Também `422 future_date` e `422 archived_reference`.
+     */
+    patch: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          workspaceId: string;
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['UpdatePrepaidMovementInput'];
+        };
+      };
+      responses: {
+        /** @description Default Response */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['PrepaidMovementResult'];
+          };
+        };
+        /** @description Default Response */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        422: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        429: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    trace?: never;
+  };
+  '/v1/workspaces/{workspaceId}/prepaid-cards/{id}/shares': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Ver quem vê o cartão
+     * @description As pessoas do cadastro que já aceitaram um convite, e se cada uma vê este cartão junto de "O que devo". Membros do espaço já veem todos os cartões. Só o dono.
+     */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          workspaceId: string;
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Default Response */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['PrepaidCardShareList'];
+          };
+        };
+        /** @description Default Response */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        429: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/workspaces/{workspaceId}/prepaid-cards/{id}/shares/{personId}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /**
+     * Compartilhar o cartão com uma pessoa
+     * @description Mostra o cartão a uma pessoa ligada, só para ver: nome, cor, saldo, quanto dá por dia e a próxima recarga. Com `show_movements`, também cada movimento. Pessoa que não aceitou um convite dá `422 person_not_linked`; cartão arquivado, `422 archived_reference`. O acesso acaba se ela for desligada do cadastro, e não volta com um convite novo.
+     */
+    put: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          workspaceId: string;
+          id: string;
+          personId: string;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['PutPrepaidShareInput'];
+        };
+      };
+      responses: {
+        /** @description Default Response */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['PrepaidCardShare'];
+          };
+        };
+        /** @description Default Response */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        422: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        429: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    post?: never;
+    /**
+     * Parar de compartilhar o cartão
+     * @description Tira o acesso na hora. Devolve `204`, também se a pessoa já não via o cartão.
+     */
+    delete: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          workspaceId: string;
+          id: string;
+          personId: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Acesso retirado. */
+        204: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+        /** @description Default Response */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        429: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/v1/workspaces/{workspaceId}/reports/cycles': {
     parameters: {
       query?: never;
@@ -12180,10 +13514,13 @@ export interface components {
         | 'goals'
         | 'goal_cycle_plans'
         | 'goal_movements'
-        | 'workspace_members';
+        | 'workspace_members'
+        | 'prepaid_cards'
+        | 'prepaid_movements'
+        | 'prepaid_card_shares';
       /**
        * Format: uuid
-       * @description O item alterado. Nas tabelas sem `id` próprio, o item a que a linha pertence: o lançamento, o parcelamento ou o recorrente nas partes, a pessoa no combinado, a categoria no orçamento encerrado, a reserva no aporte e o usuário nos membros.
+       * @description O item alterado. Nas tabelas sem `id` próprio, o item a que a linha pertence: o lançamento, o parcelamento ou o recorrente nas partes, a pessoa no combinado, a categoria no orçamento encerrado, a reserva no aporte, o usuário nos membros e o cartão no compartilhamento.
        */
       row_id: string;
       /** @enum {string} */
@@ -13980,6 +15317,291 @@ export interface components {
         pending_cents: number;
       }[];
     };
+    /**
+     * @description Cartão pré-pago, só para acompanhar o saldo: não entra nos números do ciclo.
+     * @example {
+     *       "id": "93000000-0000-4000-8000-000000000001",
+     *       "name": "Refeição",
+     *       "color": "#6AA84F",
+     *       "topup_cents": 80000,
+     *       "topup_day": 1,
+     *       "balance_cents": 42000,
+     *       "last_checked_on": "2026-12-27",
+     *       "next_topup_on": "2027-01-01",
+     *       "overdue_topup_on": null,
+     *       "per_day_cents": 8400,
+     *       "archived_at": null
+     *     }
+     */
+    PrepaidCardInput: {
+      /** Format: uuid */
+      id: string;
+      name: string;
+      color: string | null;
+      /** @description Recarga mensal. `null`: sem recarga cadastrada. */
+      topup_cents: number | null;
+      /** @description Dia da recarga, 1 a 31. Em mês mais curto, vale o último dia. */
+      topup_day: number | null;
+      /** @description Saldo de hoje. Pode ser negativo. */
+      balance_cents: number;
+      /** @description Última vez que o saldo foi informado: na criação ou numa conferência. */
+      last_checked_on: string | null;
+      /** @description Próxima recarga prevista, depois de hoje. `null` sem recarga cadastrada. */
+      next_topup_on: string | null;
+      /** @description A recarga prevista que já devia ter caído e não foi registrada. `null`: em dia. Registrar a recarga ou conferir o saldo resolve. */
+      overdue_topup_on: string | null;
+      /** @description Quanto dá por dia de hoje até a véspera da próxima recarga. `null` sem recarga cadastrada, com recarga atrasada ou sem saldo. */
+      per_day_cents: number | null;
+      archived_at: string | null;
+    };
+    /**
+     * @description Cartões pré-pagos do espaço.
+     * @example {
+     *       "items": [
+     *         {
+     *           "id": "93000000-0000-4000-8000-000000000001",
+     *           "name": "Refeição",
+     *           "color": "#6AA84F",
+     *           "topup_cents": 80000,
+     *           "topup_day": 1,
+     *           "balance_cents": 42000,
+     *           "last_checked_on": "2026-12-27",
+     *           "next_topup_on": "2027-01-01",
+     *           "overdue_topup_on": null,
+     *           "per_day_cents": 8400,
+     *           "archived_at": null
+     *         }
+     *       ]
+     *     }
+     */
+    PrepaidCardListInput: {
+      /** @description Por nome, sem diferenciar maiúsculas. */
+      items: components['schemas']['PrepaidCardInput'][];
+    };
+    /**
+     * @description Cria um cartão pré-pago com o saldo de hoje.
+     * @example {
+     *       "name": "Refeição",
+     *       "balance_cents": 50000,
+     *       "topup_cents": 80000,
+     *       "topup_day": 1
+     *     }
+     */
+    CreatePrepaidCardInput: {
+      /**
+       * Format: uuid
+       * @description Gerado pelo cliente (opcional). Repetido dá `409 DUPLICATE_ID`.
+       */
+      id?: string;
+      /** @description Nome, 1 a 80 caracteres, único entre os ativos (`409 DUPLICATE_NAME`). */
+      name: string;
+      color?: string | null;
+      /** @description Recarga mensal, maior que 0. */
+      topup_cents?: number | null;
+      /** @description Dia da recarga, 1 a 31. */
+      topup_day?: number | null;
+      /**
+       * @description Saldo de hoje. Padrão 0.
+       * @default 0
+       */
+      balance_cents: number;
+    };
+    /**
+     * @description Edita ou restaura um cartão pré-pago. Só os campos enviados mudam.
+     * @example {
+     *       "topup_cents": 90000
+     *     }
+     * @example {
+     *       "topup_cents": null,
+     *       "topup_day": null
+     *     }
+     * @example {
+     *       "archived": false
+     *     }
+     */
+    UpdatePrepaidCardInput: {
+      /** @description Nome, 1 a 80 caracteres, único entre os ativos (`409 DUPLICATE_NAME`). */
+      name?: string;
+      color?: string | null;
+      /** @description Recarga mensal, maior que 0. */
+      topup_cents?: number | null;
+      /** @description Dia da recarga, 1 a 31. */
+      topup_day?: number | null;
+      /**
+       * @description `false` restaura o cartão. Arquivar é pelo `DELETE`.
+       * @constant
+       */
+      archived?: false;
+    };
+    /**
+     * @description Gasto, recarga, ajuste ou saldo de abertura de um cartão pré-pago.
+     * @example {
+     *       "id": "94000000-0000-4000-8000-000000000001",
+     *       "card_id": "93000000-0000-4000-8000-000000000001",
+     *       "kind": "spend",
+     *       "amount_cents": -8000,
+     *       "occurred_on": "2026-12-27",
+     *       "description": "Almoço",
+     *       "created_at": "2026-12-27T15:00:00Z"
+     *     }
+     */
+    PrepaidMovementInput: {
+      /** Format: uuid */
+      id: string;
+      /** Format: uuid */
+      card_id: string;
+      /**
+       * @description `opening`: saldo de quando o cartão foi criado. `topup`: recarga. `spend`: gasto. `adjustment`: diferença encontrada numa conferência do saldo, que pode ser 0.
+       * @enum {string}
+       */
+      kind: 'opening' | 'topup' | 'spend' | 'adjustment';
+      /** @description Com sinal: positivo entra, negativo sai. */
+      amount_cents: number;
+      occurred_on: string;
+      description: string | null;
+      /** Format: date-time */
+      created_at: string;
+    };
+    /**
+     * @description Registra um gasto ou uma recarga.
+     * @example {
+     *       "kind": "spend",
+     *       "amount_cents": 8000,
+     *       "description": "Almoço"
+     *     }
+     * @example {
+     *       "kind": "topup",
+     *       "amount_cents": 80000,
+     *       "occurred_on": "2027-01-01"
+     *     }
+     */
+    CreatePrepaidMovementInput: {
+      /**
+       * Format: uuid
+       * @description Gerado pelo cliente (opcional). Repetido dá `409 DUPLICATE_ID`.
+       */
+      id?: string;
+      /** @enum {string} */
+      kind: 'spend' | 'topup';
+      /** @description Sempre positivo: o sinal vem do tipo. */
+      amount_cents: number;
+      /** @description Padrão: hoje. Data futura dá `422 future_date`. */
+      occurred_on?: string;
+      description?: string | null;
+    };
+    /**
+     * @description Corrige um gasto ou uma recarga. Só os campos enviados mudam.
+     * @example {
+     *       "amount_cents": 8500
+     *     }
+     */
+    UpdatePrepaidMovementInput: {
+      /** @description Sempre positivo: o sinal vem do tipo. */
+      amount_cents?: number;
+      /** @description Até hoje, no fuso do usuário (`422 future_date`). */
+      occurred_on?: string;
+      description?: string | null;
+    };
+    /**
+     * @description Confere o saldo do cartão.
+     * @example {
+     *       "balance_cents": 42000
+     *     }
+     */
+    PutPrepaidBalanceInput: {
+      /** @description O saldo que o cartão mostra agora. */
+      balance_cents: number;
+    };
+    /**
+     * @description O movimento gravado e o cartão com o saldo novo.
+     * @example {
+     *       "movement": {
+     *         "id": "94000000-0000-4000-8000-000000000001",
+     *         "card_id": "93000000-0000-4000-8000-000000000001",
+     *         "kind": "spend",
+     *         "amount_cents": -8000,
+     *         "occurred_on": "2026-12-27",
+     *         "description": "Almoço",
+     *         "created_at": "2026-12-27T15:00:00Z"
+     *       },
+     *       "card": {
+     *         "id": "93000000-0000-4000-8000-000000000001",
+     *         "name": "Refeição",
+     *         "color": "#6AA84F",
+     *         "topup_cents": 80000,
+     *         "topup_day": 1,
+     *         "balance_cents": 42000,
+     *         "last_checked_on": "2026-12-27",
+     *         "next_topup_on": "2027-01-01",
+     *         "overdue_topup_on": null,
+     *         "per_day_cents": 8400,
+     *         "archived_at": null
+     *       }
+     *     }
+     */
+    PrepaidMovementResultInput: {
+      movement: components['schemas']['PrepaidMovementInput'];
+      card: components['schemas']['PrepaidCardInput'];
+    };
+    /**
+     * @description Uma página dos movimentos do cartão.
+     * @example {
+     *       "items": [
+     *         {
+     *           "id": "94000000-0000-4000-8000-000000000001",
+     *           "card_id": "93000000-0000-4000-8000-000000000001",
+     *           "kind": "spend",
+     *           "amount_cents": -8000,
+     *           "occurred_on": "2026-12-27",
+     *           "description": "Almoço",
+     *           "created_at": "2026-12-27T15:00:00Z"
+     *         }
+     *       ],
+     *       "next_cursor": null
+     *     }
+     */
+    PrepaidMovementListInput: {
+      /** @description Do mais recente para o mais antigo. */
+      items: components['schemas']['PrepaidMovementInput'][];
+      /** @description Cursor da próxima página; `null` na última. */
+      next_cursor: string | null;
+    };
+    /**
+     * @description O acesso de uma pessoa a um cartão pré-pago.
+     * @example {
+     *       "person_id": "a1000000-0000-4000-8000-000000000003",
+     *       "name": "Bia",
+     *       "shared": true,
+     *       "show_movements": false
+     *     }
+     */
+    PrepaidCardShareInput: {
+      /** Format: uuid */
+      person_id: string;
+      name: string;
+      /** @description Se ela vê o cartão junto de "O que devo". */
+      shared: boolean;
+      /** @description Se ela vê também cada gasto e recarga. `false` sem compartilhamento. */
+      show_movements: boolean;
+    };
+    /** @description Quem pode ver o cartão, e quem vê. */
+    PrepaidCardShareListInput: {
+      /** @description Todas as pessoas ligadas a um usuário, por nome. Vazia: convide alguém antes. */
+      items: components['schemas']['PrepaidCardShareInput'][];
+    };
+    /**
+     * @description O que a pessoa vê do cartão.
+     * @example {
+     *       "show_movements": false
+     *     }
+     */
+    PutPrepaidShareInput: {
+      /**
+       * @description `true` mostra também data, tipo, descrição e valor de cada movimento.
+       * @default false
+       */
+      show_movements: boolean;
+    };
     /** @description O que há entre você e o dono de um espaço. */
     DebtInput: {
       /**
@@ -14129,6 +15751,75 @@ export interface components {
         installments_count: number | null;
       }[];
     };
+    /**
+     * @description Cartões pré-pagos que o dono do espaço compartilhou com você.
+     * @example {
+     *       "items": [
+     *         {
+     *           "id": "93000000-0000-4000-8000-000000000001",
+     *           "name": "Refeição",
+     *           "color": "#6AA84F",
+     *           "balance_cents": 42000,
+     *           "next_topup_on": "2027-01-01",
+     *           "overdue_topup_on": null,
+     *           "per_day_cents": 8400,
+     *           "show_movements": false
+     *         }
+     *       ]
+     *     }
+     */
+    SharedPrepaidCardListInput: {
+      /** @description Por nome. Não entram em nenhum saldo de "O que devo". */
+      items: {
+        /** Format: uuid */
+        id: string;
+        name: string;
+        color: string | null;
+        /** @description Saldo de hoje. Pode ser negativo. */
+        balance_cents: number;
+        /** @description Próxima recarga prevista. */
+        next_topup_on: string | null;
+        /** @description A recarga que já devia ter caído e não foi registrada. */
+        overdue_topup_on: string | null;
+        /** @description Quanto dá por dia até a véspera da próxima recarga. */
+        per_day_cents: number | null;
+        /** @description Se você também vê cada gasto e recarga. */
+        show_movements: boolean;
+      }[];
+    };
+    /**
+     * @description Uma página dos movimentos de um cartão compartilhado com você.
+     * @example {
+     *       "items": [
+     *         {
+     *           "id": "94000000-0000-4000-8000-000000000001",
+     *           "kind": "spend",
+     *           "amount_cents": -8000,
+     *           "occurred_on": "2026-12-27",
+     *           "description": "Padaria"
+     *         }
+     *       ],
+     *       "next_cursor": null
+     *     }
+     */
+    SharedPrepaidMovementListInput: {
+      /** @description Do mais recente para o mais antigo. */
+      items: {
+        /** Format: uuid */
+        id: string;
+        /**
+         * @description `opening`: saldo de quando o cartão foi criado. `topup`: recarga. `spend`: gasto. `adjustment`: diferença encontrada numa conferência do saldo, que pode ser 0.
+         * @enum {string}
+         */
+        kind: 'opening' | 'topup' | 'spend' | 'adjustment';
+        /** @description Com sinal: positivo entra, negativo sai. */
+        amount_cents: number;
+        occurred_on: string;
+        description: string | null;
+      }[];
+      /** @description Cursor da próxima página; `null` na última. */
+      next_cursor: string | null;
+    };
     /** @description Todos os registros do espaço, um array por tabela, com os nomes das colunas do banco. Inclui arquivados (`archived_at`) e excluídos (`deleted_at`). Valores em centavos. */
     WorkspaceExportInput: {
       /** @description Versão do formato deste arquivo. */
@@ -14202,6 +15893,15 @@ export interface components {
         [key: string]: unknown;
       }[];
       goal_movements: {
+        [key: string]: unknown;
+      }[];
+      prepaid_cards: {
+        [key: string]: unknown;
+      }[];
+      prepaid_movements: {
+        [key: string]: unknown;
+      }[];
+      prepaid_card_shares: {
         [key: string]: unknown;
       }[];
       audit_log: {
@@ -17113,10 +18813,13 @@ export interface components {
         | 'goals'
         | 'goal_cycle_plans'
         | 'goal_movements'
-        | 'workspace_members';
+        | 'workspace_members'
+        | 'prepaid_cards'
+        | 'prepaid_movements'
+        | 'prepaid_card_shares';
       /**
        * Format: uuid
-       * @description O item alterado. Nas tabelas sem `id` próprio, o item a que a linha pertence: o lançamento, o parcelamento ou o recorrente nas partes, a pessoa no combinado, a categoria no orçamento encerrado, a reserva no aporte e o usuário nos membros.
+       * @description O item alterado. Nas tabelas sem `id` próprio, o item a que a linha pertence: o lançamento, o parcelamento ou o recorrente nas partes, a pessoa no combinado, a categoria no orçamento encerrado, a reserva no aporte, o usuário nos membros e o cartão no compartilhamento.
        */
       row_id: string;
       /** @enum {string} */
@@ -18943,6 +20646,291 @@ export interface components {
         pending_cents: number;
       }[];
     };
+    /**
+     * @description Cartão pré-pago, só para acompanhar o saldo: não entra nos números do ciclo.
+     * @example {
+     *       "id": "93000000-0000-4000-8000-000000000001",
+     *       "name": "Refeição",
+     *       "color": "#6AA84F",
+     *       "topup_cents": 80000,
+     *       "topup_day": 1,
+     *       "balance_cents": 42000,
+     *       "last_checked_on": "2026-12-27",
+     *       "next_topup_on": "2027-01-01",
+     *       "overdue_topup_on": null,
+     *       "per_day_cents": 8400,
+     *       "archived_at": null
+     *     }
+     */
+    PrepaidCard: {
+      /** Format: uuid */
+      id: string;
+      name: string;
+      color: string | null;
+      /** @description Recarga mensal. `null`: sem recarga cadastrada. */
+      topup_cents: number | null;
+      /** @description Dia da recarga, 1 a 31. Em mês mais curto, vale o último dia. */
+      topup_day: number | null;
+      /** @description Saldo de hoje. Pode ser negativo. */
+      balance_cents: number;
+      /** @description Última vez que o saldo foi informado: na criação ou numa conferência. */
+      last_checked_on: string | null;
+      /** @description Próxima recarga prevista, depois de hoje. `null` sem recarga cadastrada. */
+      next_topup_on: string | null;
+      /** @description A recarga prevista que já devia ter caído e não foi registrada. `null`: em dia. Registrar a recarga ou conferir o saldo resolve. */
+      overdue_topup_on: string | null;
+      /** @description Quanto dá por dia de hoje até a véspera da próxima recarga. `null` sem recarga cadastrada, com recarga atrasada ou sem saldo. */
+      per_day_cents: number | null;
+      archived_at: string | null;
+    };
+    /**
+     * @description Cartões pré-pagos do espaço.
+     * @example {
+     *       "items": [
+     *         {
+     *           "id": "93000000-0000-4000-8000-000000000001",
+     *           "name": "Refeição",
+     *           "color": "#6AA84F",
+     *           "topup_cents": 80000,
+     *           "topup_day": 1,
+     *           "balance_cents": 42000,
+     *           "last_checked_on": "2026-12-27",
+     *           "next_topup_on": "2027-01-01",
+     *           "overdue_topup_on": null,
+     *           "per_day_cents": 8400,
+     *           "archived_at": null
+     *         }
+     *       ]
+     *     }
+     */
+    PrepaidCardList: {
+      /** @description Por nome, sem diferenciar maiúsculas. */
+      items: components['schemas']['PrepaidCard'][];
+    };
+    /**
+     * @description Cria um cartão pré-pago com o saldo de hoje.
+     * @example {
+     *       "name": "Refeição",
+     *       "balance_cents": 50000,
+     *       "topup_cents": 80000,
+     *       "topup_day": 1
+     *     }
+     */
+    CreatePrepaidCard: {
+      /**
+       * Format: uuid
+       * @description Gerado pelo cliente (opcional). Repetido dá `409 DUPLICATE_ID`.
+       */
+      id?: string;
+      /** @description Nome, 1 a 80 caracteres, único entre os ativos (`409 DUPLICATE_NAME`). */
+      name: string;
+      color?: string | null;
+      /** @description Recarga mensal, maior que 0. */
+      topup_cents?: number | null;
+      /** @description Dia da recarga, 1 a 31. */
+      topup_day?: number | null;
+      /**
+       * @description Saldo de hoje. Padrão 0.
+       * @default 0
+       */
+      balance_cents: number;
+    };
+    /**
+     * @description Edita ou restaura um cartão pré-pago. Só os campos enviados mudam.
+     * @example {
+     *       "topup_cents": 90000
+     *     }
+     * @example {
+     *       "topup_cents": null,
+     *       "topup_day": null
+     *     }
+     * @example {
+     *       "archived": false
+     *     }
+     */
+    UpdatePrepaidCard: {
+      /** @description Nome, 1 a 80 caracteres, único entre os ativos (`409 DUPLICATE_NAME`). */
+      name?: string;
+      color?: string | null;
+      /** @description Recarga mensal, maior que 0. */
+      topup_cents?: number | null;
+      /** @description Dia da recarga, 1 a 31. */
+      topup_day?: number | null;
+      /**
+       * @description `false` restaura o cartão. Arquivar é pelo `DELETE`.
+       * @constant
+       */
+      archived?: false;
+    };
+    /**
+     * @description Gasto, recarga, ajuste ou saldo de abertura de um cartão pré-pago.
+     * @example {
+     *       "id": "94000000-0000-4000-8000-000000000001",
+     *       "card_id": "93000000-0000-4000-8000-000000000001",
+     *       "kind": "spend",
+     *       "amount_cents": -8000,
+     *       "occurred_on": "2026-12-27",
+     *       "description": "Almoço",
+     *       "created_at": "2026-12-27T15:00:00Z"
+     *     }
+     */
+    PrepaidMovement: {
+      /** Format: uuid */
+      id: string;
+      /** Format: uuid */
+      card_id: string;
+      /**
+       * @description `opening`: saldo de quando o cartão foi criado. `topup`: recarga. `spend`: gasto. `adjustment`: diferença encontrada numa conferência do saldo, que pode ser 0.
+       * @enum {string}
+       */
+      kind: 'opening' | 'topup' | 'spend' | 'adjustment';
+      /** @description Com sinal: positivo entra, negativo sai. */
+      amount_cents: number;
+      occurred_on: string;
+      description: string | null;
+      /** Format: date-time */
+      created_at: string;
+    };
+    /**
+     * @description Registra um gasto ou uma recarga.
+     * @example {
+     *       "kind": "spend",
+     *       "amount_cents": 8000,
+     *       "description": "Almoço"
+     *     }
+     * @example {
+     *       "kind": "topup",
+     *       "amount_cents": 80000,
+     *       "occurred_on": "2027-01-01"
+     *     }
+     */
+    CreatePrepaidMovement: {
+      /**
+       * Format: uuid
+       * @description Gerado pelo cliente (opcional). Repetido dá `409 DUPLICATE_ID`.
+       */
+      id?: string;
+      /** @enum {string} */
+      kind: 'spend' | 'topup';
+      /** @description Sempre positivo: o sinal vem do tipo. */
+      amount_cents: number;
+      /** @description Padrão: hoje. Data futura dá `422 future_date`. */
+      occurred_on?: string;
+      description?: string | null;
+    };
+    /**
+     * @description Corrige um gasto ou uma recarga. Só os campos enviados mudam.
+     * @example {
+     *       "amount_cents": 8500
+     *     }
+     */
+    UpdatePrepaidMovement: {
+      /** @description Sempre positivo: o sinal vem do tipo. */
+      amount_cents?: number;
+      /** @description Até hoje, no fuso do usuário (`422 future_date`). */
+      occurred_on?: string;
+      description?: string | null;
+    };
+    /**
+     * @description Confere o saldo do cartão.
+     * @example {
+     *       "balance_cents": 42000
+     *     }
+     */
+    PutPrepaidBalance: {
+      /** @description O saldo que o cartão mostra agora. */
+      balance_cents: number;
+    };
+    /**
+     * @description O movimento gravado e o cartão com o saldo novo.
+     * @example {
+     *       "movement": {
+     *         "id": "94000000-0000-4000-8000-000000000001",
+     *         "card_id": "93000000-0000-4000-8000-000000000001",
+     *         "kind": "spend",
+     *         "amount_cents": -8000,
+     *         "occurred_on": "2026-12-27",
+     *         "description": "Almoço",
+     *         "created_at": "2026-12-27T15:00:00Z"
+     *       },
+     *       "card": {
+     *         "id": "93000000-0000-4000-8000-000000000001",
+     *         "name": "Refeição",
+     *         "color": "#6AA84F",
+     *         "topup_cents": 80000,
+     *         "topup_day": 1,
+     *         "balance_cents": 42000,
+     *         "last_checked_on": "2026-12-27",
+     *         "next_topup_on": "2027-01-01",
+     *         "overdue_topup_on": null,
+     *         "per_day_cents": 8400,
+     *         "archived_at": null
+     *       }
+     *     }
+     */
+    PrepaidMovementResult: {
+      movement: components['schemas']['PrepaidMovement'];
+      card: components['schemas']['PrepaidCard'];
+    };
+    /**
+     * @description Uma página dos movimentos do cartão.
+     * @example {
+     *       "items": [
+     *         {
+     *           "id": "94000000-0000-4000-8000-000000000001",
+     *           "card_id": "93000000-0000-4000-8000-000000000001",
+     *           "kind": "spend",
+     *           "amount_cents": -8000,
+     *           "occurred_on": "2026-12-27",
+     *           "description": "Almoço",
+     *           "created_at": "2026-12-27T15:00:00Z"
+     *         }
+     *       ],
+     *       "next_cursor": null
+     *     }
+     */
+    PrepaidMovementList: {
+      /** @description Do mais recente para o mais antigo. */
+      items: components['schemas']['PrepaidMovement'][];
+      /** @description Cursor da próxima página; `null` na última. */
+      next_cursor: string | null;
+    };
+    /**
+     * @description O acesso de uma pessoa a um cartão pré-pago.
+     * @example {
+     *       "person_id": "a1000000-0000-4000-8000-000000000003",
+     *       "name": "Bia",
+     *       "shared": true,
+     *       "show_movements": false
+     *     }
+     */
+    PrepaidCardShare: {
+      /** Format: uuid */
+      person_id: string;
+      name: string;
+      /** @description Se ela vê o cartão junto de "O que devo". */
+      shared: boolean;
+      /** @description Se ela vê também cada gasto e recarga. `false` sem compartilhamento. */
+      show_movements: boolean;
+    };
+    /** @description Quem pode ver o cartão, e quem vê. */
+    PrepaidCardShareList: {
+      /** @description Todas as pessoas ligadas a um usuário, por nome. Vazia: convide alguém antes. */
+      items: components['schemas']['PrepaidCardShare'][];
+    };
+    /**
+     * @description O que a pessoa vê do cartão.
+     * @example {
+     *       "show_movements": false
+     *     }
+     */
+    PutPrepaidShare: {
+      /**
+       * @description `true` mostra também data, tipo, descrição e valor de cada movimento.
+       * @default false
+       */
+      show_movements: boolean;
+    };
     /** @description O que há entre você e o dono de um espaço. */
     Debt: {
       /**
@@ -19092,6 +21080,75 @@ export interface components {
         installments_count: number | null;
       }[];
     };
+    /**
+     * @description Cartões pré-pagos que o dono do espaço compartilhou com você.
+     * @example {
+     *       "items": [
+     *         {
+     *           "id": "93000000-0000-4000-8000-000000000001",
+     *           "name": "Refeição",
+     *           "color": "#6AA84F",
+     *           "balance_cents": 42000,
+     *           "next_topup_on": "2027-01-01",
+     *           "overdue_topup_on": null,
+     *           "per_day_cents": 8400,
+     *           "show_movements": false
+     *         }
+     *       ]
+     *     }
+     */
+    SharedPrepaidCardList: {
+      /** @description Por nome. Não entram em nenhum saldo de "O que devo". */
+      items: {
+        /** Format: uuid */
+        id: string;
+        name: string;
+        color: string | null;
+        /** @description Saldo de hoje. Pode ser negativo. */
+        balance_cents: number;
+        /** @description Próxima recarga prevista. */
+        next_topup_on: string | null;
+        /** @description A recarga que já devia ter caído e não foi registrada. */
+        overdue_topup_on: string | null;
+        /** @description Quanto dá por dia até a véspera da próxima recarga. */
+        per_day_cents: number | null;
+        /** @description Se você também vê cada gasto e recarga. */
+        show_movements: boolean;
+      }[];
+    };
+    /**
+     * @description Uma página dos movimentos de um cartão compartilhado com você.
+     * @example {
+     *       "items": [
+     *         {
+     *           "id": "94000000-0000-4000-8000-000000000001",
+     *           "kind": "spend",
+     *           "amount_cents": -8000,
+     *           "occurred_on": "2026-12-27",
+     *           "description": "Padaria"
+     *         }
+     *       ],
+     *       "next_cursor": null
+     *     }
+     */
+    SharedPrepaidMovementList: {
+      /** @description Do mais recente para o mais antigo. */
+      items: {
+        /** Format: uuid */
+        id: string;
+        /**
+         * @description `opening`: saldo de quando o cartão foi criado. `topup`: recarga. `spend`: gasto. `adjustment`: diferença encontrada numa conferência do saldo, que pode ser 0.
+         * @enum {string}
+         */
+        kind: 'opening' | 'topup' | 'spend' | 'adjustment';
+        /** @description Com sinal: positivo entra, negativo sai. */
+        amount_cents: number;
+        occurred_on: string;
+        description: string | null;
+      }[];
+      /** @description Cursor da próxima página; `null` na última. */
+      next_cursor: string | null;
+    };
     /** @description Todos os registros do espaço, um array por tabela, com os nomes das colunas do banco. Inclui arquivados (`archived_at`) e excluídos (`deleted_at`). Valores em centavos. */
     WorkspaceExport: {
       /** @description Versão do formato deste arquivo. */
@@ -19165,6 +21222,15 @@ export interface components {
         [key: string]: unknown;
       }[];
       goal_movements: {
+        [key: string]: unknown;
+      }[];
+      prepaid_cards: {
+        [key: string]: unknown;
+      }[];
+      prepaid_movements: {
+        [key: string]: unknown;
+      }[];
+      prepaid_card_shares: {
         [key: string]: unknown;
       }[];
       audit_log: {

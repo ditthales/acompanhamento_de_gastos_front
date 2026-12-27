@@ -398,6 +398,14 @@ Alias `@/` aponta para `src/`.
   as reservas têm linha própria (`GoalChecklistItem`): a caixa manda `fulfill_plan`, muda na hora e
   "Desfazer" exclui o aporte criado; "Não guardar neste ciclo" zera o planejado só daquele ciclo. Já
   feito, a caixa fica desabilitada e o nome leva ao histórico.
+- **Pré-pagos** (`/pre-pagos`, FE-165, `features/prepaid/`): saldo de vales e outros cartões com recarga,
+  só para acompanhar. Lê `GET {ws}/prepaid-cards?include_archived=true` (`usePrepaidCards`,
+  `keys.prepaidCards`) e mostra o saldo e uma linha só embaixo, escolhida por `prepaidStatus`: recarga
+  atrasada, saldo negativo, valor por dia, próxima recarga ou última conferência. As datas e o valor por
+  dia vêm da API. Não há soma dos cartões, porque um vale não paga a conta do outro. Criar e editar abrem
+  pela URL (`?dialog=novo-pre-pago` e `?dialog=editar-pre-pago&card=…`); o saldo só entra ao criar. Toda
+  escrita invalida `keys.prepaidCards`, e nunca os ciclos: nada disto entra no resumo, no checklist nem
+  nos campos "Conta" (D-048). No celular, o item do menu fica em "Mais".
 - **Pessoas** (`/pessoas`, FE-022): a lista lê `GET {ws}/people?include_archived=true`
   (`keys.peopleAll`, abaixo de `keys.people`), "Você" primeiro e sem "Arquivar". O saldo total
   de cada pessoa vem pronto em `balance_cents` (positivo "Te deve", negativo "Você deve", zero

@@ -10,11 +10,13 @@ import {
   seedCarriedDebt,
   seedGoals,
   seedHistory,
+  seedPrepaid,
 } from './seed';
 
 seedCarriedDebt(db);
 seedBudgets(db);
 seedGoals(db);
+seedPrepaid(db);
 seedHistory(db);
 seedAgents(db);
 seedAudit(db);

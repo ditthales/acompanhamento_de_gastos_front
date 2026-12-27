@@ -689,14 +689,17 @@
               "goals",
               "goal_cycle_plans",
               "goal_movements",
-              "workspace_members"
+              "workspace_members",
+              "prepaid_cards",
+              "prepaid_movements",
+              "prepaid_card_shares"
             ]
           },
           "row_id": {
             "type": "string",
             "format": "uuid",
             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
-            "description": "O item alterado. Nas tabelas sem `id` próprio, o item a que a linha pertence: o lançamento, o parcelamento ou o recorrente nas partes, a pessoa no combinado, a categoria no orçamento encerrado, a reserva no aporte e o usuário nos membros."
+            "description": "O item alterado. Nas tabelas sem `id` próprio, o item a que a linha pertence: o lançamento, o parcelamento ou o recorrente nas partes, a pessoa no combinado, a categoria no orçamento encerrado, a reserva no aporte, o usuário nos membros e o cartão no compartilhamento."
           },
           "action": {
             "type": "string",
@@ -4443,6 +4446,588 @@
           }
         ]
       },
+      "PrepaidCardInput": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "name": {
+            "type": "string"
+          },
+          "color": {
+            "type": ["string", "null"]
+          },
+          "topup_cents": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Recarga mensal. `null`: sem recarga cadastrada."
+          },
+          "topup_day": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Dia da recarga, 1 a 31. Em mês mais curto, vale o último dia."
+          },
+          "balance_cents": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Saldo de hoje. Pode ser negativo."
+          },
+          "last_checked_on": {
+            "description": "Última vez que o saldo foi informado: na criação ou numa conferência.",
+            "type": ["string", "null"]
+          },
+          "next_topup_on": {
+            "description": "Próxima recarga prevista, depois de hoje. `null` sem recarga cadastrada.",
+            "type": ["string", "null"]
+          },
+          "overdue_topup_on": {
+            "description": "A recarga prevista que já devia ter caído e não foi registrada. `null`: em dia. Registrar a recarga ou conferir o saldo resolve.",
+            "type": ["string", "null"]
+          },
+          "per_day_cents": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Quanto dá por dia de hoje até a véspera da próxima recarga. `null` sem recarga cadastrada, com recarga atrasada ou sem saldo."
+          },
+          "archived_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "color",
+          "topup_cents",
+          "topup_day",
+          "balance_cents",
+          "last_checked_on",
+          "next_topup_on",
+          "overdue_topup_on",
+          "per_day_cents",
+          "archived_at"
+        ],
+        "description": "Cartão pré-pago, só para acompanhar o saldo: não entra nos números do ciclo.",
+        "examples": [
+          {
+            "id": "93000000-0000-4000-8000-000000000001",
+            "name": "Refeição",
+            "color": "#6AA84F",
+            "topup_cents": 80000,
+            "topup_day": 1,
+            "balance_cents": 42000,
+            "last_checked_on": "2026-12-27",
+            "next_topup_on": "2027-01-01",
+            "overdue_topup_on": null,
+            "per_day_cents": 8400,
+            "archived_at": null
+          }
+        ]
+      },
+      "PrepaidCardListInput": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PrepaidCardInput"
+            },
+            "description": "Por nome, sem diferenciar maiúsculas."
+          }
+        },
+        "required": ["items"],
+        "description": "Cartões pré-pagos do espaço.",
+        "examples": [
+          {
+            "items": [
+              {
+                "id": "93000000-0000-4000-8000-000000000001",
+                "name": "Refeição",
+                "color": "#6AA84F",
+                "topup_cents": 80000,
+                "topup_day": 1,
+                "balance_cents": 42000,
+                "last_checked_on": "2026-12-27",
+                "next_topup_on": "2027-01-01",
+                "overdue_topup_on": null,
+                "per_day_cents": 8400,
+                "archived_at": null
+              }
+            ]
+          }
+        ]
+      },
+      "CreatePrepaidCardInput": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "description": "Gerado pelo cliente (opcional). Repetido dá `409 DUPLICATE_ID`.",
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80,
+            "description": "Nome, 1 a 80 caracteres, único entre os ativos (`409 DUPLICATE_NAME`)."
+          },
+          "color": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^#[0-9A-Fa-f]{6}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "topup_cents": {
+            "description": "Recarga mensal, maior que 0.",
+            "anyOf": [
+              {
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "topup_day": {
+            "description": "Dia da recarga, 1 a 31.",
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 31
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "balance_cents": {
+            "default": 0,
+            "description": "Saldo de hoje. Padrão 0.",
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": ["name"],
+        "additionalProperties": false,
+        "description": "Cria um cartão pré-pago com o saldo de hoje.",
+        "examples": [
+          {
+            "name": "Refeição",
+            "balance_cents": 50000,
+            "topup_cents": 80000,
+            "topup_day": 1
+          }
+        ]
+      },
+      "UpdatePrepaidCardInput": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80,
+            "description": "Nome, 1 a 80 caracteres, único entre os ativos (`409 DUPLICATE_NAME`)."
+          },
+          "color": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^#[0-9A-Fa-f]{6}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "topup_cents": {
+            "description": "Recarga mensal, maior que 0.",
+            "anyOf": [
+              {
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "topup_day": {
+            "description": "Dia da recarga, 1 a 31.",
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 31
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "archived": {
+            "description": "`false` restaura o cartão. Arquivar é pelo `DELETE`.",
+            "type": "boolean",
+            "const": false
+          }
+        },
+        "additionalProperties": false,
+        "description": "Edita ou restaura um cartão pré-pago. Só os campos enviados mudam.",
+        "examples": [
+          {
+            "topup_cents": 90000
+          },
+          {
+            "topup_cents": null,
+            "topup_day": null
+          },
+          {
+            "archived": false
+          }
+        ]
+      },
+      "PrepaidMovementInput": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "card_id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "kind": {
+            "type": "string",
+            "enum": ["opening", "topup", "spend", "adjustment"],
+            "description": "`opening`: saldo de quando o cartão foi criado. `topup`: recarga. `spend`: gasto. `adjustment`: diferença encontrada numa conferência do saldo, que pode ser 0."
+          },
+          "amount_cents": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Com sinal: positivo entra, negativo sai."
+          },
+          "occurred_on": {
+            "type": "string"
+          },
+          "description": {
+            "type": ["string", "null"]
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+          }
+        },
+        "required": [
+          "id",
+          "card_id",
+          "kind",
+          "amount_cents",
+          "occurred_on",
+          "description",
+          "created_at"
+        ],
+        "description": "Gasto, recarga, ajuste ou saldo de abertura de um cartão pré-pago.",
+        "examples": [
+          {
+            "id": "94000000-0000-4000-8000-000000000001",
+            "card_id": "93000000-0000-4000-8000-000000000001",
+            "kind": "spend",
+            "amount_cents": -8000,
+            "occurred_on": "2026-12-27",
+            "description": "Almoço",
+            "created_at": "2026-12-27T15:00:00Z"
+          }
+        ]
+      },
+      "CreatePrepaidMovementInput": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "description": "Gerado pelo cliente (opcional). Repetido dá `409 DUPLICATE_ID`.",
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "kind": {
+            "type": "string",
+            "enum": ["spend", "topup"]
+          },
+          "amount_cents": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991,
+            "description": "Sempre positivo: o sinal vem do tipo."
+          },
+          "occurred_on": {
+            "description": "Padrão: hoje. Data futura dá `422 future_date`.",
+            "type": "string"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": ["kind", "amount_cents"],
+        "additionalProperties": false,
+        "description": "Registra um gasto ou uma recarga.",
+        "examples": [
+          {
+            "kind": "spend",
+            "amount_cents": 8000,
+            "description": "Almoço"
+          },
+          {
+            "kind": "topup",
+            "amount_cents": 80000,
+            "occurred_on": "2027-01-01"
+          }
+        ]
+      },
+      "UpdatePrepaidMovementInput": {
+        "type": "object",
+        "properties": {
+          "amount_cents": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991,
+            "description": "Sempre positivo: o sinal vem do tipo."
+          },
+          "occurred_on": {
+            "type": "string",
+            "description": "Até hoje, no fuso do usuário (`422 future_date`)."
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "description": "Corrige um gasto ou uma recarga. Só os campos enviados mudam.",
+        "examples": [
+          {
+            "amount_cents": 8500
+          }
+        ]
+      },
+      "PutPrepaidBalanceInput": {
+        "type": "object",
+        "properties": {
+          "balance_cents": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "O saldo que o cartão mostra agora."
+          }
+        },
+        "required": ["balance_cents"],
+        "additionalProperties": false,
+        "description": "Confere o saldo do cartão.",
+        "examples": [
+          {
+            "balance_cents": 42000
+          }
+        ]
+      },
+      "PrepaidMovementResultInput": {
+        "type": "object",
+        "properties": {
+          "movement": {
+            "$ref": "#/components/schemas/PrepaidMovementInput"
+          },
+          "card": {
+            "$ref": "#/components/schemas/PrepaidCardInput"
+          }
+        },
+        "required": ["movement", "card"],
+        "description": "O movimento gravado e o cartão com o saldo novo.",
+        "examples": [
+          {
+            "movement": {
+              "id": "94000000-0000-4000-8000-000000000001",
+              "card_id": "93000000-0000-4000-8000-000000000001",
+              "kind": "spend",
+              "amount_cents": -8000,
+              "occurred_on": "2026-12-27",
+              "description": "Almoço",
+              "created_at": "2026-12-27T15:00:00Z"
+            },
+            "card": {
+              "id": "93000000-0000-4000-8000-000000000001",
+              "name": "Refeição",
+              "color": "#6AA84F",
+              "topup_cents": 80000,
+              "topup_day": 1,
+              "balance_cents": 42000,
+              "last_checked_on": "2026-12-27",
+              "next_topup_on": "2027-01-01",
+              "overdue_topup_on": null,
+              "per_day_cents": 8400,
+              "archived_at": null
+            }
+          }
+        ]
+      },
+      "PrepaidMovementListInput": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PrepaidMovementInput"
+            },
+            "description": "Do mais recente para o mais antigo."
+          },
+          "next_cursor": {
+            "description": "Cursor da próxima página; `null` na última.",
+            "type": ["string", "null"]
+          }
+        },
+        "required": ["items", "next_cursor"],
+        "description": "Uma página dos movimentos do cartão.",
+        "examples": [
+          {
+            "items": [
+              {
+                "id": "94000000-0000-4000-8000-000000000001",
+                "card_id": "93000000-0000-4000-8000-000000000001",
+                "kind": "spend",
+                "amount_cents": -8000,
+                "occurred_on": "2026-12-27",
+                "description": "Almoço",
+                "created_at": "2026-12-27T15:00:00Z"
+              }
+            ],
+            "next_cursor": null
+          }
+        ]
+      },
+      "PrepaidCardShareInput": {
+        "type": "object",
+        "properties": {
+          "person_id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "name": {
+            "type": "string"
+          },
+          "shared": {
+            "type": "boolean",
+            "description": "Se ela vê o cartão junto de \"O que devo\"."
+          },
+          "show_movements": {
+            "type": "boolean",
+            "description": "Se ela vê também cada gasto e recarga. `false` sem compartilhamento."
+          }
+        },
+        "required": ["person_id", "name", "shared", "show_movements"],
+        "description": "O acesso de uma pessoa a um cartão pré-pago.",
+        "examples": [
+          {
+            "person_id": "a1000000-0000-4000-8000-000000000003",
+            "name": "Bia",
+            "shared": true,
+            "show_movements": false
+          }
+        ]
+      },
+      "PrepaidCardShareListInput": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PrepaidCardShareInput"
+            },
+            "description": "Todas as pessoas ligadas a um usuário, por nome. Vazia: convide alguém antes."
+          }
+        },
+        "required": ["items"],
+        "description": "Quem pode ver o cartão, e quem vê."
+      },
+      "PutPrepaidShareInput": {
+        "type": "object",
+        "properties": {
+          "show_movements": {
+            "default": false,
+            "description": "`true` mostra também data, tipo, descrição e valor de cada movimento.",
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false,
+        "description": "O que a pessoa vê do cartão.",
+        "examples": [
+          {
+            "show_movements": false
+          }
+        ]
+      },
       "DebtInput": {
         "type": "object",
         "properties": {
@@ -4798,6 +5383,151 @@
           }
         ]
       },
+      "SharedPrepaidCardListInput": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "color": {
+                  "type": ["string", "null"]
+                },
+                "balance_cents": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991,
+                  "description": "Saldo de hoje. Pode ser negativo."
+                },
+                "next_topup_on": {
+                  "description": "Próxima recarga prevista.",
+                  "type": ["string", "null"]
+                },
+                "overdue_topup_on": {
+                  "description": "A recarga que já devia ter caído e não foi registrada.",
+                  "type": ["string", "null"]
+                },
+                "per_day_cents": {
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "Quanto dá por dia até a véspera da próxima recarga."
+                },
+                "show_movements": {
+                  "type": "boolean",
+                  "description": "Se você também vê cada gasto e recarga."
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "color",
+                "balance_cents",
+                "next_topup_on",
+                "overdue_topup_on",
+                "per_day_cents",
+                "show_movements"
+              ],
+              "additionalProperties": false
+            },
+            "description": "Por nome. Não entram em nenhum saldo de \"O que devo\"."
+          }
+        },
+        "required": ["items"],
+        "additionalProperties": false,
+        "description": "Cartões pré-pagos que o dono do espaço compartilhou com você.",
+        "examples": [
+          {
+            "items": [
+              {
+                "id": "93000000-0000-4000-8000-000000000001",
+                "name": "Refeição",
+                "color": "#6AA84F",
+                "balance_cents": 42000,
+                "next_topup_on": "2027-01-01",
+                "overdue_topup_on": null,
+                "per_day_cents": 8400,
+                "show_movements": false
+              }
+            ]
+          }
+        ]
+      },
+      "SharedPrepaidMovementListInput": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                },
+                "kind": {
+                  "type": "string",
+                  "enum": ["opening", "topup", "spend", "adjustment"],
+                  "description": "`opening`: saldo de quando o cartão foi criado. `topup`: recarga. `spend`: gasto. `adjustment`: diferença encontrada numa conferência do saldo, que pode ser 0."
+                },
+                "amount_cents": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991,
+                  "description": "Com sinal: positivo entra, negativo sai."
+                },
+                "occurred_on": {
+                  "type": "string"
+                },
+                "description": {
+                  "type": ["string", "null"]
+                }
+              },
+              "required": ["id", "kind", "amount_cents", "occurred_on", "description"],
+              "additionalProperties": false
+            },
+            "description": "Do mais recente para o mais antigo."
+          },
+          "next_cursor": {
+            "description": "Cursor da próxima página; `null` na última.",
+            "type": ["string", "null"]
+          }
+        },
+        "required": ["items", "next_cursor"],
+        "additionalProperties": false,
+        "description": "Uma página dos movimentos de um cartão compartilhado com você.",
+        "examples": [
+          {
+            "items": [
+              {
+                "id": "94000000-0000-4000-8000-000000000001",
+                "kind": "spend",
+                "amount_cents": -8000,
+                "occurred_on": "2026-12-27",
+                "description": "Padaria"
+              }
+            ],
+            "next_cursor": null
+          }
+        ]
+      },
       "WorkspaceExportInput": {
         "type": "object",
         "properties": {
@@ -5039,6 +5769,36 @@
               "additionalProperties": {}
             }
           },
+          "prepaid_cards": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "propertyNames": {
+                "type": "string"
+              },
+              "additionalProperties": {}
+            }
+          },
+          "prepaid_movements": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "propertyNames": {
+                "type": "string"
+              },
+              "additionalProperties": {}
+            }
+          },
+          "prepaid_card_shares": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "propertyNames": {
+                "type": "string"
+              },
+              "additionalProperties": {}
+            }
+          },
           "audit_log": {
             "type": "array",
             "items": {
@@ -5076,6 +5836,9 @@
           "goals",
           "goal_cycle_plans",
           "goal_movements",
+          "prepaid_cards",
+          "prepaid_movements",
+          "prepaid_card_shares",
           "audit_log"
         ],
         "description": "Todos os registros do espaço, um array por tabela, com os nomes das colunas do banco. Inclui arquivados (`archived_at`) e excluídos (`deleted_at`). Valores em centavos."
@@ -11468,14 +12231,17 @@
               "goals",
               "goal_cycle_plans",
               "goal_movements",
-              "workspace_members"
+              "workspace_members",
+              "prepaid_cards",
+              "prepaid_movements",
+              "prepaid_card_shares"
             ]
           },
           "row_id": {
             "type": "string",
             "format": "uuid",
             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
-            "description": "O item alterado. Nas tabelas sem `id` próprio, o item a que a linha pertence: o lançamento, o parcelamento ou o recorrente nas partes, a pessoa no combinado, a categoria no orçamento encerrado, a reserva no aporte e o usuário nos membros."
+            "description": "O item alterado. Nas tabelas sem `id` próprio, o item a que a linha pertence: o lançamento, o parcelamento ou o recorrente nas partes, a pessoa no combinado, a categoria no orçamento encerrado, a reserva no aporte, o usuário nos membros e o cartão no compartilhamento."
           },
           "action": {
             "type": "string",
@@ -15303,6 +16069,596 @@
           }
         ]
       },
+      "PrepaidCard": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "name": {
+            "type": "string"
+          },
+          "color": {
+            "type": ["string", "null"]
+          },
+          "topup_cents": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Recarga mensal. `null`: sem recarga cadastrada."
+          },
+          "topup_day": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Dia da recarga, 1 a 31. Em mês mais curto, vale o último dia."
+          },
+          "balance_cents": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Saldo de hoje. Pode ser negativo."
+          },
+          "last_checked_on": {
+            "description": "Última vez que o saldo foi informado: na criação ou numa conferência.",
+            "type": ["string", "null"]
+          },
+          "next_topup_on": {
+            "description": "Próxima recarga prevista, depois de hoje. `null` sem recarga cadastrada.",
+            "type": ["string", "null"]
+          },
+          "overdue_topup_on": {
+            "description": "A recarga prevista que já devia ter caído e não foi registrada. `null`: em dia. Registrar a recarga ou conferir o saldo resolve.",
+            "type": ["string", "null"]
+          },
+          "per_day_cents": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Quanto dá por dia de hoje até a véspera da próxima recarga. `null` sem recarga cadastrada, com recarga atrasada ou sem saldo."
+          },
+          "archived_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "color",
+          "topup_cents",
+          "topup_day",
+          "balance_cents",
+          "last_checked_on",
+          "next_topup_on",
+          "overdue_topup_on",
+          "per_day_cents",
+          "archived_at"
+        ],
+        "additionalProperties": false,
+        "description": "Cartão pré-pago, só para acompanhar o saldo: não entra nos números do ciclo.",
+        "examples": [
+          {
+            "id": "93000000-0000-4000-8000-000000000001",
+            "name": "Refeição",
+            "color": "#6AA84F",
+            "topup_cents": 80000,
+            "topup_day": 1,
+            "balance_cents": 42000,
+            "last_checked_on": "2026-12-27",
+            "next_topup_on": "2027-01-01",
+            "overdue_topup_on": null,
+            "per_day_cents": 8400,
+            "archived_at": null
+          }
+        ]
+      },
+      "PrepaidCardList": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PrepaidCard"
+            },
+            "description": "Por nome, sem diferenciar maiúsculas."
+          }
+        },
+        "required": ["items"],
+        "additionalProperties": false,
+        "description": "Cartões pré-pagos do espaço.",
+        "examples": [
+          {
+            "items": [
+              {
+                "id": "93000000-0000-4000-8000-000000000001",
+                "name": "Refeição",
+                "color": "#6AA84F",
+                "topup_cents": 80000,
+                "topup_day": 1,
+                "balance_cents": 42000,
+                "last_checked_on": "2026-12-27",
+                "next_topup_on": "2027-01-01",
+                "overdue_topup_on": null,
+                "per_day_cents": 8400,
+                "archived_at": null
+              }
+            ]
+          }
+        ]
+      },
+      "CreatePrepaidCard": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "description": "Gerado pelo cliente (opcional). Repetido dá `409 DUPLICATE_ID`.",
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80,
+            "description": "Nome, 1 a 80 caracteres, único entre os ativos (`409 DUPLICATE_NAME`)."
+          },
+          "color": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^#[0-9A-Fa-f]{6}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "topup_cents": {
+            "description": "Recarga mensal, maior que 0.",
+            "anyOf": [
+              {
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "topup_day": {
+            "description": "Dia da recarga, 1 a 31.",
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 31
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "balance_cents": {
+            "default": 0,
+            "description": "Saldo de hoje. Padrão 0.",
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": ["name", "balance_cents"],
+        "additionalProperties": false,
+        "description": "Cria um cartão pré-pago com o saldo de hoje.",
+        "examples": [
+          {
+            "name": "Refeição",
+            "balance_cents": 50000,
+            "topup_cents": 80000,
+            "topup_day": 1
+          }
+        ]
+      },
+      "UpdatePrepaidCard": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80,
+            "description": "Nome, 1 a 80 caracteres, único entre os ativos (`409 DUPLICATE_NAME`)."
+          },
+          "color": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^#[0-9A-Fa-f]{6}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "topup_cents": {
+            "description": "Recarga mensal, maior que 0.",
+            "anyOf": [
+              {
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "topup_day": {
+            "description": "Dia da recarga, 1 a 31.",
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 31
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "archived": {
+            "description": "`false` restaura o cartão. Arquivar é pelo `DELETE`.",
+            "type": "boolean",
+            "const": false
+          }
+        },
+        "additionalProperties": false,
+        "description": "Edita ou restaura um cartão pré-pago. Só os campos enviados mudam.",
+        "examples": [
+          {
+            "topup_cents": 90000
+          },
+          {
+            "topup_cents": null,
+            "topup_day": null
+          },
+          {
+            "archived": false
+          }
+        ]
+      },
+      "PrepaidMovement": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "card_id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "kind": {
+            "type": "string",
+            "enum": ["opening", "topup", "spend", "adjustment"],
+            "description": "`opening`: saldo de quando o cartão foi criado. `topup`: recarga. `spend`: gasto. `adjustment`: diferença encontrada numa conferência do saldo, que pode ser 0."
+          },
+          "amount_cents": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Com sinal: positivo entra, negativo sai."
+          },
+          "occurred_on": {
+            "type": "string"
+          },
+          "description": {
+            "type": ["string", "null"]
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+          }
+        },
+        "required": [
+          "id",
+          "card_id",
+          "kind",
+          "amount_cents",
+          "occurred_on",
+          "description",
+          "created_at"
+        ],
+        "additionalProperties": false,
+        "description": "Gasto, recarga, ajuste ou saldo de abertura de um cartão pré-pago.",
+        "examples": [
+          {
+            "id": "94000000-0000-4000-8000-000000000001",
+            "card_id": "93000000-0000-4000-8000-000000000001",
+            "kind": "spend",
+            "amount_cents": -8000,
+            "occurred_on": "2026-12-27",
+            "description": "Almoço",
+            "created_at": "2026-12-27T15:00:00Z"
+          }
+        ]
+      },
+      "CreatePrepaidMovement": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "description": "Gerado pelo cliente (opcional). Repetido dá `409 DUPLICATE_ID`.",
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "kind": {
+            "type": "string",
+            "enum": ["spend", "topup"]
+          },
+          "amount_cents": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991,
+            "description": "Sempre positivo: o sinal vem do tipo."
+          },
+          "occurred_on": {
+            "description": "Padrão: hoje. Data futura dá `422 future_date`.",
+            "type": "string"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": ["kind", "amount_cents"],
+        "additionalProperties": false,
+        "description": "Registra um gasto ou uma recarga.",
+        "examples": [
+          {
+            "kind": "spend",
+            "amount_cents": 8000,
+            "description": "Almoço"
+          },
+          {
+            "kind": "topup",
+            "amount_cents": 80000,
+            "occurred_on": "2027-01-01"
+          }
+        ]
+      },
+      "UpdatePrepaidMovement": {
+        "type": "object",
+        "properties": {
+          "amount_cents": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991,
+            "description": "Sempre positivo: o sinal vem do tipo."
+          },
+          "occurred_on": {
+            "type": "string",
+            "description": "Até hoje, no fuso do usuário (`422 future_date`)."
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "description": "Corrige um gasto ou uma recarga. Só os campos enviados mudam.",
+        "examples": [
+          {
+            "amount_cents": 8500
+          }
+        ]
+      },
+      "PutPrepaidBalance": {
+        "type": "object",
+        "properties": {
+          "balance_cents": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "O saldo que o cartão mostra agora."
+          }
+        },
+        "required": ["balance_cents"],
+        "additionalProperties": false,
+        "description": "Confere o saldo do cartão.",
+        "examples": [
+          {
+            "balance_cents": 42000
+          }
+        ]
+      },
+      "PrepaidMovementResult": {
+        "type": "object",
+        "properties": {
+          "movement": {
+            "$ref": "#/components/schemas/PrepaidMovement"
+          },
+          "card": {
+            "$ref": "#/components/schemas/PrepaidCard"
+          }
+        },
+        "required": ["movement", "card"],
+        "additionalProperties": false,
+        "description": "O movimento gravado e o cartão com o saldo novo.",
+        "examples": [
+          {
+            "movement": {
+              "id": "94000000-0000-4000-8000-000000000001",
+              "card_id": "93000000-0000-4000-8000-000000000001",
+              "kind": "spend",
+              "amount_cents": -8000,
+              "occurred_on": "2026-12-27",
+              "description": "Almoço",
+              "created_at": "2026-12-27T15:00:00Z"
+            },
+            "card": {
+              "id": "93000000-0000-4000-8000-000000000001",
+              "name": "Refeição",
+              "color": "#6AA84F",
+              "topup_cents": 80000,
+              "topup_day": 1,
+              "balance_cents": 42000,
+              "last_checked_on": "2026-12-27",
+              "next_topup_on": "2027-01-01",
+              "overdue_topup_on": null,
+              "per_day_cents": 8400,
+              "archived_at": null
+            }
+          }
+        ]
+      },
+      "PrepaidMovementList": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PrepaidMovement"
+            },
+            "description": "Do mais recente para o mais antigo."
+          },
+          "next_cursor": {
+            "description": "Cursor da próxima página; `null` na última.",
+            "type": ["string", "null"]
+          }
+        },
+        "required": ["items", "next_cursor"],
+        "additionalProperties": false,
+        "description": "Uma página dos movimentos do cartão.",
+        "examples": [
+          {
+            "items": [
+              {
+                "id": "94000000-0000-4000-8000-000000000001",
+                "card_id": "93000000-0000-4000-8000-000000000001",
+                "kind": "spend",
+                "amount_cents": -8000,
+                "occurred_on": "2026-12-27",
+                "description": "Almoço",
+                "created_at": "2026-12-27T15:00:00Z"
+              }
+            ],
+            "next_cursor": null
+          }
+        ]
+      },
+      "PrepaidCardShare": {
+        "type": "object",
+        "properties": {
+          "person_id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "name": {
+            "type": "string"
+          },
+          "shared": {
+            "type": "boolean",
+            "description": "Se ela vê o cartão junto de \"O que devo\"."
+          },
+          "show_movements": {
+            "type": "boolean",
+            "description": "Se ela vê também cada gasto e recarga. `false` sem compartilhamento."
+          }
+        },
+        "required": ["person_id", "name", "shared", "show_movements"],
+        "additionalProperties": false,
+        "description": "O acesso de uma pessoa a um cartão pré-pago.",
+        "examples": [
+          {
+            "person_id": "a1000000-0000-4000-8000-000000000003",
+            "name": "Bia",
+            "shared": true,
+            "show_movements": false
+          }
+        ]
+      },
+      "PrepaidCardShareList": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PrepaidCardShare"
+            },
+            "description": "Todas as pessoas ligadas a um usuário, por nome. Vazia: convide alguém antes."
+          }
+        },
+        "required": ["items"],
+        "additionalProperties": false,
+        "description": "Quem pode ver o cartão, e quem vê."
+      },
+      "PutPrepaidShare": {
+        "type": "object",
+        "properties": {
+          "show_movements": {
+            "default": false,
+            "description": "`true` mostra também data, tipo, descrição e valor de cada movimento.",
+            "type": "boolean"
+          }
+        },
+        "required": ["show_movements"],
+        "additionalProperties": false,
+        "description": "O que a pessoa vê do cartão.",
+        "examples": [
+          {
+            "show_movements": false
+          }
+        ]
+      },
       "Debt": {
         "type": "object",
         "properties": {
@@ -15658,6 +17014,151 @@
           }
         ]
       },
+      "SharedPrepaidCardList": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "color": {
+                  "type": ["string", "null"]
+                },
+                "balance_cents": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991,
+                  "description": "Saldo de hoje. Pode ser negativo."
+                },
+                "next_topup_on": {
+                  "description": "Próxima recarga prevista.",
+                  "type": ["string", "null"]
+                },
+                "overdue_topup_on": {
+                  "description": "A recarga que já devia ter caído e não foi registrada.",
+                  "type": ["string", "null"]
+                },
+                "per_day_cents": {
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "Quanto dá por dia até a véspera da próxima recarga."
+                },
+                "show_movements": {
+                  "type": "boolean",
+                  "description": "Se você também vê cada gasto e recarga."
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "color",
+                "balance_cents",
+                "next_topup_on",
+                "overdue_topup_on",
+                "per_day_cents",
+                "show_movements"
+              ],
+              "additionalProperties": false
+            },
+            "description": "Por nome. Não entram em nenhum saldo de \"O que devo\"."
+          }
+        },
+        "required": ["items"],
+        "additionalProperties": false,
+        "description": "Cartões pré-pagos que o dono do espaço compartilhou com você.",
+        "examples": [
+          {
+            "items": [
+              {
+                "id": "93000000-0000-4000-8000-000000000001",
+                "name": "Refeição",
+                "color": "#6AA84F",
+                "balance_cents": 42000,
+                "next_topup_on": "2027-01-01",
+                "overdue_topup_on": null,
+                "per_day_cents": 8400,
+                "show_movements": false
+              }
+            ]
+          }
+        ]
+      },
+      "SharedPrepaidMovementList": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                },
+                "kind": {
+                  "type": "string",
+                  "enum": ["opening", "topup", "spend", "adjustment"],
+                  "description": "`opening`: saldo de quando o cartão foi criado. `topup`: recarga. `spend`: gasto. `adjustment`: diferença encontrada numa conferência do saldo, que pode ser 0."
+                },
+                "amount_cents": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991,
+                  "description": "Com sinal: positivo entra, negativo sai."
+                },
+                "occurred_on": {
+                  "type": "string"
+                },
+                "description": {
+                  "type": ["string", "null"]
+                }
+              },
+              "required": ["id", "kind", "amount_cents", "occurred_on", "description"],
+              "additionalProperties": false
+            },
+            "description": "Do mais recente para o mais antigo."
+          },
+          "next_cursor": {
+            "description": "Cursor da próxima página; `null` na última.",
+            "type": ["string", "null"]
+          }
+        },
+        "required": ["items", "next_cursor"],
+        "additionalProperties": false,
+        "description": "Uma página dos movimentos de um cartão compartilhado com você.",
+        "examples": [
+          {
+            "items": [
+              {
+                "id": "94000000-0000-4000-8000-000000000001",
+                "kind": "spend",
+                "amount_cents": -8000,
+                "occurred_on": "2026-12-27",
+                "description": "Padaria"
+              }
+            ],
+            "next_cursor": null
+          }
+        ]
+      },
       "WorkspaceExport": {
         "type": "object",
         "properties": {
@@ -15899,6 +17400,36 @@
               "additionalProperties": {}
             }
           },
+          "prepaid_cards": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "propertyNames": {
+                "type": "string"
+              },
+              "additionalProperties": {}
+            }
+          },
+          "prepaid_movements": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "propertyNames": {
+                "type": "string"
+              },
+              "additionalProperties": {}
+            }
+          },
+          "prepaid_card_shares": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "propertyNames": {
+                "type": "string"
+              },
+              "additionalProperties": {}
+            }
+          },
           "audit_log": {
             "type": "array",
             "items": {
@@ -15936,6 +17467,9 @@
           "goals",
           "goal_cycle_plans",
           "goal_movements",
+          "prepaid_cards",
+          "prepaid_movements",
+          "prepaid_card_shares",
           "audit_log"
         ],
         "additionalProperties": false,
@@ -25018,6 +26552,179 @@
         }
       }
     },
+    "/v1/debts/{personId}/prepaid-cards": {
+      "get": {
+        "summary": "Cartões pré-pagos compartilhados comigo",
+        "tags": ["debts"],
+        "description": "Os cartões que o dono do espaço escolheu mostrar a você, com o saldo de hoje e a próxima recarga. Não fazem parte da dívida. Nenhum: lista vazia. Perdeu o acesso ao cadastro: `404`.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "personId",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SharedPrepaidCardList"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/debts/{personId}/prepaid-cards/{cardId}/movements": {
+      "get": {
+        "summary": "Movimentos de um cartão compartilhado comigo",
+        "tags": ["debts"],
+        "description": "Gastos, recargas e ajustes, do mais recente para o mais antigo, se o dono os mostra (`show_movements`). Senão, ou sem acesso ao cartão, `404`. Paginado por `cursor`.",
+        "parameters": [
+          {
+            "schema": {
+              "default": 100,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 500
+            },
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "description": "Itens por página. Padrão 100, máximo 500."
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "description": "O `next_cursor` da página anterior."
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "personId",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "cardId",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SharedPrepaidMovementList"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/workspaces/{workspaceId}/export": {
       "get": {
         "summary": "Exportar os dados do espaço",
@@ -25143,7 +26850,10 @@
                   "goals",
                   "goal_cycle_plans",
                   "goal_movements",
-                  "workspace_members"
+                  "workspace_members",
+                  "prepaid_cards",
+                  "prepaid_movements",
+                  "prepaid_card_shares"
                 ]
               }
             },
@@ -34704,6 +36414,1374 @@
         }
       }
     },
+    "/v1/workspaces/{workspaceId}/prepaid-cards": {
+      "get": {
+        "summary": "Listar cartões pré-pagos",
+        "tags": ["prepaid"],
+        "description": "Os cartões pré-pagos do espaço (vale-alimentação, vale-refeição), por nome, com o saldo de hoje e a próxima recarga. É só acompanhamento: nada daqui entra nos números do ciclo. Arquivados ficam de fora, a menos que `include_archived=true`.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "enum": ["true", "false"]
+            },
+            "in": "query",
+            "name": "include_archived",
+            "required": false,
+            "description": "`true` inclui os arquivados."
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "workspaceId",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrepaidCardList"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Criar cartão pré-pago",
+        "tags": ["prepaid"],
+        "description": "Cria um cartão com o saldo de hoje. `topup_cents` e `topup_day` vão juntos: com eles, o cartão mostra a próxima recarga e quanto dá por dia. A recarga não entra sozinha: registre-a quando cair. Nome repetido entre os ativos dá `409 DUPLICATE_NAME`. Devolve `201` com o cabeçalho `Location`.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreatePrepaidCardInput"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "workspaceId",
+            "required": true
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrepaidCard"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/workspaces/{workspaceId}/prepaid-cards/{id}": {
+      "get": {
+        "summary": "Ver cartão pré-pago",
+        "tags": ["prepaid"],
+        "description": "Um cartão, arquivado ou não, com o saldo de hoje.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "workspaceId",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrepaidCard"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "summary": "Editar cartão pré-pago",
+        "tags": ["prepaid"],
+        "description": "Edita o cartão ou o restaura (`\"archived\": false`). Só os campos enviados mudam. O saldo não se edita aqui: use `PUT …/balance`. Valor e dia da recarga precisam terminar os dois preenchidos ou os dois `null`: senão, `422 incomplete_topup`. Nome repetido entre os ativos, ao trocar ou ao restaurar, dá `409 DUPLICATE_NAME`.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdatePrepaidCardInput"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "workspaceId",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrepaidCard"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Arquivar cartão pré-pago",
+        "tags": ["prepaid"],
+        "description": "Arquiva o cartão: ele some da lista e não aceita mais movimentos, que ficam guardados. Devolve `204`, também se já estava arquivado. Restaurar é pelo `PATCH` (`\"archived\": false`).",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "workspaceId",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Cartão arquivado."
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/workspaces/{workspaceId}/prepaid-cards/{id}/movements": {
+      "get": {
+        "summary": "Listar movimentos do cartão pré-pago",
+        "tags": ["prepaid"],
+        "description": "Gastos, recargas, ajustes e o saldo de abertura, do mais recente para o mais antigo (`occurred_on`, depois `created_at`). Paginado por `cursor` (o `next_cursor` da página anterior; `null` na última); cursor inválido dá `400`.",
+        "parameters": [
+          {
+            "schema": {
+              "default": 100,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 500
+            },
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "description": "Itens por página. Padrão 100, máximo 500."
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "description": "O `next_cursor` da página anterior."
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "workspaceId",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrepaidMovementList"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Registrar gasto ou recarga",
+        "tags": ["prepaid"],
+        "description": "Registra um gasto (`spend`) ou uma recarga (`topup`), com valor sempre positivo, e devolve também o cartão com o saldo novo. O saldo pode ficar negativo. `occurred_on` padrão é hoje no fuso do usuário; data futura dá `422 future_date`. Cartão arquivado dá `422 archived_reference`.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreatePrepaidMovementInput"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "workspaceId",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrepaidMovementResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/workspaces/{workspaceId}/prepaid-cards/{id}/balance": {
+      "put": {
+        "summary": "Conferir o saldo",
+        "tags": ["prepaid"],
+        "description": "Informa o saldo que o cartão mostra agora. A diferença para o calculado vira um `adjustment` com a data de hoje, mesmo que seja 0: a conferência fica registrada em `last_checked_on` e dispensa uma recarga atrasada, que o valor informado já inclui. Cartão arquivado dá `422 archived_reference`.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PutPrepaidBalanceInput"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "workspaceId",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrepaidMovementResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/workspaces/{workspaceId}/prepaid-movements/{id}": {
+      "patch": {
+        "summary": "Editar gasto ou recarga",
+        "tags": ["prepaid"],
+        "description": "Corrige valor, data ou descrição de um gasto ou de uma recarga, e devolve também o cartão com o saldo novo. O tipo não muda. O saldo de abertura dá `422 opening_movement` e o ajuste, `422 adjustment_movement`: confira o saldo de novo. Também `422 future_date` e `422 archived_reference`.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdatePrepaidMovementInput"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "workspaceId",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrepaidMovementResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Apagar movimento do cartão pré-pago",
+        "tags": ["prepaid"],
+        "description": "Apaga de vez um gasto, uma recarga ou um ajuste, e devolve o cartão com o saldo novo. O saldo de abertura não sai (`422 opening_movement`). Cartão arquivado dá `422 archived_reference`.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "workspaceId",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrepaidCard"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/workspaces/{workspaceId}/prepaid-cards/{id}/shares": {
+      "get": {
+        "summary": "Ver quem vê o cartão",
+        "tags": ["prepaid"],
+        "description": "As pessoas do cadastro que já aceitaram um convite, e se cada uma vê este cartão junto de \"O que devo\". Membros do espaço já veem todos os cartões. Só o dono.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "workspaceId",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrepaidCardShareList"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/workspaces/{workspaceId}/prepaid-cards/{id}/shares/{personId}": {
+      "put": {
+        "summary": "Compartilhar o cartão com uma pessoa",
+        "tags": ["prepaid"],
+        "description": "Mostra o cartão a uma pessoa ligada, só para ver: nome, cor, saldo, quanto dá por dia e a próxima recarga. Com `show_movements`, também cada movimento. Pessoa que não aceitou um convite dá `422 person_not_linked`; cartão arquivado, `422 archived_reference`. O acesso acaba se ela for desligada do cadastro, e não volta com um convite novo.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PutPrepaidShareInput"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "workspaceId",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "personId",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrepaidCardShare"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Parar de compartilhar o cartão",
+        "tags": ["prepaid"],
+        "description": "Tira o acesso na hora. Devolve `204`, também se a pessoa já não via o cartão.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "workspaceId",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "personId",
+            "required": true
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Acesso retirado."
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/workspaces/{workspaceId}/reports/cycles": {
       "get": {
         "summary": "Comparar ciclos",
@@ -35462,6 +38540,10 @@
     {
       "name": "goals",
       "description": "Metas e reservas"
+    },
+    {
+      "name": "prepaid",
+      "description": "Cartões pré-pagos"
     },
     {
       "name": "reports",
