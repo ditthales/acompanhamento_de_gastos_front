@@ -74,6 +74,13 @@ export interface DbBudgetClosure {
   cycle_id: string;
 }
 
+/** Saldo no banco informado num ciclo e o que já tinha entrado e saído nele (BE-194). */
+export interface DbBankBalance {
+  cycle_id: string;
+  balance_cents: number;
+  settled_cents: number;
+}
+
 /** Reserva como está no banco (BE-123): saldo e previsão são calculados na resposta. */
 export type DbGoal = Scoped<
   Omit<
@@ -133,6 +140,7 @@ export interface Db {
   agreements: DbAgreement[];
   budgets: DbBudget[];
   budgetClosures: DbBudgetClosure[];
+  bankBalances: DbBankBalance[];
   goals: DbGoal[];
   goalMovements: DbGoalMovement[];
   goalPlans: DbGoalPlan[];
@@ -168,6 +176,7 @@ function empty(): Db {
     agreements: [],
     budgets: [],
     budgetClosures: [],
+    bankBalances: [],
     goals: [],
     goalMovements: [],
     goalPlans: [],

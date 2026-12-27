@@ -66,6 +66,7 @@ const FIELDS = {
   planned_cents: 'money',
   target_cents: 'money',
   initial_balance_cents: 'money',
+  bank_balance_cents: 'money',
   monthly_contribution_cents: 'money',
   installment_amount_cents: 'money',
   installments_count: 'text',
@@ -213,6 +214,7 @@ const WORDING: Record<
     if (row.status === 'closed') return { phrase: 'cycleClosed', said };
     if (row.status === 'open') return { phrase: 'cycleOpened', said };
     if (row.status === 'planned') return { phrase: 'cycleReopened', said };
+    if ('bank_balance_cents' in row) return { phrase: 'bankBalanceEdited' };
     return { phrase: 'cycleEdited' };
   },
   account_statements(change, row) {

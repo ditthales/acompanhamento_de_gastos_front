@@ -1,0 +1,53 @@
+/*
+ * As colunas são as das linhas do checklist: ícone, nome, valor e menu. Os botões ficam embaixo do nome,
+ * e o traço mais forte separa o que já está no banco do que ainda se espera receber.
+ */
+.root {
+  display: grid;
+  grid-template-columns: 20px 1fr auto 20px;
+  align-items: center;
+  column-gap: var(--mantine-spacing-sm);
+  padding: 10px 0 12px;
+  border-bottom: 1px solid var(--mantine-color-default-border);
+}
+
+.icon {
+  color: var(--mantine-color-teal-8);
+}
+
+.name {
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 600;
+}
+
+.amount {
+  font-size: var(--mantine-font-size-md);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+
+  &[data-negative] {
+    color: var(--mantine-color-red-8);
+  }
+}
+
+.hint {
+  grid-column: 2 / -1;
+  font-size: var(--mantine-font-size-sm);
+  color: var(--mantine-color-dimmed);
+}
+
+.actions {
+  grid-column: 2 / -1;
+  display: flex;
+  gap: var(--mantine-spacing-xs);
+  margin-top: 6px;
+}
+
+/* No toque, os botões crescem até um tamanho fácil de acertar. */
+@media (pointer: coarse) {
+  .actions button {
+    height: 40px;
+    padding-inline: 14px;
+  }
+}

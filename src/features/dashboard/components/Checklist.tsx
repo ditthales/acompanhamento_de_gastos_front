@@ -28,6 +28,7 @@ import { useSettleToggle } from '../hooks/useSettleToggle';
 import classes from './Checklist.module.css';
 import { AdjustAmountDialog } from './AdjustAmountDialog';
 import { AdjustDatesDialog } from './AdjustDatesDialog';
+import { BankBalance } from './BankBalance';
 import { ChecklistItem } from './ChecklistItem';
 import { SettleAmountDialog } from './SettleAmountDialog';
 
@@ -44,11 +45,21 @@ const pendingTotal = (items: Item[]) => items.reduce((sum, i) => sum + i.pending
  * "Ajustar data" muda o vencimento só neste ciclo (`AdjustDatesDialog`, FE-119), e
  * "Mudar valor neste ciclo", o valor de um recorrente (`AdjustAmountDialog`, FE-132).
  * "Excluir parcelamento" apaga a prestação inteira (`DeletePlanDialog`, FE-138).
+ * O saldo no banco abre a coluna de receitas (`BankBalance`, FE-161).
  * As reservas e os orçamentos têm a própria linha (`GoalChecklistItem`, FE-094, e
  * `BudgetChecklistItem`, FE-126).
  * Ciclo fechado ou `viewer`: caixas desabilitadas.
  */
-export function Checklist({ cycleId, readOnly }: { cycleId: string; readOnly: boolean }) {
+export function Checklist({
+  cycleId,
+  readOnly,
+  isCurrent,
+}: {
+  cycleId: string;
+  readOnly: boolean;
+  /** O ciclo atual, o único em que o saldo no banco muda. */
+  isCurrent: boolean;
+}) {
   const [params, setParams] = useSearchParams();
   const pendingOnly = params.get(PENDING_PARAM) === '1';
   const checklist = useChecklist(cycleId, { pendingOnly });
@@ -129,6 +140,9 @@ export function Checklist({ cycleId, readOnly }: { cycleId: string; readOnly: bo
               </Title>
               <span className={classes.remaining}>{column.remaining}</span>
             </div>
+            {column.key === 'incomes' && (
+              <BankBalance cycleId={cycleId} canEdit={canSettle && isCurrent} />
+            )}
             {column.items.length === 0 ? (
               <Text size="sm" c="dimmed" py="sm">
                 {pendingOnly ? t('dashboard.checklist.allDone') : column.empty}

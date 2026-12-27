@@ -2,6 +2,7 @@ import { http, HttpResponse, type RequestHandler } from 'msw';
 import { defaultDates } from '@/features/cycles/lib/cycle-defaults';
 import { createCycleSchema, updateCycleSchema } from '@/features/cycles/schemas';
 import type {
+  AdjustBankBalanceBody,
   ChecklistItem,
   ClosedCycle,
   CreatedCycle,
@@ -9,6 +10,7 @@ import type {
   CycleDetail,
   CycleSuggestion,
   PendingItem,
+  PutBankBalanceBody,
   UpdatedCycle,
   UpdateStatementBody,
 } from '@/features/cycles/types';
@@ -25,12 +27,14 @@ import { makeCycle, nextId } from '../factories';
 import { planNewCycle } from '../goal-plans';
 import { addMonths, dayInCycle } from '@/lib/dates';
 import {
+  bankBalance,
   categoryTotals,
   cyclePeopleBalances,
   checklistItems,
   checklistOrder,
   cycleStatements,
   cycleSummary,
+  saveBankBalance,
 } from './cycle-views';
 import { createStatements, statementDates } from './registers';
 import {
@@ -97,6 +101,14 @@ function realignDueDates(
     changed++;
   }
   return changed;
+}
+
+/** O saldo no banco só muda no ciclo atual (BE-194). Devolve o erro, ou `null` se é ele. */
+function notCurrent(ws: string, id: unknown) {
+  const cycle = db.cycles.find((c) => c.workspace_id === ws && c.id === id);
+  if (!cycle) return notFound();
+  if (cycle.status === 'closed') return errorResponse(409, 'CYCLE_CLOSED');
+  return cycle.status === 'open' ? null : businessRule('not_open');
 }
 
 /**
@@ -236,6 +248,7 @@ export const cycleHandlers: RequestHandler[] = [
     if (current) closeAndCarry(auth.ws, current, now());
     const carried = carryIntoNew(auth.ws, cycle);
     const goals = planNewCycle(auth.ws, cycle.id);
+    if (current) saveBankBalance(auth.ws, cycle.id, bankBalance(auth.ws, current.id));
     const ref = body.reference_month;
     const response: CreatedCycle = {
       cycle,
@@ -309,6 +322,38 @@ export const cycleHandlers: RequestHandler[] = [
       return notFound();
     }
     return HttpResponse.json(cycleSummary(auth.ws, String(params.id)));
+  }),
+
+  /** Saldo no banco (BE-194): informar, somar ou tirar, e deixar de usar. */
+  http.put(wsUrl('/cycles/:id/bank-balance'), async ({ request, params }) => {
+    const auth = access(request, params.ws, 'editor');
+    if ('error' in auth) return auth.error;
+    const blocked = notCurrent(auth.ws, params.id);
+    if (blocked) return blocked;
+    const body = (await request.json()) as PutBankBalanceBody;
+    saveBankBalance(auth.ws, String(params.id), body.balance_cents);
+    return HttpResponse.json(cycleSummary(auth.ws, String(params.id)));
+  }),
+
+  http.post(wsUrl('/cycles/:id/bank-balance/adjust'), async ({ request, params }) => {
+    const auth = access(request, params.ws, 'editor');
+    if ('error' in auth) return auth.error;
+    const blocked = notCurrent(auth.ws, params.id);
+    if (blocked) return blocked;
+    const balance = bankBalance(auth.ws, String(params.id));
+    if (balance === null) return businessRule('no_bank_balance');
+    const body = (await request.json()) as AdjustBankBalanceBody;
+    saveBankBalance(auth.ws, String(params.id), balance + body.amount_cents);
+    return HttpResponse.json(cycleSummary(auth.ws, String(params.id)));
+  }),
+
+  http.delete(wsUrl('/cycles/:id/bank-balance'), ({ request, params }) => {
+    const auth = access(request, params.ws, 'editor');
+    if ('error' in auth) return auth.error;
+    const blocked = notCurrent(auth.ws, params.id);
+    if (blocked) return blocked;
+    saveBankBalance(auth.ws, String(params.id), null);
+    return new HttpResponse(null, { status: 204 });
   }),
 
   /** Checklist (BE-059): despesas e receitas, com `pending_only` e `type`. */
@@ -454,7 +499,11 @@ export const cycleHandlers: RequestHandler[] = [
         { issue: 'open_cycle', cycle_id: current.id },
       ]);
     }
-    if (current) closeAndCarry(auth.ws, current, now());
+    if (current) {
+      closeAndCarry(auth.ws, current, now());
+      const balance = bankBalance(auth.ws, current.id);
+      if (balance !== null) saveBankBalance(auth.ws, cycle.id, balance);
+    }
     cycle.status = 'open';
     return HttpResponse.json(unscoped(cycle));
   }),

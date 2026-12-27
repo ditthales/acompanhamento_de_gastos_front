@@ -7,9 +7,10 @@ import { formatMoney } from '@/lib/money';
 import classes from './SummaryCards.module.css';
 
 /**
- * Resumo do mês (FE-040): A receber − A pagar = Saldo projetado (BE-058), mais os totais do
- * ciclo, o que passou do combinado para o próximo (FE-146) e quantos itens do checklist já foram pagos. Os valores vêm prontos do servidor; a
- * invalidação do ciclo (`invalidateCycle`) atualiza tudo depois de marcar um item.
+ * Resumo do mês (FE-040): A receber − A pagar = Saldo projetado (BE-058), com o que há no banco na
+ * frente, se foi informado (FE-161), mais os totais do ciclo, o que passou do combinado para o
+ * próximo (FE-146) e quantos itens do checklist já foram pagos. Os valores vêm prontos do servidor;
+ * a invalidação do ciclo (`invalidateCycle`) atualiza tudo depois de marcar um item.
  */
 export function SummaryCards({ cycleId }: { cycleId: string }) {
   const summary = useCycleSummary(cycleId);
@@ -36,8 +37,20 @@ export function SummaryCards({ cycleId }: { cycleId: string }) {
   const balanceColor = negative ? 'var(--mantine-color-red-8)' : 'var(--mantine-color-teal-8)';
 
   return (
-    <div>
-      <div className={classes.equation}>
+    <div className={classes.summary}>
+      <div className={classes.equation} data-bank={s.bank_balance_cents !== null || undefined}>
+        {s.bank_balance_cents !== null && (
+          <>
+            <div className={classes.term}>
+              <span className={classes.label}>{t('dashboard.summary.bank')}</span>
+              <span className={classes.value}>{formatMoney(s.bank_balance_cents)}</span>
+            </div>
+            <span className={classes.operator} aria-hidden="true">
+              +
+            </span>
+            <VisuallyHidden>{t('dashboard.summary.plus')}</VisuallyHidden>
+          </>
+        )}
         <div className={classes.term}>
           <span className={classes.label}>{t('dashboard.summary.income')}</span>
           <span className={classes.value}>{formatMoney(s.pending_income_cents)}</span>
