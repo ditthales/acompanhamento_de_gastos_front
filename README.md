@@ -133,7 +133,7 @@ workspaces, pessoas, contas, categorias, regras de divisão, ciclos (com resumo,
 por categoria e faturas), lançamentos, parcelamentos (com projeção e saldo por credor),
 recorrentes, acertos e saldos (extrato da pessoa e saldos do ciclo), orçamentos, reservas, comparação de
 ciclos, agentes de IA (acessos e autorização), histórico de alterações e o corpo de erro com o catálogo de códigos (`openapi.json` do
-fim do M12 do backend). Nenhuma resposta da API tem tipo escrito à mão
+fim do M13 do backend). Nenhuma resposta da API tem tipo escrito à mão
 (#43); as listas também usam o schema gerado (`AccountList`, `PersonList`…).
 
 ## Estrutura
@@ -161,6 +161,12 @@ Alias `@/` aponta para `src/`.
   Mantine usa nos exemplos. Importação nomeada por ícone (`import { IconPlus } from
 '@tabler/icons-react'`): o pacote é `sideEffects: false` e o build leva só os ícones usados.
   Ícone decorativo leva `aria-hidden="true"`; o nome acessível fica no botão (`aria-label`).
+- **Mais de um espaço (FE-140).** O espaço aberto é da aba (`sessionStorage`); o último escolhido no
+  aparelho (`localStorage`) vale para abas novas e, sem ele, o padrão da pessoa. Trocar passa por
+  `/trocar-espaco/:id?next=`, fora do `Layout`, e o `Layout` tem `key` pelo espaço: nada do anterior fica
+  na tela. Preferência que depende do espaço leva o id dele na chave. Num espaço arquivado, `useCan` só
+  deixa ler; `evenArchived` é para o que o dono continua consultando. Formulário fora de diálogo chama
+  `useUnsavedForm(isDirty)`, para a troca perguntar antes de perder o digitado.
 - **Componentes base** (`src/components/`, FE-006), um arquivo por componente:
   - `MoneyInput`: guarda o texto livre, lê com `evalMoneyExpression` e entrega centavos ou `null`
     (`value`/`onChange`, pronto para o `Controller` do React Hook Form). `compactPreview` só mostra o

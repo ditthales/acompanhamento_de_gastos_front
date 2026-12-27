@@ -237,8 +237,14 @@ describe('workspaces (M2)', () => {
   it('GET /v1/workspaces lista os workspaces com o papel', async () => {
     const res = await call('GET', '/v1/workspaces');
     expect(res.json.items).toEqual([
-      { id: MOCK_WS, name: 'Minhas finanças', currency: 'BRL', role: 'owner' },
-      { id: SHARED_WS, name: 'Finanças da família', currency: 'BRL', role: 'viewer' },
+      { id: MOCK_WS, name: 'Minhas finanças', currency: 'BRL', role: 'owner', archived_at: null },
+      {
+        id: SHARED_WS,
+        name: 'Finanças da família',
+        currency: 'BRL',
+        role: 'viewer',
+        archived_at: null,
+      },
     ]);
   });
 
@@ -261,6 +267,7 @@ describe('workspaces (M2)', () => {
       name: 'Finanças da casa',
       currency: 'BRL',
       role: 'owner',
+      archived_at: null,
     });
     expect((await call('GET', '/v1/me')).json.workspaces[0].name).toBe('Finanças da casa');
     const viewer = await call('PATCH', `/v1/workspaces/${SHARED_WS}`, { body: { name: 'X' } });

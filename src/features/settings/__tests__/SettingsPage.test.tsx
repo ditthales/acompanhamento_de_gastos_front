@@ -171,7 +171,7 @@ describe('Espaço (FE-025)', () => {
     expect(within(form).getByLabelText(/^Moeda/)).toBeDisabled();
     expect(within(form).getByLabelText(/^Moeda/)).toHaveValue('Real brasileiro (BRL)');
     expect(within(form).getByText('Outras moedas em breve.')).toBeVisible();
-    expect(screen.getByText('Dono')).toBeVisible();
+    expect(within(screen.getByRole('region', { name: 'Espaço' })).getByText('Dono')).toBeVisible();
     expect(await axe(form)).toHaveNoViolations();
 
     await user.clear(name);
@@ -217,7 +217,11 @@ describe('Espaço (FE-025)', () => {
     expect(name).toBeDisabled();
     expect(name).toHaveAccessibleDescription('Só o dono do espaço pode mudar o nome.');
     expect(within(form).queryByRole('button', { name: 'Salvar nome' })).not.toBeInTheDocument();
-    expect(screen.getByText(role === 'editor' ? 'Editor' : 'Leitor')).toBeVisible();
+    expect(
+      within(screen.getByRole('region', { name: 'Espaço' })).getByText(
+        role === 'editor' ? 'Editor' : 'Leitor',
+      ),
+    ).toBeVisible();
     expect(await axe(form)).toHaveNoViolations();
   });
 

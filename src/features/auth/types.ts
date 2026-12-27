@@ -35,7 +35,10 @@ export interface SessionState {
   user: SessionUser | null;
   workspaceId: string | null;
   role: Role | null;
+  /** Os espaços ativos da pessoa. O arquivado só entra na sessão quando é aberto (FE-140). */
   workspaces: MeWorkspace[];
+  /** O espaço aberto está arquivado: só leitura, qualquer que seja o papel (FE-140). */
+  archived?: true;
   /**
    * `'logout'` quando a sessão acabou porque clicaram em Sair nesta aba (FE-012).
    * O guarda manda para `/entrar` sem `?next=`, para quem entrar depois não cair na tela do

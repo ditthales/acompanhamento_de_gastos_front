@@ -130,7 +130,7 @@ export function TransactionDialog() {
             onClose={close}
             onCreateCycle={() => undefined}
           />
-          <Can role="owner">
+          <Can role="owner" evenArchived>
             <Anchor
               component={Link}
               to={itemHistoryPath(detail.data.id)}

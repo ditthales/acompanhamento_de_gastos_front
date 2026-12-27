@@ -18,12 +18,13 @@ export function firstPending(counts: StepCounts, skipped: StepId[]): StepId {
   );
 }
 
-/** Some no logout com as outras preferências (`clearAppStorage`). */
-const SKIPPED_KEY = 'onboarding-skipped';
+/** Por espaço (FE-140). Some no logout com as outras preferências (`clearAppStorage`). */
+const skippedKey = (ws: string | null) => `onboarding-skipped:${ws ?? ''}`;
 
-export function readSkipped(): StepId[] {
-  const saved = readPreference<unknown>(SKIPPED_KEY);
+export function readSkipped(ws: string | null): StepId[] {
+  const saved = readPreference<unknown>(skippedKey(ws));
   return Array.isArray(saved) ? STEPS.filter((step) => saved.includes(step)) : [];
 }
 
-export const writeSkipped = (steps: StepId[]) => writePreference(SKIPPED_KEY, steps);
+export const writeSkipped = (ws: string | null, steps: StepId[]) =>
+  writePreference(skippedKey(ws), steps);

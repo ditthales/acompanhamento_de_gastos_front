@@ -8,6 +8,7 @@ import { toast } from '@/components/Toast';
 import type { WorkspaceDetail } from '@/features/workspace/api';
 import { updateWorkspaceSchema, type UpdateWorkspaceBody } from '@/features/workspace/schemas';
 import { t } from '@/i18n/pt-BR';
+import { useUnsavedForm } from '@/lib/unsaved';
 import { useUpdateWorkspace } from '../hooks/useUpdateWorkspace';
 
 /**
@@ -22,6 +23,7 @@ export function WorkspaceForm({ workspace }: { workspace: WorkspaceDetail }) {
   const update = useUpdateWorkspace();
   const [formError, setFormError] = useState<string | null>(null);
   const isOwner = workspace.role === 'owner';
+  const canEdit = isOwner && workspace.archived_at === null;
 
   const {
     register,
@@ -33,6 +35,8 @@ export function WorkspaceForm({ workspace }: { workspace: WorkspaceDetail }) {
     resolver: zodResolver(updateWorkspaceSchema),
     defaultValues: { name: workspace.name },
   });
+
+  useUnsavedForm(isDirty);
 
   const onSubmit = handleSubmit(async ({ name }) => {
     setFormError(null);
@@ -67,7 +71,7 @@ export function WorkspaceForm({ workspace }: { workspace: WorkspaceDetail }) {
             {formError}
           </Alert>
         )}
-        {isOwner ? (
+        {canEdit ? (
           <TextInput
             label={t('settings.workspace.name')}
             required
@@ -79,7 +83,9 @@ export function WorkspaceForm({ workspace }: { workspace: WorkspaceDetail }) {
           // Fora do React Hook Form: campo desabilitado não recebe o valor do `register`.
           <TextInput
             label={t('settings.workspace.name')}
-            description={t('settings.workspace.ownerOnly')}
+            description={t(
+              isOwner ? 'settings.workspace.archivedName' : 'settings.workspace.ownerOnly',
+            )}
             value={workspace.name}
             disabled
             readOnly
@@ -95,7 +101,7 @@ export function WorkspaceForm({ workspace }: { workspace: WorkspaceDetail }) {
           readOnly
           styles={readable}
         />
-        {isOwner && (
+        {canEdit && (
           <div>
             <Button type="submit" loading={update.isPending} disabled={!isDirty}>
               {t('settings.workspace.save')}

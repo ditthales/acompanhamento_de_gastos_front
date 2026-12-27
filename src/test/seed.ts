@@ -60,8 +60,14 @@ export const mockMe: MeResponse = {
   email_verified_at: '2026-12-01T12:00:00Z',
   is_demo: false,
   workspaces: [
-    { id: SEED_WS, name: 'Minhas finanças', currency: 'BRL', role: 'owner' },
-    { id: SHARED_WS, name: 'Finanças da família', currency: 'BRL', role: 'viewer' },
+    { id: SEED_WS, name: 'Minhas finanças', currency: 'BRL', role: 'owner', archived_at: null },
+    {
+      id: SHARED_WS,
+      name: 'Finanças da família',
+      currency: 'BRL',
+      role: 'viewer',
+      archived_at: null,
+    },
   ],
   default_workspace_id: SEED_WS,
 };

@@ -381,11 +381,11 @@ describe('Primeiro acesso (FE-014)', () => {
   it('depois de Sair, os passos pulados não existem mais', async () => {
     const { user } = renderAt();
     await skipTo(user, 'people');
-    expect(readPreference('onboarding-skipped')).toEqual(['accounts']);
+    expect(readPreference(`onboarding-skipped:${SEED_WS}`)).toEqual(['accounts']);
     await click(user, 'Conta de Ana');
     await user.click(await screen.findByRole('menuitem', { name: 'Sair' }));
     await waitFor(() => expect(window.location.pathname).toBe('/entrar'));
-    expect(readPreference('onboarding-skipped')).toBeNull();
+    expect(readPreference(`onboarding-skipped:${SEED_WS}`)).toBeNull();
   });
 
   it('quem já tem ciclo vai para o painel', async () => {

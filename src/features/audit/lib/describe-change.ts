@@ -50,7 +50,16 @@ export interface DescribedEvent {
 
 type Row = Record<string, unknown>;
 type Format =
-  'money' | 'date' | 'month' | 'stamp' | 'text' | 'type' | 'status' | 'unreadable' | keyof Names;
+  | 'money'
+  | 'date'
+  | 'month'
+  | 'stamp'
+  | 'text'
+  | 'type'
+  | 'status'
+  | 'role'
+  | 'unreadable'
+  | keyof Names;
 
 /**
  * Campo → nome em português e formato, na ordem em que aparecem. Campo fora daqui (ids internos,
@@ -60,6 +69,7 @@ const FIELDS = {
   description: 'text',
   name: 'text',
   label: 'text',
+  role: 'role',
   type: 'type',
   status: 'status',
   amount_cents: 'money',
@@ -129,6 +139,10 @@ function formatValue(field: Field, value: unknown, context: Context): string {
       return value === 'open' || value === 'closed' || value === 'planned'
         ? t(`audit.status.${value}`)
         : t('audit.empty');
+    case 'role':
+      return value === 'owner' || value === 'editor' || value === 'viewer'
+        ? t(`settings.workspace.roles.${value}`)
+        : t('audit.empty');
     case 'text':
       return String(value);
     case 'unreadable':
@@ -182,7 +196,7 @@ const WORDING: Record<
     AuditTable,
     'transaction_shares' | 'installment_plan_shares' | 'recurring_template_shares'
   >,
-  (change: AuditChange, row: Row) => Wording
+  (change: AuditChange, row: Row, actorId: string | undefined) => Wording
 > = {
   transactions(change, row) {
     const income = change.item.type === 'income';
@@ -352,6 +366,13 @@ const WORDING: Record<
           : 'withdrawalDeleted';
     return { phrase, said: ['amount_cents'], headline: money(row.amount_cents) };
   },
+  // Quem entra aceitou o próprio convite; quem sai, saiu ou foi tirado pelo dono (BE-181).
+  workspace_members({ action, item }, _row, actorId) {
+    if (action === 'INSERT') return { phrase: 'memberJoined', said: ['name'] };
+    if (action === 'UPDATE') return { phrase: 'memberRoleEdited', said: ['name'] };
+    const left = item.user_id === actorId;
+    return { phrase: left ? 'memberLeft' : 'memberRemoved', said: ['name', 'role'] };
+  },
 };
 
 /** De onde vem o nome do item, nas tabelas que só têm ids. */
@@ -385,6 +406,7 @@ function describe(
   change: AuditChange,
   shares: readonly AuditChange[],
   context: Context,
+  actorId: string | undefined,
 ): Described {
   const subject = subjectOf(change, context);
   const edited = change.action === 'UPDATE';
@@ -408,7 +430,11 @@ function describe(
       edited: false,
     };
   }
-  const { phrase, said, headline } = wordingOf(change, change.after ?? change.before ?? {});
+  const { phrase, said, headline } = wordingOf(
+    change,
+    change.after ?? change.before ?? {},
+    actorId,
+  );
   const { item } = change;
   const text = t(`audit.changes.${phrase}`, {
     name: subject,
@@ -449,6 +475,7 @@ const withHeadline = (
 
 /** O que a pessoa fez vem antes do que aconteceu por causa disso. */
 const PRIORITY: readonly AuditTable[] = [
+  'workspace_members',
   'cycles',
   'installment_plans',
   'recurring_templates',
@@ -557,7 +584,7 @@ export function describeChange(event: AuditEvent, context: Context): DescribedEv
   const sharesOf = ({ table, row_id }: AuditChange) =>
     shares.get(`${isShare(table) ? SHARES_OF[table] : table}:${row_id}`) ?? [];
   const [lead, ...others] = heads.map((change, index) => {
-    const described = describe(change, sharesOf(change), context);
+    const described = describe(change, sharesOf(change), context, event.user?.id);
     // As parcelas têm todas o mesmo nome: nos detalhes, é o ciclo que diz qual é qual.
     if (index === 0 || change.table !== 'transactions') return described;
     const cycle = nameOf('cycle', change.item.cycle_id, context);

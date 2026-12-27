@@ -29,7 +29,7 @@ import type { AuditLog } from '../types';
  * de antes. Só o dono do espaço vê, e só para consulta. Com `?row_id=`, o de um item.
  */
 export function AuditPage() {
-  if (useCan('owner')) return <OwnerPage />;
+  if (useCan('owner', { evenArchived: true })) return <OwnerPage />;
   return (
     <Page title={t('audit.title')}>
       <Text>{t('audit.forbidden')}</Text>

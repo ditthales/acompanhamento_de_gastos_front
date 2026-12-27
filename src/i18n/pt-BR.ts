@@ -27,6 +27,69 @@ export const ptBR = {
     settings: 'Configurações',
     signOut: 'Sair',
   },
+  /** Mais de um espaço (FE-140). */
+  workspaces: {
+    /** Botão do cabeçalho. */
+    switcher: 'Espaço {name}. Trocar de espaço',
+    list: 'Seus espaços',
+    create: 'Criar espaço',
+    manage: 'Gerenciar espaços',
+    readOnly: 'Só leitura',
+    archived: 'Arquivado',
+    notFound: 'Você não tem acesso a este espaço.',
+    unsaved: {
+      title: 'Trocar de espaço sem salvar?',
+      message: 'O que você preencheu nesta tela ainda não foi salvo e se perde na troca.',
+      confirm: 'Trocar sem salvar',
+      cancel: 'Continuar aqui',
+    },
+    lost: {
+      title: 'Espaço indisponível',
+      message: 'Você não tem mais acesso a {name}. Abrimos {fallback}.',
+      unnamed: 'este espaço',
+    },
+    archivedBanner: {
+      title: 'Espaço arquivado',
+      owner: 'Dá para consultar tudo, mas não para lançar nem mudar.',
+      member: 'Dá para consultar tudo, mas não para lançar nem mudar. Só o dono pode restaurar.',
+      restore: 'Restaurar espaço',
+      restored: '{name} foi restaurado.',
+    },
+    elsewhere: {
+      title: 'Este ciclo é de outro espaço',
+      message: 'O ciclo {cycle} está em {name}. Você está em {current}.',
+      open: 'Abrir em {name}',
+    },
+    settings: {
+      title: 'Seus espaços',
+      description:
+        'Separe finanças que não se misturam, como as da casa e as de uma viagem. Cada espaço tem suas contas, ciclos e pessoas.',
+      loadError: 'Não foi possível carregar os seus espaços.',
+      current: 'Aberto agora',
+      default: 'Padrão',
+      open: 'Abrir',
+      openNamed: 'Abrir {name}',
+      more: 'Mais opções de {name}',
+      makeDefault: 'Usar como padrão',
+      madeDefault: '{name} abre primeiro nos aparelhos novos.',
+      archive: 'Arquivar',
+      restore: 'Restaurar',
+      restoreNamed: 'Restaurar {name}',
+      archiveTitle: 'Arquivar {name}?',
+      archiveMessage:
+        'O espaço sai da lista e vira só leitura para todos que participam dele. Os agentes de IA ligados a ele perdem o acesso. Nada é apagado, e você pode restaurar depois.',
+      archivedToast: '{name} foi arquivado.',
+      archivedAndMoved: '{name} foi arquivado. Você está em {fallback}.',
+    },
+    form: {
+      title: 'Criar espaço',
+      name: 'Nome do espaço',
+      placeholder: 'Ex.: Viagem de julho',
+      hint: 'Começa vazio, só com as categorias de sempre. Nada dos outros espaços passa para ele.',
+      submit: 'Criar espaço',
+      created: '{name} foi criado.',
+    },
+  },
   /** Conta de demonstração (FE-148). */
   demo: {
     title: 'Conta de demonstração',
@@ -225,6 +288,7 @@ export const ptBR = {
       description: 'Descrição',
       name: 'Nome',
       label: 'Nome',
+      role: 'Acesso',
       type: 'Tipo',
       status: 'Situação',
       amount_cents: 'Valor',
@@ -332,6 +396,10 @@ export const ptBR = {
       depositDeleted: 'excluiu um aporte da reserva {name}',
       withdrawalDeleted: 'excluiu uma retirada da reserva {name}',
       movementEdited: 'mudou um movimento da reserva {name}',
+      memberJoined: 'entrou no espaço',
+      memberRoleEdited: 'mudou o acesso de {name}',
+      memberLeft: 'saiu do espaço',
+      memberRemoved: 'tirou {name} do espaço',
     },
     /** O que mais mudou junto: "Thales fechou nov-26 (3 transferências)". */
     counts: {
@@ -348,6 +416,7 @@ export const ptBR = {
       goals: { one: '1 reserva', other: '{count} reservas' },
       goal_cycle_plans: { one: '1 aporte planejado', other: '{count} aportes planejados' },
       goal_movements: { one: '1 movimento de reserva', other: '{count} movimentos de reserva' },
+      workspace_members: { one: '1 membro', other: '{count} membros' },
       unknown: { one: '1 outra alteração', other: '{count} outras alterações' },
     },
   },
@@ -387,7 +456,7 @@ export const ptBR = {
     workspace: {
       title: 'Espaço',
       description:
-        'O espaço guarda suas contas, ciclos e lançamentos. Hoje cada pessoa tem um; o nome vai servir para reconhecê-lo quando der para compartilhar.',
+        'O espaço guarda contas, ciclos e lançamentos, separados dos outros espaços. O nome aparece no topo da tela de quem tem mais de um.',
       name: 'Nome do espaço',
       currency: 'Moeda',
       currencyValue: 'Real brasileiro (BRL)',
@@ -400,6 +469,7 @@ export const ptBR = {
       ownerOnly: 'Só o dono do espaço pode mudar o nome.',
       forbidden:
         'Você não tem mais permissão para mudar o nome deste espaço. Só o dono pode fazer isso.',
+      archivedName: 'Restaure o espaço para mudar o nome.',
     },
     sessions: {
       title: 'Sessões',
@@ -1814,6 +1884,7 @@ export const ptBR = {
       empty: {
         title: 'Nenhum ciclo ainda',
         body: 'Crie o primeiro ciclo para começar a lançar gastos e receitas, ou continue a configuração guiada, com contas, pessoas e recorrentes.',
+        readOnly: 'Quando alguém criar um ciclo neste espaço, ele aparece aqui.',
         guided: 'Continuar a configuração',
       },
       outsideRange: {
@@ -2577,6 +2648,9 @@ export const ptBR = {
   apiErrors: {
     codes: {
       INVALID_TOKEN: 'Este link não vale mais. Peça outro.',
+      WORKSPACE_NOT_FOUND: 'Você não tem mais acesso a este espaço.',
+      WORKSPACE_ARCHIVED: 'Este espaço está arquivado. Restaure para mudar algo nele.',
+      LAST_WORKSPACE: 'Este é o seu único espaço ativo. Crie outro antes de arquivar este.',
       DEMO_ACCOUNT: 'Isso não está disponível na conta de demonstração.',
       REGISTRATION_NOT_ALLOWED: 'O cadastro é só por convite, e este não vale.',
       CYCLE_CLOSED: 'Este ciclo está fechado. Reabra o ciclo para editar.',
@@ -2592,6 +2666,7 @@ export const ptBR = {
     },
     /** Motivos de `422 BUSINESS_RULE` (`details[0].issue`). Cada tela pode acrescentar os seus. */
     issues: {
+      too_many_workspaces: 'Você já tem 10 espaços ativos. Arquive um para criar outro.',
       paid_by_requires_expense: 'Só uma despesa pode ser paga por outra pessoa.',
       paid_by_with_account: 'O que outra pessoa pagou não sai de uma conta sua.',
       paid_by_with_recurring: 'Um item recorrente não pode ser pago por outra pessoa.',

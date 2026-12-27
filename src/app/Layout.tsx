@@ -1,4 +1,14 @@
-import { AppShell, Button, Group, Menu, NavLink, Text, Title, UnstyledButton } from '@mantine/core';
+import {
+  AppShell,
+  Button,
+  Group,
+  Menu,
+  NavLink,
+  Text,
+  Title,
+  UnstyledButton,
+  VisuallyHidden,
+} from '@mantine/core';
 import {
   IconCalendarDollar,
   IconCalendarEvent,
@@ -42,7 +52,13 @@ import {
 } from '@/features/transactions/components/TransactionDialog';
 import { AgreementDialog } from '@/features/settlements/components/AgreementDialog';
 import { SettlementDialog } from '@/features/settlements/components/SettlementDialog';
+import { useSession } from '@/features/auth/session';
 import { useWorkspace } from '@/features/workspace/api';
+import { ArchivedBanner } from '@/features/workspace/components/ArchivedBanner';
+import {
+  useShowsSwitcher,
+  WorkspaceSwitcher,
+} from '@/features/workspace/components/WorkspaceSwitcher';
 import { t, type MessageKey } from '@/i18n/pt-BR';
 import classes from './Layout.module.css';
 import { UserMenu } from './UserMenu';
@@ -57,8 +73,16 @@ interface NavItem {
 /**
  * Moldura do app (FE-004): menu (barra lateral no computador, barra inferior no celular),
  * cabeçalho com o seletor de ciclo e o botão "+ Lançamento".
+ *
+ * `key`: outro espaço é outra moldura (FE-140). O ciclo lembrado, os diálogos e os dados que ficam na
+ * tela durante uma busca começam do zero, sem nada do espaço anterior.
  */
 export function Layout() {
+  const { workspaceId } = useSession();
+  return <WorkspaceLayout key={workspaceId} />;
+}
+
+function WorkspaceLayout() {
   const { pathname } = useLocation();
   const navigate = useNavigate();
   /** Chunk da próxima tela a caminho (#42): barra fina no topo do cabeçalho. */
@@ -67,6 +91,7 @@ export function Layout() {
   const urlCycleId = cycleMatch?.params.cycleId ?? null;
   const subPath = cycleMatch?.params['*'] ?? '';
   const workspace = useWorkspace();
+  const showsSwitcher = useShowsSwitcher();
 
   // O último ciclo aberto pela URL continua selecionado nas telas sem ciclo (Prestações…).
   const [remembered, setRemembered] = useState<string | null>(null);
@@ -157,20 +182,26 @@ export function Layout() {
   return (
     <SelectedCycleProvider value={{ cycleId: selectedId, cycle, readOnly }}>
       <AppShell
-        header={{ height: 56 }}
+        // Abaixo de `md`, o espaço ganha uma linha própria em cima do ciclo.
+        header={{ height: showsSwitcher ? { base: 96, md: 56 } : 56 }}
         navbar={{ width: 220, breakpoint: 'sm', collapsed: { mobile: true } }}
         footer={{ height: { base: 60, sm: 0 } }}
         padding="md"
       >
         <AppShell.Header px={{ base: 'xs', sm: 'md' }}>
           {loadingRoute && <span className={classes.routeProgress} aria-hidden="true" />}
-          <Group h="100%" justify="space-between" wrap="nowrap" className={classes.header}>
-            <Group gap="lg" wrap="nowrap" style={{ minWidth: 0 }}>
-              <Title order={1} size="h4" visibleFrom="md">
+          <div className={classes.header} data-switcher={showsSwitcher || undefined}>
+            {showsSwitcher ? (
+              <div className={classes.workspace}>
+                <VisuallyHidden component="h1">{t('app.name')}</VisuallyHidden>
+                <WorkspaceSwitcher />
+              </div>
+            ) : (
+              <Title order={1} size="h4" visibleFrom="md" mr="xs">
                 {t('app.name')}
               </Title>
-              <CycleSelector selectedId={selectedId} onSelect={selectCycle} />
-            </Group>
+            )}
+            <CycleSelector selectedId={selectedId} onSelect={selectCycle} />
             <Group wrap="nowrap" className={classes.headerEnd}>
               <Can role="editor">
                 <Button
@@ -189,7 +220,7 @@ export function Layout() {
               <SearchTrigger />
               <UserMenu />
             </Group>
-          </Group>
+          </div>
         </AppShell.Header>
 
         <AppShell.Navbar p="xs" visibleFrom="sm" component="nav" aria-label={t('nav.main')}>
@@ -208,6 +239,7 @@ export function Layout() {
 
         <AppShell.Main aria-busy={loadingRoute || undefined}>
           <DemoBanner />
+          <ArchivedBanner />
           <VerifyEmailBanner />
           <Outlet />
         </AppShell.Main>

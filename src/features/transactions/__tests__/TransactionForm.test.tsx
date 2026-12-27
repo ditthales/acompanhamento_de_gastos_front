@@ -10,7 +10,7 @@ import { clearAppStorage, readPreference, writePreference } from '@/lib/storage'
 import { db } from '@/test/db';
 import { mockId } from '@/test/factories';
 import { wsUrl } from '@/test/handlers';
-import { SEED } from '@/test/seed';
+import { SEED, SEED_WS } from '@/test/seed';
 import { server } from '@/test/server';
 import { createChannelHub } from '@/test/session';
 
@@ -164,7 +164,7 @@ describe('Novo lançamento (FE-051)', () => {
 
   it('receita não oferece cartão, e a última conta usada continua lembrada (FE-125)', async () => {
     const bodies = spyCreate();
-    const last = `last-account:${db.users[0]!.id}`;
+    const last = `last-account:${db.users[0]!.id}:${SEED_WS}`;
     writePreference(last, SEED.accounts.nubank);
     const { user, dialog } = await openForm();
     const account = within(dialog).getByRole('combobox', { name: 'Conta' });
@@ -289,8 +289,8 @@ describe('Novo lançamento (FE-051)', () => {
 
     // A conta fica lembrada para o próximo lançamento, e o logout apaga.
     const user0 = db.users[0]!.id;
-    expect(readPreference(`last-account:${user0}`)).toBe(SEED.accounts.nubank);
+    expect(readPreference(`last-account:${user0}:${SEED_WS}`)).toBe(SEED.accounts.nubank);
     clearAppStorage();
-    expect(readPreference(`last-account:${user0}`)).toBeNull();
+    expect(readPreference(`last-account:${user0}:${SEED_WS}`)).toBeNull();
   });
 });
