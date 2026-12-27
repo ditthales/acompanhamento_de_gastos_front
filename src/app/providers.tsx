@@ -6,6 +6,7 @@ import { Toaster } from '@/components/Toast';
 import { SessionProvider } from '@/features/auth/session';
 import type { SessionStore } from '@/features/auth/session-store';
 import { theme } from './theme';
+import { UpdatePrompt } from './UpdatePrompt';
 
 /** Nos testes (Vitest), o Mantine desliga transições e portais, que o jsdom não acompanha. */
 const MANTINE_ENV = import.meta.env.MODE === 'test' ? 'test' : 'default';
@@ -24,6 +25,7 @@ export function AppProviders({
   return (
     <MantineProvider theme={theme} env={MANTINE_ENV}>
       <Toaster />
+      <UpdatePrompt />
       <QueryClientProvider client={queryClient}>
         <SessionProvider store={sessionStore}>{children}</SessionProvider>
       </QueryClientProvider>

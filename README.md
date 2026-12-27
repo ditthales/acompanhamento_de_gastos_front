@@ -107,13 +107,18 @@ para a anterior e o job fica vermelho.
 - **Mudou o contrato da API?** Publique o backend antes.
 - **Ver a versão no ar:** `https://app.tudoacertado.com.br/version.json` mostra o commit.
 - **Voltar uma versão:** Actions → Deploy → Run workflow, com os 40 caracteres de um commit da `main`.
+  Quem está com o app recebe a versão antiga como se fosse uma nova. Não volte para antes da FE-153: sem o
+  `sw.js`, os aparelhos ficariam na versão que já guardaram. Nesse caso, tire o service worker do ar.
+- **Tirar o service worker do ar** (FE-153), se ele prender alguém numa versão: publique com
+  `selfDestroying: true` no `VitePWA` do `vite.config.ts`. Cada aparelho apaga o app guardado e recarrega na
+  próxima vez que abrir. Deixe assim até ninguém mais ter a versão com ele.
 - **Erro no navegador de alguém** (FE-115): o app publicado avisa a API, que escreve `erro no app` no log
   com a mensagem, a pilha, a tela e o commit (`release`). Para ler a pilha, baixe `source-maps-<commit>`
   na execução do Deploy, em Actions (90 dias), e rode, para cada `arquivo.js:linha:coluna`,
   `npx source-map-cli@1.0.1 resolve arquivo.js.map <linha> <coluna>`. Mensagem e rota saem sem textos,
   números, e-mails e ids; rede fora do ar, `4xx` e extensões do navegador não são enviados.
-- **Quem está com o app aberto** continua navegando: os arquivos das 3 versões anteriores ficam no
-  servidor.
+- **Quem está com o app aberto** continua na versão que abriu, guardada no aparelho, e vê "Há uma versão nova".
+  Os arquivos das 3 versões anteriores também ficam no servidor.
 - **Segredos do repositório:** `DEPLOY_SSH_KEY`, `DEPLOY_HOST`, `DEPLOY_PORT` e `DEPLOY_KNOWN_HOSTS`.
   Como criar a chave está no
   [`deploy/README.md`](https://github.com/ditthales/acompanhamento_de_gastos_back/blob/main/deploy/README.md)
@@ -628,6 +633,13 @@ Alias `@/` aponta para `src/`.
     busca ao voltar apagaria o que a pessoa digitou.
   - "Hoje" na tela vem de `useToday()`, que muda sozinho à meia-noite e então busca tudo de novo. `todayIn` fica para
     o valor inicial de um formulário.
+- **App guardado no aparelho** (FE-153): o service worker (`src/sw.ts`) guarda todas as telas na primeira visita,
+  e os arquivos do PDF no primeiro uso.
+  - **Nenhuma resposta da API passa por ele.** Não crie rota para `/v1` nem para outra origem: o e2e confere que só
+    há arquivos do app guardados.
+  - A versão nova espera "Atualizar" (`UpdatePrompt`) ou a volta do segundo plano sem nada pela metade
+    (`src/app/app-update.ts`). Conta como pela metade um diálogo aberto ou um `<form>` em que a pessoa mexeu.
+  - Só existe no build, e não com `VITE_USE_MOCKS=true`. Para testar: `npm run build && npm run preview`.
 - **Sem zoom no celular** (FE-134, D-023): em tela de toque, a pinça, o toque duplo e o zoom
   automático do iPhone ao focar um campo ficam desligados. São três peças: o `viewport` do
   `index.html` (Android), `src/app/touch.css` (`touch-action` e campos com pelo menos 16px) e

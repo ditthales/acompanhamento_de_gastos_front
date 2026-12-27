@@ -2,6 +2,12 @@ import { fileURLToPath, URL } from 'node:url';
 import react from '@vitejs/plugin-react';
 import { msw } from 'msw/vite';
 import { defineConfig, loadEnv, type Plugin } from 'vite';
+import { VitePWA } from 'vite-plugin-pwa';
+
+/** O que só serve ao PDF do extrato (FE-137), perto de 1 MB: o `sw.ts` guarda no primeiro uso. */
+const PDF_FILES = ['render', 'html2canvas', 'index.es', 'purify.es'].map(
+  (name) => `assets/${name}-*`,
+);
 
 /** `version.json` (FE-110): o deploy confere por ele qual commit está no ar. */
 function versionFile(version: string): Plugin {
@@ -26,7 +32,27 @@ export default defineConfig(({ mode }) => {
 
   return {
     // O worker do MSW só é servido (e copiado para dist/) quando os mocks estão ligados.
-    plugins: [react(), versionFile(version), ...(useMocks ? [msw({ mode: 'worker-only' })] : [])],
+    plugins: [
+      react(),
+      versionFile(version),
+      ...(useMocks ? [msw({ mode: 'worker-only' })] : []),
+      // O app guardado no aparelho (FE-153). O registro e o aviso de versão nova estão em
+      // `src/app/app-update.ts`. Para tirar o service worker do ar, veja o README.
+      VitePWA({
+        // O worker do MSW ocuparia o mesmo lugar.
+        disable: useMocks,
+        strategies: 'injectManifest',
+        srcDir: 'src',
+        filename: 'sw.ts',
+        // O manifesto é o `public/manifest.webmanifest` (FE-150).
+        manifest: false,
+        injectRegister: false,
+        injectManifest: {
+          globPatterns: ['index.html', 'assets/**/*.{js,css,woff2}'],
+          globIgnores: PDF_FILES,
+        },
+      }),
+    ],
     resolve: {
       alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
     },

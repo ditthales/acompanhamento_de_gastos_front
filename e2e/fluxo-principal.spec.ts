@@ -228,6 +228,17 @@ test('do cadastro ao ciclo seguinte, com a API de verdade', async ({ page, conte
     expect((await request.response())?.status()).toBe(204);
   });
 
+  await test.step('nada da API fica guardado com o app (FE-153)', async () => {
+    const saved = await page.evaluate(async () => {
+      await navigator.serviceWorker.ready;
+      const names = await caches.keys();
+      const requests = await Promise.all(names.map(async (n) => (await caches.open(n)).keys()));
+      return requests.flat().map((request) => new URL(request.url).pathname);
+    });
+    expect(saved).toContain('/index.html');
+    expect(saved.filter((path) => !/^\/(index\.html|assets\/.+)$/.test(path))).toEqual([]);
+  });
+
   await test.step('baixar a planilha e excluir a conta', async () => {
     const download = page.waitForEvent('download');
     await page.getByRole('button', { name: 'Planilha (CSV)' }).click();

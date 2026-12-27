@@ -1,0 +1,32 @@
+/* Atrás dos diálogos (200) e na frente das barras do layout (100). */
+.region {
+  position: fixed;
+  z-index: 150;
+  right: calc(var(--safe-right) + var(--mantine-spacing-md));
+  bottom: calc(var(--safe-bottom) + var(--mantine-spacing-md));
+  left: calc(var(--safe-left) + var(--mantine-spacing-md));
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.prompt {
+  display: flex;
+  align-items: center;
+  gap: var(--mantine-spacing-sm);
+  padding: var(--mantine-spacing-xs) var(--mantine-spacing-xs) var(--mantine-spacing-xs)
+    var(--mantine-spacing-md);
+  pointer-events: auto;
+}
+
+/* No celular, acima da barra de navegação (60px), como os avisos do `Toaster`. */
+@media (max-width: 47.99em) {
+  .region {
+    bottom: calc(60px + var(--safe-bottom) + var(--mantine-spacing-md));
+  }
+}
+
+/* Com o teclado aberto sobra pouca tela, e a pessoa está digitando. */
+:global([data-keyboard]) .region {
+  display: none;
+}
