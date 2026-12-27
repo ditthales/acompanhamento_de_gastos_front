@@ -62,8 +62,14 @@ export function spyRefresh(fail?: () => 'unauthorized' | 'network' | null) {
   return spy;
 }
 
-/** O que há no cache de quem estava logado: tudo, menos o modo do cadastro, que é público (FE-111). */
+/**
+ * O que há no cache de quem estava logado: tudo, menos o que a tela de entrar lê sem sessão, o modo do
+ * cadastro (FE-111) e a chave de acesso (FE-160).
+ */
 export const userQueries = (queryClient: QueryClient) =>
   queryClient.getQueryCache().findAll({
-    predicate: ({ queryKey }) => queryKey[0] !== keys.registration[0],
+    predicate: ({ queryKey }) =>
+      ![keys.registration, keys.passkeySupport, keys.passkeyOptions].some(
+        (key) => queryKey.join() === key.join(),
+      ),
   });

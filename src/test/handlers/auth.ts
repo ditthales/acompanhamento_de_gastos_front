@@ -19,7 +19,7 @@ export function toSessionUser(user: DbUser): SessionUser {
   return copy as SessionUser;
 }
 
-function authBody(user: DbUser): AuthResponse {
+export function authBody(user: DbUser): AuthResponse {
   return {
     access_token: tokenFor(user.id),
     token_type: 'Bearer',

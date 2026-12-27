@@ -1,10 +1,22 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Alert, Anchor, Button, PasswordInput, Stack, Text, TextInput } from '@mantine/core';
+import {
+  Alert,
+  Anchor,
+  Button,
+  Divider,
+  PasswordInput,
+  Stack,
+  Text,
+  TextInput,
+} from '@mantine/core';
 import { useId, useState } from 'react';
+import { IconFingerprint } from '@tabler/icons-react';
 import { useForm, useWatch } from 'react-hook-form';
 import { Link, useLocation } from 'react-router';
 import { errorMessage, isApiError } from '@/api/errors';
 import { t } from '@/i18n/pt-BR';
+import { usePasskeySignIn } from '@/features/passkeys/hooks/usePasskeySignIn';
+import { maker } from '@/features/passkeys/lib/device';
 import { AuthFrame } from '../components/AuthFrame';
 import { formatCountdown, useCountdown } from '../hooks/useCountdown';
 import { useLogin } from '../hooks/useLogin';
@@ -15,7 +27,7 @@ import { useSession } from '../session';
 /**
  * `/entrar` (FE-011): e-mail e senha (BE-012). Depois do login o `RequireAnonymous` leva ao `next`
  * (se veio de uma rota protegida) ou a `/`. Erro de credencial tem uma mensagem só, que não diz se
- * o e-mail existe.
+ * o e-mail existe. Com biometria, a chave de acesso vem antes do formulário (FE-160).
  */
 export function SignInPage() {
   const login = useLogin();
@@ -67,11 +79,22 @@ export function SignInPage() {
   // O `PasswordInput` do Mantine não liga o erro ao campo (`aria-invalid`, `aria-describedby`).
   const ids = useId();
   const passwordErrorId = `${ids}-password-error`;
-  const pending = login.isPending;
   const blocked = retryIn > 0;
+  const passkey = usePasskeySignIn({
+    paused: login.isPending || blocked,
+    // O limite da chave é outro no servidor: a senha continua valendo.
+    onError: (error) =>
+      setFormError(
+        errorMessage(error, { codes: { INVALID_PASSKEY: t('auth.signIn.invalidPasskey') } }),
+      ),
+  });
+  const pending = login.isPending || passkey.pending;
 
   return (
-    <AuthFrame title={t('auth.signInTitle')} subtitle={t('auth.signIn.subtitle')}>
+    <AuthFrame
+      title={t('auth.signInTitle')}
+      subtitle={passkey.support.biometrics ? undefined : t('auth.signIn.subtitle')}
+    >
       {passwordReset && !formError && (
         <Alert color="teal" role="status">
           {t('auth.signIn.passwordReset')}
@@ -96,6 +119,24 @@ export function SignInPage() {
         </Alert>
       )}
 
+      {passkey.support.biometrics && (
+        <>
+          <Button
+            size="md"
+            leftSection={<IconFingerprint size={20} stroke={1.6} aria-hidden="true" />}
+            loading={passkey.pending}
+            disabled={pending || blocked}
+            onClick={() => {
+              setFormError(null);
+              passkey.signIn();
+            }}
+          >
+            {t(`passkeys.title.${maker()}`)}
+          </Button>
+          <Divider label={t('auth.signIn.orPassword')} />
+        </>
+      )}
+
       {/* `method="post"`: se o JavaScript falhar, a senha não vai para a URL como GET. */}
       <form
         method="post"
@@ -107,7 +148,7 @@ export function SignInPage() {
           <TextInput
             label={t('auth.signIn.email')}
             type="email"
-            autoComplete="email"
+            autoComplete={passkey.support.autofill ? 'username webauthn' : 'email'}
             required
             error={errors.email?.message}
             {...register('email')}
@@ -132,7 +173,14 @@ export function SignInPage() {
           <Anchor component={Link} to="/esqueci-a-senha" state={{ email }} size="sm" ta="end">
             {t('auth.signIn.forgot')}
           </Anchor>
-          <Button type="submit" loading={pending} disabled={pending || blocked} fullWidth>
+          <Button
+            type="submit"
+            // Uma ação principal por vez: com a chave, ela é o botão de cima.
+            variant={passkey.support.biometrics ? 'default' : 'filled'}
+            loading={login.isPending}
+            disabled={pending || blocked}
+            fullWidth
+          >
             {t('auth.signIn.submit')}
           </Button>
         </Stack>

@@ -197,6 +197,9 @@ Alias `@/` aponta para `src/`.
   espaço e, ao contrário do que se guarda para consultar (D-042), sobrevive a uma sessão vencida: espera a mesma
   pessoa entrar de novo, e outra conta não a vê nem envia. Sair pelo botão avisa e, se a pessoa insistir, apaga.
   Os totais não contam com a fila, porque quem calcula é o servidor.
+- **D-044 · Ver e apagar chaves de acesso em qualquer aparelho (FE-160).** A issue pedia que nada novo aparecesse sem
+  biometria. Quem já tem alguma chave vê a seção assim mesmo, sem o botão de criar: é por onde se apaga a de um
+  telefone perdido, a partir de um computador comum. Quem não tem chave nenhuma continua sem ver nada.
 - **De quem são os números (FE-143).** "Eu" é uma pessoa só por espaço, quem o criou. Os outros membros veem
   um aviso, uma vez, dizendo de quem são "você" e "minha parte" (`PointOfViewNote`).
 - **Componentes base** (`src/components/`, FE-006), um arquivo por componente:
@@ -691,6 +694,16 @@ Alias `@/` aponta para `src/`.
     outras para o que está em outro ciclo ou espaço.
   - Com o app fechado, o número vem no lembrete. O service worker respeita a opção; no iPhone 18.4 em diante quem o
     põe é o sistema, sem consultar o app, e com a opção desligada ele some na próxima abertura.
+- **Chaves de acesso** (FE-160): `src/features/passkeys/`, com `@simplewebauthn/browser`, na mesma versão principal do
+  servidor.
+  - O desafio é buscado ao abrir `/entrar` e trocado a cada 4 minutos: a janela do sistema precisa abrir logo depois do
+    toque. O botão e a sugestão no campo de e-mail usam o mesmo, porque só um fica aberto por vez.
+  - Cancelar não é erro (`wasDismissed`). Toda recusa do servidor é igual, então o app nunca pede ao aparelho para
+    esconder a chave: ela pode estar boa, e só o desafio ter vencido.
+  - O limite de tentativas da chave é outro no servidor: não bloqueia a senha.
+  - Nada da chave fica no aparelho pelo app nem vai para o log. O convite aparece uma vez por aparelho, e a marca disso é
+    a única preferência que sobrevive ao Sair (`PASSKEY_INVITE_SEEN`).
+  - Para testar sem biometria: DevTools do Chrome, aba WebAuthn, "Enable virtual authenticator environment".
 - **Sem zoom no celular** (FE-134, D-023): em tela de toque, a pinça, o toque duplo e o zoom
   automático do iPhone ao focar um campo ficam desligados. São três peças: o `viewport` do
   `index.html` (Android), `src/app/touch.css` (`touch-action` e campos com pelo menos 16px) e

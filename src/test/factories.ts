@@ -32,6 +32,7 @@ export const ID_PREFIX = {
   invitation: '95000000',
   agentGrant: '93000000',
   oauthRequest: '94000000',
+  passkey: 'e9000000',
 } as const;
 
 export type IdKind = keyof typeof ID_PREFIX;

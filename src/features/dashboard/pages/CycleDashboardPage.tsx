@@ -2,6 +2,7 @@ import { Stack, Text, Title } from '@mantine/core';
 import { useParams } from 'react-router';
 import { CycleBudgets } from '@/features/budgets/components/CycleBudgets';
 import { useCycle } from '@/features/cycles/api';
+import { PasskeyInvite } from '@/features/passkeys/components/PasskeyInvite';
 import { WaitingNotice } from '@/features/transactions/components/WaitingTransactions';
 import { t } from '@/i18n/pt-BR';
 import { formatDate } from '@/lib/dates';
@@ -47,7 +48,9 @@ export function CycleDashboardPage() {
         <SummaryCards cycleId={cycleId} />
       </section>
 
-      <InstallInvite />
+      <PasskeyInvite>
+        <InstallInvite />
+      </PasskeyInvite>
 
       <Checklist
         cycleId={cycleId}
