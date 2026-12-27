@@ -1,6 +1,7 @@
 import { api, registerSession } from '@/api/client';
 import { isApiError } from '@/api/errors';
 import { clearSaved, readSession, type SavedSession } from '@/features/offline/storage';
+import { discardAllOf } from '@/features/transactions/lib/outbox';
 import { clearAppStorage } from '@/lib/storage';
 import { createSessionChannel, type SessionChannel, type SessionMessage } from './channel';
 import {
@@ -98,8 +99,6 @@ export function createSessionStore(options: SessionStoreOptions = {}) {
   let failures = 0;
   /** Muda a cada login/logout, para descartar respostas que chegam depois. */
   let generation = 0;
-  /** A sessão veio do aparelho (FE-156), e o servidor ainda não confirmou de quem ela é. */
-  let unconfirmed = false;
 
   let channel: SessionChannel | null = null;
   let detach: (() => void) | null = null;
@@ -156,7 +155,6 @@ export function createSessionStore(options: SessionStoreOptions = {}) {
   function clearLocal(reason?: 'logout') {
     const wasSignedIn = state.status === 'authenticated';
     generation += 1;
-    unconfirmed = false;
     void clearSaved();
     accessToken = null;
     expiresAt = null;
@@ -188,7 +186,7 @@ export function createSessionStore(options: SessionStoreOptions = {}) {
         // Logout durante a renovação: não ressuscita o token.
         if (current !== generation) return;
         setTokens(res);
-        if (unconfirmed) void confirm(current);
+        if (state.unconfirmed) void confirm(current);
       })
       .catch((error: unknown) => {
         if (current === generation && state.status === 'authenticated') onRefreshFailed(error);
@@ -266,13 +264,13 @@ export function createSessionStore(options: SessionStoreOptions = {}) {
 
   /** Sem resposta do servidor, abre pelo que está guardado no aparelho (FE-156). */
   function openSaved({ user, workspaces, workspaceId }: SavedSession) {
-    unconfirmed = true;
     setState({
       status: 'authenticated',
       user,
       ...opened(workspaces.find((w) => w.id === workspaceId) ?? null),
       workspaces,
       serverDown: true,
+      unconfirmed: true,
     });
   }
 
@@ -280,7 +278,7 @@ export function createSessionStore(options: SessionStoreOptions = {}) {
   async function confirm(current: number): Promise<void> {
     try {
       const me = await loadMe();
-      if (current !== generation || !unconfirmed) return;
+      if (current !== generation || !state.unconfirmed) return;
       if (me.id !== state.user?.id) {
         clearLocal();
         bootPromise = boot();
@@ -288,7 +286,6 @@ export function createSessionStore(options: SessionStoreOptions = {}) {
       }
       const workspace = await chooseWorkspace(me);
       if (current !== generation) return;
-      unconfirmed = false;
       authenticate(me, sessionUser(me), workspace);
     } catch (error) {
       if (current !== generation) return;
@@ -492,6 +489,7 @@ export function createSessionStore(options: SessionStoreOptions = {}) {
      * as sessões.
      */
     forget: (): void => {
+      if (state.user) void discardAllOf(state.user.id);
       clearAppStorage();
       clearLocal('logout');
       channel?.post({ type: 'logout' });

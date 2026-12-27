@@ -114,6 +114,43 @@ export function toCreateTransactionBody(
   };
 }
 
+/** O mesmo lançamento no formato do `PATCH`, com o que ficou vazio dito por extenso (FE-157). */
+export function toFullUpdateBody(created: CreateTransactionBody): UpdateTransactionBody {
+  const body = { ...created };
+  delete body.id;
+  return {
+    ...body,
+    account_id: body.account_id ?? null,
+    category_id: body.category_id ?? null,
+    due_date: body.due_date ?? null,
+    counterparty_person_id: body.counterparty_person_id ?? null,
+    paid_by_person_id: body.paid_by_person_id ?? null,
+    notes: body.notes ?? null,
+    ...(body.split_rule_id
+      ? { split_rule_id: body.split_rule_id }
+      : { split_rule_id: null, shares: body.shares ?? [] }),
+  };
+}
+
+/** Valores do formulário a partir de um lançamento que espera na fila (FE-157). */
+export function formValuesFromBody(body: CreateTransactionBody): TransactionFormValues {
+  return {
+    type: body.type,
+    occurred_on: body.occurred_on,
+    account_id: body.account_id ?? null,
+    description: body.description,
+    category_id: body.category_id ?? null,
+    amount_cents: Math.abs(body.amount_cents),
+    refund: body.amount_cents < 0,
+    cycle_id: body.cycle_id ?? '',
+    due_date: body.due_date ?? '',
+    settled: body.settled ?? null,
+    counterparty_person_id: body.counterparty_person_id ?? null,
+    paid_by_person_id: body.paid_by_person_id ?? null,
+    notes: body.notes ?? '',
+  };
+}
+
 /** Valores do formulário a partir de um lançamento existente (edição, FE-053). */
 export function formValuesFrom(tx: Transaction): TransactionFormValues {
   return {

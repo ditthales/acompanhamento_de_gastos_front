@@ -1,7 +1,7 @@
 /// <reference lib="dom" />
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import { watchCsp } from './csp';
-import { button, field, newUser } from './helpers';
+import { button, field, newUser, openedFromIcon, openMenu, reads } from './helpers';
 import { serveVersions } from './versions';
 
 /** Espera o app inteiro ficar guardado no aparelho. */
@@ -42,14 +42,7 @@ test('no app instalado, o que já foi aberto aparece sem internet (FE-156)', asy
   page,
   context,
 }) => {
-  await context.addInitScript(() => {
-    const original = window.matchMedia.bind(window);
-    // O navegador do teste não tem como abrir o app pelo ícone.
-    window.matchMedia = (query) =>
-      query === '(display-mode: standalone)'
-        ? Object.assign(new EventTarget(), { matches: true, media: query } as MediaQueryList)
-        : original(query);
-  });
+  await openedFromIcon(context);
   const user = newUser();
   await page.goto('/cadastro');
   await field(page, 'Nome').fill(user.name);
@@ -71,6 +64,61 @@ test('no app instalado, o que já foi aberto aparece sem internet (FE-156)', asy
 
   await context.setOffline(false);
   await expect(page.getByText(/^Dados de hoje/)).toBeHidden({ timeout: 40_000 });
+});
+
+test('lançar sem internet entra uma vez só, mesmo se a resposta se perder (FE-157)', async ({
+  page,
+  context,
+}) => {
+  await openedFromIcon(context);
+  const user = newUser();
+  await page.goto('/cadastro');
+  await field(page, 'Nome').fill(user.name);
+  await field(page, 'E-mail').fill(user.email);
+  await field(page, 'Senha').fill(user.password);
+  await field(page, 'Confirmar senha').fill(user.password);
+  await button(page, 'Criar conta').click();
+  for (let step = 0; step < 3; step += 1) await button(page, 'Pular este passo').click();
+  await button(page, 'Criar ciclo').click();
+  await expect(page.getByRole('region', { name: 'Resumo do mês' })).toBeVisible();
+  await installed(page);
+  await page.waitForTimeout(2_500);
+
+  const add = async (description: string, amount: string) => {
+    await button(page, 'Novo lançamento').click();
+    const dialog = page.getByRole('dialog', { name: 'Novo lançamento' });
+    await field(dialog, 'Descrição').fill(description);
+    await field(dialog, 'Valor').fill(amount);
+    await button(dialog, 'Salvar').click();
+    await expect(dialog).toBeHidden();
+  };
+
+  // O servidor grava, e a conexão cai antes da resposta.
+  const isCreate = /\/v1\/workspaces\/[^/]+\/transactions$/;
+  await context.route(isCreate, async (route) => {
+    if (route.request().method() !== 'POST') return route.fallback();
+    await route.fetch();
+    await context.setOffline(true);
+    await route.abort();
+  });
+  await add('Padaria', '12,50');
+  await expect(page.getByText('1 lançamento aguardando envio')).toBeVisible();
+  await add('Feira', '30');
+  await expect(page.getByText('2 lançamentos aguardando envio')).toBeVisible();
+  await context.unroute(isCreate);
+
+  // Fechar e abrir ainda sem internet não perde nada.
+  await page.reload();
+  await expect(page.getByText('2 lançamentos aguardando envio')).toBeVisible();
+
+  await context.setOffline(false);
+  await expect(page.getByText('2 lançamentos aguardando envio')).toBeHidden({ timeout: 40_000 });
+  await expect(page.getByRole('region', { name: 'Resumo do mês' })).toContainText(
+    reads('despesas R$ 42,50'),
+  );
+  await openMenu(page, 'Lançamentos');
+  await expect(page.getByRole('link', { name: /Padaria/ })).toHaveCount(1);
+  await expect(page.getByRole('link', { name: /Feira/ })).toHaveCount(1);
 });
 
 test.describe('versão nova (FE-153)', () => {

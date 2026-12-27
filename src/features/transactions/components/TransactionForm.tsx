@@ -16,10 +16,10 @@ import {
 } from '@mantine/core';
 import { useHotkeys } from '@mantine/hooks';
 import { IconChevronDown, IconLock, IconRepeat, IconTrash } from '@tabler/icons-react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { Controller, useForm, useWatch } from 'react-hook-form';
-import { applyFieldErrors, errorMessage, isApiError } from '@/api/errors';
+import { ApiError, applyFieldErrors, errorMessage, isApiError } from '@/api/errors';
 import { AccountPicker, NOT_FOR_INCOME } from '@/components/AccountPicker';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { CategoryPicker } from '@/components/CategoryPicker';
@@ -54,7 +54,7 @@ import { todayIn } from '@/lib/dates';
 import { installmentLabel } from '@/lib/installments';
 import { formatMoney } from '@/lib/money';
 import { readPreference, writePreference } from '@/lib/storage';
-import { useCreateTransaction } from '../hooks/useCreateTransaction';
+import { useCreateTransaction, type Saved } from '../hooks/useCreateTransaction';
 import { useCycleSuggestion } from '../hooks/useCycleSuggestion';
 import {
   useDeleteTransaction,
@@ -63,16 +63,19 @@ import {
 } from '../hooks/useTransaction';
 import {
   formValuesFrom,
+  formValuesFromBody,
   payerOf,
   toCreateTransactionBody,
   toUpdateTransactionBody,
   transactionFormSchema,
   type TransactionFormValues,
 } from '../schemas';
+import { discard, type OutboxItem } from '../lib/outbox';
 import { settledWithPerson } from '../lib/settled';
 import type { TransactionDetail } from '../types';
 import { CycleSuggestionField } from './CycleSuggestionField';
 import { DebtSentence } from './DebtSentence';
+import { discardWithUndo } from './WaitingTransactions';
 import { ClosedCycleAlert } from './ClosedCycleAlert';
 import classes from './TransactionForm.module.css';
 
@@ -86,6 +89,8 @@ export interface TransactionFormProps {
   transaction?: TransactionDetail;
   /** O ciclo do lançamento, se estiver fechado: tudo só para consulta, com a opção de reabrir. */
   readOnlyCycle?: { id: string; label: string };
+  /** Um lançamento feito sem conexão, que ainda espera o envio (FE-157). */
+  queued?: OutboxItem;
   /** Valores iniciais de um lançamento novo (ex.: a quitação de um parcelamento, FE-062). */
   prefill?: TransactionPrefill;
   /**
@@ -132,6 +137,7 @@ export function TransactionForm({
   onCreateCycle,
   transaction: tx,
   readOnlyCycle,
+  queued,
   prefill,
   onInstallments,
   onRecurring,
@@ -151,28 +157,40 @@ export function TransactionForm({
   // Parcela: só Data e Notas; o resto é do parcelamento.
   const locked = tx?.installment_plan_id != null;
   const readOnly = readOnlyCycle !== undefined;
+  const people = usePeopleList().data ?? [];
   const [initial] = useState(() => (tx ? formValuesFrom(tx) : null));
-  const [initialSplit] = useState(() => (tx ? splitStateFrom(tx) : MINE));
+  const [initialSplit] = useState(() => {
+    if (tx) return splitStateFrom(tx);
+    if (!queued) return MINE;
+    return splitStateFrom({
+      split_rule_id: queued.body.split_rule_id ?? null,
+      shares: (queued.body.shares ?? []).map((s) => ({
+        ...s,
+        person_name: people.find((p) => p.id === s.person_id)?.name ?? '',
+      })),
+    });
+  });
 
   const lastAccount = readPreference<string>(lastAccountKey(session));
   const form = useForm<TransactionFormValues>({
     resolver: zodResolver(transactionFormSchema),
-    defaultValues: initial ?? {
-      type: prefill?.type ?? 'expense',
-      occurred_on: todayIn(user?.timezone),
-      // A última conta pode ser um cartão, que não aceita receita.
-      account_id: prefill?.account_id ?? (prefill?.type === 'income' ? null : lastAccount),
-      description: prefill?.description ?? '',
-      category_id: prefill?.category_id ?? null,
-      amount_cents: null,
-      refund: false,
-      cycle_id: defaultCycleId ?? '',
-      due_date: '',
-      settled: null,
-      counterparty_person_id: prefill?.counterparty_person_id ?? null,
-      paid_by_person_id: null,
-      notes: '',
-    },
+    defaultValues: initial ??
+      (queued ? formValuesFromBody(queued.body) : null) ?? {
+        type: prefill?.type ?? 'expense',
+        occurred_on: todayIn(user?.timezone),
+        // A última conta pode ser um cartão, que não aceita receita.
+        account_id: prefill?.account_id ?? (prefill?.type === 'income' ? null : lastAccount),
+        description: prefill?.description ?? '',
+        category_id: prefill?.category_id ?? null,
+        amount_cents: null,
+        refund: false,
+        cycle_id: defaultCycleId ?? '',
+        due_date: '',
+        settled: null,
+        counterparty_person_id: prefill?.counterparty_person_id ?? null,
+        paid_by_person_id: null,
+        notes: '',
+      },
   });
   const { control, register, setValue, setError, setFocus, reset, formState } = form;
   const errors = formState.errors;
@@ -196,20 +214,19 @@ export function TransactionForm({
   const [split, setSplit] = useState<SplitState>(initialSplit);
   const [splitOpen, setSplitOpen] = useState(initialSplit.mode !== 'mine');
   const [moreOpen, setMoreOpen] = useState(
-    Boolean(tx?.due_date || tx?.notes || tx?.paid_by_person_id),
+    [tx, queued?.body].some((from) => from?.due_date || from?.notes || from?.paid_by_person_id),
   );
   // Na edição o ciclo é o do lançamento: a sugestão não o troca sozinha.
-  const [cycleManual, setCycleManual] = useState(editing);
+  const [cycleManual, setCycleManual] = useState(editing || queued !== undefined);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [closedCycle, setClosedCycle] = useState<{ id: string; label: string } | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
   // Um id por rascunho: reenviar depois de uma falha de rede não duplica o lançamento.
-  const draftId = useRef(crypto.randomUUID());
+  const draftId = useRef(queued?.id ?? crypto.randomUUID());
 
   // Quem pagou (FE-081). Outra pessoa: o dinheiro não saiu de uma conta minha, e a escolhida fica
   // guardada no formulário para quando voltar a "eu".
   const self = usePeople().data?.find((p) => p.is_self);
-  const people = usePeopleList().data ?? [];
   const payerId = payerOf({ type, paid_by_person_id: paidBy });
   const payer = payerId
     ? { id: payerId, name: people.find((p) => p.id === payerId)?.name ?? '' }
@@ -312,6 +329,15 @@ export function TransactionForm({
     setFormError(errorMessage(error));
   };
 
+  // Recusado pelo servidor: o motivo aparece onde apareceria se a pessoa tivesse acabado de salvar.
+  const showRefusal = useEffectEvent(() => {
+    if (queued?.error) handleError(new ApiError(queued.error), queued.body.cycle_id ?? '');
+  });
+  useEffect(() => {
+    const timer = setTimeout(showRefusal);
+    return () => clearTimeout(timer);
+  }, []);
+
   const deleteTx = () => {
     if (!tx) return;
     remove.mutate(
@@ -387,20 +413,34 @@ export function TransactionForm({
         { id: draftId.current, isCard },
       );
       const overBudget = watchBudgets(body.cycle_id ?? '');
+      let saved: Saved;
       try {
-        await create.mutateAsync(body);
+        saved = await create.mutateAsync({ body: { ...body, id: draftId.current }, queued });
       } catch (error) {
         handleError(error, values.cycle_id);
         return;
       }
 
+      const savedId = draftId.current;
       draftId.current = crypto.randomUUID();
-      toast.success(
-        withOverruns(
-          t('transactions.form.saved', { description: body.description }),
-          await overBudget(),
-        ),
-      );
+      if (saved === 'queued') {
+        toast.success(t('outbox.saved'), {
+          // Corrigir não se desfaz: desfazer aqui jogaria fora o lançamento inteiro.
+          onUndo: queued
+            ? undefined
+            : () =>
+                void discard(savedId).then((removed) => {
+                  if (!removed) toast.error(t('outbox.alreadySent'));
+                }),
+        });
+      } else {
+        toast.success(
+          withOverruns(
+            t('transactions.form.saved', { description: body.description }),
+            await overBudget(),
+          ),
+        );
+      }
       // Paga por outra pessoa não usa conta, e a receita sem conta pode ter vindo de um cartão que ela
       // não aceita: a última usada continua a mesma.
       if (!payerOf(values) && (values.type === 'expense' || values.account_id !== null))
@@ -428,7 +468,7 @@ export function TransactionForm({
     });
 
   // Ctrl/Cmd + Enter de qualquer campo: "Salvar e lançar outro".
-  useHotkeys(editing ? [] : [['mod+Enter', () => void save(true)()]], []);
+  useHotkeys(editing || queued ? [] : [['mod+Enter', () => void save(true)()]], []);
 
   return (
     <form
@@ -730,6 +770,18 @@ export function TransactionForm({
                 >
                   {t('transactions.edit.delete')}
                 </Button>
+              ) : queued ? (
+                <Button
+                  variant="subtle"
+                  color="red"
+                  leftSection={<IconTrash size={16} aria-hidden="true" />}
+                  onClick={() => {
+                    onClose();
+                    void discardWithUndo(queued);
+                  }}
+                >
+                  {t('outbox.discard')}
+                </Button>
               ) : !editing ? (
                 <Group gap={0} ml={-10}>
                   {onInstallments && (
@@ -764,7 +816,7 @@ export function TransactionForm({
                 <span />
               )}
               <Group gap="sm">
-                {!editing && (
+                {!editing && !queued && (
                   <Button
                     variant="default"
                     onClick={() => void save(true)()}

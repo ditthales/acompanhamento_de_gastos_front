@@ -7,6 +7,7 @@ import { todayIn } from '@/lib/dates';
 import { useStandalone } from '@/lib/standalone';
 import { t } from '@/i18n/pt-BR';
 import { useOffline } from '@/lib/useOffline';
+import { isSavingEnabled } from '@/features/offline/storage';
 import { useSession } from '../session';
 import classes from './ServerUnavailable.module.css';
 
@@ -94,7 +95,9 @@ export function ServerDownBanner({ consulting }: { consulting: boolean }) {
   const installed = useStandalone();
   const updatedAt = useOldestData();
   const reason = t(offline ? 'auth.unavailable.offlineShort' : 'auth.unavailable.downShort');
-  const timeZone = useSession().user?.timezone;
+  const { user, role, archived } = useSession();
+  // Só o lançamento novo funciona sem conexão (FE-157).
+  const canAdd = isSavingEnabled() && role !== 'viewer' && !archived;
   useEffect(() => {
     const root = document.documentElement;
     root.dataset.serverDown = '';
@@ -107,11 +110,15 @@ export function ServerDownBanner({ consulting }: { consulting: boolean }) {
       {installed && updatedAt !== null ? (
         <div role="alert">
           <Text size="sm" lh={1.3} fw={600}>
-            {consulting ? t('auth.unavailable.onlyReads', { reason }) : reason}
+            {consulting
+              ? t(canAdd ? 'auth.unavailable.readsAndAdds' : 'auth.unavailable.onlyReads', {
+                  reason,
+                })
+              : reason}
           </Text>
           <Text size="sm" lh={1.3}>
             {consulting
-              ? t('auth.unavailable.savedAt', { when: formatWhen(updatedAt, timeZone) })
+              ? t('auth.unavailable.savedAt', { when: formatWhen(updatedAt, user?.timezone) })
               : t('auth.unavailable.typing')}
           </Text>
         </div>

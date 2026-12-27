@@ -1,0 +1,122 @@
+/* Tracejado, como o selo de pendente: ainda não está gravado no servidor. */
+.waiting {
+  border: 1px dashed var(--mantine-color-gray-5);
+  border-radius: var(--mantine-radius-md);
+  overflow: hidden;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--mantine-spacing-md);
+  padding: var(--mantine-spacing-sm) var(--mantine-spacing-md);
+
+  & > :last-child {
+    flex: none;
+  }
+}
+
+.title {
+  margin: 0;
+  font-size: var(--mantine-font-size-lg);
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  border-top: 1px dashed var(--mantine-color-gray-4);
+}
+
+.link {
+  display: grid;
+  grid-template-columns: 3.25rem minmax(0, 1fr) auto auto;
+  align-items: baseline;
+  gap: var(--mantine-spacing-sm);
+  padding: 10px var(--mantine-spacing-md);
+  color: inherit;
+  text-decoration: none;
+  font-variant-numeric: tabular-nums;
+
+  &:hover {
+    background: var(--mantine-color-default-hover);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--mantine-primary-color-filled);
+    outline-offset: -2px;
+  }
+}
+
+.date,
+.place {
+  font-size: var(--mantine-font-size-sm);
+  color: var(--mantine-color-dimmed);
+}
+
+.text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.description {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.reason {
+  margin-top: 2px;
+  font-size: var(--mantine-font-size-sm);
+  color: var(--mantine-color-orange-9);
+}
+
+.chevron {
+  align-self: center;
+  color: var(--mantine-color-dimmed);
+}
+
+.discard {
+  margin-right: var(--mantine-spacing-xs);
+}
+
+@media (max-width: 48em) {
+  .row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .link {
+    grid-template-columns: 3rem minmax(0, 1fr) auto;
+    padding-bottom: 4px;
+  }
+
+  .chevron {
+    display: none;
+  }
+
+  /* Alinhado ao texto, embaixo da linha. */
+  .discard {
+    justify-self: start;
+    min-height: 36px;
+    margin: 0 0 4px calc(3rem + var(--mantine-spacing-md) + var(--mantine-spacing-sm) - 8px);
+  }
+}
+
+.notice {
+  border: 1px dashed var(--mantine-color-gray-5);
+}
+
+.noticeLink {
+  color: var(--mantine-color-anchor);
+  font-weight: 600;
+}

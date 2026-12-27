@@ -192,6 +192,11 @@ Alias `@/` aponta para `src/`.
   mínimo da sessão (nunca token, senha nem e-mail). No navegador comum nada fica, porque o computador pode ser
   emprestado. Não há cifra nossa: a chave teria que ficar no mesmo lugar, e quem protege é o bloqueio do aparelho.
   Sair, ter a sessão recusada, excluir a conta, entrar de novo ou desligar a opção apaga tudo.
+- **D-043 · Fila de lançamentos no aparelho (FE-157).** No app instalado, o lançamento novo feito sem resposta do
+  servidor fica no aparelho e é enviado depois, na ordem. É a única escrita sem conexão. A fila é de cada pessoa e
+  espaço e, ao contrário do que se guarda para consultar (D-042), sobrevive a uma sessão vencida: espera a mesma
+  pessoa entrar de novo, e outra conta não a vê nem envia. Sair pelo botão avisa e, se a pessoa insistir, apaga.
+  Os totais não contam com a fila, porque quem calcula é o servidor.
 - **De quem são os números (FE-143).** "Eu" é uma pessoa só por espaço, quem o criou. Os outros membros veem
   um aviso, uma vez, dizendo de quem são "você" e "minha parte" (`PointOfViewNote`).
 - **Componentes base** (`src/components/`, FE-006), um arquivo por componente:
@@ -661,6 +666,14 @@ Alias `@/` aponta para `src/`.
     quando são os dados. Com um formulário aberto, espera a pessoa terminar. Use `evenOffline` para o que não depende
     disso.
   - Cada versão do app começa com o aparelho vazio, para um formato antigo nunca ser lido.
+- **Lançar sem conexão** (FE-157, D-043): `features/transactions/lib/outbox.ts` (a fila, no IndexedDB
+  `tudo-acertado-envios`) e `outbox-sync.ts` (o envio, que roda na página e em uma janela por vez).
+  - O `id` nasce com o formulário e vai em toda tentativa: `409 DUPLICATE_ID` quer dizer que já estava gravado.
+  - O servidor confere as regras antes do `id`. Por isso, uma recusa na fila só vira "Precisa de revisão" depois de um
+    `GET` mostrar que o lançamento não existe. Corrigido na fila e já gravado, a correção vai por `PATCH`.
+  - Sem rede, `401`, `408`, `429` e `5xx` param o envio e tentam depois (15 s, 30 s, 1 min, 5 min, ou o `Retry-After`).
+  - Uma sessão aberta pelos dados do aparelho (`unconfirmed`) não envia nada até o servidor dizer de quem ela é.
+  - `KeepFormData` busca com antecedência os cadastros que o formulário usa.
 - **Sem zoom no celular** (FE-134, D-023): em tela de toque, a pinça, o toque duplo e o zoom
   automático do iPhone ao focar um campo ficam desligados. São três peças: o `viewport` do
   `index.html` (Android), `src/app/touch.css` (`touch-action` e campos com pelo menos 16px) e

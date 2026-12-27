@@ -19,6 +19,7 @@ import { SettleBadge } from '../components/SettleBadge';
 import { EDIT_TRANSACTION_DIALOG } from '../components/TransactionDialog';
 import { TransactionFilters } from '../components/TransactionFilters';
 import { TransactionRow } from '../components/TransactionRow';
+import { WaitingTransactions } from '../components/WaitingTransactions';
 import classes from '../components/Transactions.module.css';
 import { mergePages, useCycleTransactions } from '../hooks/useTransactions';
 import { useCycleStatements } from '../hooks/useStatements';
@@ -246,6 +247,8 @@ export function TransactionsPage() {
           />
         </Group>
       </Group>
+
+      <WaitingTransactions cycleId={cycleId} />
 
       <TransactionFilters
         filters={filters}
