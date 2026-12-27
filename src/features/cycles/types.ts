@@ -57,5 +57,8 @@ export type CategoryTotal = Schemas['CategoryTotal'];
 export type Statement = Schemas['Statement'];
 export type StatementList = Schemas['StatementList'];
 export type SettleStatementBody = Schemas['SettleStatement'];
+/** Fechar a fatura com a data e o valor reais, e a prévia (BE-197). */
+export type CloseStatementBody = Schemas['CloseStatement'];
+export type StatementClosePreview = Schemas['StatementClosePreview'];
 /** Corpo de `PATCH {ws}/statements/{id}`: datas só neste ciclo (BE-157). */
 export type UpdateStatementBody = Schemas['UpdateStatement'];

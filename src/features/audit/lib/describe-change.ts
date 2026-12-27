@@ -83,6 +83,7 @@ const FIELDS = {
   first_installment_amount_cents: 'money',
   total_amount_cents: 'money',
   settled_amount_cents: 'money',
+  closed_amount_cents: 'money',
   category_id: 'category',
   account_id: 'account',
   person_id: 'person',
@@ -95,6 +96,7 @@ const FIELDS = {
   settled_on: 'date',
   purchase_date: 'date',
   closing_date: 'date',
+  closed_on: 'date',
   due_date: 'date',
   settled_at: 'stamp',
   due_day: 'text',
@@ -236,7 +238,18 @@ const WORDING: Record<
     if (change.action === 'INSERT') return { phrase: 'statementCreated', said };
     if (change.action === 'DELETE') return { phrase: 'statementDeleted', said };
     const settled = turnedOn(change, 'settled_at');
-    if (settled === null) return { phrase: 'statementEdited' };
+    if (settled === null) {
+      const closed = turnedOn(change, 'closed_on');
+      if (closed !== null) {
+        return {
+          phrase: closed ? 'statementClosed' : 'statementReopened',
+          said: ['closed_amount_cents'],
+          headline: money((closed ? row : change.before)?.closed_amount_cents),
+        };
+      }
+      const corrected = 'closed_on' in row || 'closed_amount_cents' in row;
+      return { phrase: corrected ? 'statementCloseEdited' : 'statementEdited' };
+    }
     return {
       phrase: settled ? 'statementPaid' : 'statementUnpaid',
       said: ['settled_at', 'settled_amount_cents'],

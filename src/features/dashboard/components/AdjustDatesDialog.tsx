@@ -75,7 +75,9 @@ function StatementDates({
   const statements = useCycleStatements(cycleId);
   const statement = statements.data?.find((s) => s.id === item.item_id);
   if (statement) {
-    return <DatesForm item={item} closingDate={statement.closing_date ?? ''} onClose={onClose} />;
+    // Fechada com a data real (FE-162), só o vencimento se ajusta aqui.
+    const closingDate = statement.closed_on === null ? (statement.closing_date ?? '') : null;
+    return <DatesForm item={item} closingDate={closingDate} onClose={onClose} />;
   }
   if (statements.isError) return <Text role="alert">{errorMessage(statements.error)}</Text>;
   return (
@@ -91,7 +93,7 @@ function DatesForm({
   onClose,
 }: {
   item: SettleableItem;
-  /** `null`: o item não é fatura, e o campo de fechamento não aparece. */
+  /** `null`: o item não é fatura, ou ela já fechou, e o campo de fechamento não aparece. */
   closingDate: string | null;
   onClose: () => void;
 }) {

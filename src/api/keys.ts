@@ -38,6 +38,9 @@ export const keys = {
     ['ws', ws, 'cycles', id, 'category-totals', p] as const,
   peopleBalances: (ws: string, id: string) => ['ws', ws, 'cycles', id, 'people-balances'] as const,
   statements: (ws: string, id: string) => ['ws', ws, 'cycles', id, 'statements'] as const,
+  /** Prévia do fechamento de uma fatura numa data (BE-197). */
+  closePreview: (ws: string, id: string, statementId: string, date: string) =>
+    ['ws', ws, 'cycles', id, 'close-preview', statementId, date] as const,
   /** Gasto contra limite no ciclo (BE-122). Abaixo de `cycle`: o `invalidateCycle` já alcança. */
   cycleBudgets: (ws: string, id: string) => ['ws', ws, 'cycles', id, 'budgets'] as const,
   /**

@@ -2,6 +2,7 @@ import { Badge, Button, Text } from '@mantine/core';
 import type { ChecklistItem, Statement } from '@/features/cycles/types';
 import { t } from '@/i18n/pt-BR';
 import type { StatementItem } from '@/features/dashboard/hooks/useChecklist';
+import { differenceText, statementDifference } from '@/features/dashboard/lib/close-statement';
 import { colorOrNeutral } from '@/lib/color';
 import { formatDate } from '@/lib/dates';
 import { formatMoney } from '@/lib/money';
@@ -46,6 +47,8 @@ export const statementItem = (s: Statement): StatementItem => ({
   status: s.status,
   carried_in_cents: s.carried_in_cents,
   carried_out_cents: s.carried_out_cents,
+  closed_on: s.closed_on,
+  projected_cents: s.projected_cents,
 });
 
 const STATUS_COLORS = { open: 'gray', partial: 'yellow', paid: 'teal' } as const;
@@ -65,13 +68,16 @@ export interface AccountGroupProps {
   canPay: boolean;
   paying: boolean;
   onPay: (statement: Statement) => void;
+  /** Fechar a fatura com a data e o valor reais, ou corrigir (FE-162). */
+  onCloseStatement: (statement: Statement) => void;
   children: React.ReactNode;
 }
 
 /**
  * Um bloco da planilha (INTER, NU…): nome com a cor da conta, quantidade e total do filtro inteiro
  * (`totals.by_account`); nos cartões, a fatura com vencimento, situação e Pagar. O resto que veio da
- * fatura anterior não é lançamento: soma no total e tem uma linha própria (FE-085).
+ * fatura anterior não é lançamento: soma no total e tem uma linha própria (FE-085). O mesmo vale para a
+ * diferença de uma fatura fechada com o valor real (FE-162).
  */
 export function AccountGroup({
   group,
@@ -81,6 +87,7 @@ export function AccountGroup({
   canPay,
   paying,
   onPay,
+  onCloseStatement,
   children,
 }: AccountGroupProps) {
   const name =
@@ -91,6 +98,8 @@ export function AccountGroup({
   const id = `account-${group.accountId ?? 'none'}`;
   const flow = flowOf(group.totals, share);
   const carriedIn = complete ? (statement?.carried_in_cents ?? 0) : 0;
+  const difference = statement ? statementDifference(statement) : 0;
+  const closed = statement !== null && statement.closed_on !== null;
 
   return (
     <section
@@ -110,7 +119,10 @@ export function AccountGroup({
           )}
         </div>
         <span className={classes.groupTotal}>
-          <FlowTotal income={flow.income} expense={flow.expense + carriedIn} />
+          <FlowTotal
+            income={flow.income}
+            expense={flow.expense + carriedIn + (complete ? difference : 0)}
+          />
         </span>
         {statement && (
           <div className={classes.statement}>
@@ -125,8 +137,16 @@ export function AccountGroup({
               radius="sm"
               size="sm"
             >
-              {t(`transactions.statement.${statement.status}`)}
+              {/* "Em aberto" ao lado de "Fechada" confundiria: aqui é o pagamento que falta. */}
+              {t(
+                `transactions.statement.${closed && statement.status === 'open' ? 'toPay' : statement.status}`,
+              )}
             </Badge>
+            {closed && (
+              <Badge variant="light" color="gray" radius="sm" size="sm">
+                {t('statements.closed')}
+              </Badge>
+            )}
             {statement.status === 'partial' && (
               <Text span size="sm">
                 {t('transactions.statement.progress', {
@@ -154,6 +174,29 @@ export function AccountGroup({
                     : 'transactions.statement.pay',
                 )}
               </Button>
+            )}
+            {canPay && (
+              <Button
+                size="compact-sm"
+                variant="subtle"
+                onClick={() => onCloseStatement(statement)}
+                aria-label={t(
+                  closed ? 'statements.actions.editLabel' : 'statements.actions.closeLabel',
+                  { label: statement.account_name },
+                )}
+              >
+                {t(closed ? 'statements.actions.edit' : 'statements.actions.close')}
+              </Button>
+            )}
+            {statement.closed_on !== null && (
+              <Text size="sm" c="dimmed" className={classes.statementNote}>
+                {[
+                  t('statements.closedOn', { date: formatDate(statement.closed_on) }),
+                  differenceText(difference),
+                ]
+                  .filter(Boolean)
+                  .join(', ')}
+              </Text>
             )}
             {(carriedIn > 0 || statement.carried_out_cents > 0) && (
               <Text size="sm" c="dimmed" className={classes.statementNote}>

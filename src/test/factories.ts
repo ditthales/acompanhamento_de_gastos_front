@@ -262,6 +262,8 @@ export function makeStatement(overrides: Partial<Statement> = {}): Statement {
     status: 'open',
     carried_in_cents: 0,
     carried_out_cents: 0,
+    closed_on: null,
+    projected_cents: overrides.amount_cents ?? 0,
     ...overrides,
   };
 }

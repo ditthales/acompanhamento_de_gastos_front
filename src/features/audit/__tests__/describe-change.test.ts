@@ -233,6 +233,27 @@ const update: Case[] = [
     'mudou a fatura de Inter em dez-26 | Vencimento: 10/12/2026 → 15/12/2026',
   ],
   [
+    'account_statements',
+    { account_id: accounts.inter, cycle_id },
+    { closed_on: null, closed_amount_cents: null },
+    { closed_on: '2026-12-29', closed_amount_cents: 48000 },
+    'fechou a fatura de Inter em dez-26 | R$ 480,00',
+  ],
+  [
+    'account_statements',
+    { account_id: accounts.inter, cycle_id },
+    { closed_amount_cents: 48000 },
+    { closed_amount_cents: 50000 },
+    'corrigiu o fechamento da fatura de Inter em dez-26 | Valor da fatura: R$ 480,00 → R$ 500,00',
+  ],
+  [
+    'account_statements',
+    { account_id: accounts.inter, cycle_id },
+    { closed_on: '2026-12-29', closed_amount_cents: 48000 },
+    { closed_on: null, closed_amount_cents: null },
+    'reabriu a fatura de Inter em dez-26 | R$ 480,00',
+  ],
+  [
     'settlements',
     { person_id, cycle_id },
     { notes: null },

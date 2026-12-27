@@ -10,6 +10,7 @@ import { useCategoryList } from '@/features/categories/hooks/useCategories';
 import { useCycle } from '@/features/cycles/api';
 import type { Statement } from '@/features/cycles/types';
 import { usePeopleList } from '@/features/people/hooks/usePeople';
+import { CloseStatementDialog } from '@/features/dashboard/components/CloseStatementDialog';
 import { useSettleToggle } from '@/features/dashboard/hooks/useSettleToggle';
 import { t } from '@/i18n/pt-BR';
 import { formatDate } from '@/lib/dates';
@@ -58,6 +59,7 @@ export function TransactionsPage() {
   const toggle = useSettleToggle(cycleId);
   const canPay = useCan('editor') && cycle?.status !== 'closed';
   const [payingId, setPayingId] = useState<string | null>(null);
+  const [closing, setClosing] = useState<Statement | null>(null);
   const today = useToday();
 
   const setFilter = <K extends keyof Filters>(key: K, value: Filters[K]) =>
@@ -131,12 +133,12 @@ export function TransactionsPage() {
 
   // O resto da fatura anterior não tem "minha parte": só entra no valor cheio.
   const whole = share === 'total' && showsWholeAccounts(filters);
-  // Fatura só com o resto da anterior: o cartão aparece mesmo sem compra no ciclo.
+  // Fatura só com o resto da anterior, ou fechada: o cartão aparece mesmo sem compra no ciclo.
   const carriedCards = statements
     .filter(
       (s) =>
         whole &&
-        s.carried_in_cents > 0 &&
+        (s.carried_in_cents > 0 || s.closed_on !== null) &&
         (filters.account_id.length === 0 || filters.account_id.includes(s.account_id)),
     )
     .map((s) => s.account_id);
@@ -194,6 +196,7 @@ export function TransactionsPage() {
               canPay={canPay}
               paying={statement !== null && payingId === statement.id}
               onPay={pay}
+              onCloseStatement={setClosing}
             >
               {group.items.map((tx) => row(tx, false))}
             </AccountGroup>
@@ -273,6 +276,12 @@ export function TransactionsPage() {
           </span>
         </footer>
       )}
+
+      <CloseStatementDialog
+        statement={closing && { id: closing.id, label: closing.account_name }}
+        cycleId={cycleId}
+        onClose={() => setClosing(null)}
+      />
 
       {transactions.hasNextPage && (
         <Button

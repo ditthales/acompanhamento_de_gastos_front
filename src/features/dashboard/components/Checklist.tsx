@@ -31,6 +31,7 @@ import { AdjustAmountDialog } from './AdjustAmountDialog';
 import { AdjustDatesDialog } from './AdjustDatesDialog';
 import { BankBalance } from './BankBalance';
 import { ChecklistItem } from './ChecklistItem';
+import { CloseStatementDialog, ReopenStatementDialog } from './CloseStatementDialog';
 import { SettleAmountDialog } from './SettleAmountDialog';
 
 /** `?pendentes=1` liga o filtro "Só pendentes" (fica na URL, para voltar com ele). */
@@ -48,6 +49,7 @@ const pendingTotal = (items: Item[]) => items.reduce((sum, i) => sum + i.pending
  * devo a ela, já no sentido "Paguei a" e com o valor (FE-080).
  * "Ajustar data" muda o vencimento só neste ciclo (`AdjustDatesDialog`, FE-119), e
  * "Mudar valor neste ciclo", o valor de um recorrente (`AdjustAmountDialog`, FE-132).
+ * "Fechar fatura" grava a data e o valor reais (`CloseStatementDialog`, FE-162).
  * "Excluir parcelamento" apaga a prestação inteira (`DeletePlanDialog`, FE-138).
  * O saldo no banco abre a coluna de receitas (`BankBalance`, FE-161).
  * As reservas e os orçamentos têm a própria linha (`GoalChecklistItem`, FE-094, e
@@ -82,6 +84,8 @@ export function Checklist({
   const [adjusting, setAdjusting] = useState<SettleableItem | null>(null);
   const [adjustingAmount, setAdjustingAmount] = useState<RecurringItem | null>(null);
   const [deletingPlan, setDeletingPlan] = useState<InstallmentItem | null>(null);
+  const [closing, setClosing] = useState<StatementItem | null>(null);
+  const [reopening, setReopening] = useState<StatementItem | null>(null);
   const [unpaying, setUnpaying] = useState<StatementItem | null>(null);
 
   const setFilter = (param: string, value: boolean) =>
@@ -204,6 +208,8 @@ export function Checklist({
                       canSettle={canSettle}
                       onToggle={onToggle}
                       onPayOther={setPayingOther}
+                      onCloseStatement={setClosing}
+                      onReopenStatement={setReopening}
                       onAdjustDates={setAdjusting}
                       onAdjustAmount={setAdjustingAmount}
                       onDeletePlan={setDeletingPlan}
@@ -265,6 +271,16 @@ export function Checklist({
         onConfirm={(item, cents) =>
           cents === 0 ? toggle(item, false) : toggle(item, true, { amountCents: cents })
         }
+      />
+      <CloseStatementDialog
+        statement={closing && { id: closing.item_id, label: closing.label }}
+        cycleId={cycleId}
+        onClose={() => setClosing(null)}
+      />
+      <ReopenStatementDialog
+        statement={reopening && { id: reopening.item_id, label: reopening.label }}
+        paid={reopening !== null && reopening.status !== 'open'}
+        onClose={() => setReopening(null)}
       />
       <AdjustDatesDialog item={adjusting} cycleId={cycleId} onClose={() => setAdjusting(null)} />
       <AdjustAmountDialog item={adjustingAmount} onClose={() => setAdjustingAmount(null)} />
