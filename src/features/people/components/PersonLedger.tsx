@@ -7,9 +7,12 @@ import { t } from '@/i18n/pt-BR';
 import { formatMoney } from '@/lib/money';
 import {
   absMoney,
+  agreementText,
   balanceDirection,
-  balanceLineLabel,
-  balanceLines,
+  cycleAgreement,
+  cycleAmount,
+  cycleLineLabel,
+  cycleLines,
   type LinkedCycles,
 } from '../balance';
 import {
@@ -119,39 +122,37 @@ export interface PersonCycleSummaryProps {
 
 /**
  * O fim do extrato do ciclo (FE-127): a conta dos dois lados, parcela por parcela, e quem deve a quem
- * no final. O previsto do ciclo anterior fica fora da soma, porque ainda pode mudar.
+ * no final. O que veio de antes entra na soma, e o que passa do combinado sai dela (FE-163).
  */
 export function PersonCycleSummary({ person, cycle, linked }: PersonCycleSummaryProps) {
-  const direction = balanceDirection(cycle.balance_cents);
-  const lines = balanceLines(cycle);
-  const forecast = lines.find((line) => line.kind === 'forecast');
+  const amount = cycleAmount(cycle);
+  const direction = balanceDirection(amount);
+  const agreement = cycleAgreement(cycle);
   return (
     <section>
       <Title order={3} size="h5" mb="xs">
         {t('people.statement.summary.title', { name: person.name })}
       </Title>
       <dl className={classes.reckoning}>
-        {lines
-          .filter((line) => line.kind !== 'forecast')
-          .map(({ kind, cents }) => (
-            <div key={kind}>
-              <dt>{balanceLineLabel(kind, person.name, linked)}</dt>
-              <dd>{formatMoney(cents)}</dd>
-            </div>
-          ))}
-        <div className={classes.result} data-direction={direction}>
-          <dt>{t(`people.statement.summary.${direction}`, { name: person.name })}</dt>
-          <dd>{absMoney(cycle.balance_cents)}</dd>
-        </div>
-        {forecast && (
-          <div className={classes.forecast}>
+        {cycleLines(cycle).map(({ kind, cents }) => (
+          <div key={kind} className={kind === 'forecast' ? classes.forecast : undefined}>
             <dt>
-              {balanceLineLabel('forecast', person.name, linked)},{' '}
-              {t('people.balanceLines.canChange')}
+              {cycleLineLabel(kind, person.name, linked)}
+              {kind === 'forecast' && `, ${t('people.balanceLines.canChange')}`}
             </dt>
-            <dd>{formatMoney(forecast.cents)}</dd>
+            <dd>{formatMoney(cents)}</dd>
+          </div>
+        ))}
+        {agreement && (
+          <div className={classes.agreement}>
+            <dt>{t('people.agreement.label')}</dt>
+            <dd>{agreementText(agreement)}</dd>
           </div>
         )}
+        <div className={classes.result} data-direction={direction}>
+          <dt>{t(`people.statement.summary.${direction}`, { name: person.name })}</dt>
+          <dd>{absMoney(amount)}</dd>
+        </div>
       </dl>
     </section>
   );

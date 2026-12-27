@@ -4,9 +4,12 @@ import { formatDate } from '@/lib/dates';
 import { formatMoney } from '@/lib/money';
 import {
   absMoney,
+  agreementText,
   balanceDirection,
-  balanceLineLabel,
-  balanceLines,
+  cycleAgreement,
+  cycleAmount,
+  cycleLineLabel,
+  cycleLines,
   linkedCycles,
   type BalanceLineKind,
   type LinkedCycles,
@@ -26,7 +29,7 @@ export interface StatementDocument {
   amount: string | null;
   /** O ciclo, quando o extrato é de um só. */
   scope: string | null;
-  /** Saldo de cada ciclo, quando há mais de um: somam o valor em destaque. */
+  /** Quanto conta em cada ciclo, quando há mais de um lugar para o valor em destaque, que é a soma. */
   overview: StatementRow[];
   cycles: StatementCycle[];
 }
@@ -51,9 +54,9 @@ export interface StatementCycle {
   sections: StatementSection[];
   /** A conta que dá o saldo; vazia quando seria uma linha igual ao resultado. */
   reckoning: StatementRow[];
+  /** Quanto a pessoa combinou pagar: explica o resultado, sem ser parcela da conta (FE-163). */
+  agreement: StatementRow | null;
   result: StatementRow;
-  /** O que ainda pode mudar e por isso não entra na conta. */
-  forecast: StatementRow | null;
 }
 
 export interface StatementInput {
@@ -140,21 +143,21 @@ function toCycle(
     : null;
 
   // A conta parte de quem deve, para o resultado sair positivo como na frase.
-  const sign = cycle.balance_cents < 0 ? -1 : 1;
+  const amount = cycleAmount(cycle);
+  const agreement = cycleAgreement(cycle);
+  const sign = amount < 0 ? -1 : 1;
   const names: Partial<Record<BalanceLineKind, string>> = {
     owed: t('people.statement.pdf.pays', { payer: person, payee: self }),
     iOwe: t('people.statement.pdf.pays', { payer: self, payee: person }),
     settled: t('people.statement.pdf.hasPaid', { payer: person }),
     paidByMe: t('people.statement.pdf.hasPaid', { payer: self }),
   };
-  const lines = balanceLines(cycle).map(({ kind, cents }) => ({
-    kind,
-    cents: cents * sign,
-    label: names[kind] ?? balanceLineLabel(kind, person, linked),
-  }));
-  const forecast = lines.find((line) => line.kind === 'forecast');
-  const counted = lines
-    .filter((line) => line.kind !== 'forecast')
+  const label = (kind: BalanceLineKind) => {
+    const line = names[kind] ?? cycleLineLabel(kind, person, linked);
+    return kind === 'forecast' ? t('people.statement.pdf.canChange', { line }) : line;
+  };
+  const counted = cycleLines(cycle)
+    .map(({ kind, cents }) => ({ kind, cents: cents * sign, label: label(kind) }))
     // O que aumenta a dívida primeiro, depois o que diminui (a ordem dentro de cada grupo fica).
     .sort((a, b) => Number(a.cents < 0) - Number(b.cents < 0));
 
@@ -166,19 +169,19 @@ function toCycle(
       settlements,
     ].filter((section) => section !== null),
     reckoning:
-      counted.length > 1
+      // Uma linha só repetiria o resultado, a não ser que diga que o valor veio de antes.
+      counted.length > 1 || counted.some(({ kind }) => kind === 'carriedIn' || kind === 'forecast')
         ? counted.map(({ label, cents }) => ({ label, amount: formatMoney(cents) }))
         : [],
-    result: {
-      label: owes(cycle.balance_cents, person, self),
-      amount: absMoney(cycle.balance_cents),
+    agreement: agreement && {
+      label: t('people.statement.pdf.agreement'),
+      note:
+        agreement.missing === null
+          ? undefined
+          : t('people.agreement.missing', { amount: formatMoney(agreement.missing) }),
+      amount: agreementText(agreement),
     },
-    forecast: forecast
-      ? {
-          label: t('people.statement.pdf.canChange', { line: forecast.label }),
-          amount: formatMoney(forecast.cents),
-        }
-      : null,
+    result: { label: owes(amount, person, self), amount: absMoney(amount) },
   };
 }
 
@@ -188,7 +191,27 @@ export function statementDocument(input: StatementInput): StatementDocument {
   const self = clean(input.selfName, t('people.you'));
   const cycles = balances.cycles.filter((c) => cycleId === undefined || c.cycle_id === cycleId);
   const only = cycleId === undefined ? undefined : cycles[0];
-  const cents = only ? only.balance_cents : balances.total_balance_cents;
+  // O total é a dívida inteira: o combinado adia, não perdoa.
+  const cents = only ? cycleAmount(only) : balances.total_balance_cents;
+  const rows = cycles.map((c) => ({
+    label: c.label,
+    note:
+      cycleAmount(c) === 0
+        ? t('people.statement.pdf.settledCycle')
+        : owes(cycleAmount(c), person, self),
+    amount: absMoney(cycleAmount(c)),
+  }));
+  // O que passa do combinado no último ciclo ainda não tem para onde ir.
+  const last = cycles.find(
+    (c) => c.deferred_cents !== 0 && !linkedCycles(balances.cycles, c.cycle_id).deferred,
+  );
+  if (last && !only) {
+    rows.push({
+      label: t('people.statement.pdf.afterLast', { cycle: last.label }),
+      note: t('people.statement.pdf.afterLastNote'),
+      amount: formatMoney(last.deferred_cents),
+    });
+  }
 
   return {
     title: t('people.statement.pdf.title', { a: person, b: self }),
@@ -196,17 +219,7 @@ export function statementDocument(input: StatementInput): StatementDocument {
     headline: owes(cents, person, self),
     amount: cents === 0 ? null : absMoney(cents),
     scope: only ? t('people.statement.pdf.inCycle', { cycle: only.label }) : null,
-    overview:
-      cycles.length > 1
-        ? cycles.map((c) => ({
-            label: c.label,
-            note:
-              c.balance_cents === 0
-                ? t('people.statement.pdf.settledCycle')
-                : owes(c.balance_cents, person, self),
-            amount: absMoney(c.balance_cents),
-          }))
-        : [],
+    overview: rows.length > 1 ? rows : [],
     cycles: cycles.map((c) =>
       toCycle(
         c,

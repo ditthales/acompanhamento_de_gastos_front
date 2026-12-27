@@ -1,6 +1,7 @@
 import regular from '@expo-google-fonts/hanken-grotesk/400Regular/HankenGrotesk_400Regular.ttf?inline';
 import semibold from '@expo-google-fonts/hanken-grotesk/600SemiBold/HankenGrotesk_600SemiBold.ttf?inline';
 import { jsPDF } from 'jspdf';
+import logo from '@/assets/simbolo-pdf.png?inline';
 import { t } from '@/i18n/pt-BR';
 import type { StatementCycle, StatementDocument, StatementRow, StatementSection } from './document';
 
@@ -21,6 +22,7 @@ const MARGIN = 32;
 const FOOTER = 40;
 const PANEL_PADDING = 14;
 const AMOUNT_GAP = 16;
+const LOGO = 30;
 /** Altura da linha em relação ao corpo. */
 const LEADING = 1.32;
 
@@ -142,7 +144,10 @@ class StatementRenderer {
     this.pdf.rect(0, 0, this.width, height, 'F');
 
     let y = 28;
-    this.write(t('app.name'), { ...small, bold: true, color: white }, MARGIN, y);
+    // O centro do símbolo na altura do nome, que continua na linha da data.
+    this.pdf.addImage(logo, 'PNG', MARGIN, y + lineHeight(small) / 2 - LOGO / 2, LOGO, LOGO);
+    const name: TextStyle = { ...small, bold: true, color: white };
+    this.write(t('app.name'), name, MARGIN + LOGO + 7, y);
     this.write(issued, small, this.right, y, 'right');
     y += lineHeight(small) + 30;
     y += this.write(lines, phrase, MARGIN, y);
@@ -154,8 +159,8 @@ class StatementRenderer {
     this.y = height + 26;
   }
 
-  private rowHeight({ label, note, amount }: StatementRow, style: TextStyle): number {
-    const width = this.right - MARGIN - this.widthOf(amount, style) - AMOUNT_GAP;
+  private rowHeight({ label, note, amount }: StatementRow, style: TextStyle, inset = 0): number {
+    const width = this.right - MARGIN - 2 * inset - this.widthOf(amount, style) - AMOUNT_GAP;
     const noteLines = note ? this.wrap(note, NOTE, width).length : 0;
     return this.wrap(label, style, width).length * lineHeight(style) + noteLines * lineHeight(NOTE);
   }
@@ -231,20 +236,18 @@ class StatementRenderer {
     this.y += 12;
   }
 
-  private panelRows({ reckoning, result, forecast }: StatementCycle) {
+  private panelRows({ reckoning, agreement, result }: StatementCycle) {
     const total: TextStyle = { size: 12.5, bold: true, color: GREEN };
     return [
       ...reckoning.map((row) => ({ row, style: BODY, gap: 5 })),
-      { row: result, style: total, gap: reckoning.length > 0 ? 12 : 0 },
-      ...(forecast ? [{ row: forecast, style: { ...NOTE }, gap: 8 }] : []),
+      ...(agreement ? [{ row: agreement, style: STRONG, gap: 12 }] : []),
+      { row: result, style: total, gap: agreement ? 6 : 12 },
     ].map((entry, index) => ({ ...entry, gap: index === 0 ? 0 : entry.gap }));
   }
 
   private panelHeight(summary: StatementCycle): number {
     return this.panelRows(summary).reduce((sum, { row, style, gap }) => {
-      const width =
-        this.right - MARGIN - 2 * PANEL_PADDING - this.widthOf(row.amount, style) - AMOUNT_GAP;
-      return sum + gap + this.wrap(row.label, style, width).length * lineHeight(style);
+      return sum + gap + this.rowHeight(row, style, PANEL_PADDING);
     }, 2 * PANEL_PADDING);
   }
 

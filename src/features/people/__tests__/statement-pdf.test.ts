@@ -29,7 +29,7 @@ const cycle = (overrides: Partial<Cycle>): Cycle => ({
   agreed_cents: null,
   forecast_in_cents: 0,
   deferred_cents: 0,
-  pending_cents: 0,
+  pending_cents: (overrides.balance_cents ?? 0) + (overrides.forecast_in_cents ?? 0),
   ...overrides,
 });
 
@@ -166,8 +166,8 @@ describe('conteúdo do extrato em PDF (FE-137)', () => {
           { label: 'Ana paga a Mãe', amount: '-R$ 50,00' },
           { label: 'Mãe já pagou', amount: '-R$ 30,00' },
         ],
+        agreement: null,
         result: { label: 'Mãe deve a Ana', amount: 'R$ 120,00' },
-        forecast: null,
       },
     ]);
   });
@@ -200,7 +200,7 @@ describe('conteúdo do extrato em PDF (FE-137)', () => {
     });
   });
 
-  it('vários ciclos trazem o saldo de cada um, e o previsto fica fora da conta', () => {
+  it('vários ciclos trazem o saldo de cada um, e o previsto entra na conta', () => {
     const cycles = [
       cycle({
         carried_in_cents: 4000,
@@ -224,17 +224,14 @@ describe('conteúdo do extrato em PDF (FE-137)', () => {
     const document = plain(build(cycles, details));
     expect(document.amount).toBe('R$ 50,00');
     expect(document.overview).toEqual([
-      { label: 'dez-26-jan-27', note: 'Mãe deve a Ana', amount: 'R$ 50,00' },
+      { label: 'dez-26-jan-27', note: 'Mãe deve a Ana', amount: 'R$ 57,00' },
       { label: 'nov-dez-26', note: 'Em dia', amount: 'R$ 0,00' },
     ]);
     expect(document.cycles[0]!.reckoning.map((r) => r.label)).toEqual([
       'Mãe paga a Ana',
-      'Veio de nov-dez-26',
+      'Saldo de meses anteriores, de nov-dez-26',
+      'Saldo de meses anteriores, ainda pode mudar',
     ]);
-    expect(document.cycles[0]!.forecast).toEqual({
-      label: 'Previsto do ciclo anterior, ainda pode mudar',
-      amount: 'R$ 7,00',
-    });
 
     // De um ciclo só: o saldo em destaque é o dele, e o nome do outro ciclo continua.
     const one = plain(build(cycles, details, { cycleId: NOV }));
@@ -248,6 +245,94 @@ describe('conteúdo do extrato em PDF (FE-137)', () => {
     expect(one.cycles[0]!.reckoning.at(-1)!.label).toBe('Passou para dez-26-jan-27');
   });
 
+  describe('valor combinado (FE-163)', () => {
+    const JAN = mockId('cycle', 3);
+    const dec = cycle({
+      owed_cents: 500000,
+      balance_cents: 500000,
+      agreed_cents: 150000,
+      deferred_cents: 350000,
+      pending_cents: 150000,
+    });
+    const jan = cycle({
+      cycle_id: JAN,
+      label: 'jan-27-fev-27',
+      reference_month: '2027-01-01',
+      status: 'planned',
+      owed_cents: 80000,
+      balance_cents: 80000,
+      forecast_in_cents: 350000,
+    });
+    const details = [
+      detail({ shares: [share('Curso', 80000)] }),
+      detail({ shares: [share('Viagem', 500000)] }),
+    ];
+    const cents = (amount: string) => Number(amount.replace(/\D/g, ''));
+
+    it('o ciclo vale o combinado, o resto vai para o próximo, e a lista soma o destaque', () => {
+      const document = plain(build([jan, dec], details));
+      expect(document.amount).toBe('R$ 5.800,00');
+      expect(document.overview.map((r) => r.amount)).toEqual(['R$ 4.300,00', 'R$ 1.500,00']);
+      expect(document.cycles[0]).toMatchObject({
+        agreement: null,
+        reckoning: [
+          { label: 'Mãe paga a Ana', amount: 'R$ 800,00' },
+          {
+            label: 'Saldo de meses anteriores, de dez-26-jan-27, ainda pode mudar',
+            amount: 'R$ 3.500,00',
+          },
+        ],
+        result: { amount: 'R$ 4.300,00' },
+      });
+      expect(document.cycles[1]).toMatchObject({
+        reckoning: [
+          { label: 'Mãe paga a Ana', amount: 'R$ 5.000,00' },
+          { label: 'Fica para jan-27-fev-27', amount: '-R$ 3.500,00' },
+        ],
+        agreement: { label: 'Combinado para este ciclo', amount: 'R$ 1.500,00 de R$ 5.000,00' },
+        result: { label: 'Mãe deve a Ana', amount: 'R$ 1.500,00' },
+      });
+      expect(JSON.stringify(document)).not.toMatch(/você|te deve|te paga/i);
+    });
+
+    it('o PDF de um ciclo destaca o combinado', () => {
+      const document = plain(build([jan, dec], details, { cycleId: DEC }));
+      expect(document).toMatchObject({
+        headline: 'Mãe deve a Ana',
+        amount: 'R$ 1.500,00',
+        overview: [],
+      });
+      expect(document.cycles[0]!.reckoning.at(-1)!.label).toBe('Fica para jan-27-fev-27');
+    });
+
+    it('sem próximo ciclo, a lista diz o que fica para depois e continua somando', () => {
+      const last = { ...jan, agreed_cents: 150000, deferred_cents: 280000, pending_cents: 150000 };
+      const document = plain(build([last, dec], details));
+      expect(document.overview.at(-1)).toEqual({
+        label: 'Fica para depois de jan-27-fev-27',
+        note: 'Passa do combinado',
+        amount: 'R$ 2.800,00',
+      });
+      expect(document.overview.reduce((sum, r) => sum + cents(r.amount), 0)).toBe(580000);
+
+      const alone = plain(build([dec], [details[1]!]));
+      expect(alone.amount).toBe('R$ 5.000,00');
+      expect(alone.overview.map((r) => r.amount)).toEqual(['R$ 1.500,00', 'R$ 3.500,00']);
+    });
+
+    it('pago em parte, diz quanto falta', () => {
+      const paid = {
+        ...dec,
+        received_cents: 50000,
+        balance_cents: 450000,
+        pending_cents: 100000,
+      };
+      const document = plain(build([paid], [details[1]!]));
+      expect(document.cycles[0]!.agreement!.note).toBe('faltam R$ 1.000,00');
+      expect(document.cycles[0]!.result.amount).toBe('R$ 1.000,00');
+    });
+  });
+
   it('com uma linha só, a conta não repete o resultado nem o total', () => {
     const document = build(
       [cycle({ owed_cents: 1000, balance_cents: 1000 })],
@@ -255,6 +340,15 @@ describe('conteúdo do extrato em PDF (FE-137)', () => {
     );
     expect(document.cycles[0]!.reckoning).toEqual([]);
     expect(document.cycles[0]!.sections[0]!.total).toBeNull();
+  });
+
+  it('ciclo só com o que veio de antes diz de onde é o valor (FE-163)', () => {
+    const document = plain(build([cycle({ forecast_in_cents: 40000 })], [detail()]));
+    expect(document.cycles[0]).toMatchObject({
+      sections: [],
+      reckoning: [{ label: 'Saldo de meses anteriores, ainda pode mudar', amount: 'R$ 400,00' }],
+      result: { label: 'Mãe deve a Ana', amount: 'R$ 400,00' },
+    });
   });
 
   it('não leva as notas nem as contas dos acertos, e fala pelo nome', () => {
@@ -320,6 +414,7 @@ describe('arquivo do extrato (FE-137)', () => {
     expect(pdf).toMatch(/\/MediaBox \[0 0 419\.\d+ 595\.\d+\]/);
     expect(pdf).toContain('/FontFile2');
     expect(pdf).toContain('/Lang (pt-BR)');
+    expect(pdf).toContain('/Subtype /Image');
   });
 
   it('extrato longo continua em outras páginas, também com nomes sem espaço', async () => {

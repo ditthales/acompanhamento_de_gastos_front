@@ -200,6 +200,12 @@ Alias `@/` aponta para `src/`.
 - **D-045 · Ver e apagar chaves de acesso em qualquer aparelho (FE-160).** A issue pedia que nada novo aparecesse sem
   biometria. Quem já tem alguma chave vê a seção assim mesmo, sem o botão de criar: é por onde se apaga a de um
   telefone perdido, a partir de um computador comum. Quem não tem chave nenhuma continua sem ver nada.
+- **D-046 · O valor do ciclo no extrato é o combinado (FE-163).** O extrato e o PDF mostravam a dívida inteira no
+  ciclo, e o que passava do combinado ficava fora da conta do seguinte. Agora o ciclo vale o que se espera
+  receber nele (`pending_cents`), e o resto entra no próximo como saldo de meses anteriores, marcado como
+  previsão até o ciclo fechar. O total no topo continua sendo a dívida inteira: o combinado adia, não perdoa.
+  No ciclo fechado vale o saldo real, porque lá nada fica para depois, e o combinado antigo esconderia um resto
+  que não foi transferido. O painel não muda.
 - **De quem são os números (FE-143).** "Eu" é uma pessoa só por espaço, quem o criou. Os outros membros veem
   um aviso, uma vez, dizendo de quem são "você" e "minha parte" (`PointOfViewNote`).
 - **Componentes base** (`src/components/`, FE-006), um arquivo por componente:
@@ -408,15 +414,19 @@ Alias `@/` aponta para `src/`.
   e as despesas para ela), cada um com o total igual ao da linha. Depois vêm os acertos, as
   transferências e, no fim, o resumo que faz a conta (`PersonCycleSummary`). Um item abre o lançamento (`?dialog=editar&id=…`); o acerto pode ser
   excluído com confirmação, menos em ciclo fechado. "Ver lançamentos" abre o ciclo com
-  `?person_id=`. A linha do ciclo diz de onde o saldo veio e para onde passou (FE-084): "Veio de",
-  "Previsto de" (em itálico, ainda pode mudar e fica fora do saldo), "já pagou" e "Passou para".
+  `?person_id=`. A linha do ciclo diz de onde o saldo veio e para onde passou (FE-084): "Saldo de meses
+  anteriores, de" (em itálico enquanto é previsão, e já conta no valor), "já pagou" e "Passou para".
+  O valor do ciclo é o combinado (`cycleAmount`, FE-163, D-046): com `Combinado R$ 1.500,00 de R$ 5.000,00`, o
+  ciclo mostra R$ 1.500,00, e o resto, "Fica para" o próximo. O total no topo é sempre a dívida inteira.
   O link de uma transferência abre o outro ciclo ali mesmo (`?ciclo=<id>`). Cada bloco só aparece com itens.
 - **Extrato em PDF** (FE-137, D-027): "Compartilhar PDF" em tela de toque (`navigator.share`), "Baixar PDF"
   no resto (`deliverFile`, em `src/lib/share-file.ts`), do extrato inteiro ou de um ciclo. É montado no
   aparelho: `statement-pdf/document.ts` decide o que entra (testável sem abrir PDF) e `render.ts` desenha
   com [jsPDF](https://github.com/parallax/jsPDF) e a Hanken Grotesk embutida, num `import()` que só baixa no
   primeiro uso. Quem lê é a outra pessoa: "Mãe deve a Ana", nunca "te deve", e sem as notas nem as
-  contas dos acertos. A folha do iPhone só abre logo depois de um toque; se o preparo demorar, o diálogo
+  contas dos acertos. Usa os mesmos valores por ciclo da tela, e o resto de um combinado no último ciclo
+  vira uma linha na lista de ciclos, que sempre soma o destaque (FE-163). O símbolo do cabeçalho é
+  `src/assets/simbolo-pdf.png`, gerado do ícone por `npm run pwa:assets`. A folha do iPhone só abre logo depois de um toque; se o preparo demorar, o diálogo
   "O PDF está pronto" pede outro.
 - **Registrar acerto** (`?dialog=acerto&person=…&cycle=…&direction=…&amount=…`, FE-071, `features/settlements/`):
   montado no `Layout` e aberto com `settlementDialogParams`. O seletor de ciclo junta os que têm

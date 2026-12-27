@@ -149,9 +149,38 @@ export function CycleBalanceDetail({ person, cycle, canEdit, linked }: CycleBala
   };
 
   const { shares, settlements, paid_by_person, incomes, expenses, carryovers } = detail.data;
-  const isEmpty = [shares, settlements, paid_by_person, incomes, expenses, carryovers].every(
-    (l) => l.length === 0,
-  );
+  // O que passa do combinado ainda não foi transferido, mas já conta no outro ciclo (FE-163).
+  const { forecast_in_cents, deferred_cents } = cycle;
+  const transfers = [
+    ...carryovers.map((c) => ({
+      kind: c.direction,
+      cycle: c.cycle,
+      cents: c.direction === 'in' ? c.amount_cents : -c.amount_cents,
+    })),
+    ...(forecast_in_cents !== 0 && linked.forecastId && linked.forecast
+      ? [
+          {
+            kind: 'forecast' as const,
+            cycle: { id: linked.forecastId, label: linked.forecast },
+            cents: forecast_in_cents,
+          },
+        ]
+      : []),
+    ...(deferred_cents !== 0 && linked.deferredId && linked.deferred
+      ? [
+          {
+            kind: 'deferred' as const,
+            cycle: { id: linked.deferredId, label: linked.deferred },
+            cents: -deferred_cents,
+          },
+        ]
+      : []),
+  ];
+  const isEmpty =
+    forecast_in_cents === 0 &&
+    [shares, settlements, paid_by_person, incomes, expenses, carryovers].every(
+      (l) => l.length === 0,
+    );
   return (
     <Stack gap="lg">
       {isEmpty && (
@@ -178,24 +207,21 @@ export function CycleBalanceDetail({ person, cycle, canEdit, linked }: CycleBala
           )}
         </section>
       )}
-      {carryovers.length > 0 && (
+      {transfers.length > 0 && (
         <section>
           <Title order={3} size="h5" mb="xs" id={carryoversId}>
             {t('people.statement.carryovers.title')}
           </Title>
           <ul className={classes.carryovers} aria-labelledby={carryoversId}>
-            {carryovers.map((c) => (
-              <li key={`${c.direction}-${c.cycle.id}`}>
+            {transfers.map(({ kind, cycle: other, cents }) => (
+              <li key={`${kind}-${other.id}`}>
                 <span>
-                  {t(`people.statement.carryovers.${c.direction}`)}{' '}
-                  <Anchor component={Link} to={cycleHref(c.cycle.id)} inherit>
-                    {c.cycle.label}
+                  {t(`people.statement.carryovers.${kind}`)}{' '}
+                  <Anchor component={Link} to={cycleHref(other.id)} inherit>
+                    {other.label}
                   </Anchor>
                 </span>{' '}
-                <MoneyText
-                  cents={c.direction === 'in' ? c.amount_cents : -c.amount_cents}
-                  fw={600}
-                />
+                <MoneyText cents={cents} fw={600} />
               </li>
             ))}
           </ul>
