@@ -192,6 +192,20 @@ export const routes: RouteObject[] = [
                         ),
                       },
                       {
+                        path: 'o-que-devo',
+                        lazy: page(
+                          () => import('@/features/debts/pages/DebtsPage'),
+                          (m) => m.DebtsPage,
+                        ),
+                      },
+                      {
+                        path: 'o-que-devo/:personId',
+                        lazy: page(
+                          () => import('@/features/debts/pages/DebtPage'),
+                          (m) => m.DebtPage,
+                        ),
+                      },
+                      {
                         path: 'reservas',
                         lazy: page(
                           () => import('@/features/goals/pages/GoalsPage'),

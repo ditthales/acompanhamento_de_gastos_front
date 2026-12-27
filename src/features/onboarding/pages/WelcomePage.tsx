@@ -21,6 +21,7 @@ import {
   useShowsSwitcher,
   WorkspaceSwitcher,
 } from '@/features/workspace/components/WorkspaceSwitcher';
+import { useDebtsOnly } from '@/features/debts/hooks/useDebts';
 import { t } from '@/i18n/pt-BR';
 import classes from '../components/Onboarding.module.css';
 import { useOnboardingProgress } from '../hooks/useOnboardingProgress';
@@ -80,6 +81,7 @@ function WelcomeFlow({ counts, cyclesCount }: { counts: StepCounts; cyclesCount:
   const navigate = useNavigate();
   const { user, workspaceId } = useSession();
   const showsSwitcher = useShowsSwitcher();
+  const debtsOnly = useDebtsOnly();
   // Decidido ao abrir: o ciclo criado no último passo navega sozinho para o painel dele.
   const [hadCycles] = useState(cyclesCount > 0);
   const [skipped, setSkipped] = useState(() => readSkipped(workspaceId));
@@ -108,7 +110,9 @@ function WelcomeFlow({ counts, cyclesCount }: { counts: StepCounts; cyclesCount:
     writeSkipped(workspaceId, next);
     go(steps[index + 1]!);
   };
+  // Quem só via o que deve veio por escolha: volta para a conta, e não para um espaço vazio (FE-143).
   const later = () => {
+    if (debtsOnly) return void navigate('/o-que-devo');
     toast.success(t('onboarding.laterToast'));
     void navigate('/ciclos');
   };
@@ -166,7 +170,7 @@ function WelcomeFlow({ counts, cyclesCount }: { counts: StepCounts; cyclesCount:
         )}
         <Group gap="xs" wrap="nowrap" style={{ flexShrink: 0 }}>
           <Button variant="subtle" color="gray" px="xs" onClick={later}>
-            {t('onboarding.later')}
+            {t(debtsOnly ? 'debts.backTo' : 'onboarding.later')}
           </Button>
           <UserMenu />
         </Group>
