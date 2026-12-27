@@ -43,6 +43,8 @@ export interface DbMember {
   workspace_id: string;
   user_id: string;
   role: Role;
+  /** Sem ele, desde que o espaço existe. */
+  joined_at?: string;
 }
 
 /** O que passou de um ciclo para outro (BE-113, BE-117): saldo de pessoa ou resto de fatura. */
@@ -108,6 +110,27 @@ export interface DbGoalPlan {
   planned_cents: number;
 }
 
+/** Convite sem resposta (BE-182). O token iria por e-mail; nos mocks, fica aqui. */
+export interface DbInvitation {
+  id: string;
+  workspace_id: string;
+  email: string;
+  access: 'editor' | 'viewer' | 'person';
+  person_id: string | null;
+  invited_by: string;
+  created_at: string;
+  expires_at: string;
+  token: string;
+  /** Quem aceitou: o link continua respondendo a ela, e a mais ninguém. */
+  accepted_by?: string;
+}
+
+/** Pessoa do cadastro ligada a uma conta (`people.linked_user_id`, BE-182). */
+export interface DbPersonLink {
+  person_id: string;
+  user_id: string;
+}
+
 /** Pedido de autorização como no banco: sabe o espaço e a URL de volta inteira (BE-165). */
 export type DbOAuthRequest = Scoped<Omit<OAuthRequest, 'workspace'>> & { redirect_uri: string };
 
@@ -151,6 +174,8 @@ export interface Db {
   /** Acessos de agentes de IA (BE-162), sem o token, como no banco. */
   agentGrants: Scoped<AgentGrant>[];
   oauthRequests: DbOAuthRequest[];
+  invitations: DbInvitation[];
+  personLinks: DbPersonLink[];
   /** Histórico de alterações (BE-170), do mais novo para o mais antigo. Os mocks não o gravam. */
   auditEvents: Scoped<AuditEvent>[];
 }
@@ -186,6 +211,8 @@ function empty(): Db {
     goalPlans: [],
     agentGrants: [],
     oauthRequests: [],
+    invitations: [],
+    personLinks: [],
     auditEvents: [],
   };
 }

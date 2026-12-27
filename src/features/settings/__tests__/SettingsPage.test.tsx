@@ -219,7 +219,7 @@ describe('Espaço (FE-025)', () => {
     expect(within(form).queryByRole('button', { name: 'Salvar nome' })).not.toBeInTheDocument();
     expect(
       within(screen.getByRole('region', { name: 'Espaço' })).getByText(
-        role === 'editor' ? 'Editor' : 'Leitor',
+        role === 'editor' ? 'Ver e lançar' : 'Só ver',
       ),
     ).toBeVisible();
     expect(await axe(form)).toHaveNoViolations();

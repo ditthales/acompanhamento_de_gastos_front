@@ -20,7 +20,13 @@ export function CreateWorkspaceDialog({
   onCreated: (workspace: MeWorkspace) => void;
 }) {
   return (
-    <Modal opened={opened} onClose={onClose} title={t('workspaces.form.title')} centered>
+    <Modal
+      opened={opened}
+      onClose={onClose}
+      title={t('workspaces.form.title')}
+      centered
+      closeButtonProps={{ 'aria-label': t('actions.close') }}
+    >
       <CreateForm onClose={onClose} onCreated={onCreated} />
     </Modal>
   );

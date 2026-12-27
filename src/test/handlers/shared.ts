@@ -41,6 +41,8 @@ const MESSAGES: Record<string, string> = {
   RATE_LIMITED: 'Muitas tentativas.',
   WORKSPACE_ARCHIVED: 'Este espaço está arquivado.',
   LAST_WORKSPACE: 'É o seu único espaço ativo.',
+  ALREADY_MEMBER: 'Essa pessoa já tem acesso.',
+  INVITATION_EMAIL_MISMATCH: 'O convite é para outro e-mail.',
   LAST_OWNER: 'Um espaço compartilhado ficaria sem dono.',
   INTERNAL: 'Erro interno.',
   TIMEOUT: 'Tempo esgotado.',

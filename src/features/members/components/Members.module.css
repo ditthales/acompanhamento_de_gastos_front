@@ -1,0 +1,125 @@
+.page {
+  max-width: 760px;
+}
+
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.sectionTitle {
+  margin: 0 0 var(--mantine-spacing-xs);
+  font-size: var(--mantine-font-size-lg);
+  font-weight: 600;
+}
+
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr) auto;
+  gap: 4px 12px;
+  align-items: center;
+  padding-block: 12px;
+  border-top: 1px solid var(--mantine-color-default-border);
+}
+
+.row:last-child {
+  border-bottom: 1px solid var(--mantine-color-default-border);
+}
+
+/* Convite não tem avatar: a pessoa ainda não entrou. */
+.plain {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.name {
+  margin: 0;
+  font-size: var(--mantine-font-size-md);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+  margin: 2px 0 0;
+  padding: 0;
+  font-size: var(--mantine-font-size-sm);
+  color: var(--mantine-color-dimmed);
+  list-style: none;
+  overflow-wrap: anywhere;
+
+  & [data-highlight] {
+    font-weight: 600;
+    color: var(--mantine-color-text);
+  }
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.note {
+  grid-column: 2 / -1;
+}
+
+/* No celular, o que se faz com a pessoa vem embaixo do nome, alinhado a ele. */
+@media (max-width: 36em) {
+  .row {
+    grid-template-columns: 36px minmax(0, 1fr);
+  }
+
+  .plain {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .actions {
+    grid-column: 2 / -1;
+    justify-content: flex-start;
+  }
+
+  .plain .actions {
+    grid-column: 1 / -1;
+  }
+}
+
+.option {
+  display: flex;
+  gap: 12px;
+  width: 100%;
+  padding: 12px 14px;
+  border-radius: var(--mantine-radius-md);
+
+  &[data-checked] {
+    border-color: var(--mantine-primary-color-filled);
+    background: var(--mantine-primary-color-light);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--mantine-primary-color-filled);
+    outline-offset: 2px;
+  }
+}
+
+.optionName {
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 600;
+}
+
+/* O que vai acontecer, em uma frase, junto do botão que faz. */
+.summary {
+  margin: 0;
+  font-size: var(--mantine-font-size-sm);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}

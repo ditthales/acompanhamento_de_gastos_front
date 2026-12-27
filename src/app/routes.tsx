@@ -255,6 +255,13 @@ export const routes: RouteObject[] = [
                         ),
                       },
                       {
+                        path: 'configuracoes/membros',
+                        lazy: page(
+                          () => import('@/features/members/pages/MembersPage'),
+                          (m) => m.MembersPage,
+                        ),
+                      },
+                      {
                         path: 'configuracoes/historico',
                         lazy: page(
                           () => import('@/features/audit/pages/AuditPage'),

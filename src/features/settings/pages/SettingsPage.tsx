@@ -1,5 +1,5 @@
 import { Badge, Box, Button, Group, Skeleton, Stack, Text, Title } from '@mantine/core';
-import { IconHistory, IconRobot } from '@tabler/icons-react';
+import { IconHistory, IconRobot, IconUsersGroup } from '@tabler/icons-react';
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { errorMessage } from '@/api/errors';
@@ -20,7 +20,7 @@ import { WorkspacesSection } from '@/features/workspace/components/WorkspacesSec
 
 /**
  * `/configuracoes`: Perfil (nome e fuso, FE-013), Espaço (nome e moeda do workspace, FE-025), Seus
- * espaços (criar, padrão e arquivar, FE-140),
+ * espaços (criar, padrão e arquivar, FE-140), Membros (FE-141),
  * Agentes de IA (FE-122), Senha e Sessões (FE-013), Histórico (FE-130), Seus dados e Excluir a conta
  * (FE-114). Na conta de demonstração, o que é da conta vira uma frase; o que é do espaço continua
  * (FE-148).
@@ -143,6 +143,19 @@ export function SettingsPage() {
       >
         {space}
       </SettingsSection>
+
+      {!isDemo && (
+        <SettingsSection title={t('members.title')} description={t('members.settingsDescription')}>
+          <Button
+            component={Link}
+            to="/configuracoes/membros"
+            variant="default"
+            leftSection={<IconUsersGroup size={16} stroke={1.6} aria-hidden="true" />}
+          >
+            {t('members.settingsLink')}
+          </Button>
+        </SettingsSection>
+      )}
 
       {!isDemo && <WorkspacesSection defaultId={me.data?.default_workspace_id} />}
 
