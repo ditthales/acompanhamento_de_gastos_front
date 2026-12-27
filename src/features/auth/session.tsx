@@ -7,13 +7,22 @@ import {
   useSyncExternalStore,
   type ReactNode,
 } from 'react';
-import { sessionStore, type LogoutOptions, type SessionStore } from './session-store';
-import type { AuthResponse, SessionState, SessionUser } from './types';
+import {
+  sessionStore,
+  type LogoutOptions,
+  type SessionStore,
+  type WorkspacesReloaded,
+} from './session-store';
+import type { AuthResponse, MeWorkspace, SessionState, SessionUser } from './types';
 
 export interface SessionContextValue extends SessionState {
   login(res: AuthResponse): Promise<void>;
   logout(options?: LogoutOptions): Promise<void>;
   updateUser(user: SessionUser): void;
+  /** Abre outro espaço nesta aba. As telas vão por `/trocar-espaco` (FE-140). */
+  switchWorkspace: (workspace: MeWorkspace) => void;
+  /** Busca de novo os espaços e o papel no aberto (FE-140). */
+  reloadWorkspaces: () => Promise<WorkspacesReloaded>;
   /** Limpa tudo neste aparelho depois de excluir a conta (FE-114). */
   forget: () => void;
   /** Tenta falar com o servidor agora, sem esperar a próxima tentativa (FE-103). */
@@ -64,6 +73,8 @@ export function SessionProvider({
       login: store.login,
       logout: store.logout,
       updateUser: store.updateUser,
+      switchWorkspace: store.switchWorkspace,
+      reloadWorkspaces: store.reloadWorkspaces,
       forget: store.forget,
       retry: store.retry,
     }),

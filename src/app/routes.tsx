@@ -3,6 +3,8 @@ import { Navigate, type RouteObject } from 'react-router';
 import { RegistersLayout } from '@/components/registry/RegistersLayout';
 import { RequireAnonymous, RequireAuth } from '@/features/auth/guards';
 import { CycleOutlet } from '@/features/cycles/CycleOutlet';
+import { WorkspaceBoundary } from '@/features/workspace/WorkspaceBoundary';
+import { SwitchWorkspacePage } from '@/features/workspace/pages/SwitchWorkspacePage';
 import { AccountDeletedPage } from '@/features/settings/pages/AccountDeletedPage';
 import { AppErrorBoundary, PageErrorBoundary } from './ErrorBoundary';
 import { Layout } from './Layout';
@@ -71,190 +73,197 @@ export const routes: RouteObject[] = [
         element: <RequireAuth />,
         hydrateFallbackElement: <RouteFallback />,
         children: [
-          { index: true, element: <HomeRedirect /> },
           {
-            path: 'bem-vindo',
-            lazy: page(
-              () => import('@/features/onboarding/pages/WelcomePage'),
-              (m) => m.WelcomePage,
-            ),
-          },
-          // Sem o menu: quem chega vem de outro site, e só há uma coisa a decidir (FE-123).
-          {
-            path: 'autorizar',
-            lazy: page(
-              () => import('@/features/agents/pages/AuthorizePage'),
-              (m) => m.AuthorizePage,
-            ),
-          },
-          {
-            element: <Layout />,
+            element: <WorkspaceBoundary />,
             children: [
+              { index: true, element: <HomeRedirect /> },
+              // Fora do `Layout`: a tela do espaço anterior sai antes de a sessão trocar (FE-140).
+              { path: 'trocar-espaco/:workspaceId', element: <SwitchWorkspacePage /> },
               {
-                errorElement: <PageErrorBoundary />,
+                path: 'bem-vindo',
+                lazy: page(
+                  () => import('@/features/onboarding/pages/WelcomePage'),
+                  (m) => m.WelcomePage,
+                ),
+              },
+              // Sem o menu: quem chega vem de outro site, e só há uma coisa a decidir (FE-123).
+              {
+                path: 'autorizar',
+                lazy: page(
+                  () => import('@/features/agents/pages/AuthorizePage'),
+                  (m) => m.AuthorizePage,
+                ),
+              },
+              {
+                element: <Layout />,
                 children: [
                   {
-                    path: 'ciclos',
-                    lazy: page(
-                      () => import('@/features/cycles/pages/CyclesPage'),
-                      (m) => m.CyclesPage,
-                    ),
-                  },
-                  {
-                    path: 'ciclos/:cycleId',
-                    element: <CycleOutlet />,
+                    errorElement: <PageErrorBoundary />,
                     children: [
                       {
-                        index: true,
+                        path: 'ciclos',
                         lazy: page(
-                          () => import('@/features/dashboard/pages/CycleDashboardPage'),
-                          (m) => m.CycleDashboardPage,
+                          () => import('@/features/cycles/pages/CyclesPage'),
+                          (m) => m.CyclesPage,
                         ),
                       },
                       {
-                        path: 'lancamentos',
-                        lazy: page(
-                          () => import('@/features/transactions/pages/TransactionsPage'),
-                          (m) => m.TransactionsPage,
-                        ),
+                        path: 'ciclos/:cycleId',
+                        element: <CycleOutlet />,
+                        children: [
+                          {
+                            index: true,
+                            lazy: page(
+                              () => import('@/features/dashboard/pages/CycleDashboardPage'),
+                              (m) => m.CycleDashboardPage,
+                            ),
+                          },
+                          {
+                            path: 'lancamentos',
+                            lazy: page(
+                              () => import('@/features/transactions/pages/TransactionsPage'),
+                              (m) => m.TransactionsPage,
+                            ),
+                          },
+                        ],
                       },
-                    ],
-                  },
-                  {
-                    path: 'busca',
-                    lazy: page(
-                      () => import('@/features/transactions/pages/SearchPage'),
-                      (m) => m.SearchPage,
-                    ),
-                  },
-                  {
-                    path: 'comparar',
-                    lazy: page(
-                      () => import('@/features/reports/pages/ComparePage'),
-                      (m) => m.ComparePage,
-                    ),
-                  },
-                  {
-                    path: 'prestacoes',
-                    lazy: page(
-                      () => import('@/features/installments/pages/InstallmentsPage'),
-                      (m) => m.InstallmentsPage,
-                    ),
-                  },
-                  {
-                    path: 'prestacoes/projecao',
-                    lazy: page(
-                      () => import('@/features/installments/pages/ProjectionPage'),
-                      (m) => m.ProjectionPage,
-                    ),
-                  },
-                  {
-                    path: 'prestacoes/credores',
-                    lazy: page(
-                      () => import('@/features/installments/pages/CreditorsPage'),
-                      (m) => m.CreditorsPage,
-                    ),
-                  },
-                  {
-                    path: 'prestacoes/:planId',
-                    lazy: page(
-                      () => import('@/features/installments/pages/InstallmentPlanPage'),
-                      (m) => m.InstallmentPlanPage,
-                    ),
-                  },
-                  {
-                    path: 'pessoas',
-                    lazy: page(
-                      () => import('@/features/people/pages/PeoplePage'),
-                      (m) => m.PeoplePage,
-                    ),
-                  },
-                  {
-                    path: 'pessoas/:personId',
-                    lazy: page(
-                      () => import('@/features/people/pages/PersonStatementPage'),
-                      (m) => m.PersonStatementPage,
-                    ),
-                  },
-                  {
-                    path: 'reservas',
-                    lazy: page(
-                      () => import('@/features/goals/pages/GoalsPage'),
-                      (m) => m.GoalsPage,
-                    ),
-                  },
-                  {
-                    path: 'reservas/:goalId',
-                    lazy: page(
-                      () => import('@/features/goals/pages/GoalPage'),
-                      (m) => m.GoalPage,
-                    ),
-                  },
-                  {
-                    path: 'cadastros',
-                    element: <RegistersLayout />,
-                    children: [
-                      { index: true, element: <Navigate to="contas" replace /> },
                       {
-                        path: 'contas',
+                        path: 'busca',
                         lazy: page(
-                          () => import('@/features/accounts/pages/AccountsPage'),
-                          (m) => m.AccountsPage,
+                          () => import('@/features/transactions/pages/SearchPage'),
+                          (m) => m.SearchPage,
                         ),
                       },
                       {
-                        path: 'categorias',
+                        path: 'comparar',
                         lazy: page(
-                          () => import('@/features/categories/pages/CategoriesPage'),
-                          (m) => m.CategoriesPage,
+                          () => import('@/features/reports/pages/ComparePage'),
+                          (m) => m.ComparePage,
                         ),
                       },
                       {
-                        path: 'orcamentos',
+                        path: 'prestacoes',
                         lazy: page(
-                          () => import('@/features/budgets/pages/BudgetsPage'),
-                          (m) => m.BudgetsPage,
+                          () => import('@/features/installments/pages/InstallmentsPage'),
+                          (m) => m.InstallmentsPage,
                         ),
                       },
                       {
-                        path: 'divisao',
+                        path: 'prestacoes/projecao',
                         lazy: page(
-                          () => import('@/features/split-rules/pages/SplitRulesPage'),
-                          (m) => m.SplitRulesPage,
+                          () => import('@/features/installments/pages/ProjectionPage'),
+                          (m) => m.ProjectionPage,
                         ),
                       },
                       {
-                        path: 'recorrentes',
+                        path: 'prestacoes/credores',
                         lazy: page(
-                          () => import('@/features/recurring/pages/RecurringPage'),
-                          (m) => m.RecurringPage,
+                          () => import('@/features/installments/pages/CreditorsPage'),
+                          (m) => m.CreditorsPage,
+                        ),
+                      },
+                      {
+                        path: 'prestacoes/:planId',
+                        lazy: page(
+                          () => import('@/features/installments/pages/InstallmentPlanPage'),
+                          (m) => m.InstallmentPlanPage,
+                        ),
+                      },
+                      {
+                        path: 'pessoas',
+                        lazy: page(
+                          () => import('@/features/people/pages/PeoplePage'),
+                          (m) => m.PeoplePage,
+                        ),
+                      },
+                      {
+                        path: 'pessoas/:personId',
+                        lazy: page(
+                          () => import('@/features/people/pages/PersonStatementPage'),
+                          (m) => m.PersonStatementPage,
+                        ),
+                      },
+                      {
+                        path: 'reservas',
+                        lazy: page(
+                          () => import('@/features/goals/pages/GoalsPage'),
+                          (m) => m.GoalsPage,
+                        ),
+                      },
+                      {
+                        path: 'reservas/:goalId',
+                        lazy: page(
+                          () => import('@/features/goals/pages/GoalPage'),
+                          (m) => m.GoalPage,
+                        ),
+                      },
+                      {
+                        path: 'cadastros',
+                        element: <RegistersLayout />,
+                        children: [
+                          { index: true, element: <Navigate to="contas" replace /> },
+                          {
+                            path: 'contas',
+                            lazy: page(
+                              () => import('@/features/accounts/pages/AccountsPage'),
+                              (m) => m.AccountsPage,
+                            ),
+                          },
+                          {
+                            path: 'categorias',
+                            lazy: page(
+                              () => import('@/features/categories/pages/CategoriesPage'),
+                              (m) => m.CategoriesPage,
+                            ),
+                          },
+                          {
+                            path: 'orcamentos',
+                            lazy: page(
+                              () => import('@/features/budgets/pages/BudgetsPage'),
+                              (m) => m.BudgetsPage,
+                            ),
+                          },
+                          {
+                            path: 'divisao',
+                            lazy: page(
+                              () => import('@/features/split-rules/pages/SplitRulesPage'),
+                              (m) => m.SplitRulesPage,
+                            ),
+                          },
+                          {
+                            path: 'recorrentes',
+                            lazy: page(
+                              () => import('@/features/recurring/pages/RecurringPage'),
+                              (m) => m.RecurringPage,
+                            ),
+                          },
+                          { path: '*', element: <NotFoundPage /> },
+                        ],
+                      },
+                      {
+                        path: 'configuracoes',
+                        lazy: page(
+                          () => import('@/features/settings/pages/SettingsPage'),
+                          (m) => m.SettingsPage,
+                        ),
+                      },
+                      {
+                        path: 'configuracoes/agentes',
+                        lazy: page(
+                          () => import('@/features/agents/pages/AgentsPage'),
+                          (m) => m.AgentsPage,
+                        ),
+                      },
+                      {
+                        path: 'configuracoes/historico',
+                        lazy: page(
+                          () => import('@/features/audit/pages/AuditPage'),
+                          (m) => m.AuditPage,
                         ),
                       },
                       { path: '*', element: <NotFoundPage /> },
                     ],
                   },
-                  {
-                    path: 'configuracoes',
-                    lazy: page(
-                      () => import('@/features/settings/pages/SettingsPage'),
-                      (m) => m.SettingsPage,
-                    ),
-                  },
-                  {
-                    path: 'configuracoes/agentes',
-                    lazy: page(
-                      () => import('@/features/agents/pages/AgentsPage'),
-                      (m) => m.AgentsPage,
-                    ),
-                  },
-                  {
-                    path: 'configuracoes/historico',
-                    lazy: page(
-                      () => import('@/features/audit/pages/AuditPage'),
-                      (m) => m.AuditPage,
-                    ),
-                  },
-                  { path: '*', element: <NotFoundPage /> },
                 ],
               },
             ],

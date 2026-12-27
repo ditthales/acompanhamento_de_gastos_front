@@ -3,14 +3,18 @@
  * FE-052, passos pulados do onboarding no FE-014). Toda chave do app começa com `gastos:`, para
  * o logout (FE-012) apagar todas de uma vez sem mexer no que outros sites ou libs guardam.
  *
+ * O que é só desta aba (o espaço aberto, FE-140) fica no `sessionStorage`, com o mesmo prefixo.
+ *
  * Nunca guardar token nem dado financeiro aqui: as preferências são por navegador, não por
  * usuário, e somem quando alguém sai.
  */
 export const APP_STORAGE_PREFIX = 'gastos:';
 
-function storage(): Storage | null {
+type Area = 'device' | 'tab';
+
+function storage(area: Area = 'device'): Storage | null {
   try {
-    return window.localStorage;
+    return area === 'tab' ? window.sessionStorage : window.localStorage;
   } catch {
     // Armazenamento bloqueado (modo privado, política do navegador).
     return null;
@@ -18,9 +22,9 @@ function storage(): Storage | null {
 }
 
 /** Lê uma preferência. `null` se não existe, se o JSON está estragado ou sem armazenamento. */
-export function readPreference<T>(key: string): T | null {
+export function readPreference<T>(key: string, area?: Area): T | null {
   try {
-    const raw = storage()?.getItem(APP_STORAGE_PREFIX + key);
+    const raw = storage(area)?.getItem(APP_STORAGE_PREFIX + key);
     return raw == null ? null : (JSON.parse(raw) as T);
   } catch {
     return null;
@@ -28,26 +32,31 @@ export function readPreference<T>(key: string): T | null {
 }
 
 /** Grava uma preferência. Falha calada: preferência não é dado essencial. */
-export function writePreference(key: string, value: unknown): void {
+export function writePreference(key: string, value: unknown, area?: Area): void {
   try {
-    storage()?.setItem(APP_STORAGE_PREFIX + key, JSON.stringify(value));
+    storage(area)?.setItem(APP_STORAGE_PREFIX + key, JSON.stringify(value));
   } catch {
     // Cota cheia ou armazenamento bloqueado.
   }
 }
 
 /** Apaga uma preferência. Falha calada, como a gravação. */
-export function removePreference(key: string): void {
+export function removePreference(key: string, area?: Area): void {
   try {
-    storage()?.removeItem(APP_STORAGE_PREFIX + key);
+    storage(area)?.removeItem(APP_STORAGE_PREFIX + key);
   } catch {
     // Armazenamento bloqueado.
   }
 }
 
-/** Apaga todas as chaves do app (`gastos:*`). Chamado no logout. */
+/** Apaga todas as chaves do app (`gastos:*`), do aparelho e da aba. Chamado no logout. */
 export function clearAppStorage(): void {
-  const store = storage();
+  clearArea('device');
+  clearArea('tab');
+}
+
+function clearArea(area: Area): void {
+  const store = storage(area);
   if (!store) return;
   try {
     const keys: string[] = [];

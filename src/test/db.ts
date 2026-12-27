@@ -26,6 +26,8 @@ export type Scoped<T> = T & { workspace_id: string };
 
 export interface DbUser extends SessionUser {
   password: string;
+  /** O espaço padrão escolhido (BE-180). Sem ele, o primeiro em que é dono. */
+  default_workspace_id?: string;
 }
 
 export interface DbWorkspace {
@@ -33,6 +35,8 @@ export interface DbWorkspace {
   name: string;
   currency: string;
   created_at: string;
+  /** Arquivado (BE-180): só leitura. */
+  archived_at?: string | null;
 }
 
 export interface DbMember {
@@ -219,18 +223,25 @@ export function setCycles(items: Cycle[], ws: string = SEED_WS): void {
 }
 
 /** Workspaces do usuário, como em `GET /v1/me` (BE-015) e `GET /v1/workspaces` (BE-020). */
-export function workspacesOf(userId: string): MeWorkspace[] {
+export function workspacesOf(userId: string, { archived = false } = {}): MeWorkspace[] {
   return db.members
     .filter((m) => m.user_id === userId)
     .flatMap((m) => {
       const ws = db.workspaces.find((w) => w.id === m.workspace_id);
-      return ws ? [{ id: ws.id, name: ws.name, currency: ws.currency, role: m.role }] : [];
+      return ws && (archived || !ws.archived_at) ? [membership(ws, m.role)] : [];
     });
 }
 
-/** O primeiro workspace em que o usuário é `owner` (BE-012). */
+export const membership = (
+  { id, name, currency, archived_at = null }: DbWorkspace,
+  role: Role,
+): MeWorkspace => ({ id, name, currency, role, archived_at });
+
+/** O escolhido, se ainda está ativo (BE-180); senão, o primeiro em que o usuário é `owner`. */
 export function defaultWorkspaceOf(userId: string): string {
-  const own = workspacesOf(userId).find((w) => w.role === 'owner');
+  const mine = workspacesOf(userId);
+  const chosen = db.users.find((u) => u.id === userId)?.default_workspace_id;
+  const own = mine.find((w) => w.id === chosen) ?? mine.find((w) => w.role === 'owner');
   return own?.id ?? '';
 }
 

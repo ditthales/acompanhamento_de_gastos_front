@@ -110,7 +110,7 @@ describe('O que a demonstração não muda (FE-148)', () => {
     renderAt('/configuracoes');
     await settings();
     expect(screen.queryByText(LOCKED)).not.toBeInTheDocument();
-    expect(sections()).toHaveLength(8);
+    expect(sections()).toHaveLength(9);
   });
 
   it.each([

@@ -233,7 +233,7 @@ export interface paths {
             password: string;
             /** @example Ana */
             display_name: string;
-            /** @description Código do convite. Obrigatório no modo `invite`; no `open`, é ignorado. */
+            /** @description Código do convite, ou o token de um convite para um espaço. Obrigatório no modo `invite`; no `open`, é ignorado. */
             invite_code?: string;
           };
         };
@@ -850,7 +850,7 @@ export interface paths {
     head?: never;
     /**
      * Alterar o usuário logado
-     * @description Muda nome, idioma, fuso e senha; todos os campos são opcionais e o e-mail não muda por aqui. O nome novo também vale para a pessoa "eu" de cada workspace em que o usuário é owner. Para trocar a senha, mande `current_password` e `new_password` juntos: senha atual errada devolve `401 INVALID_CREDENTIALS`, e a troca derruba as outras sessões (os refresh tokens delas param de valer), mantendo a atual. Na conta de demonstração, `403 DEMO_ACCOUNT`.
+     * @description Muda nome, idioma, fuso, espaço padrão e senha; todos os campos são opcionais e o e-mail não muda por aqui. O nome novo também vale para a pessoa "eu" de cada workspace que o usuário criou. Espaço padrão arquivado, ou de que ele não é membro: `422 INVALID_REFERENCE`. Para trocar a senha, mande `current_password` e `new_password` juntos: senha atual errada devolve `401 INVALID_CREDENTIALS`, e a troca derruba as outras sessões (os refresh tokens delas param de valer), mantendo a atual. Na conta de demonstração, `403 DEMO_ACCOUNT`.
      */
     patch: {
       parameters: {
@@ -877,6 +877,8 @@ export interface paths {
              * @example America/Sao_Paulo
              */
             timezone?: string;
+            /** @description Espaço que abre primeiro, não arquivado. `null` volta ao mais antigo. */
+            default_workspace_id?: string | null;
             /** @description Senha atual. Obrigatória junto com `new_password`. */
             current_password?: string;
             /**
@@ -926,6 +928,15 @@ export interface paths {
         };
         /** @description Default Response */
         409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        422: {
           headers: {
             [name: string]: unknown;
           };
@@ -1019,11 +1030,14 @@ export interface paths {
     };
     /**
      * Listar workspaces
-     * @description Workspaces não arquivados em que o usuário logado é membro, com o papel dele em cada um, do mais antigo ao mais novo. No MVP cada usuário tem um só.
+     * @description Workspaces em que o usuário logado é membro, com o papel dele em cada um, do mais antigo ao mais novo. Os arquivados só vêm com `include_archived=true`.
      */
     get: {
       parameters: {
-        query?: never;
+        query?: {
+          /** @description `true` traz também os arquivados. Padrão `false`. */
+          include_archived?: 'true' | 'false';
+        };
         header?: never;
         path?: never;
         cookie?: never;
@@ -1037,6 +1051,15 @@ export interface paths {
           };
           content: {
             'application/json': components['schemas']['WorkspaceList'];
+          };
+        };
+        /** @description Default Response */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
           };
         };
         /** @description Default Response */
@@ -1060,7 +1083,88 @@ export interface paths {
       };
     };
     put?: never;
-    post?: never;
+    /**
+     * Criar workspace
+     * @description Cria um espaço em que o usuário é owner, com a pessoa "eu" e as 14 categorias padrão, como no cadastro. No máximo 10 ativos de que ele é owner: acima disso, `422 BUSINESS_RULE` `too_many_workspaces`. Na conta de demonstração, `403 DEMO_ACCOUNT`.
+     */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['CreateWorkspaceInput'];
+        };
+      };
+      responses: {
+        /** @description Default Response */
+        201: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['WorkspaceDetail'];
+          };
+        };
+        /** @description Default Response */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        422: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        429: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
     delete?: never;
     options?: never;
     head?: never;
@@ -1138,12 +1242,89 @@ export interface paths {
     };
     put?: never;
     post?: never;
-    delete?: never;
+    /**
+     * Arquivar workspace
+     * @description O espaço sai da lista de todos os membros e fica só para leitura: escrever nele dá `409 WORKSPACE_ARCHIVED`. Revoga os acessos de agentes. Nada é apagado, e `PATCH` com `archived: false` restaura. Já arquivado: `204`, sem mudar nada. O único espaço ativo de quem pede: `409 LAST_WORKSPACE`. Na conta de demonstração, `403 DEMO_ACCOUNT`.
+     */
+    delete: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          workspaceId: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Espaço arquivado. */
+        204: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+        /** @description Default Response */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        429: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
     options?: never;
     head?: never;
     /**
-     * Renomear workspace
-     * @description Muda o nome do workspace. Só o owner pode (`editor` e `viewer` recebem `403 FORBIDDEN`). A moeda fica fixa em BRL no MVP: mandar `currency` dá `400`.
+     * Renomear ou restaurar workspace
+     * @description Muda o nome e, com `archived: false`, restaura um espaço arquivado. Só o owner pode (`editor` e `viewer` recebem `403 FORBIDDEN`). Renomear um arquivado sem restaurar: `409 WORKSPACE_ARCHIVED`. Restaurar com 10 ativos: `422 BUSINESS_RULE` `too_many_workspaces`. A moeda fica fixa em BRL: mandar `currency` dá `400`.
      */
     patch: {
       parameters: {
@@ -1206,6 +1387,24 @@ export interface paths {
           };
         };
         /** @description Default Response */
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        422: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
         429: {
           headers: {
             [name: string]: unknown;
@@ -1216,6 +1415,792 @@ export interface paths {
         };
       };
     };
+    trace?: never;
+  };
+  '/v1/workspaces/{workspaceId}/members': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Listar membros
+     * @description Quem participa do espaço, o papel e desde quando. Em `guests`, quem só vê o que deve (convite `person`). O e-mail só o owner vê.
+     */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          workspaceId: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Default Response */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['MemberList'];
+          };
+        };
+        /** @description Default Response */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        429: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/workspaces/{workspaceId}/members/{userId}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /**
+     * Remover um membro ou sair do espaço
+     * @description O owner remove qualquer um, de `items` ou de `guests`; os outros, só a si mesmos (`403 FORBIDDEN`). Vale na requisição seguinte. Revoga os acessos de agentes da pessoa no espaço e desfaz a ligação dela com o cadastro de pessoas. O que ela lançou fica. O único owner não sai: `409 LAST_OWNER`. Vale também em espaço arquivado. Na conta de demonstração, `403 DEMO_ACCOUNT`.
+     */
+    delete: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          workspaceId: string;
+          userId: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Fora do espaço. */
+        204: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+        /** @description Default Response */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        429: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    options?: never;
+    head?: never;
+    /**
+     * Mudar o papel de um membro
+     * @description Só o owner. Para passar a posse, promova a outra pessoa a `owner` e depois se rebaixe. Rebaixar o único owner: `409 LAST_OWNER`. Quem passa a `viewer` perde os acessos de agentes. Na conta de demonstração, `403 DEMO_ACCOUNT`.
+     */
+    patch: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          workspaceId: string;
+          userId: string;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['UpdateMemberInput'];
+        };
+      };
+      responses: {
+        /** @description Default Response */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['Member'];
+          };
+        };
+        /** @description Default Response */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        429: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    trace?: never;
+  };
+  '/v1/workspaces/{workspaceId}/invitations': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Listar convites sem resposta
+     * @description Os que esperam resposta e os que venceram. Aceitos e cancelados saem da lista.
+     */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          workspaceId: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Default Response */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['InvitationList'];
+          };
+        };
+        /** @description Default Response */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        429: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    put?: never;
+    /**
+     * Convidar para o espaço
+     * @description Manda por e-mail um link de uso único, que vale 7 dias, e cancela o convite anterior ao mesmo endereço. Só a conta com esse e-mail aceita; quem não tem cria uma pelo link. Não se convida como `owner`. Quem já tem o acesso: `409 ALREADY_MEMBER`. `422 BUSINESS_RULE` com `email_not_verified` (confirme o seu e-mail antes), `too_many_invitations` (20 à espera), `self_person`, `person_archived` ou `person_already_linked`. Limite de 30 por hora. Na conta de demonstração, `403 DEMO_ACCOUNT`.
+     */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          workspaceId: string;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['CreateInvitationInput'];
+        };
+      };
+      responses: {
+        /** @description Default Response */
+        201: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['Invitation'];
+          };
+        };
+        /** @description Default Response */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        422: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        429: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/workspaces/{workspaceId}/invitations/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /**
+     * Cancelar um convite
+     * @description O link deixa de valer na hora. Já aceito, cancelado ou inexistente: `404`.
+     */
+    delete: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          workspaceId: string;
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Cancelado. */
+        204: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+        /** @description Default Response */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        429: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/invitations/{token}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Ver um convite
+     * @description Quem convidou, o espaço e o acesso, para a tela que o link abre. Sem login. Convite inexistente, vencido, usado ou cancelado: `400 INVALID_TOKEN`, sem dizer qual.
+     */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          /** @description O que veio no link. */
+          token: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Default Response */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['InvitationPreview'];
+          };
+        };
+        /** @description Default Response */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        429: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    put?: never;
+    /**
+     * Aceitar um convite
+     * @description A conta logada precisa ter o e-mail convidado: `403 INVITATION_EMAIL_MISMATCH`. Confirma o e-mail, porque o link chegou por ele. Quem criou a conta agora passa a abrir o app neste espaço. Aceitar de novo responde o mesmo. Convite que não vale: `400 INVALID_TOKEN`. Na conta de demonstração, `403 DEMO_ACCOUNT`.
+     */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          /** @description O que veio no link. */
+          token: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Default Response */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['AcceptedInvitation'];
+          };
+        };
+        /** @description Default Response */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        429: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/debts': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * O que eu devo
+     * @description Uma linha por espaço em que você aceitou um convite ligado a uma pessoa do cadastro. Espaço arquivado fica de fora. Sem nenhum, lista vazia.
+     */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Default Response */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['DebtList'];
+          };
+        };
+        /** @description Default Response */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        429: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/debts/{personId}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * O que eu devo a uma pessoa
+     * @description Os mesmos saldos do extrato do dono, vistos por você, ciclo a ciclo. Com `cycle_id`, o que os compõe: data, descrição e só a sua parte. O valor total das compras, a parte dos outros, contas, categorias, notas e o combinado nunca aparecem. Perdeu o acesso, ou o ciclo não tem nada seu: `404`.
+     */
+    get: {
+      parameters: {
+        query?: {
+          /** @description Devolve também os itens deste ciclo (`items`). */
+          cycle_id?: string;
+        };
+        header?: never;
+        path: {
+          personId: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Default Response */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['DebtDetail'];
+          };
+        };
+        /** @description Default Response */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        429: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
     trace?: never;
   };
   '/v1/workspaces/{workspaceId}/export': {
@@ -1340,6 +2325,7 @@ export interface paths {
             | 'goals'
             | 'goal_cycle_plans'
             | 'goal_movements'
+            | 'workspace_members'
           )[];
           /** @description Só alterações deste item. O `id` de um lançamento, parcelamento ou recorrente traz também as das partes dele. */
           row_id?: string;
@@ -1756,6 +2742,15 @@ export interface paths {
           };
         };
         /** @description Default Response */
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
         422: {
           headers: {
             [name: string]: unknown;
@@ -2161,6 +3156,15 @@ export interface paths {
           };
         };
         /** @description Default Response */
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
         422: {
           headers: {
             [name: string]: unknown;
@@ -2514,6 +3518,15 @@ export interface paths {
         };
         /** @description Default Response */
         404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        409: {
           headers: {
             [name: string]: unknown;
           };
@@ -3485,6 +4498,15 @@ export interface paths {
           };
         };
         /** @description Default Response */
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
         422: {
           headers: {
             [name: string]: unknown;
@@ -3564,6 +4586,15 @@ export interface paths {
         };
         /** @description Default Response */
         404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        409: {
           headers: {
             [name: string]: unknown;
           };
@@ -4058,6 +5089,15 @@ export interface paths {
         };
         /** @description Default Response */
         404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        409: {
           headers: {
             [name: string]: unknown;
           };
@@ -5062,6 +6102,15 @@ export interface paths {
           };
         };
         /** @description Default Response */
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
         429: {
           headers: {
             [name: string]: unknown;
@@ -5132,6 +6181,15 @@ export interface paths {
         };
         /** @description Default Response */
         404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        409: {
           headers: {
             [name: string]: unknown;
           };
@@ -6844,6 +7902,15 @@ export interface paths {
           };
         };
         /** @description Default Response */
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
         422: {
           headers: {
             [name: string]: unknown;
@@ -6963,6 +8030,15 @@ export interface paths {
           };
         };
         /** @description Default Response */
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
         422: {
           headers: {
             [name: string]: unknown;
@@ -7051,6 +8127,15 @@ export interface paths {
         };
         /** @description Default Response */
         404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        409: {
           headers: {
             [name: string]: unknown;
           };
@@ -7525,6 +8610,15 @@ export interface paths {
           };
         };
         /** @description Default Response */
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
         429: {
           headers: {
             [name: string]: unknown;
@@ -7595,6 +8689,15 @@ export interface paths {
         };
         /** @description Default Response */
         404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        409: {
           headers: {
             [name: string]: unknown;
           };
@@ -8202,6 +9305,15 @@ export interface paths {
         };
         /** @description Default Response */
         404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        409: {
           headers: {
             [name: string]: unknown;
           };
@@ -9067,6 +10179,15 @@ export interface paths {
           };
         };
         /** @description Default Response */
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
         429: {
           headers: {
             [name: string]: unknown;
@@ -9142,6 +10263,15 @@ export interface paths {
         };
         /** @description Default Response */
         404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        409: {
           headers: {
             [name: string]: unknown;
           };
@@ -9251,6 +10381,15 @@ export interface paths {
           };
         };
         /** @description Default Response */
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
         422: {
           headers: {
             [name: string]: unknown;
@@ -9313,11 +10452,15 @@ export interface components {
           | 'DEMO_ACCOUNT'
           | 'REGISTRATION_NOT_ALLOWED'
           | 'WORKSPACE_NOT_FOUND'
+          | 'WORKSPACE_ARCHIVED'
+          | 'LAST_WORKSPACE'
           | 'NOT_FOUND'
           | 'DUPLICATE_ID'
           | 'DUPLICATE_NAME'
           | 'DUPLICATE_CODE'
           | 'EMAIL_TAKEN'
+          | 'ALREADY_MEMBER'
+          | 'INVITATION_EMAIL_MISMATCH'
           | 'LAST_OWNER'
           | 'OPEN_CYCLE_EXISTS'
           | 'CYCLE_OVERLAP'
@@ -9621,10 +10764,11 @@ export interface components {
         | 'budget_closures'
         | 'goals'
         | 'goal_cycle_plans'
-        | 'goal_movements';
+        | 'goal_movements'
+        | 'workspace_members';
       /**
        * Format: uuid
-       * @description O item alterado. Nas tabelas sem `id` próprio, o item a que a linha pertence: o lançamento, o parcelamento ou o recorrente nas partes, a pessoa no combinado, a categoria no orçamento encerrado e a reserva no aporte.
+       * @description O item alterado. Nas tabelas sem `id` próprio, o item a que a linha pertence: o lançamento, o parcelamento ou o recorrente nas partes, a pessoa no combinado, a categoria no orçamento encerrado, a reserva no aporte e o usuário nos membros.
        */
       row_id: string;
       /** @enum {string} */
@@ -9770,7 +10914,7 @@ export interface components {
       /** @description Validade do access token, em segundos. */
       expires_in: number;
       user: components['schemas']['UserInput'];
-      /** @description Primeiro workspace não arquivado em que o usuário é owner (no MVP, o único). `null` se não houver nenhum. */
+      /** @description O espaço que abre primeiro, pela mesma regra de `GET /v1/me`. `null` se não houver nenhum. */
       default_workspace_id: string | null;
     };
     /**
@@ -11252,6 +12396,140 @@ export interface components {
       /** @description Ajustes que valem só neste ciclo: combinados com pessoas, orçamentos próprios ou encerrados e datas ou valores mudados. */
       adjustments_count: number;
     };
+    /** @description O que há entre você e o dono de um espaço. */
+    DebtInput: {
+      /**
+       * Format: uuid
+       * @description O cadastro ligado a você. Use em `GET /v1/debts/{personId}`.
+       */
+      person_id: string;
+      /** @description Com quem é a conta. */
+      owner_name: string;
+      workspace_name: string;
+      /** @description Saldo de todos os ciclos. Positivo: você deve. Negativo: devem a você. */
+      total_balance_cents: number;
+      /** @description O ciclo aberto, com o saldo só dele. `null` se não há ciclo aberto. */
+      current_cycle: {
+        /** Format: uuid */
+        cycle_id: string;
+        label: string;
+        balance_cents: number;
+      } | null;
+    };
+    /**
+     * @example {
+     *       "items": [
+     *         {
+     *           "person_id": "a1000000-0000-4000-8000-000000000003",
+     *           "owner_name": "Ana",
+     *           "workspace_name": "Minhas finanças",
+     *           "total_balance_cents": 140000,
+     *           "current_cycle": {
+     *             "cycle_id": "e4000000-0000-4000-8000-000000000001",
+     *             "label": "dez-26-jan-27",
+     *             "balance_cents": 90000
+     *           }
+     *         }
+     *       ]
+     *     }
+     */
+    DebtListInput: {
+      /** @description Uma por espaço, por nome. */
+      items: components['schemas']['DebtInput'][];
+    };
+    /**
+     * @description O que você deve a uma pessoa, ciclo a ciclo.
+     * @example {
+     *       "person_id": "a1000000-0000-4000-8000-000000000003",
+     *       "owner_name": "Ana",
+     *       "workspace_name": "Minhas finanças",
+     *       "total_balance_cents": 140000,
+     *       "cycles": [
+     *         {
+     *           "cycle_id": "e4000000-0000-4000-8000-000000000001",
+     *           "label": "dez-26-jan-27",
+     *           "reference_month": "2026-12-01",
+     *           "status": "open",
+     *           "owed_cents": 110000,
+     *           "owed_to_me_cents": 0,
+     *           "paid_cents": 20000,
+     *           "received_cents": 0,
+     *           "carried_in_cents": 50000,
+     *           "carried_out_cents": 0,
+     *           "balance_cents": 140000
+     *         }
+     *       ],
+     *       "items": [
+     *         {
+     *           "kind": "share",
+     *           "occurred_on": "2026-12-12",
+     *           "description": "Geladeira",
+     *           "amount_cents": 110000,
+     *           "is_paid": false,
+     *           "installment_number": 3,
+     *           "installments_count": 12
+     *         }
+     *       ]
+     *     }
+     */
+    DebtDetailInput: {
+      /**
+       * Format: uuid
+       * @description O cadastro ligado a você. Use em `GET /v1/debts/{personId}`.
+       */
+      person_id: string;
+      /** @description Com quem é a conta. */
+      owner_name: string;
+      workspace_name: string;
+      /** @description Saldo de todos os ciclos. Positivo: você deve. Negativo: devem a você. */
+      total_balance_cents: number;
+      /** @description Os ciclos com algo seu, do mais recente ao mais antigo. */
+      cycles: {
+        /** Format: uuid */
+        cycle_id: string;
+        label: string;
+        reference_month: string;
+        /**
+         * @description `planned` (ciclo futuro em simulação, ou fechado que foi reaberto), `open` (o ciclo atual, no máximo um por workspace) ou `closed` (somente leitura).
+         * @enum {string}
+         */
+        status: 'planned' | 'open' | 'closed';
+        /** @description O que coube a você no ciclo. */
+        owed_cents: number;
+        /** @description O que coube ao dono no que você pagou, e o que ele paga a você. */
+        owed_to_me_cents: number;
+        /** @description O que você já pagou. */
+        paid_cents: number;
+        /** @description O que já pagaram a você. */
+        received_cents: number;
+        /** @description Veio de ciclos anteriores. */
+        carried_in_cents: number;
+        /** @description Passou para um ciclo seguinte. */
+        carried_out_cents: number;
+        /** @description `owed − owed_to_me − paid + received + carried_in − carried_out`. Positivo: você deve. */
+        balance_cents: number;
+      }[];
+      /** @description Só com `cycle_id`, por data. */
+      items?: {
+        /**
+         * @description `share`: a sua parte numa compra. `paid_by_me`: compra que você pagou, pela parte do dono. `charge`: algo que você paga a ele. `credit`: algo que ele paga a você. `payment`: pagamento entre vocês. `carried_in` e `carried_out`: saldo que veio de outro ciclo ou passou para ele.
+         * @enum {string}
+         */
+        kind:
+          'carried_in' | 'share' | 'paid_by_me' | 'charge' | 'credit' | 'payment' | 'carried_out';
+        /** @description `null` no saldo que veio ou passou. */
+        occurred_on: string | null;
+        /** @description No saldo que veio ou passou, o nome do outro ciclo. `null` em `payment`. */
+        description: string | null;
+        /** @description Só a sua parte, com o efeito no saldo: positivo aumenta o que você deve, negativo diminui. */
+        amount_cents: number;
+        /** @description `charge` ou `credit` já pago: não conta mais no saldo. `payment` vem sempre `true`. */
+        is_paid: boolean;
+        /** @description Número da parcela; `null` quando não é prestação. */
+        installment_number: number | null;
+        installments_count: number | null;
+      }[];
+    };
     /** @description Todos os registros do espaço, um array por tabela, com os nomes das colunas do banco. Inclui arquivados (`archived_at`) e excluídos (`deleted_at`). Valores em centavos. */
     WorkspaceExportInput: {
       /** @description Versão do formato deste arquivo. */
@@ -12496,6 +13774,125 @@ export interface components {
       }[];
     };
     /**
+     * @description Convite para o espaço, à espera de resposta.
+     * @example {
+     *       "id": "5d1f8a2b-6c7e-4f90-8a1b-2c3d4e5f6a7b",
+     *       "email": "bia@exemplo.com",
+     *       "access": "editor",
+     *       "person": {
+     *         "id": "a1000000-0000-4000-8000-000000000002",
+     *         "name": "Bia"
+     *       },
+     *       "invited_by": {
+     *         "user_id": "9b2f6c1e-3a4d-4e5f-8a6b-7c8d9e0f1a2b",
+     *         "name": "Ana"
+     *       },
+     *       "created_at": "2026-12-27T12:00:00.000Z",
+     *       "expires_at": "2027-01-03T12:00:00.000Z",
+     *       "expired": false
+     *     }
+     */
+    InvitationInput: {
+      /** Format: uuid */
+      id: string;
+      email: string;
+      /**
+       * @description `editor`: o espaço inteiro, e lança. `viewer`: o espaço inteiro, sem alterar. `person`: só o que a pessoa deve.
+       * @enum {string}
+       */
+      access: 'editor' | 'viewer' | 'person';
+      /** @description Cadastro que fica ligado a quem aceitar. */
+      person: {
+        /** Format: uuid */
+        id: string;
+        name: string;
+      } | null;
+      invited_by: {
+        /** Format: uuid */
+        user_id: string;
+        name: string;
+      };
+      /** Format: date-time */
+      created_at: string;
+      /** Format: date-time */
+      expires_at: string;
+      /** @description Venceu sem resposta: convide de novo. */
+      expired: boolean;
+    };
+    /** @description Convites sem resposta, vencidos também. */
+    InvitationListInput: {
+      /** @description Do mais novo ao mais antigo. */
+      items: components['schemas']['InvitationInput'][];
+    };
+    /**
+     * @example {
+     *       "email": "mae@exemplo.com",
+     *       "access": "person",
+     *       "person_id": "a1000000-0000-4000-8000-000000000003"
+     *     }
+     */
+    CreateInvitationInput: {
+      /** Format: uuid */
+      id?: string;
+      /** @example ana@exemplo.com */
+      email: string;
+      /**
+       * @description `editor`: o espaço inteiro, e lança. `viewer`: o espaço inteiro, sem alterar. `person`: só o que a pessoa deve.
+       * @enum {string}
+       */
+      access: 'editor' | 'viewer' | 'person';
+      /**
+       * Format: uuid
+       * @description Cadastro da pessoa no espaço. Obrigatório em `person`, opcional nos outros.
+       */
+      person_id?: string;
+    };
+    /**
+     * @description O que o convite oferece, para quem abriu o link.
+     * @example {
+     *       "inviter_name": "Ana",
+     *       "workspace_name": "Casa",
+     *       "email": "bia@exemplo.com",
+     *       "access": "editor",
+     *       "expires_at": "2027-01-03T12:00:00.000Z",
+     *       "has_account": false
+     *     }
+     */
+    InvitationPreviewInput: {
+      /** @description Quem convidou. */
+      inviter_name: string;
+      workspace_name: string;
+      /** @description Só a conta com este e-mail pode aceitar. */
+      email: string;
+      /**
+       * @description `editor`: o espaço inteiro, e lança. `viewer`: o espaço inteiro, sem alterar. `person`: só o que a pessoa deve.
+       * @enum {string}
+       */
+      access: 'editor' | 'viewer' | 'person';
+      /** Format: date-time */
+      expires_at: string;
+      /** @description Já existe conta com este e-mail: entrar, em vez de cadastrar. */
+      has_account: boolean;
+    };
+    /**
+     * @example {
+     *       "access": "editor",
+     *       "workspace_id": "c1000000-0000-4000-8000-000000000001",
+     *       "person_id": null
+     *     }
+     */
+    AcceptedInvitationInput: {
+      /**
+       * @description `editor`: o espaço inteiro, e lança. `viewer`: o espaço inteiro, sem alterar. `person`: só o que a pessoa deve.
+       * @enum {string}
+       */
+      access: 'editor' | 'viewer' | 'person';
+      /** @description Espaço em que a pessoa entrou. `null` em `person`: o espaço continua fechado a ela. */
+      workspace_id: string | null;
+      /** @description Cadastro ligado a ela. */
+      person_id: string | null;
+    };
+    /**
      * @description Receitas, despesas e gastos por categoria de vários ciclos.
      * @example {
      *       "share": "mine",
@@ -12570,12 +13967,13 @@ export interface components {
       }[];
     };
     /**
-     * @description Workspace não arquivado em que o usuário é membro, com o papel dele.
+     * @description Workspace em que o usuário é membro, com o papel dele.
      * @example {
      *       "id": "4c1d2e3f-5a6b-4c7d-8e9f-0a1b2c3d4e5f",
      *       "name": "Minhas finanças",
      *       "currency": "BRL",
-     *       "role": "owner"
+     *       "role": "owner",
+     *       "archived_at": null
      *     }
      */
     WorkspaceMembershipInput: {
@@ -12589,6 +13987,8 @@ export interface components {
        * @enum {string}
        */
       role: 'owner' | 'editor' | 'viewer';
+      /** @description Quando foi arquivado, e daí em diante só leitura. `null` se está ativo. */
+      archived_at: string | null;
     };
     /**
      * @description Usuário logado e os workspaces dele.
@@ -12605,7 +14005,8 @@ export interface components {
      *           "id": "4c1d2e3f-5a6b-4c7d-8e9f-0a1b2c3d4e5f",
      *           "name": "Minhas finanças",
      *           "currency": "BRL",
-     *           "role": "owner"
+     *           "role": "owner",
+     *           "archived_at": null
      *         }
      *       ],
      *       "default_workspace_id": "4c1d2e3f-5a6b-4c7d-8e9f-0a1b2c3d4e5f"
@@ -12624,8 +14025,71 @@ export interface components {
       is_demo: boolean;
       /** @description Workspaces não arquivados em que o usuário é membro, do mais antigo ao mais novo. */
       workspaces: components['schemas']['WorkspaceMembershipInput'][];
-      /** @description Primeiro workspace da lista em que o usuário é owner (no MVP, o pessoal). `null` se não houver nenhum. */
+      /** @description O espaço que abre primeiro: o escolhido em `PATCH /v1/me`. Sem escolha, ou se ele foi arquivado ou ficou inacessível, o mais antigo em que o usuário é owner e, sem nenhum, o mais antigo da lista. `null` se a lista está vazia. */
       default_workspace_id: string | null;
+    };
+    /**
+     * @description Quem participa do espaço, com o papel.
+     * @example {
+     *       "user_id": "9b2f6c1e-3a4d-4e5f-8a6b-7c8d9e0f1a2b",
+     *       "name": "Ana",
+     *       "email": "ana@exemplo.com",
+     *       "role": "owner",
+     *       "joined_at": "2026-12-15T12:00:00.000Z",
+     *       "person": null
+     *     }
+     */
+    MemberInput: {
+      /** Format: uuid */
+      user_id: string;
+      name: string;
+      /** @description Só para o owner. `null` para os outros. */
+      email: string | null;
+      /** @enum {string} */
+      role: 'owner' | 'editor' | 'viewer';
+      /**
+       * Format: date-time
+       * @description Desde quando participa.
+       */
+      joined_at: string;
+      /** @description Cadastro do espaço ligado a este membro, se houver. */
+      person: {
+        /** Format: uuid */
+        id: string;
+        name: string;
+      } | null;
+    };
+    /** @description Pessoa do cadastro que usa o app e só vê o que deve. */
+    GuestInput: {
+      /** Format: uuid */
+      user_id: string;
+      name: string;
+      /** @description Só para o owner. `null` para os outros. */
+      email: string | null;
+      person: {
+        /** Format: uuid */
+        id: string;
+        name: string;
+      };
+    };
+    /** @description Quem tem acesso ao espaço. */
+    MemberListInput: {
+      /** @description Do mais antigo ao mais novo no espaço. */
+      items: components['schemas']['MemberInput'][];
+      /** @description Quem aceitou um convite `person`: não é membro e só vê o que deve. */
+      guests: components['schemas']['GuestInput'][];
+    };
+    /**
+     * @example {
+     *       "role": "viewer"
+     *     }
+     */
+    UpdateMemberInput: {
+      /**
+       * @description Papel novo.
+       * @enum {string}
+       */
+      role: 'owner' | 'editor' | 'viewer';
     };
     /**
      * @description Pedido de acesso de um agente de IA, à espera da resposta da pessoa.
@@ -13550,13 +15014,14 @@ export interface components {
      *           "id": "4c1d2e3f-5a6b-4c7d-8e9f-0a1b2c3d4e5f",
      *           "name": "Minhas finanças",
      *           "currency": "BRL",
-     *           "role": "owner"
+     *           "role": "owner",
+     *           "archived_at": null
      *         }
      *       ]
      *     }
      */
     WorkspaceListInput: {
-      /** @description Workspaces não arquivados em que o usuário é membro, do mais antigo ao mais novo. */
+      /** @description Workspaces em que o usuário é membro, do mais antigo ao mais novo. Os arquivados só vêm com `include_archived=true`. */
       items: components['schemas']['WorkspaceMembershipInput'][];
     };
     /**
@@ -13566,11 +15031,13 @@ export interface components {
      *       "name": "Minhas finanças",
      *       "currency": "BRL",
      *       "role": "owner",
+     *       "archived_at": null,
      *       "created_at": "2026-12-15T12:00:00Z",
      *       "accounts_count": 6,
      *       "people_count": 3,
      *       "cycles_count": 4,
-     *       "open_cycle_id": "e4000000-0000-4000-8000-000000000001"
+     *       "open_cycle_id": "e4000000-0000-4000-8000-000000000001",
+     *       "self_person_name": "Ana"
      *     }
      */
     WorkspaceDetailInput: {
@@ -13584,6 +15051,8 @@ export interface components {
        * @enum {string}
        */
       role: 'owner' | 'editor' | 'viewer';
+      /** @description Quando foi arquivado, e daí em diante só leitura. `null` se está ativo. */
+      archived_at: string | null;
       /**
        * Format: date-time
        * @description Quando o workspace foi criado.
@@ -13597,16 +15066,40 @@ export interface components {
       cycles_count: number;
       /** @description Ciclo atual (`status = open`), no máximo um por workspace. `null` se não houver. */
       open_cycle_id: string | null;
+      /** @description A pessoa "eu" do espaço: "minha parte" é sempre a dela, mesmo que outro membro veja. */
+      self_person_name: string | null;
     };
     /**
-     * @description Renomeia o workspace. A moeda (`currency`) não é editável no MVP: mandar o campo dá `400`.
+     * @example {
+     *       "name": "Casa"
+     *     }
+     */
+    CreateWorkspaceInput: {
+      /**
+       * Format: uuid
+       * @description UUID gerado pelo cliente. Repetido: `409 DUPLICATE_ID`.
+       */
+      id?: string;
+      /** @description Nome do espaço, sem espaços nas pontas (são removidos). */
+      name: string;
+    };
+    /**
+     * @description Renomeia ou restaura o workspace. A moeda (`currency`) não é editável: mandar o campo dá `400`.
      * @example {
      *       "name": "Finanças da casa"
+     *     }
+     * @example {
+     *       "archived": false
      *     }
      */
     UpdateWorkspaceInput: {
       /** @description Nome novo do workspace, sem espaços nas pontas (são removidos). */
-      name: string;
+      name?: string;
+      /**
+       * @description `false` restaura um espaço arquivado.
+       * @constant
+       */
+      archived?: false;
     };
     /**
      * @description Erro no formato único da API.
@@ -13641,11 +15134,15 @@ export interface components {
           | 'DEMO_ACCOUNT'
           | 'REGISTRATION_NOT_ALLOWED'
           | 'WORKSPACE_NOT_FOUND'
+          | 'WORKSPACE_ARCHIVED'
+          | 'LAST_WORKSPACE'
           | 'NOT_FOUND'
           | 'DUPLICATE_ID'
           | 'DUPLICATE_NAME'
           | 'DUPLICATE_CODE'
           | 'EMAIL_TAKEN'
+          | 'ALREADY_MEMBER'
+          | 'INVITATION_EMAIL_MISMATCH'
           | 'LAST_OWNER'
           | 'OPEN_CYCLE_EXISTS'
           | 'CYCLE_OVERLAP'
@@ -13949,10 +15446,11 @@ export interface components {
         | 'budget_closures'
         | 'goals'
         | 'goal_cycle_plans'
-        | 'goal_movements';
+        | 'goal_movements'
+        | 'workspace_members';
       /**
        * Format: uuid
-       * @description O item alterado. Nas tabelas sem `id` próprio, o item a que a linha pertence: o lançamento, o parcelamento ou o recorrente nas partes, a pessoa no combinado, a categoria no orçamento encerrado e a reserva no aporte.
+       * @description O item alterado. Nas tabelas sem `id` próprio, o item a que a linha pertence: o lançamento, o parcelamento ou o recorrente nas partes, a pessoa no combinado, a categoria no orçamento encerrado, a reserva no aporte e o usuário nos membros.
        */
       row_id: string;
       /** @enum {string} */
@@ -14098,7 +15596,7 @@ export interface components {
       /** @description Validade do access token, em segundos. */
       expires_in: number;
       user: components['schemas']['User'];
-      /** @description Primeiro workspace não arquivado em que o usuário é owner (no MVP, o único). `null` se não houver nenhum. */
+      /** @description O espaço que abre primeiro, pela mesma regra de `GET /v1/me`. `null` se não houver nenhum. */
       default_workspace_id: string | null;
     };
     /**
@@ -15610,6 +17108,140 @@ export interface components {
       /** @description Ajustes que valem só neste ciclo: combinados com pessoas, orçamentos próprios ou encerrados e datas ou valores mudados. */
       adjustments_count: number;
     };
+    /** @description O que há entre você e o dono de um espaço. */
+    Debt: {
+      /**
+       * Format: uuid
+       * @description O cadastro ligado a você. Use em `GET /v1/debts/{personId}`.
+       */
+      person_id: string;
+      /** @description Com quem é a conta. */
+      owner_name: string;
+      workspace_name: string;
+      /** @description Saldo de todos os ciclos. Positivo: você deve. Negativo: devem a você. */
+      total_balance_cents: number;
+      /** @description O ciclo aberto, com o saldo só dele. `null` se não há ciclo aberto. */
+      current_cycle: {
+        /** Format: uuid */
+        cycle_id: string;
+        label: string;
+        balance_cents: number;
+      } | null;
+    };
+    /**
+     * @example {
+     *       "items": [
+     *         {
+     *           "person_id": "a1000000-0000-4000-8000-000000000003",
+     *           "owner_name": "Ana",
+     *           "workspace_name": "Minhas finanças",
+     *           "total_balance_cents": 140000,
+     *           "current_cycle": {
+     *             "cycle_id": "e4000000-0000-4000-8000-000000000001",
+     *             "label": "dez-26-jan-27",
+     *             "balance_cents": 90000
+     *           }
+     *         }
+     *       ]
+     *     }
+     */
+    DebtList: {
+      /** @description Uma por espaço, por nome. */
+      items: components['schemas']['Debt'][];
+    };
+    /**
+     * @description O que você deve a uma pessoa, ciclo a ciclo.
+     * @example {
+     *       "person_id": "a1000000-0000-4000-8000-000000000003",
+     *       "owner_name": "Ana",
+     *       "workspace_name": "Minhas finanças",
+     *       "total_balance_cents": 140000,
+     *       "cycles": [
+     *         {
+     *           "cycle_id": "e4000000-0000-4000-8000-000000000001",
+     *           "label": "dez-26-jan-27",
+     *           "reference_month": "2026-12-01",
+     *           "status": "open",
+     *           "owed_cents": 110000,
+     *           "owed_to_me_cents": 0,
+     *           "paid_cents": 20000,
+     *           "received_cents": 0,
+     *           "carried_in_cents": 50000,
+     *           "carried_out_cents": 0,
+     *           "balance_cents": 140000
+     *         }
+     *       ],
+     *       "items": [
+     *         {
+     *           "kind": "share",
+     *           "occurred_on": "2026-12-12",
+     *           "description": "Geladeira",
+     *           "amount_cents": 110000,
+     *           "is_paid": false,
+     *           "installment_number": 3,
+     *           "installments_count": 12
+     *         }
+     *       ]
+     *     }
+     */
+    DebtDetail: {
+      /**
+       * Format: uuid
+       * @description O cadastro ligado a você. Use em `GET /v1/debts/{personId}`.
+       */
+      person_id: string;
+      /** @description Com quem é a conta. */
+      owner_name: string;
+      workspace_name: string;
+      /** @description Saldo de todos os ciclos. Positivo: você deve. Negativo: devem a você. */
+      total_balance_cents: number;
+      /** @description Os ciclos com algo seu, do mais recente ao mais antigo. */
+      cycles: {
+        /** Format: uuid */
+        cycle_id: string;
+        label: string;
+        reference_month: string;
+        /**
+         * @description `planned` (ciclo futuro em simulação, ou fechado que foi reaberto), `open` (o ciclo atual, no máximo um por workspace) ou `closed` (somente leitura).
+         * @enum {string}
+         */
+        status: 'planned' | 'open' | 'closed';
+        /** @description O que coube a você no ciclo. */
+        owed_cents: number;
+        /** @description O que coube ao dono no que você pagou, e o que ele paga a você. */
+        owed_to_me_cents: number;
+        /** @description O que você já pagou. */
+        paid_cents: number;
+        /** @description O que já pagaram a você. */
+        received_cents: number;
+        /** @description Veio de ciclos anteriores. */
+        carried_in_cents: number;
+        /** @description Passou para um ciclo seguinte. */
+        carried_out_cents: number;
+        /** @description `owed − owed_to_me − paid + received + carried_in − carried_out`. Positivo: você deve. */
+        balance_cents: number;
+      }[];
+      /** @description Só com `cycle_id`, por data. */
+      items?: {
+        /**
+         * @description `share`: a sua parte numa compra. `paid_by_me`: compra que você pagou, pela parte do dono. `charge`: algo que você paga a ele. `credit`: algo que ele paga a você. `payment`: pagamento entre vocês. `carried_in` e `carried_out`: saldo que veio de outro ciclo ou passou para ele.
+         * @enum {string}
+         */
+        kind:
+          'carried_in' | 'share' | 'paid_by_me' | 'charge' | 'credit' | 'payment' | 'carried_out';
+        /** @description `null` no saldo que veio ou passou. */
+        occurred_on: string | null;
+        /** @description No saldo que veio ou passou, o nome do outro ciclo. `null` em `payment`. */
+        description: string | null;
+        /** @description Só a sua parte, com o efeito no saldo: positivo aumenta o que você deve, negativo diminui. */
+        amount_cents: number;
+        /** @description `charge` ou `credit` já pago: não conta mais no saldo. `payment` vem sempre `true`. */
+        is_paid: boolean;
+        /** @description Número da parcela; `null` quando não é prestação. */
+        installment_number: number | null;
+        installments_count: number | null;
+      }[];
+    };
     /** @description Todos os registros do espaço, um array por tabela, com os nomes das colunas do banco. Inclui arquivados (`archived_at`) e excluídos (`deleted_at`). Valores em centavos. */
     WorkspaceExport: {
       /** @description Versão do formato deste arquivo. */
@@ -16854,6 +18486,128 @@ export interface components {
       }[];
     };
     /**
+     * @description Convite para o espaço, à espera de resposta.
+     * @example {
+     *       "id": "5d1f8a2b-6c7e-4f90-8a1b-2c3d4e5f6a7b",
+     *       "email": "bia@exemplo.com",
+     *       "access": "editor",
+     *       "person": {
+     *         "id": "a1000000-0000-4000-8000-000000000002",
+     *         "name": "Bia"
+     *       },
+     *       "invited_by": {
+     *         "user_id": "9b2f6c1e-3a4d-4e5f-8a6b-7c8d9e0f1a2b",
+     *         "name": "Ana"
+     *       },
+     *       "created_at": "2026-12-27T12:00:00.000Z",
+     *       "expires_at": "2027-01-03T12:00:00.000Z",
+     *       "expired": false
+     *     }
+     */
+    Invitation: {
+      /** Format: uuid */
+      id: string;
+      email: string;
+      /**
+       * @description `editor`: o espaço inteiro, e lança. `viewer`: o espaço inteiro, sem alterar. `person`: só o que a pessoa deve.
+       * @enum {string}
+       */
+      access: 'editor' | 'viewer' | 'person';
+      /** @description Cadastro que fica ligado a quem aceitar. */
+      person: {
+        /** Format: uuid */
+        id: string;
+        name: string;
+      } | null;
+      invited_by: {
+        /** Format: uuid */
+        user_id: string;
+        name: string;
+      };
+      /** Format: date-time */
+      created_at: string;
+      /** Format: date-time */
+      expires_at: string;
+      /** @description Venceu sem resposta: convide de novo. */
+      expired: boolean;
+    };
+    /** @description Convites sem resposta, vencidos também. */
+    InvitationList: {
+      /** @description Do mais novo ao mais antigo. */
+      items: components['schemas']['Invitation'][];
+    };
+    /**
+     * @example {
+     *       "email": "mae@exemplo.com",
+     *       "access": "person",
+     *       "person_id": "a1000000-0000-4000-8000-000000000003"
+     *     }
+     */
+    CreateInvitation: {
+      /** Format: uuid */
+      id?: string;
+      /**
+       * Format: email
+       * @example ana@exemplo.com
+       */
+      email: string;
+      /**
+       * @description `editor`: o espaço inteiro, e lança. `viewer`: o espaço inteiro, sem alterar. `person`: só o que a pessoa deve.
+       * @enum {string}
+       */
+      access: 'editor' | 'viewer' | 'person';
+      /**
+       * Format: uuid
+       * @description Cadastro da pessoa no espaço. Obrigatório em `person`, opcional nos outros.
+       */
+      person_id?: string;
+    };
+    /**
+     * @description O que o convite oferece, para quem abriu o link.
+     * @example {
+     *       "inviter_name": "Ana",
+     *       "workspace_name": "Casa",
+     *       "email": "bia@exemplo.com",
+     *       "access": "editor",
+     *       "expires_at": "2027-01-03T12:00:00.000Z",
+     *       "has_account": false
+     *     }
+     */
+    InvitationPreview: {
+      /** @description Quem convidou. */
+      inviter_name: string;
+      workspace_name: string;
+      /** @description Só a conta com este e-mail pode aceitar. */
+      email: string;
+      /**
+       * @description `editor`: o espaço inteiro, e lança. `viewer`: o espaço inteiro, sem alterar. `person`: só o que a pessoa deve.
+       * @enum {string}
+       */
+      access: 'editor' | 'viewer' | 'person';
+      /** Format: date-time */
+      expires_at: string;
+      /** @description Já existe conta com este e-mail: entrar, em vez de cadastrar. */
+      has_account: boolean;
+    };
+    /**
+     * @example {
+     *       "access": "editor",
+     *       "workspace_id": "c1000000-0000-4000-8000-000000000001",
+     *       "person_id": null
+     *     }
+     */
+    AcceptedInvitation: {
+      /**
+       * @description `editor`: o espaço inteiro, e lança. `viewer`: o espaço inteiro, sem alterar. `person`: só o que a pessoa deve.
+       * @enum {string}
+       */
+      access: 'editor' | 'viewer' | 'person';
+      /** @description Espaço em que a pessoa entrou. `null` em `person`: o espaço continua fechado a ela. */
+      workspace_id: string | null;
+      /** @description Cadastro ligado a ela. */
+      person_id: string | null;
+    };
+    /**
      * @description Receitas, despesas e gastos por categoria de vários ciclos.
      * @example {
      *       "share": "mine",
@@ -16928,12 +18682,13 @@ export interface components {
       }[];
     };
     /**
-     * @description Workspace não arquivado em que o usuário é membro, com o papel dele.
+     * @description Workspace em que o usuário é membro, com o papel dele.
      * @example {
      *       "id": "4c1d2e3f-5a6b-4c7d-8e9f-0a1b2c3d4e5f",
      *       "name": "Minhas finanças",
      *       "currency": "BRL",
-     *       "role": "owner"
+     *       "role": "owner",
+     *       "archived_at": null
      *     }
      */
     WorkspaceMembership: {
@@ -16947,6 +18702,8 @@ export interface components {
        * @enum {string}
        */
       role: 'owner' | 'editor' | 'viewer';
+      /** @description Quando foi arquivado, e daí em diante só leitura. `null` se está ativo. */
+      archived_at: string | null;
     };
     /**
      * @description Usuário logado e os workspaces dele.
@@ -16963,7 +18720,8 @@ export interface components {
      *           "id": "4c1d2e3f-5a6b-4c7d-8e9f-0a1b2c3d4e5f",
      *           "name": "Minhas finanças",
      *           "currency": "BRL",
-     *           "role": "owner"
+     *           "role": "owner",
+     *           "archived_at": null
      *         }
      *       ],
      *       "default_workspace_id": "4c1d2e3f-5a6b-4c7d-8e9f-0a1b2c3d4e5f"
@@ -16982,8 +18740,71 @@ export interface components {
       is_demo: boolean;
       /** @description Workspaces não arquivados em que o usuário é membro, do mais antigo ao mais novo. */
       workspaces: components['schemas']['WorkspaceMembership'][];
-      /** @description Primeiro workspace da lista em que o usuário é owner (no MVP, o pessoal). `null` se não houver nenhum. */
+      /** @description O espaço que abre primeiro: o escolhido em `PATCH /v1/me`. Sem escolha, ou se ele foi arquivado ou ficou inacessível, o mais antigo em que o usuário é owner e, sem nenhum, o mais antigo da lista. `null` se a lista está vazia. */
       default_workspace_id: string | null;
+    };
+    /**
+     * @description Quem participa do espaço, com o papel.
+     * @example {
+     *       "user_id": "9b2f6c1e-3a4d-4e5f-8a6b-7c8d9e0f1a2b",
+     *       "name": "Ana",
+     *       "email": "ana@exemplo.com",
+     *       "role": "owner",
+     *       "joined_at": "2026-12-15T12:00:00.000Z",
+     *       "person": null
+     *     }
+     */
+    Member: {
+      /** Format: uuid */
+      user_id: string;
+      name: string;
+      /** @description Só para o owner. `null` para os outros. */
+      email: string | null;
+      /** @enum {string} */
+      role: 'owner' | 'editor' | 'viewer';
+      /**
+       * Format: date-time
+       * @description Desde quando participa.
+       */
+      joined_at: string;
+      /** @description Cadastro do espaço ligado a este membro, se houver. */
+      person: {
+        /** Format: uuid */
+        id: string;
+        name: string;
+      } | null;
+    };
+    /** @description Pessoa do cadastro que usa o app e só vê o que deve. */
+    Guest: {
+      /** Format: uuid */
+      user_id: string;
+      name: string;
+      /** @description Só para o owner. `null` para os outros. */
+      email: string | null;
+      person: {
+        /** Format: uuid */
+        id: string;
+        name: string;
+      };
+    };
+    /** @description Quem tem acesso ao espaço. */
+    MemberList: {
+      /** @description Do mais antigo ao mais novo no espaço. */
+      items: components['schemas']['Member'][];
+      /** @description Quem aceitou um convite `person`: não é membro e só vê o que deve. */
+      guests: components['schemas']['Guest'][];
+    };
+    /**
+     * @example {
+     *       "role": "viewer"
+     *     }
+     */
+    UpdateMember: {
+      /**
+       * @description Papel novo.
+       * @enum {string}
+       */
+      role: 'owner' | 'editor' | 'viewer';
     };
     /**
      * @description Pedido de acesso de um agente de IA, à espera da resposta da pessoa.
@@ -17908,13 +19729,14 @@ export interface components {
      *           "id": "4c1d2e3f-5a6b-4c7d-8e9f-0a1b2c3d4e5f",
      *           "name": "Minhas finanças",
      *           "currency": "BRL",
-     *           "role": "owner"
+     *           "role": "owner",
+     *           "archived_at": null
      *         }
      *       ]
      *     }
      */
     WorkspaceList: {
-      /** @description Workspaces não arquivados em que o usuário é membro, do mais antigo ao mais novo. */
+      /** @description Workspaces em que o usuário é membro, do mais antigo ao mais novo. Os arquivados só vêm com `include_archived=true`. */
       items: components['schemas']['WorkspaceMembership'][];
     };
     /**
@@ -17924,11 +19746,13 @@ export interface components {
      *       "name": "Minhas finanças",
      *       "currency": "BRL",
      *       "role": "owner",
+     *       "archived_at": null,
      *       "created_at": "2026-12-15T12:00:00Z",
      *       "accounts_count": 6,
      *       "people_count": 3,
      *       "cycles_count": 4,
-     *       "open_cycle_id": "e4000000-0000-4000-8000-000000000001"
+     *       "open_cycle_id": "e4000000-0000-4000-8000-000000000001",
+     *       "self_person_name": "Ana"
      *     }
      */
     WorkspaceDetail: {
@@ -17942,6 +19766,8 @@ export interface components {
        * @enum {string}
        */
       role: 'owner' | 'editor' | 'viewer';
+      /** @description Quando foi arquivado, e daí em diante só leitura. `null` se está ativo. */
+      archived_at: string | null;
       /**
        * Format: date-time
        * @description Quando o workspace foi criado.
@@ -17955,16 +19781,40 @@ export interface components {
       cycles_count: number;
       /** @description Ciclo atual (`status = open`), no máximo um por workspace. `null` se não houver. */
       open_cycle_id: string | null;
+      /** @description A pessoa "eu" do espaço: "minha parte" é sempre a dela, mesmo que outro membro veja. */
+      self_person_name: string | null;
     };
     /**
-     * @description Renomeia o workspace. A moeda (`currency`) não é editável no MVP: mandar o campo dá `400`.
+     * @example {
+     *       "name": "Casa"
+     *     }
+     */
+    CreateWorkspace: {
+      /**
+       * Format: uuid
+       * @description UUID gerado pelo cliente. Repetido: `409 DUPLICATE_ID`.
+       */
+      id?: string;
+      /** @description Nome do espaço, sem espaços nas pontas (são removidos). */
+      name: string;
+    };
+    /**
+     * @description Renomeia ou restaura o workspace. A moeda (`currency`) não é editável: mandar o campo dá `400`.
      * @example {
      *       "name": "Finanças da casa"
+     *     }
+     * @example {
+     *       "archived": false
      *     }
      */
     UpdateWorkspace: {
       /** @description Nome novo do workspace, sem espaços nas pontas (são removidos). */
-      name: string;
+      name?: string;
+      /**
+       * @description `false` restaura um espaço arquivado.
+       * @constant
+       */
+      archived?: false;
     };
   };
   responses: never;

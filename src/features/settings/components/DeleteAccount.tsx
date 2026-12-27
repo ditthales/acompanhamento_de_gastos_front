@@ -122,7 +122,7 @@ function DeleteForm({
           <List.Item>{t('settings.delete.now')}</List.Item>
           <List.Item>{t('settings.delete.later')}</List.Item>
         </List>
-        <Can role="owner">
+        <Can role="owner" evenArchived>
           <Stack gap="xs">
             <Text size="sm">{t('settings.delete.exportFirst')}</Text>
             <ExportData compact />

@@ -17,6 +17,10 @@ import { UserMenu } from '@/app/UserMenu';
 import { toast } from '@/components/Toast';
 import { useCan } from '@/features/auth/guards';
 import { useSession } from '@/features/auth/session';
+import {
+  useShowsSwitcher,
+  WorkspaceSwitcher,
+} from '@/features/workspace/components/WorkspaceSwitcher';
 import { t } from '@/i18n/pt-BR';
 import classes from '../components/Onboarding.module.css';
 import { useOnboardingProgress } from '../hooks/useOnboardingProgress';
@@ -74,10 +78,11 @@ export function WelcomePage() {
 
 function WelcomeFlow({ counts, cyclesCount }: { counts: StepCounts; cyclesCount: number }) {
   const navigate = useNavigate();
-  const { user } = useSession();
+  const { user, workspaceId } = useSession();
+  const showsSwitcher = useShowsSwitcher();
   // Decidido ao abrir: o ciclo criado no último passo navega sozinho para o painel dele.
   const [hadCycles] = useState(cyclesCount > 0);
-  const [skipped, setSkipped] = useState(readSkipped);
+  const [skipped, setSkipped] = useState(() => readSkipped(workspaceId));
   // Ao abrir ou recarregar, o primeiro passo vazio; depois, só muda quando o usuário avança.
   const [current, setCurrent] = useState<StepId>(() => firstPending(counts, skipped));
   const titleRef = useRef<HTMLHeadingElement>(null);
@@ -100,7 +105,7 @@ function WelcomeFlow({ counts, cyclesCount }: { counts: StepCounts; cyclesCount:
   const skip = () => {
     const next = [...new Set([...skipped, current])];
     setSkipped(next);
-    writeSkipped(next);
+    writeSkipped(workspaceId, next);
     go(steps[index + 1]!);
   };
   const later = () => {
@@ -149,9 +154,16 @@ function WelcomeFlow({ counts, cyclesCount }: { counts: StepCounts; cyclesCount:
   return (
     <>
       <header className={classes.header}>
-        <Text fw={700} inherit>
-          {t('app.name')}
-        </Text>
+        {/* Um espaço novo começa aqui (FE-140): o seletor é o caminho de volta para os outros. */}
+        {showsSwitcher ? (
+          <div style={{ minWidth: 0 }}>
+            <WorkspaceSwitcher />
+          </div>
+        ) : (
+          <Text fw={700} inherit>
+            {t('app.name')}
+          </Text>
+        )}
         <Group gap="xs" wrap="nowrap" style={{ flexShrink: 0 }}>
           <Button variant="subtle" color="gray" px="xs" onClick={later}>
             {t('onboarding.later')}

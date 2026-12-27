@@ -160,7 +160,7 @@ describe('Quem pagou a despesa (FE-081)', () => {
     expect(bodies[0]).not.toHaveProperty('account_id');
     expect(bodies[0]).not.toHaveProperty('settled');
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
-    expect(readPreference(`last-account:${SEED.user}`)).toBeNull();
+    expect(readPreference(`last-account:${SEED.user}:${SEED_WS}`)).toBeNull();
 
     const [balance] = personCycleBalances(SEED_WS, { personId: partner, cycleId: open });
     expect(balance).toMatchObject({ i_owe_cents: 40000, balance_cents: 9600 - 40000 });

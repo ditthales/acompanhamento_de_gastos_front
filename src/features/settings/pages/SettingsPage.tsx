@@ -16,9 +16,11 @@ import { SignOutEverywhere } from '../components/SignOutEverywhere';
 import { WorkspaceForm } from '../components/WorkspaceForm';
 import { useMe } from '../hooks/useMe';
 import { useWorkspace } from '@/features/workspace/api';
+import { WorkspacesSection } from '@/features/workspace/components/WorkspacesSection';
 
 /**
- * `/configuracoes`: Perfil (nome e fuso, FE-013), Espaço (nome e moeda do workspace, FE-025),
+ * `/configuracoes`: Perfil (nome e fuso, FE-013), Espaço (nome e moeda do workspace, FE-025), Seus
+ * espaços (criar, padrão e arquivar, FE-140),
  * Agentes de IA (FE-122), Senha e Sessões (FE-013), Histórico (FE-130), Seus dados e Excluir a conta
  * (FE-114). Na conta de demonstração, o que é da conta vira uma frase; o que é do espaço continua
  * (FE-148).
@@ -77,7 +79,7 @@ export function SettingsPage() {
     // `key`: se o nome ou o papel mudar no servidor, o formulário recomeça com os dados novos.
     space = (
       <WorkspaceForm
-        key={`${workspace.data.name}:${workspace.data.role}`}
+        key={`${workspace.data.name}:${workspace.data.role}:${workspace.data.archived_at ?? ''}`}
         workspace={workspace.data}
       />
     );
@@ -142,6 +144,8 @@ export function SettingsPage() {
         {space}
       </SettingsSection>
 
+      {!isDemo && <WorkspacesSection defaultId={me.data?.default_workspace_id} />}
+
       {!isDemo && (
         <Can role="editor">
           <SettingsSection title={t('agents.title')} description={t('agents.settingsDescription')}>
@@ -175,7 +179,8 @@ export function SettingsPage() {
         </>
       )}
 
-      <Can role="owner">
+      {/* Consultar e levar os dados embora valem num espaço arquivado também. */}
+      <Can role="owner" evenArchived>
         <SettingsSection title={t('audit.title')} description={t('audit.settingsDescription')}>
           <Button
             component={Link}

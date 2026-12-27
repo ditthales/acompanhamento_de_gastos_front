@@ -45,6 +45,8 @@ afterEach(() => {
   notifications.clean();
   server.resetHandlers();
   resetDb();
+  // O espaço da aba (FE-140) não passa de um teste para o outro.
+  sessionStorage.clear();
   window.history.replaceState(null, '', '/');
 });
 afterAll(() => server.close());

@@ -8,6 +8,7 @@ import { ResendVerificationButton } from '@/features/auth/components/ResendVerif
 import type { UpdateMeBody } from '@/features/auth/schemas';
 import type { MeResponse } from '@/features/auth/types';
 import { t } from '@/i18n/pt-BR';
+import { useUnsavedForm } from '@/lib/unsaved';
 import { useUpdateMe } from '../hooks/useUpdateMe';
 import {
   DEFAULT_TIMEZONE,
@@ -44,6 +45,8 @@ export function ProfileForm({
     resolver: zodResolver(profileSchema),
     defaultValues: { display_name: me.display_name, timezone: me.timezone || DEFAULT_TIMEZONE },
   });
+
+  useUnsavedForm(isDirty);
 
   const onSubmit = handleSubmit(async (values) => {
     setFormError(null);

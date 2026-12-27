@@ -15,6 +15,7 @@ import { apiUrl, created, errorResponse, noContent, now, parseBody, tokenFor } f
 export function toSessionUser(user: DbUser): SessionUser {
   const copy: Partial<DbUser> = { ...user };
   delete copy.password;
+  delete copy.default_workspace_id;
   return copy as SessionUser;
 }
 

@@ -15,7 +15,8 @@ type WorkspaceUpdated = components['schemas']['WorkspaceMembership'];
  */
 export function useUpdateWorkspace() {
   const queryClient = useQueryClient();
-  const { workspaceId: ws } = useSession();
+  const session = useSession();
+  const ws = session.workspaceId;
   return useMutation({
     mutationFn: ({ name }: UpdateWorkspaceBody) =>
       api.patch<WorkspaceUpdated>(wsPath(ws!), { name } satisfies UpdateWorkspaceBody),
@@ -23,6 +24,9 @@ export function useUpdateWorkspace() {
       Promise.all([
         queryClient.invalidateQueries({ queryKey: keys.workspace(ws ?? ''), exact: true }),
         queryClient.invalidateQueries({ queryKey: keys.me }),
+        queryClient.invalidateQueries({ queryKey: keys.workspaces }),
+        // O cabeçalho mostra o nome (FE-140). Sem resposta, ele se acerta na próxima abertura.
+        session.reloadWorkspaces().catch(() => undefined),
       ]),
   });
 }

@@ -1,0 +1,72 @@
+/* No computador, ocupa a coluna do menu, no lugar do nome do app; no celular, a linha de cima. */
+.target {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  /* A margem negativa alinha a marca com o conteúdo: sem somá-la, o nome seria cortado à toa. */
+  max-width: calc(100% + 8px);
+  height: 40px;
+  padding: 0 8px;
+  margin-left: -8px;
+  border-radius: var(--mantine-radius-md);
+
+  &:hover,
+  &[data-expanded] {
+    background: var(--mantine-color-default-hover);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--mantine-primary-color-filled);
+    outline-offset: -2px;
+  }
+}
+
+.text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  text-align: left;
+}
+
+.name {
+  overflow: hidden;
+  font-weight: 600;
+  font-size: var(--mantine-font-size-sm);
+  line-height: 1.25;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* O estado do espaço embaixo do nome: "Só leitura" ou "Arquivado". */
+.state {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  line-height: 1.25;
+  color: var(--mantine-color-dimmed);
+}
+
+.chevron {
+  flex-shrink: 0;
+  color: var(--mantine-color-dimmed);
+}
+
+@media (max-width: 62em) {
+  .target {
+    width: calc(100% + 8px);
+    height: 36px;
+  }
+
+  /* Numa linha só: nome e estado lado a lado. */
+  .text {
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .state {
+    flex-shrink: 0;
+  }
+}
