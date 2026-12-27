@@ -3,6 +3,7 @@ import { Link, Navigate, Outlet, useLocation } from 'react-router';
 import { VerifyEmailBanner } from '@/features/auth/components/VerifyEmailBanner';
 import classes from '@/features/debts/components/Debts.module.css';
 import { t } from '@/i18n/pt-BR';
+import { withSafeTop } from './safe-area';
 import { UserMenu } from './UserMenu';
 
 /**
@@ -15,8 +16,8 @@ export function DebtsOnlyLayout() {
   const inDebts = pathname === '/o-que-devo' || pathname.startsWith('/o-que-devo/');
   if (!inDebts && pathname !== '/configuracoes') return <Navigate to="/o-que-devo" replace />;
   return (
-    <AppShell header={{ height: 56 }} padding="md">
-      <AppShell.Header px={{ base: 'xs', sm: 'md' }}>
+    <AppShell header={{ height: withSafeTop(56) }} padding="md">
+      <AppShell.Header>
         <div className={`${classes.header} ${classes.frame}`}>
           <Link to="/o-que-devo" className={classes.home}>
             <Text fw={700} inherit>

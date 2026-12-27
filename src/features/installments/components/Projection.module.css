@@ -4,13 +4,6 @@
  * outras somas de Prestações. Barras numa cor só; a tabela e a lista dos planos que terminam
  * ficam lado a lado no computador e empilhadas no celular.
  */
-.back {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  align-self: flex-start;
-}
-
 .relief {
   padding: var(--mantine-spacing-sm) 0 var(--mantine-spacing-sm) var(--mantine-spacing-lg);
   border-left: 3px solid var(--mantine-color-teal-6);

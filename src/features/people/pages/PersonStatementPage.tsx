@@ -1,12 +1,13 @@
-import { Anchor, Badge, Button, Group, Skeleton, Stack, Switch, Text, Title } from '@mantine/core';
-import { IconArrowLeft, IconCash, IconReceipt, IconSearch, IconUser } from '@tabler/icons-react';
-import { Link, useParams, useSearchParams } from 'react-router';
+import { Badge, Button, Group, Skeleton, Stack, Switch, Text, Title } from '@mantine/core';
+import { IconCash, IconReceipt, IconSearch, IconUser } from '@tabler/icons-react';
+import { useParams, useSearchParams } from 'react-router';
 import { errorMessage, isApiError } from '@/api/errors';
 import { EmptyState } from '@/components/EmptyState';
 import { useCan } from '@/features/auth/guards';
 import { useCycle } from '@/features/cycles/api';
 import { settlementDialogParams } from '@/features/settlements/components/SettlementDialog';
 import { useWorkspace } from '@/features/workspace/api';
+import { BackLink } from '@/components/BackLink';
 import { t } from '@/i18n/pt-BR';
 import { cycleBadge } from '@/lib/dates';
 import { absMoney, balanceDirection, linkedCycles } from '../balance';
@@ -19,15 +20,6 @@ import { usePersonBalances } from '../hooks/usePersonBalances';
 
 /** `?zerados=1` liga "Mostrar ciclos zerados" (na URL, para voltar com ele). */
 const ZERO_PARAM = 'zerados';
-
-function BackLink() {
-  return (
-    <Anchor component={Link} to="/pessoas" size="sm" className={classes.back}>
-      <IconArrowLeft size={16} aria-hidden="true" />
-      {t('people.statement.back')}
-    </Anchor>
-  );
-}
 
 /** "Parceira te deve R$ 682,10", "Você deve R$ 50,00 a Mãe" ou "Você e Mãe estão em dia". */
 function Total({ name, cents }: { name: string; cents: number }) {
@@ -90,7 +82,7 @@ export function PersonStatementPage() {
     const notFound = isApiError(query.error) && query.error.status === 404;
     return (
       <Stack gap="lg">
-        <BackLink />
+        <BackLink to="/pessoas">{t('people.statement.back')}</BackLink>
         {notFound ? (
           <EmptyState
             icon={<IconSearch size={30} stroke={1.5} />}
@@ -131,7 +123,7 @@ export function PersonStatementPage() {
   if (listed?.is_self) {
     return (
       <Stack gap="lg">
-        <BackLink />
+        <BackLink to="/pessoas">{t('people.statement.back')}</BackLink>
         <EmptyState
           icon={<IconUser size={30} stroke={1.5} />}
           title={t('people.statement.self')}
@@ -145,7 +137,7 @@ export function PersonStatementPage() {
   return (
     <Stack gap="xl">
       <Stack gap="sm">
-        <BackLink />
+        <BackLink to="/pessoas">{t('people.statement.back')}</BackLink>
         <Group gap="sm" align="center">
           <Title order={1} size="h2">
             {person.name}

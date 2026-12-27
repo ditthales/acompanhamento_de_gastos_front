@@ -1,12 +1,6 @@
 import { Anchor, Badge, Button, Group, Modal, Skeleton, Stack, Text, Title } from '@mantine/core';
 import { useMediaQuery } from '@mantine/hooks';
-import {
-  IconArrowLeft,
-  IconPencil,
-  IconReceiptOff,
-  IconSearch,
-  IconTrash,
-} from '@tabler/icons-react';
+import { IconPencil, IconReceiptOff, IconSearch, IconTrash } from '@tabler/icons-react';
 import { useMemo, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { errorMessage, isApiError } from '@/api/errors';
@@ -19,6 +13,7 @@ import { useSplitRuleList } from '@/features/split-rules/hooks/useSplitRules';
 import { manualSharesText } from '@/features/split-rules/lib/split-editor';
 import { transactionDialogParams } from '@/features/transactions/components/TransactionDialog';
 import { useWorkspace } from '@/features/workspace/api';
+import { BackLink } from '@/components/BackLink';
 import { t } from '@/i18n/pt-BR';
 import { formatDate, formatMonth } from '@/lib/dates';
 import { installmentLabel } from '@/lib/installments';
@@ -31,20 +26,6 @@ import { amountsText } from '../lib/plan-math';
 import { useInstallmentPlan } from '../hooks/useInstallmentPlan';
 import type { InstallmentPlanDetail } from '../types';
 import classes from './InstallmentPlanPage.module.css';
-
-function BackLink({ income = false }: { income?: boolean }) {
-  return (
-    <Anchor
-      component={Link}
-      to={income ? '/prestacoes?tipo=receber' : '/prestacoes'}
-      size="sm"
-      className={classes.back}
-    >
-      <IconArrowLeft size={16} aria-hidden="true" />
-      {t('installments.detail.back')}
-    </Anchor>
-  );
-}
 
 /** Parcela atual, restantes, saldo e término: os números de `status` (BE-082), só formatados. */
 function Facts({ plan }: { plan: InstallmentPlanDetail }) {
@@ -122,7 +103,7 @@ export function InstallmentPlanPage() {
     const notFound = isApiError(query.error) && query.error.status === 404;
     return (
       <Stack gap="lg">
-        <BackLink />
+        <BackLink to="/prestacoes">{t('installments.detail.back')}</BackLink>
         {notFound ? (
           <EmptyState
             icon={<IconSearch size={30} stroke={1.5} />}
@@ -177,7 +158,9 @@ export function InstallmentPlanPage() {
   return (
     <Stack gap="xl">
       <Stack gap="sm">
-        <BackLink income={income} />
+        <BackLink to={income ? '/prestacoes?tipo=receber' : '/prestacoes'}>
+          {t('installments.detail.back')}
+        </BackLink>
         <Group justify="space-between" align="flex-start" gap="md">
           <Stack gap={6} style={{ flex: '1 1 320px' }}>
             <Group gap="sm" align="center">

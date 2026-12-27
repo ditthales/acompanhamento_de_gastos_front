@@ -606,6 +606,20 @@ Alias `@/` aponta para `src/`.
   `useSettleItem` do checklist: o otimista vale também nas páginas da lista e no detalhe, erro
   reverte e o toast tem "Desfazer". Em cartão não há selo (a coluna fica vazia para alinhar os
   blocos); ciclo fechado ou `viewer` deixam o selo só leitura.
+- **Tela inteira** (FE-151): sem a barra do navegador, o app cuida do que ela fazia.
+  - Nada fixo na borda sem `--safe-top`, `--safe-right`, `--safe-bottom` ou `--safe-left` (`src/app/safe-area.css`),
+    e não o `env()` direto: a faixa de servidor fora do ar e o teclado mudam essas variáveis. Para testar no
+    computador, troque as `--inset-*`.
+  - Tela que não está no menu tem um `BackLink` com a tela mãe. Ele volta no histórico quando a anterior é do app
+    (`src/lib/history-trail.ts`).
+  - Diálogo novo fica na URL, para o gesto de voltar o fechar. Os painéis dos cadastros, que não ficam, usam
+    `BackCloses`.
+  - Com o teclado aberto, o `html` ganha `data-keyboard`: a barra inferior some, e o botão de enviar fica à vista
+    nos diálogos. A tecla de confirmar leva ao próximo campo do formulário (`src/app/keyboard.ts`); para outra
+    tecla, defina `enterKeyHint` no campo.
+  - Arquivo sai sempre por `deliverFile`, nunca por `saveFile` direto: no iPhone em tela cheia, um download comum
+    abre uma visualização sem volta.
+  - `isStandalone()` e `useStandalone()` dizem se o app foi aberto pelo ícone.
 - **Sem zoom no celular** (FE-134, D-023): em tela de toque, a pinça, o toque duplo e o zoom
   automático do iPhone ao focar um campo ficam desligados. São três peças: o `viewport` do
   `index.html` (Android), `src/app/touch.css` (`touch-action` e campos com pelo menos 16px) e

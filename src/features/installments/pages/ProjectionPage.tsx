@@ -1,5 +1,4 @@
 import {
-  Anchor,
   Button,
   Group,
   Input,
@@ -10,11 +9,12 @@ import {
   TextInput,
   Title,
 } from '@mantine/core';
-import { IconArrowLeft, IconChartBar } from '@tabler/icons-react';
+import { IconChartBar } from '@tabler/icons-react';
 import { lazy, Suspense, useState } from 'react';
-import { Link, useSearchParams } from 'react-router';
+import { useSearchParams } from 'react-router';
 import { errorMessage } from '@/api/errors';
 import { EmptyState } from '@/components/EmptyState';
+import { BackLink } from '@/components/BackLink';
 import { t } from '@/i18n/pt-BR';
 import { formatMonth } from '@/lib/dates';
 import { formatMoney } from '@/lib/money';
@@ -181,10 +181,7 @@ export function ProjectionPage() {
   return (
     <Stack gap="lg">
       <Stack gap="sm">
-        <Anchor component={Link} to="/prestacoes" size="sm" className={classes.back}>
-          <IconArrowLeft size={16} aria-hidden="true" />
-          {t('projection.back')}
-        </Anchor>
+        <BackLink to="/prestacoes">{t('projection.back')}</BackLink>
         <Title order={1} size="h2">
           {t('projection.title')}
         </Title>

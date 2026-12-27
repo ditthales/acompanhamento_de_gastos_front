@@ -8,6 +8,7 @@ import { useAccountList } from '@/features/accounts/hooks/useAccounts';
 import { useCategoryList } from '@/features/categories/hooks/useCategories';
 import { useAllCycles } from '@/features/cycles/api';
 import { usePeopleList } from '@/features/people/hooks/usePeople';
+import { BackLink } from '@/components/BackLink';
 import { t } from '@/i18n/pt-BR';
 import { cycleBadge, formatDate } from '@/lib/dates';
 import { FlowTotal, flowOf } from '../components/FlowTotal';
@@ -186,9 +187,12 @@ export function SearchPage() {
 
   return (
     <Stack gap="md">
-      <Title order={1} size="h2">
-        {t('search.title')}
-      </Title>
+      <Stack gap="xs">
+        <BackLink to="/">{t('nav.dashboard')}</BackLink>
+        <Title order={1} size="h2">
+          {t('search.title')}
+        </Title>
+      </Stack>
       <TransactionFilters
         history
         filters={filters}

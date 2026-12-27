@@ -12,7 +12,8 @@
     grid-template-columns: 240px minmax(0, 1fr);
   }
 
-  @media (max-width: 48em) {
+  /* Também no celular deitado, que tem a barra lateral ao lado (FE-151). */
+  @media (max-width: 48em), (max-width: 62em) and (max-height: 30em) {
     &,
     &[data-chart='pie'] {
       grid-template-columns: minmax(0, 1fr);

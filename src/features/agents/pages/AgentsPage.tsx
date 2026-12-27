@@ -1,12 +1,12 @@
 import { Anchor, Button, Skeleton, Stack, Text, Title } from '@mantine/core';
-import { IconArrowLeft, IconKey } from '@tabler/icons-react';
+import { IconKey } from '@tabler/icons-react';
 import { useState } from 'react';
-import { Link } from 'react-router';
 import { errorMessage } from '@/api/errors';
 import { useCan } from '@/features/auth/guards';
 import { useSession } from '@/features/auth/session';
 import { DemoNotice } from '@/features/demo/DemoNotice';
 import { useIsDemo } from '@/features/demo/use-is-demo';
+import { BackLink } from '@/components/BackLink';
 import { t } from '@/i18n/pt-BR';
 import { agentServerUrl, useAgentGrants } from '../api';
 import classes from '../components/Agents.module.css';
@@ -29,10 +29,7 @@ export function AgentsPage() {
   return (
     <Stack gap="xl" className={classes.page}>
       <Stack gap="xs">
-        <Anchor component={Link} to="/configuracoes" size="sm" className={classes.back}>
-          <IconArrowLeft size={16} aria-hidden="true" />
-          {t('agents.back')}
-        </Anchor>
+        <BackLink to="/configuracoes">{t('agents.back')}</BackLink>
         <Title order={1} size="h2">
           {t('agents.title')}
         </Title>

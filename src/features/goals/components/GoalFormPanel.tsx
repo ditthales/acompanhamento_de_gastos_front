@@ -44,6 +44,7 @@ export function GoalFormPanel() {
 
   return (
     <SidePanelForm
+      inUrl
       opened={opened}
       onClose={close}
       title={goal ? t('goals.form.editTitle', { name: goal.name }) : t('goals.form.newTitle')}
