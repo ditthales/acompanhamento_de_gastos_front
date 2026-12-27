@@ -6,7 +6,7 @@ export default defineConfig((env) =>
     test: {
       environment: 'jsdom',
       setupFiles: ['./src/test/setup.ts'],
-      include: ['src/**/*.test.{ts,tsx}'],
+      include: ['src/**/*.test.{ts,tsx}', 'scripts/**/*.test.ts'],
       env: { VITE_API_URL: 'http://api.test', VITE_USE_MOCKS: 'false' },
       testTimeout: 15_000,
       restoreMocks: true,

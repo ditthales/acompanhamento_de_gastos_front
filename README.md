@@ -67,6 +67,7 @@ mensagem lista todos os problemas.
 | `npm test`           | Vitest (`npm test -- --run` roda uma vez, como no CI)                 |
 | `npm run test:watch` | Vitest em modo watch                                                  |
 | `npm run e2e`        | Teste de ponta a ponta contra a API real (ver abaixo)                 |
+| `npm run pwa:assets` | Refaz as imagens do app instalado (ver "App na tela inicial")         |
 | `npm run api:types`  | Gera `src/api/types.ts` a partir do `openapi.json` (não editar à mão) |
 
 ## Teste de ponta a ponta
@@ -161,6 +162,13 @@ Alias `@/` aponta para `src/`.
   Mantine usa nos exemplos. Importação nomeada por ícone (`import { IconPlus } from
 '@tabler/icons-react'`): o pacote é `sideEffects: false` e o build leva só os ícones usados.
   Ícone decorativo leva `aria-hidden="true"`; o nome acessível fica no botão (`aria-label`).
+- **App na tela inicial (FE-150).** O `public/manifest.webmanifest` diz nome, cor e ícones, e o `index.html`, o
+  que só o iPhone lê: ícone, título e telas de abertura. O **`id` do manifesto nunca muda**: é ele que diz ao
+  navegador que é o mesmo app. Tudo nasce de `public/icons/icon.svg`: ao mudá-lo, rode
+  `npm run pwa:assets http://localhost:5173`, com o app dos mocks aberto, e faça commit do resultado. Sem o
+  endereço, as imagens da instalação (`screenshots/`) ficam como estão. iPhone com tamanho de tela novo pede
+  uma linha em `SPLASH` (`scripts/pwa-assets.ts`) e um `<link>`; sem ela, só abre em branco. O iPhone não troca
+  o ícone de quem já salvou o app.
 - **Mais de um espaço (FE-140).** O espaço aberto é da aba (`sessionStorage`); o último escolhido no
   aparelho (`localStorage`) vale para abas novas e, sem ele, o padrão da pessoa. Trocar passa por
   `/trocar-espaco/:id?next=`, fora do `Layout`, e o `Layout` tem `key` pelo espaço: nada do anterior fica
