@@ -4,6 +4,7 @@ import { Navigate, Outlet, useLocation, useOutletContext, useSearchParams } from
 import { t } from '@/i18n/pt-BR';
 import { useSavedData } from '@/features/offline/SavedData';
 import { ConsultingContext, useConsulting } from '@/features/offline/consulting';
+import { AppBadge } from '@/features/notifications/components/AppBadge';
 import { NotificationSync } from '@/features/notifications/components/NotificationSync';
 import { OutboxSync } from '@/features/transactions/components/OutboxSync';
 import { useStandalone } from '@/lib/standalone';
@@ -51,6 +52,7 @@ function SignedIn({ serverDown }: { serverDown: boolean }) {
     <ConsultingContext value={consulting}>
       <OutboxSync />
       <NotificationSync />
+      <AppBadge />
       {disconnected && <ServerDownBanner consulting={consulting} />}
       <Outlet />
     </ConsultingContext>

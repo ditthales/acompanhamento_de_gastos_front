@@ -2259,8 +2259,18 @@ export const ptBR = {
       checklistChildren: 'Outros {value} estão nos orçamentos das subcategorias',
       loadError: 'Não foi possível carregar os orçamentos.',
     },
+    /** O mesmo número do ícone do app (FE-159). */
+    due: {
+      one: '1 conta para hoje ou atrasada',
+      many: '{count} contas para hoje ou atrasadas',
+      elsewhere: '{text} em {place}',
+      label: 'O que vence',
+    },
     checklist: {
       title: 'Checklist',
+      dueOnly: 'Só o que vence hoje ou está atrasado',
+      showAll: 'Mostrar tudo',
+      nothingDue: 'Nada para hoje nem atrasado.',
       pendingOnly: 'Só pendentes',
       expenses: 'Despesas',
       incomes: 'Receitas',
@@ -2585,6 +2595,8 @@ export const ptBR = {
     },
     includeIncome: 'Incluir o que tenho a receber',
     showDetails: 'Mostrar nomes e valores',
+    badge: 'Número no ícone',
+    badgeHint: 'Quantas contas vencem hoje ou estão atrasadas, nos seus espaços.',
     showDetailsHint: 'Aparece também com a tela bloqueada.',
     invite: {
       question: 'Quer ser avisado no dia do vencimento?',

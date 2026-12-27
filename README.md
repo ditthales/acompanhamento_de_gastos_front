@@ -684,6 +684,13 @@ Alias `@/` aponta para `src/`.
     `?espaco=` do endereço troca de espaço em `WorkspaceBoundary`, porque no iPhone ele abre sem o service worker.
   - Cada abertura registra o aparelho de novo, em silêncio (`syncDevice`). Sair o cancela (`releaseDevice`).
   - A permissão e o recebimento de verdade só dá para conferir em um aparelho, com o app publicado.
+- **Número no ícone** (FE-159): `useAppBadge()` põe no ícone o que vence hoje ou está atrasado, somando os espaços da
+  pessoa, como o lembrete. A conta é do servidor (`GET {ws}/due-items`); o app não a refaz.
+  - Só com as notificações ligadas neste aparelho e a opção "Número no ícone". Sem conexão, fica o último.
+  - `DueNotice`, no painel, explica o número: uma linha para o ciclo, que leva ao checklist com `?vencidas=1`, e
+    outras para o que está em outro ciclo ou espaço.
+  - Com o app fechado, o número vem no lembrete. O service worker respeita a opção; no iPhone 18.4 em diante quem o
+    põe é o sistema, sem consultar o app, e com a opção desligada ele some na próxima abertura.
 - **Sem zoom no celular** (FE-134, D-023): em tela de toque, a pinça, o toque duplo e o zoom
   automático do iPhone ao focar um campo ficam desligados. São três peças: o `viewport` do
   `index.html` (Android), `src/app/touch.css` (`touch-action` e campos com pelo menos 16px) e

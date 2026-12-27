@@ -11,6 +11,8 @@ import {
   useSendTest,
   useUpdatePreferences,
 } from '../hooks/useNotifications';
+import { isBadgeSupported } from '@/lib/app-badge';
+import { useBadgePreference } from '../hooks/useAppBadge';
 import type { DeviceState } from '../lib/push';
 import classes from './NotificationSettings.module.css';
 
@@ -134,6 +136,7 @@ export function NotificationSettings({
 }) {
   const { turnOn, turnOff, isPending } = useNotificationSwitch(publicKey);
   const test = useSendTest();
+  const [badge, setBadgeWanted] = useBadgePreference();
   if (state === 'needs-install') {
     return (
       <Text size="sm">
@@ -155,6 +158,14 @@ export function NotificationSettings({
           disabled={state === 'denied' || isPending}
           onChange={(value) => (value ? turnOn() : turnOff())}
         />
+        {on && isBadgeSupported() && (
+          <Option
+            label={t('notifications.badge')}
+            hint={t('notifications.badgeHint')}
+            checked={badge}
+            onChange={setBadgeWanted}
+          />
+        )}
         {on && (
           <Button
             variant="default"

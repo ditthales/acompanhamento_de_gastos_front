@@ -9,8 +9,10 @@ import { createSessionStore, type SessionStore } from '@/features/auth/session-s
 import { ptBR } from '@/i18n/pt-BR';
 import { clearAppStorage, readPreference, writePreference } from '@/lib/storage';
 import { db } from '@/test/db';
-import { mockId } from '@/test/factories';
+import { makeTransaction, mockId } from '@/test/factories';
 import { apiUrl, mockMe } from '@/test/handlers';
+import { wsUrl } from '@/test/handlers/shared';
+import { todayIn } from '@/lib/dates';
 import { SEED, SEED_WS } from '@/test/seed';
 import { server } from '@/test/server';
 import { createChannelHub } from '@/test/session';
@@ -86,6 +88,8 @@ afterEach(() => {
   stores = [];
   vi.unstubAllGlobals();
   Reflect.deleteProperty(navigator, 'serviceWorker');
+  Reflect.deleteProperty(navigator, 'setAppBadge');
+  Reflect.deleteProperty(navigator, 'clearAppBadge');
   clearAppStorage();
 });
 
@@ -288,5 +292,159 @@ describe('Toque na notificação', () => {
     await waitFor(() => expect(store.getState().workspaceId).toBe(other.id));
     await waitFor(() => expect(window.location.pathname).toBe('/pessoas'));
     expect(window.location.search).toBe('');
+  });
+});
+
+describe('Número no ícone (FE-159)', () => {
+  const PANEL = `/ciclos/${SEED.cycles.open}`;
+  /** O número que o ícone mostra. */
+  let icon: number | null;
+  beforeEach(() => {
+    icon = null;
+    const set = (n: number) => {
+      icon = n;
+      return Promise.resolve();
+    };
+    Object.assign(navigator, { setAppBadge: set, clearAppBadge: () => set(0) });
+    alreadyOn();
+  });
+
+  /** Deixa pendentes, com vencimento hoje ou antes, só uma despesa e uma receita. */
+  function twoDue() {
+    const cycle = SEED.cycles.open;
+    const today = todayIn(db.users[0]!.timezone);
+    db.transactions = db.transactions.filter((t) => t.workspace_id !== SEED_WS);
+    db.statements = db.statements.filter((s) => s.workspace_id !== SEED_WS);
+    db.settlements = [];
+    db.carryovers = [];
+    const common = { workspace_id: SEED_WS, cycle_id: cycle, is_settled: false, account_id: null };
+    db.transactions.push(
+      { ...makeTransaction(), ...common, description: 'Aluguel', due_date: today },
+      {
+        ...makeTransaction(),
+        ...common,
+        type: 'income',
+        description: 'Freela',
+        due_date: '2020-01-10',
+      },
+      { ...makeTransaction(), ...common, description: 'Mais tarde', due_date: '2099-01-01' },
+    );
+  }
+  const notice = () => screen.findByRole('list', { name: 'O que vence' });
+
+  it('o ícone, a linha do painel e o checklist filtrado mostram a mesma quantidade', async () => {
+    twoDue();
+    const { user, container: page } = openApp(PANEL);
+    await user.click(
+      within(await notice()).getByRole('link', { name: '2 contas para hoje ou atrasadas' }),
+    );
+    await waitFor(() => expect(icon).toBe(2));
+    const checklist = within(screen.getByRole('region', { name: 'Checklist' }));
+    await waitFor(() => expect(checklist.getAllByRole('listitem')).toHaveLength(2));
+    expect(checklist.getByText('Só o que vence hoje ou está atrasado')).toBeVisible();
+    expect(checklist.queryByText('Mais tarde')).not.toBeInTheDocument();
+    expect(await axe(page)).toHaveNoViolations();
+
+    await user.click(checklist.getByRole('button', { name: 'Mostrar tudo' }));
+    expect(await checklist.findByText('Mais tarde')).toBeVisible();
+    expect(window.location.search).toBe('');
+  });
+
+  it('pagar muda na hora, e pagar a última apaga o número e a linha; desfazer traz de volta', async () => {
+    twoDue();
+    const { user } = openApp(`${PANEL}?vencidas=1`);
+    await user.click(await screen.findByRole('checkbox', { name: 'Marcar Aluguel como pago' }));
+    await waitFor(() => expect(icon).toBe(1));
+    expect(await screen.findByText('1 conta para hoje ou atrasada')).toBeVisible();
+    await user.click(screen.getByRole('checkbox', { name: 'Marcar Freela como recebido' }));
+    await waitFor(() => expect(icon).toBe(0));
+    await waitFor(() =>
+      expect(screen.queryByRole('list', { name: 'O que vence' })).not.toBeInTheDocument(),
+    );
+    expect(screen.getAllByText('Nada para hoje nem atrasado.')).toHaveLength(2);
+    await user.click(screen.getAllByRole('button', { name: 'Desfazer' }).at(-1)!);
+    await waitFor(() => expect(icon).toBe(1));
+  });
+
+  it('sem incluir o que tenho a receber, as receitas saem do número', async () => {
+    twoDue();
+    const { user } = openApp();
+    await waitFor(() => expect(icon).toBe(2));
+    await user.click(await screen.findByRole('switch', { name: 'Incluir o que tenho a receber' }));
+    await waitFor(() => expect(icon).toBe(1));
+  });
+
+  it('soma os outros espaços, e a linha diz de onde é', async () => {
+    twoDue();
+    const other = db.workspaces.find((w) => w.id !== SEED_WS)!;
+    const cycle = { ...db.cycles.find((c) => c.id === SEED.cycles.open)! };
+    db.cycles.push({ ...cycle, id: mockId('cycle', 900), workspace_id: other.id });
+    db.transactions.push({
+      ...makeTransaction(),
+      workspace_id: other.id,
+      cycle_id: mockId('cycle', 900),
+      is_settled: false,
+      account_id: null,
+      due_date: '2020-01-10',
+    });
+    openApp(PANEL);
+    await waitFor(() => expect(icon).toBe(3));
+    expect(
+      within(await notice()).getByRole('link', {
+        name: `1 conta para hoje ou atrasada em ${other.name}`,
+      }),
+    ).toHaveAttribute('href', `/ciclos/${mockId('cycle', 900)}?espaco=${other.id}`);
+  });
+
+  it('o que está em outro ciclo tem a própria linha', async () => {
+    twoDue();
+    const planned = db.cycles.find((c) => c.workspace_id === SEED_WS && c.status === 'planned')!;
+    db.transactions.at(-3)!.cycle_id = planned.id;
+    openApp(PANEL);
+    await waitFor(async () =>
+      expect(
+        within(await notice())
+          .getAllByRole('link')
+          .map((l) => l.textContent),
+      ).toEqual([
+        '1 conta para hoje ou atrasada',
+        `1 conta para hoje ou atrasada em ${planned.label}`,
+      ]),
+    );
+  });
+
+  it('desligar a opção apaga o número, e ligar o traz de volta', async () => {
+    twoDue();
+    const { user } = openApp();
+    await waitFor(() => expect(icon).toBe(2));
+    const option = within(await section()).getByRole('switch', { name: 'Número no ícone' });
+    expect(option).toBeChecked();
+    await user.click(option);
+    await waitFor(() => expect(icon).toBe(0));
+    await user.click(option);
+    await waitFor(() => expect(icon).toBe(2));
+  });
+
+  it('sair apaga o número', async () => {
+    twoDue();
+    const { store } = openApp();
+    await waitFor(() => expect(icon).toBe(2));
+    await act(() => store.logout());
+    await waitFor(() => expect(icon).toBe(0));
+  });
+
+  it('sem resposta do servidor, o número fica como estava, e o checklist mostra tudo', async () => {
+    twoDue();
+    server.use(http.get(wsUrl('/due-items'), () => HttpResponse.error()));
+    openApp(`${PANEL}?vencidas=1`);
+    expect(await screen.findByText('Mais tarde', undefined, { timeout: 5_000 })).toBeVisible();
+    expect(icon).toBeNull();
+  });
+
+  it('aparelho sem suporte: a opção não aparece', async () => {
+    Reflect.deleteProperty(navigator, 'setAppBadge');
+    openApp();
+    await waitFor(async () => expect(await device()).toBeChecked());
+    expect(screen.queryByRole('switch', { name: 'Número no ícone' })).not.toBeInTheDocument();
   });
 });

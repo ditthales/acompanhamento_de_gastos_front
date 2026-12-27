@@ -29,6 +29,7 @@ const DECISIONS: Record<keyof typeof keys, Decision> = {
   peopleBalances: [keys.peopleBalances('w', 'c'), true],
   statements: [keys.statements('w', 'c'), true],
   cycleBudgets: [keys.cycleBudgets('w', 'c'), true],
+  dueItems: [keys.dueItems('w'), true],
   comparison: [keys.comparison('w', {}), true],
   budgetsAll: [keys.budgetsAll('w'), true],
   budgets: [keys.budgets('w', null), true],

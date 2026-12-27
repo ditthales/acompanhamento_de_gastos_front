@@ -25,7 +25,7 @@ import {
 } from '../carryovers';
 import { makeCycle, nextId } from '../factories';
 import { planNewCycle } from '../goal-plans';
-import { addMonths, dayInCycle } from '@/lib/dates';
+import { addMonths, dayInCycle, todayIn } from '@/lib/dates';
 import {
   bankBalance,
   categoryTotals,
@@ -36,6 +36,7 @@ import {
   cycleSummary,
   saveBankBalance,
 } from './cycle-views';
+import type { DueItems } from '@/features/dashboard/hooks/useDueItems';
 import { createStatements, statementDates } from './registers';
 import {
   access,
@@ -374,6 +375,46 @@ export const cycleHandlers: RequestHandler[] = [
       expenses: items.filter((i) => i.type === 'expense'),
       incomes: items.filter((i) => i.type === 'income'),
     });
+  }),
+
+  /** O que vence (BE-202), dos ciclos não fechados. Só a lista muda com `until`. */
+  http.get(wsUrl('/due-items'), ({ request, params }) => {
+    const auth = access(request, params.ws);
+    if ('error' in auth) return auth.error;
+    const today = todayIn(auth.user.timezone);
+    const until = new URL(request.url).searchParams.get('until') ?? today;
+    const items = inWorkspace(db.cycles, auth.ws)
+      .filter((c) => c.status !== 'closed')
+      .flatMap((c) =>
+        checklistItems(auth.ws, c.id).flatMap((i): DueItems['items'] =>
+          i.item_kind === 'goal_contribution' ||
+          i.item_kind === 'goal_withdrawal' ||
+          i.item_kind === 'budget' ||
+          i.due_date === null ||
+          i.pending_cents <= 0 ||
+          (i.type === 'income' && !db.push.preferences.include_income)
+            ? []
+            : [
+                {
+                  cycle_id: c.id,
+                  item_kind: i.item_kind,
+                  item_id: i.item_id,
+                  label: i.label,
+                  type: i.type,
+                  due_date: i.due_date,
+                  pending_cents: i.pending_cents,
+                },
+              ],
+        ),
+      )
+      .sort((a, b) => a.due_date.localeCompare(b.due_date));
+    return HttpResponse.json({
+      today,
+      until,
+      overdue_count: items.filter((i) => i.due_date < today).length,
+      today_count: items.filter((i) => i.due_date === today).length,
+      items: items.filter((i) => i.due_date <= until),
+    } satisfies DueItems);
   }),
 
   /** Totais por categoria (BE-060), com `share` e `group_by`. */
