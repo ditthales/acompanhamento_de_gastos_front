@@ -102,7 +102,9 @@ describe('O que a demonstração não muda (FE-148)', () => {
     const { container } = renderAt('/configuracoes');
     await settings();
     expect(screen.getByText(LOCKED)).toBeVisible();
-    await waitFor(() => expect(sections()).toEqual(['Espaço', 'Histórico', 'Seus dados']));
+    await waitFor(() =>
+      expect(sections()).toEqual(['Espaço', 'App no celular', 'Histórico', 'Seus dados']),
+    );
     expect(await axe(container)).toHaveNoViolations();
   });
 
@@ -110,7 +112,7 @@ describe('O que a demonstração não muda (FE-148)', () => {
     renderAt('/configuracoes');
     await settings();
     expect(screen.queryByText(LOCKED)).not.toBeInTheDocument();
-    expect(sections()).toHaveLength(10);
+    expect(sections()).toHaveLength(11);
   });
 
   it.each([

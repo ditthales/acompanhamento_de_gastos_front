@@ -1,5 +1,6 @@
 import { Grid, Stack, Text, Title } from '@mantine/core';
-import { useId, type ReactNode } from 'react';
+import { useEffect, useId, useRef, type ReactNode } from 'react';
+import { useLocation } from 'react-router';
 import classes from './SettingsSection.module.css';
 
 /**
@@ -11,16 +12,27 @@ export function SettingsSection({
   description,
   children,
   aside,
+  id,
+  ready = true,
 }: {
   title: string;
   description: ReactNode;
   children: ReactNode;
   /** Algo além da explicação na coluna da esquerda (ex.: como o nome aparece). */
   aside?: ReactNode;
+  /** Para um link levar direto à seção (`/configuracoes#id`). */
+  id?: string;
+  /** O que vem acima já carregou? Antes disso, a seção ainda desce. */
+  ready?: boolean;
 }) {
   const headingId = useId();
+  const section = useRef<HTMLElement>(null);
+  const { hash } = useLocation();
+  useEffect(() => {
+    if (ready && id && hash === `#${id}`) section.current?.scrollIntoView();
+  }, [ready, id, hash]);
   return (
-    <section aria-labelledby={headingId} className={classes.section}>
+    <section ref={section} id={id} aria-labelledby={headingId} className={classes.section}>
       <Grid columnGap={{ base: 'md', md: 48 }} rowGap="md">
         <Grid.Col span={{ base: 12, md: 4 }}>
           <Stack gap={6}>

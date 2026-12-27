@@ -4,6 +4,9 @@ import { App } from '@/app/App';
 import { appUpdate, watchForms } from '@/app/app-update';
 import { watchKeyboard } from '@/app/keyboard';
 import { preventPinchZoom } from '@/app/prevent-zoom';
+import { toast } from '@/components/Toast';
+import { t } from '@/i18n/pt-BR';
+import { watchInstall } from '@/lib/install';
 import { errorReporter } from '@/app/report-error';
 // Valida as variáveis VITE_* no boot: sem elas o app nem renderiza.
 import '@/config';
@@ -23,6 +26,7 @@ errorReporter.listen();
 preventPinchZoom();
 watchKeyboard();
 watchForms();
+watchInstall(() => toast.success(t('install.added')));
 await enableMocks();
 // Em desenvolvimento e com os mocks não há `sw.js`.
 if (import.meta.env.PROD && import.meta.env.VITE_USE_MOCKS !== 'true') void appUpdate.start();
