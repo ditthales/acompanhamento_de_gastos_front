@@ -12,7 +12,7 @@ import { useSplitPreview, useSplitRuleList } from './useSplitRules';
 export function useSplitParts(
   value: SplitState,
   amount: number,
-): { parts: PreviewPart[]; fromServer: boolean } {
+): { parts: PreviewPart[]; fromServer: boolean; later: boolean } {
   const rules = useSplitRuleList().data ?? [];
   const self = usePeople().data?.find((p) => p.is_self);
   const rule = rules.find((r) => r.id === value.ruleId) ?? null;
@@ -30,5 +30,6 @@ export function useSplitParts(
   return {
     parts: parts.map((p) => (p.is_self ? { ...p, person_name: self?.name ?? p.person_name } : p)),
     fromServer: server !== null,
+    later: value.mode === 'rule' && server === null && amount !== 0 && preview.isError,
   };
 }

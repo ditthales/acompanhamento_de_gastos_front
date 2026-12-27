@@ -1298,6 +1298,7 @@ export const ptBR = {
       add: 'Adicionar pessoa',
       preview: 'Quem paga',
       previewServer: 'Calculado pelo servidor.',
+      previewLater: 'Estimativa. O valor certo é calculado no envio.',
       errors: {
         noRule: 'Escolha a regra de divisão.',
         incomplete: 'Preencha a pessoa e o valor de cada parte.',
@@ -2555,6 +2556,37 @@ export const ptBR = {
       clear: 'Limpar filtros',
     },
   },
+  /** Lançamentos feitos sem conexão, à espera do envio (FE-157). */
+  outbox: {
+    saved: 'Guardado neste aparelho. Será enviado quando a conexão voltar.',
+    waiting: 'Aguardando envio',
+    review: 'Precisa de revisão',
+    outOfTotals: 'Fora dos totais até o envio.',
+    sendNow: 'Enviar agora',
+    stillOffline: 'Ainda sem conexão. O envio é automático quando ela voltar.',
+    discard: 'Descartar',
+    discardLabel: 'Descartar {description}',
+    discarded: '{description} descartado',
+    alreadySent: 'Este lançamento já foi enviado. Para tirar, exclua na lista do ciclo.',
+    sentOne: '{description} enviado',
+    sent: '{count} lançamentos enviados',
+    refusedOne: '{description} não foi aceito. Abra em Lançamentos para corrigir.',
+    refused: '{count} lançamentos não foram aceitos. Abra em Lançamentos para corrigir.',
+    countOne: '1 lançamento aguardando envio',
+    count: '{count} lançamentos aguardando envio',
+    needsReviewOne: '1 precisa de revisão.',
+    needsReview: '{count} precisam de revisão.',
+    see: 'Ver',
+    editTitle: 'Lançamento aguardando envio',
+    gone: 'Este lançamento já foi enviado ou descartado.',
+    signOut: {
+      title: 'Sair sem enviar?',
+      messageOne: '1 lançamento ainda não foi enviado e será perdido.',
+      message: '{count} lançamentos ainda não foram enviados e serão perdidos.',
+      failed: 'Não deu para enviar tudo agora. Veja em Lançamentos o que falta.',
+      leave: 'Sair mesmo assim',
+    },
+  },
   /** Comparar ciclos (`/comparar`, FE-121). */
   compare: {
     title: 'Comparar ciclos',
@@ -2636,7 +2668,7 @@ export const ptBR = {
     version: 'Versão {version}',
     offline: {
       label: 'Guardar dados neste aparelho',
-      hint: 'Para consultar sem internet o que você já abriu, por até 7 dias. Sua senha nunca é guardada, e tudo é apagado quando você sai da conta.',
+      hint: 'Para consultar sem internet o que você já abriu, por até 7 dias. Sua senha nunca é guardada, e tudo é apagado quando você sai da conta. Lançamentos aguardando envio ficam até serem enviados.',
       clear: 'Apagar agora',
       cleared: 'Os dados guardados neste aparelho foram apagados.',
     },
@@ -2821,6 +2853,7 @@ export const ptBR = {
       today: 'hoje, {time}',
       savedAt: 'Dados de {when}',
       onlyReads: '{reason}: só consulta',
+      readsAndAdds: '{reason}: dá para lançar',
       typing: 'O que você digitou continua aqui.',
     },
     /** `/cadastro` (FE-010). */

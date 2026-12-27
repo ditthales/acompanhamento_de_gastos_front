@@ -1,9 +1,10 @@
 import { Anchor, Modal, Skeleton, Stack, Text } from '@mantine/core';
 import { useMediaQuery } from '@mantine/hooks';
+import { useEffect, useState } from 'react';
 import { IconHistory } from '@tabler/icons-react';
 import { Link, useSearchParams } from 'react-router';
 import { itemHistoryPath } from '@/features/audit/lib/audit-filters';
-import { Can } from '@/features/auth/guards';
+import { Can, useCan } from '@/features/auth/guards';
 import { NEW_CYCLE_DIALOG } from '@/features/cycles/components/NewCycleDialog';
 import { useCycle } from '@/features/cycles/api';
 import { useSelectedCycle } from '@/features/cycles/selected-cycle';
@@ -14,8 +15,11 @@ import {
 } from '@/features/recurring/components/RecurringDialog';
 import { errorMessage, isApiError } from '@/api/errors';
 import { t } from '@/i18n/pt-BR';
+import { hold } from '../lib/outbox';
+import { useOutbox } from '../hooks/useOutbox';
 import { useTransaction } from '../hooks/useTransaction';
 import { TransactionForm, type TransactionPrefill } from './TransactionForm';
+import { QUEUED_TRANSACTION_DIALOG } from './WaitingTransactions';
 import classes from './TransactionForm.module.css';
 
 /** `?dialog=lancamento` abre o lançamento rápido de qualquer tela (FE-051). */
@@ -70,8 +74,11 @@ function prefillFrom(params: URLSearchParams): TransactionPrefill | undefined {
 export function TransactionDialog() {
   const [params, setParams] = useSearchParams();
   const dialog = params.get('dialog');
-  const editId = dialog === EDIT_TRANSACTION_DIALOG ? params.get('id') : null;
-  const opened = dialog === NEW_TRANSACTION_DIALOG || editId !== null;
+  // Sem conexão, só o lançamento novo funciona (FE-157): nem edição, nem os diálogos vizinhos.
+  const connected = useCan('editor');
+  const editId = dialog === EDIT_TRANSACTION_DIALOG && connected ? params.get('id') : null;
+  const queuedId = dialog === QUEUED_TRANSACTION_DIALOG ? params.get('id') : null;
+  const opened = dialog === NEW_TRANSACTION_DIALOG || editId !== null || queuedId !== null;
   const detail = useTransaction(editId);
   // De um ciclo fechado, o lançamento abre só para consulta (FE-120).
   const cycle = useCycle(detail.data?.cycle_id);
@@ -96,11 +103,13 @@ export function TransactionDialog() {
       opened={opened}
       onClose={close}
       title={t(
-        !editId
-          ? 'transactions.form.title'
-          : cycle.data?.status === 'closed'
-            ? 'transactions.edit.readOnlyTitle'
-            : 'transactions.edit.title',
+        queuedId
+          ? 'outbox.editTitle'
+          : !editId
+            ? 'transactions.form.title'
+            : cycle.data?.status === 'closed'
+              ? 'transactions.edit.readOnlyTitle'
+              : 'transactions.edit.title',
       )}
       size="lg"
       fullScreen={small}
@@ -143,6 +152,7 @@ export function TransactionDialog() {
           </Can>
         </>
       )}
+      {queuedId && <QueuedTransaction key={queuedId} id={queuedId} onClose={close} />}
       {dialog === NEW_TRANSACTION_DIALOG && (
         <TransactionForm
           defaultCycleId={cycleId}
@@ -156,14 +166,40 @@ export function TransactionDialog() {
               return next;
             })
           }
-          onInstallments={(prefill) =>
-            setParams((current) => planDialogParams(current, prefill), { replace: true })
+          onInstallments={
+            connected
+              ? (prefill) =>
+                  setParams((current) => planDialogParams(current, prefill), { replace: true })
+              : undefined
           }
-          onRecurring={(draft) =>
-            setParams(recurringDialogParams, { replace: true, ...withRecurringDraft(draft) })
+          onRecurring={
+            connected
+              ? (draft) =>
+                  setParams(recurringDialogParams, { replace: true, ...withRecurringDraft(draft) })
+              : undefined
           }
         />
       )}
     </Modal>
+  );
+}
+
+/**
+ * Corrige um lançamento da fila (FE-157). Enquanto está aberto, ele não é enviado. Se outra janela o enviar
+ * no meio, o que a pessoa digitou continua aqui, e salvar manda a correção.
+ */
+function QueuedTransaction({ id, onClose }: { id: string; onClose: () => void }) {
+  const waiting = useOutbox().find((i) => i.id === id);
+  const [item, setItem] = useState(waiting);
+  if (!item && waiting) setItem(waiting);
+  useEffect(() => hold(id), [id]);
+  if (!item) return <Text role="alert">{t('outbox.gone')}</Text>;
+  return (
+    <TransactionForm
+      queued={item}
+      defaultCycleId={item.body.cycle_id ?? null}
+      onClose={onClose}
+      onCreateCycle={() => undefined}
+    />
   );
 }

@@ -48,6 +48,8 @@ import { MovementDialog } from '@/features/goals/components/MovementDialog';
 import { InstallmentPlanDialog } from '@/features/installments/components/InstallmentPlanDialog';
 import { RecurringDialog } from '@/features/recurring/components/RecurringDialog';
 import { SelectedCycleProvider } from '@/features/cycles/selected-cycle';
+import { isSavingEnabled } from '@/features/offline/storage';
+import { KeepFormData } from '@/features/transactions/components/OutboxSync';
 import { SearchTrigger } from '@/features/transactions/components/SearchTrigger';
 import {
   NEW_TRANSACTION_DIALOG,
@@ -122,6 +124,8 @@ function WorkspaceLayout() {
   const cycle = gone ? undefined : selected.data;
   const readOnly = cycle?.status === 'closed';
   const [, setParams] = useSearchParams();
+  /** Dá para lançar sem conexão (FE-157). */
+  const saves = isSavingEnabled();
   const openEntry = () =>
     setParams((current) => {
       const next = new URLSearchParams(current);
@@ -240,7 +244,7 @@ function WorkspaceLayout() {
             )}
             <CycleSelector selectedId={selectedId} onSelect={selectCycle} />
             <Group wrap="nowrap" className={classes.headerEnd}>
-              <Can role="editor">
+              <Can role="editor" evenOffline={saves}>
                 <Button
                   aria-label={t('quickEntry.label')}
                   disabled={!cycle || readOnly}
@@ -338,8 +342,9 @@ function WorkspaceLayout() {
       </Can>
 
       {/* Lançamento rápido (FE-051), aberto de qualquer tela por `?dialog=lancamento`. */}
-      <Can role="editor">
+      <Can role="editor" evenOffline={saves}>
         <TransactionDialog />
+        {saves && <KeepFormData />}
       </Can>
 
       {/* Compra parcelada (FE-061), aberta de qualquer tela por `?dialog=parcelado`. */}

@@ -43,7 +43,7 @@ export function SplitEditor({ amountCents, value, onChange, manualHint, payer }:
   );
   const rule = rules.find((r) => r.id === value.ruleId) ?? null;
 
-  const { parts, fromServer } = useSplitParts(value, amount);
+  const { parts, fromServer, later } = useSplitParts(value, amount);
   const intruders = thirdParties(value, rule, payer?.id ?? null);
 
   const set = (patch: Partial<SplitState>) => onChange({ ...value, ...patch, touched: true });
@@ -125,7 +125,7 @@ export function SplitEditor({ amountCents, value, onChange, manualHint, payer }:
       )}
       {allOfMenu}
 
-      <SplitPreviewLine parts={parts} amountCents={amount} fromServer={fromServer} />
+      <SplitPreviewLine parts={parts} amountCents={amount} fromServer={fromServer} later={later} />
       {payer && intruders.length > 0 && (
         <Text size="sm" c="red.8" role="alert">
           {t('splitRules.editor.errors.thirdParty', {

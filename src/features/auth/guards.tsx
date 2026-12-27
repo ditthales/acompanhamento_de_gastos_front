@@ -4,6 +4,7 @@ import { Navigate, Outlet, useLocation, useOutletContext, useSearchParams } from
 import { t } from '@/i18n/pt-BR';
 import { useSavedData } from '@/features/offline/SavedData';
 import { ConsultingContext, useConsulting } from '@/features/offline/consulting';
+import { OutboxSync } from '@/features/transactions/components/OutboxSync';
 import { useStandalone } from '@/lib/standalone';
 import { useOffline } from '@/lib/useOffline';
 import { ServerDownBanner, ServerUnavailable } from './components/ServerUnavailable';
@@ -47,6 +48,7 @@ function SignedIn({ serverDown }: { serverDown: boolean }) {
   if (!ready) return <SessionLoading />;
   return (
     <ConsultingContext value={consulting}>
+      <OutboxSync />
       {disconnected && <ServerDownBanner consulting={consulting} />}
       <Outlet />
     </ConsultingContext>

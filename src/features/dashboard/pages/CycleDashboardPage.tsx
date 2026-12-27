@@ -2,6 +2,7 @@ import { Stack, Text, Title } from '@mantine/core';
 import { useParams } from 'react-router';
 import { CycleBudgets } from '@/features/budgets/components/CycleBudgets';
 import { useCycle } from '@/features/cycles/api';
+import { WaitingNotice } from '@/features/transactions/components/WaitingTransactions';
 import { t } from '@/i18n/pt-BR';
 import { formatDate } from '@/lib/dates';
 import { CategoryCharts } from '../components/CategoryCharts';
@@ -34,6 +35,8 @@ export function CycleDashboardPage() {
           })}
         </Text>
       </Stack>
+
+      <WaitingNotice to={`/ciclos/${encodeURIComponent(cycleId)}/lancamentos`} />
 
       <section aria-labelledby="summary-title">
         <Title order={2} size="h4" id="summary-title" mb="sm">
