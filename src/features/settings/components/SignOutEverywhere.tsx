@@ -2,7 +2,7 @@ import { Button } from '@mantine/core';
 import { IconDevicesOff } from '@tabler/icons-react';
 import { useState } from 'react';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
-import { useSession } from '@/features/auth/session';
+import { useSignOut } from '@/features/auth/hooks/useSignOut';
 import { t } from '@/i18n/pt-BR';
 
 /**
@@ -11,17 +11,21 @@ import { t } from '@/i18n/pt-BR';
  * sessão, o cache e as preferências, mesmo se a API falhar, e o guarda leva para `/entrar`.
  */
 export function SignOutEverywhere() {
-  const session = useSession();
+  const { signOut, dialog } = useSignOut();
   const [opened, setOpened] = useState(false);
   const [pending, setPending] = useState(false);
 
   const confirm = async () => {
     setPending(true);
-    await session.logout({ allSessions: true });
+    await signOut({ allSessions: true });
+    // Com lançamentos por enviar, outro diálogo pergunta antes de sair.
+    setPending(false);
+    setOpened(false);
   };
 
   return (
     <>
+      {dialog}
       <Button
         variant="outline"
         color="red"

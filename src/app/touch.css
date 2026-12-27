@@ -16,3 +16,28 @@
     font-size: max(16px, 1rem) !important;
   }
 }
+
+/* Botões e itens de menu se comportam como num app (FE-151). Textos, valores e campos não mudam. */
+@media (pointer: coarse) {
+  button,
+  [role='button'],
+  [role='menuitem'],
+  [role='tab'],
+  nav a {
+    -webkit-tap-highlight-color: transparent;
+    -webkit-touch-callout: none;
+    user-select: none;
+  }
+
+  a,
+  label {
+    -webkit-tap-highlight-color: transparent;
+  }
+}
+
+/* A tela não estica além do fim, e puxar para baixo é o nosso (`PullToRefresh`, FE-152): só os dados. */
+@media (pointer: coarse) {
+  html {
+    overscroll-behavior-y: none;
+  }
+}

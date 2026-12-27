@@ -53,15 +53,9 @@ export function SessionProvider({
 
   useEffect(() => store.onSignedOut(() => queryClient.clear()), [store, queryClient]);
 
-  // O servidor voltou: refaz o que falhou enquanto ele estava fora (FE-103).
+  // O servidor voltou: o que está na tela pode ter falhado (FE-103) ou vir do aparelho (FE-156).
   useEffect(
-    () =>
-      store.onRecovered(() => {
-        void queryClient.refetchQueries({
-          type: 'active',
-          predicate: (query) => query.state.status === 'error',
-        });
-      }),
+    () => store.onRecovered(() => void queryClient.invalidateQueries()),
     [store, queryClient],
   );
 

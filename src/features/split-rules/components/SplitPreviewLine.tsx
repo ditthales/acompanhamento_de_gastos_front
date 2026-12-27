@@ -12,10 +12,13 @@ export function SplitPreviewLine({
   parts,
   amountCents,
   fromServer,
+  later = false,
 }: {
   parts: PreviewPart[];
   amountCents: number;
   fromServer: boolean;
+  /** Sem conexão, o servidor calcula as partes quando o lançamento chegar a ele (FE-157). */
+  later?: boolean;
 }) {
   const name = (p: PreviewPart) => (p.is_self ? t('people.you') : p.person_name);
   return (
@@ -30,9 +33,9 @@ export function SplitPreviewLine({
           value: formatMoney(p.amount_cents),
         }))}
       />
-      {fromServer && (
+      {(fromServer || later) && (
         <Text size="xs" c="dimmed" mt={4}>
-          {t('splitRules.editor.previewServer')}
+          {t(fromServer ? 'splitRules.editor.previewServer' : 'splitRules.editor.previewLater')}
         </Text>
       )}
     </div>

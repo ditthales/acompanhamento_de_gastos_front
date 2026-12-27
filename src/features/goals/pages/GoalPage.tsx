@@ -1,17 +1,17 @@
-import { Anchor, Badge, Button, Group, Skeleton, Stack, Text, Title } from '@mantine/core';
+import { Badge, Button, Group, Skeleton, Stack, Text, Title } from '@mantine/core';
 import {
   IconArrowDownLeft,
-  IconArrowLeft,
   IconArrowUpRight,
   IconCircleCheck,
   IconPencil,
   IconSearch,
 } from '@tabler/icons-react';
-import { Link, useParams, useSearchParams } from 'react-router';
+import { useParams, useSearchParams } from 'react-router';
 import { errorMessage, isApiError } from '@/api/errors';
 import { EmptyState } from '@/components/EmptyState';
 import { ArchiveAction } from '@/components/registry/ArchiveAction';
 import { useCan } from '@/features/auth/guards';
+import { BackLink } from '@/components/BackLink';
 import { t } from '@/i18n/pt-BR';
 import { formatMonth } from '@/lib/dates';
 import { formatMoney } from '@/lib/money';
@@ -24,15 +24,6 @@ import { goalForecast, goalState } from '../lib/forecast';
 import { goalFormParams, movementDialogParams } from '../lib/links';
 import type { MovementKind } from '../schemas';
 import type { Goal } from '../types';
-
-function BackLink() {
-  return (
-    <Anchor component={Link} to="/reservas" size="sm" className={classes.back}>
-      <IconArrowLeft size={16} aria-hidden="true" />
-      {t('goals.detail.back')}
-    </Anchor>
-  );
-}
 
 /** Aporte mensal, saldo inicial e a data desejada, com o aporte que a API sugere para ela. */
 function Facts({ goal }: { goal: Goal }) {
@@ -73,11 +64,12 @@ export function GoalPage() {
   const [, setParams] = useSearchParams();
   const goal = query.data;
 
-  if (query.isError) {
-    const notFound = isApiError(query.error) && query.error.status === 404;
+  // Excluído em outro aparelho: some daqui também. Outra falha mantém o que já está na tela.
+  const notFound = isApiError(query.error) && query.error.status === 404;
+  if (notFound || query.isLoadingError) {
     return (
       <Stack gap="lg">
-        <BackLink />
+        <BackLink to="/reservas">{t('goals.detail.back')}</BackLink>
         {notFound ? (
           <EmptyState
             icon={<IconSearch size={30} stroke={1.5} />}
@@ -117,7 +109,7 @@ export function GoalPage() {
   return (
     <Stack gap="xl" maw={760}>
       <Stack gap="sm">
-        <BackLink />
+        <BackLink to="/reservas">{t('goals.detail.back')}</BackLink>
         <Group justify="space-between" align="flex-start" gap="md">
           <Group gap="sm" align="center" style={{ flex: '1 1 280px' }}>
             {goal.color && (

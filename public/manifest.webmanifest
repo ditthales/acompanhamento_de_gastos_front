@@ -1,0 +1,122 @@
+{
+  "id": "/",
+  "name": "Tudo Acertado",
+  "short_name": "Tudo Acertado",
+  "description": "Acompanhe o ciclo do salário, as contas e o que cada pessoa deve.",
+  "lang": "pt-BR",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "theme_color": "#ffffff",
+  "background_color": "#ffffff",
+  "categories": ["finance"],
+  "icons": [
+    {
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "screenshots": [
+    {
+      "src": "/screenshots/celular-ciclo.png",
+      "sizes": "780x1688",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "O ciclo: quanto entra, quanto sai e o que falta pagar"
+    },
+    {
+      "src": "/screenshots/celular-comparar.png",
+      "sizes": "780x1688",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "Receitas e despesas de um ciclo para o outro"
+    },
+    {
+      "src": "/screenshots/computador-ciclo.png",
+      "sizes": "1280x800",
+      "type": "image/png",
+      "form_factor": "wide",
+      "label": "O ciclo: quanto entra, quanto sai e o que falta pagar"
+    },
+    {
+      "src": "/screenshots/computador-comparar.png",
+      "sizes": "1280x800",
+      "type": "image/png",
+      "form_factor": "wide",
+      "label": "Receitas e despesas de um ciclo para o outro"
+    }
+  ],
+  "launch_handler": {
+    "client_mode": "navigate-existing"
+  },
+  "shortcuts": [
+    {
+      "name": "Novo lançamento",
+      "url": "/?dialog=lancamento",
+      "icons": [
+        {
+          "src": "/icons/atalho-lancamento-96.png",
+          "sizes": "96x96",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Lançamentos do ciclo",
+      "url": "/ir/lancamentos",
+      "icons": [
+        {
+          "src": "/icons/atalho-lancamentos-96.png",
+          "sizes": "96x96",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Pessoas",
+      "url": "/pessoas",
+      "icons": [
+        {
+          "src": "/icons/atalho-pessoas-96.png",
+          "sizes": "96x96",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Buscar",
+      "url": "/busca",
+      "icons": [
+        {
+          "src": "/icons/atalho-buscar-96.png",
+          "sizes": "96x96",
+          "type": "image/png"
+        }
+      ]
+    }
+  ],
+  "share_target": {
+    "action": "/compartilhar",
+    "method": "GET",
+    "enctype": "application/x-www-form-urlencoded",
+    "params": {
+      "title": "title",
+      "text": "text",
+      "url": "url"
+    }
+  }
+}

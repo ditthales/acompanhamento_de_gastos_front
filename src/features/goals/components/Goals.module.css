@@ -141,13 +141,6 @@
 }
 
 /* Página da reserva (FE-093). */
-.back {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  align-self: flex-start;
-}
-
 .facts {
   display: flex;
   flex-wrap: wrap;

@@ -699,6 +699,9 @@ export const ptBR = {
         'Todos os registros, com arquivados e excluídos, para guardar ou levar a outro sistema.',
       progress: 'Baixando…',
       saved: 'Pronto: {name}',
+      /** No celular, falta escolher para onde vai. */
+      ready: '{name} está pronto para salvar ou enviar.',
+      share: 'Salvar ou enviar',
       failed: 'O download não terminou',
       rateLimited: 'O limite é de 5 downloads por hora.',
     },
@@ -1295,6 +1298,7 @@ export const ptBR = {
       add: 'Adicionar pessoa',
       preview: 'Quem paga',
       previewServer: 'Calculado pelo servidor.',
+      previewLater: 'Estimativa. O valor certo é calculado no envio.',
       errors: {
         noRule: 'Escolha a regra de divisão.',
         incomplete: 'Preencha a pessoa e o valor de cada parte.',
@@ -2255,8 +2259,18 @@ export const ptBR = {
       checklistChildren: 'Outros {value} estão nos orçamentos das subcategorias',
       loadError: 'Não foi possível carregar os orçamentos.',
     },
+    /** O mesmo número do ícone do app (FE-159). */
+    due: {
+      one: '1 conta para hoje ou atrasada',
+      many: '{count} contas para hoje ou atrasadas',
+      elsewhere: '{text} em {place}',
+      label: 'O que vence',
+    },
     checklist: {
       title: 'Checklist',
+      dueOnly: 'Só o que vence hoje ou está atrasado',
+      showAll: 'Mostrar tudo',
+      nothingDue: 'Nada para hoje nem atrasado.',
       pendingOnly: 'Só pendentes',
       expenses: 'Despesas',
       incomes: 'Receitas',
@@ -2552,6 +2566,136 @@ export const ptBR = {
       clear: 'Limpar filtros',
     },
   },
+  /** Lembretes de vencimento neste aparelho (FE-158). */
+  notifications: {
+    title: 'Notificações',
+    description: 'Um aviso quando algo vence, mesmo com o app fechado.',
+    thisDevice: 'Receber neste aparelho',
+    test: 'Mandar um teste',
+    testSent: 'O teste está a caminho. Chega em alguns segundos.',
+    turnedOn: 'Notificações ligadas neste aparelho',
+    notSaved: 'A mudança não foi salva',
+    needsInstall: 'No iPhone, primeiro ponha o app na tela inicial.',
+    howToInstall: 'Ver como',
+    denied: {
+      ios: 'Estão bloqueadas nos ajustes do iPhone. Para ligar, abra Ajustes, Notificações, Tudo Acertado.',
+      app: 'Estão bloqueadas nos ajustes do sistema. Para ligar, abra as informações do app Tudo Acertado e permita as notificações.',
+      browser:
+        'Estão bloqueadas no navegador. Para ligar, toque no ícone ao lado do endereço desta página e permita as notificações.',
+    },
+    everywhere: 'Em todos os seus aparelhos',
+    dueReminders: 'Lembretes de vencimento',
+    hour: 'Horário',
+    when: 'Avisar',
+    days: {
+      none: 'só no dia',
+      one: 'no dia e 1 dia antes',
+      two: 'no dia e 2 dias antes',
+      three: 'no dia e 3 dias antes',
+    },
+    includeIncome: 'Incluir o que tenho a receber',
+    showDetails: 'Mostrar nomes e valores',
+    badge: 'Número no ícone',
+    badgeHint: 'Quantas contas vencem hoje ou estão atrasadas, nos seus espaços.',
+    showDetailsHint: 'Aparece também com a tela bloqueada.',
+    invite: {
+      question: 'Quer ser avisado no dia do vencimento?',
+      accept: 'Quero',
+      dismiss: 'Agora não',
+    },
+  },
+  /** Chaves de acesso (FE-160). O nome segue o que cada aparelho chama a sua biometria. */
+  passkeys: {
+    title: {
+      apple: 'Entrar com Face ID ou Touch ID',
+      android: 'Entrar com digital ou rosto',
+      other: 'Entrar com chave de acesso',
+    },
+    description:
+      'Para não digitar a senha. A chave fica no aparelho e vale nos outros que usam a mesma conta da Apple ou do Google. A senha continua funcionando.',
+    list: {
+      title: 'Chaves de acesso',
+      created: 'Criada em {date}',
+      neverUsed: 'Ainda não usada',
+      usedToday: 'Usada hoje',
+      usedYesterday: 'Usada ontem',
+      usedOn: 'Usada em {date}',
+    },
+    create: {
+      open: 'Criar chave neste aparelho',
+      intro: 'Confirme a senha. Depois, o aparelho pede para reconhecer você.',
+      name: 'Nome da chave',
+      nameHint: 'Para reconhecer o aparelho na lista.',
+      defaultName: 'Computador',
+      submit: 'Criar chave',
+      passwordRequired: 'Digite a senha atual.',
+      done: 'Chave criada. Da próxima vez, entre com ela.',
+      failed: 'Não foi possível criar a chave. Tente de novo.',
+      alreadyHere: 'Este aparelho já tem uma chave desta conta.',
+      tooMany: 'Você já tem 10 chaves. Apague uma para criar outra.',
+    },
+    rename: {
+      action: 'Renomear',
+      label: 'Renomear {name}',
+      title: 'Renomear chave',
+      submit: 'Salvar',
+    },
+    remove: {
+      action: 'Apagar',
+      label: 'Apagar {name}',
+      title: 'Apagar a chave {name}?',
+      done: 'A chave {name} não entra mais.',
+      message: {
+        apple:
+          'Ela deixa de entrar no Tudo Acertado na hora, mas pode continuar aparecendo no aparelho. Para tirá-la de lá, apague também no app Senhas.',
+        android:
+          'Ela deixa de entrar no Tudo Acertado na hora, mas pode continuar aparecendo no aparelho. Para tirá-la de lá, apague também no Gerenciador de senhas do Google.',
+        other:
+          'Ela deixa de entrar no Tudo Acertado na hora, mas pode continuar aparecendo no aparelho. Para tirá-la de lá, apague também no gerenciador de senhas do aparelho.',
+      },
+    },
+    invite: {
+      title: {
+        apple: 'Da próxima vez, entre com Face ID ou Touch ID',
+        android: 'Da próxima vez, entre com digital ou rosto',
+        other: 'Da próxima vez, entre com uma chave de acesso',
+      },
+      body: 'Sem digitar e-mail nem senha.',
+      action: 'Criar chave',
+      dismiss: 'Dispensar',
+    },
+  },
+  /** Lançamentos feitos sem conexão, à espera do envio (FE-157). */
+  outbox: {
+    saved: 'Guardado neste aparelho. Será enviado quando a conexão voltar.',
+    waiting: 'Aguardando envio',
+    review: 'Precisa de revisão',
+    outOfTotals: 'Fora dos totais até o envio.',
+    sendNow: 'Enviar agora',
+    stillOffline: 'Ainda sem conexão. O envio é automático quando ela voltar.',
+    discard: 'Descartar',
+    discardLabel: 'Descartar {description}',
+    discarded: '{description} descartado',
+    alreadySent: 'Este lançamento já foi enviado. Para tirar, exclua na lista do ciclo.',
+    sentOne: '{description} enviado',
+    sent: '{count} lançamentos enviados',
+    refusedOne: '{description} não foi aceito. Abra em Lançamentos para corrigir.',
+    refused: '{count} lançamentos não foram aceitos. Abra em Lançamentos para corrigir.',
+    countOne: '1 lançamento aguardando envio',
+    count: '{count} lançamentos aguardando envio',
+    needsReviewOne: '1 precisa de revisão.',
+    needsReview: '{count} precisam de revisão.',
+    see: 'Ver',
+    editTitle: 'Lançamento aguardando envio',
+    gone: 'Este lançamento já foi enviado ou descartado.',
+    signOut: {
+      title: 'Sair sem enviar?',
+      messageOne: '1 lançamento ainda não foi enviado e será perdido.',
+      message: '{count} lançamentos ainda não foram enviados e serão perdidos.',
+      failed: 'Não deu para enviar tudo agora. Veja em Lançamentos o que falta.',
+      leave: 'Sair mesmo assim',
+    },
+  },
   /** Comparar ciclos (`/comparar`, FE-121). */
   compare: {
     title: 'Comparar ciclos',
@@ -2623,6 +2767,58 @@ export const ptBR = {
     period: '{start} a {end}',
     otherCycle: 'Outro ciclo',
   },
+  /** App na tela inicial (FE-154). */
+  install: {
+    title: 'App no celular',
+    description:
+      'Com o ícone na tela inicial, o Tudo Acertado abre em tela cheia, como os outros apps.',
+    action: 'Instalar',
+    installed: 'Você está usando o app instalado.',
+    version: 'Versão {version}',
+    offline: {
+      label: 'Guardar dados neste aparelho',
+      hint: 'Para consultar sem internet o que você já abriu, por até 7 dias. Sua senha nunca é guardada, e tudo é apagado quando você sai da conta. Lançamentos aguardando envio ficam até serem enviados.',
+      clear: 'Apagar agora',
+      cleared: 'Os dados guardados neste aparelho foram apagados.',
+    },
+    added: 'O ícone está na sua tela inicial. Da próxima vez, abra o app por ele.',
+    ios: {
+      share: 'No Safari, toque em Compartilhar.',
+      add: 'Role a lista e toque em "Adicionar à Tela de Início".',
+      webApp: 'Deixe "Abrir como App da Web" ligado e toque em Adicionar.',
+      missing: 'Não achou o Compartilhar? Toque antes no menu da página, ao lado do endereço.',
+      login: 'Na primeira vez que abrir pelo ícone, o app pode pedir para você entrar na conta.',
+    },
+    inApp: {
+      ios: 'Você está no navegador de outro app, e daqui não dá para instalar. Copie o endereço e abra no Safari.',
+      android:
+        'Você está no navegador de outro app, e daqui não dá para instalar. Copie o endereço e abra no Chrome.',
+      address: 'Endereço do app',
+    },
+    unsupported:
+      'Procure "Instalar app" ou "Adicionar à tela inicial" no menu do seu navegador. Se não houver, abra este endereço no Chrome ou no Edge.',
+    invite: {
+      title: 'Ponha o app na tela inicial',
+      body: 'Ele abre em tela cheia, com um toque.',
+      how: 'Ver como',
+      dismiss: 'Dispensar o convite',
+    },
+  },
+  /** Versão nova do app (FE-153). */
+  update: {
+    title: 'Há uma versão nova',
+    action: 'Atualizar',
+    dismiss: 'Agora não',
+  },
+  /** Puxar para baixo e "Atualizar" (FE-152). */
+  refresh: {
+    action: 'Atualizar',
+    busy: 'Atualizando…',
+    done: 'Atualizado agora',
+    offlineTitle: 'Você está sem internet',
+    offline: 'Na tela estão os últimos dados que chegaram.',
+    failed: 'Não deu para atualizar. Na tela estão os últimos dados que chegaram.',
+  },
   quickEntry: {
     action: 'Lançamento',
     label: 'Novo lançamento',
@@ -2641,6 +2837,7 @@ export const ptBR = {
     recurring: 'Itens recorrentes',
   },
   actions: {
+    back: 'Voltar',
     cancel: 'Cancelar',
     close: 'Fechar',
     retry: 'Tentar de novo',
@@ -2702,6 +2899,8 @@ export const ptBR = {
       passwordReset: 'Senha trocada. Entre com a nova. Os outros aparelhos saíram da conta.',
       submit: 'Entrar',
       invalidCredentials: 'E-mail ou senha incorretos.',
+      orPassword: 'ou com a senha',
+      invalidPasskey: 'Esta chave não vale mais. Entre com a senha.',
       rateLimited: 'Muitas tentativas. Tente de novo em alguns minutos.',
       retryIn: 'O botão Entrar volta a funcionar em {time}.',
       noAccount: 'Ainda não tem conta?',
@@ -2760,6 +2959,13 @@ export const ptBR = {
       offlineDescription: 'A tela abre assim que a conexão voltar.',
       banner: 'O servidor não responde. O que você digitou continua aqui.',
       offlineBanner: 'Você está sem internet. O que você digitou continua aqui.',
+      offlineShort: 'Sem conexão',
+      downShort: 'Servidor fora do ar',
+      today: 'hoje, {time}',
+      savedAt: 'Dados de {when}',
+      onlyReads: '{reason}: só consulta',
+      readsAndAdds: '{reason}: dá para lançar',
+      typing: 'O que você digitou continua aqui.',
     },
     /** `/cadastro` (FE-010). */
     signUp: {
@@ -2863,6 +3069,7 @@ export const ptBR = {
       ALREADY_MEMBER: 'Esta pessoa já tem esse acesso.',
       LAST_OWNER: 'O espaço ficaria sem dono. Torne outra pessoa dona antes.',
       DEMO_ACCOUNT: 'Isso não está disponível na conta de demonstração.',
+      PUSH_DISABLED: 'As notificações estão desligadas no servidor.',
       REGISTRATION_NOT_ALLOWED: 'O cadastro é só por convite, e este não vale.',
       CYCLE_CLOSED: 'Este ciclo está fechado. Reabra o ciclo para editar.',
       DUPLICATE_NAME: 'Já existe um item com esse nome.',
@@ -2874,6 +3081,7 @@ export const ptBR = {
       INTERNAL: 'Algo deu errado. Tente de novo.',
       TIMEOUT: 'Algo deu errado. Tente de novo.',
       NETWORK: 'Algo deu errado. Tente de novo.',
+      NOT_SAVED: 'Você está sem internet, e isto ainda não foi guardado neste aparelho.',
     },
     /** Motivos de `422 BUSINESS_RULE` (`details[0].issue`). Cada tela pode acrescentar os seus. */
     issues: {

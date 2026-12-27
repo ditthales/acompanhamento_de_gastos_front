@@ -9,12 +9,13 @@ import {
   TextInput,
   Title,
 } from '@mantine/core';
-import { IconArrowLeft, IconBuildingBank } from '@tabler/icons-react';
+import { IconBuildingBank } from '@tabler/icons-react';
 import { Link, useSearchParams } from 'react-router';
 import { errorMessage } from '@/api/errors';
 import { DataTable, type DataColumn } from '@/components/DataTable';
 import { EmptyState } from '@/components/EmptyState';
 import { ACCOUNT_KINDS } from '@/features/accounts/schemas';
+import { BackLink } from '@/components/BackLink';
 import { t } from '@/i18n/pt-BR';
 import { formatMonth } from '@/lib/dates';
 import { formatMoney } from '@/lib/money';
@@ -131,7 +132,7 @@ export function CreditorsPage() {
   ];
 
   let content;
-  if (query.isError) {
+  if (query.isLoadingError) {
     content = (
       <Stack gap="sm" align="flex-start">
         <Text role="alert">
@@ -179,10 +180,7 @@ export function CreditorsPage() {
   return (
     <Stack gap="lg">
       <Stack gap="sm">
-        <Anchor component={Link} to="/prestacoes" size="sm" className={classes.back}>
-          <IconArrowLeft size={16} aria-hidden="true" />
-          {t('creditors.back')}
-        </Anchor>
+        <BackLink to="/prestacoes">{t('creditors.back')}</BackLink>
         <Title order={1} size="h2">
           {t('creditors.title')}
         </Title>

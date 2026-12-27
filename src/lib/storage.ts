@@ -5,11 +5,18 @@
  *
  * O que é só desta aba (o espaço aberto, FE-140) fica no `sessionStorage`, com o mesmo prefixo.
  *
- * Nunca guardar token de sessão nem dado financeiro aqui. A exceção é o código de um convite, na aba,
+ * Nunca guardar token de sessão nem dado financeiro aqui. O que se guarda para consultar sem conexão fica no
+ * IndexedDB, só no app instalado e com regras próprias (`src/features/offline/storage.ts`, D-042). A exceção é o código de um convite, na aba,
  * até ser aceito (FE-142): sem ele, recarregar no meio do cadastro perderia o convite. As preferências são por navegador, não por
  * usuário, e somem quando alguém sai.
  */
 export const APP_STORAGE_PREFIX = 'gastos:';
+
+/**
+ * O convite da chave de acesso (FE-160) aparece uma vez por aparelho, logo depois de entrar com a senha. É a
+ * única preferência que sobrevive ao Sair: sem isso, ele voltaria a cada entrada. Não diz de quem é.
+ */
+export const PASSKEY_INVITE_SEEN = 'passkey-invite-seen';
 
 type Area = 'device' | 'tab';
 
@@ -56,6 +63,8 @@ export function clearAppStorage(): void {
   clearArea('tab');
 }
 
+const KEPT = APP_STORAGE_PREFIX + PASSKEY_INVITE_SEEN;
+
 function clearArea(area: Area): void {
   const store = storage(area);
   if (!store) return;
@@ -63,7 +72,7 @@ function clearArea(area: Area): void {
     const keys: string[] = [];
     for (let i = 0; i < store.length; i += 1) {
       const key = store.key(i);
-      if (key?.startsWith(APP_STORAGE_PREFIX)) keys.push(key);
+      if (key?.startsWith(APP_STORAGE_PREFIX) && key !== KEPT) keys.push(key);
     }
     keys.forEach((key) => store.removeItem(key));
   } catch {

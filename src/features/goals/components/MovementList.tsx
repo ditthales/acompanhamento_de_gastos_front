@@ -91,7 +91,7 @@ export function MovementList({ goalId }: { goalId: string }) {
           })}
         </ul>
       );
-  } else if (query.isError) {
+  } else if (query.isLoadingError) {
     content = (
       <Stack gap="sm" align="flex-start">
         <Text role="alert">

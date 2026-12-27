@@ -69,7 +69,9 @@ describe('Agentes de IA (FE-122)', () => {
     );
     await user.click(screen.getByRole('button', { name: 'Copiar Endereço deste espaço' }));
     expect(await navigator.clipboard.readText()).toBe((address as HTMLInputElement).value);
-    expect(await screen.findByRole('status', { name: '' })).toHaveTextContent('Copiado');
+    await waitFor(() =>
+      expect(screen.getAllByRole('status').map((s) => s.textContent)).toContain('Copiado'),
+    );
   });
 
   it('cria com nome e validade, copia e fecha sem perguntar', async () => {

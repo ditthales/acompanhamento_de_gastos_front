@@ -12,16 +12,20 @@
   justify-content: center;
   gap: var(--mantine-spacing-md);
   height: var(--server-down-height);
-  padding-inline: var(--mantine-spacing-md);
+  padding-top: var(--inset-top);
+  padding-inline: max(var(--mantine-spacing-md), var(--safe-left), var(--safe-right));
   background: var(--mantine-color-dark-6);
   color: var(--mantine-color-white);
 }
 
 :global(:root) {
-  --server-down-height: 56px;
+  --server-down-height: calc(56px + var(--inset-top));
 }
 
 :global(:root[data-server-down]) {
+  /* A faixa já cobre o recorte da tela: o que vem embaixo não precisa da folga. */
+  --safe-top: 0px;
+
   & body {
     padding-top: var(--server-down-height);
   }

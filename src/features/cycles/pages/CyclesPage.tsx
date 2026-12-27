@@ -148,7 +148,7 @@ export function CyclesPage() {
   ];
 
   let content;
-  if (list.isError) {
+  if (list.isLoadingError) {
     content = (
       <Stack gap="sm" align="flex-start">
         <Text role="alert">

@@ -135,12 +135,14 @@ export interface InstallmentPlanFormProps {
  */
 export function InstallmentPlanForm({
   prefill = {},
-  plan,
+  plan: currentPlan,
   currentMonth,
   hasOpenCycle,
   onTypeChange,
   onDone,
 }: InstallmentPlanFormProps) {
+  // Como estava ao abrir (FE-152): se mudar em outro aparelho, só vai no salvar o que se mexeu aqui.
+  const [plan] = useState(currentPlan);
   const create = useCreatePlan();
   const update = useUpdatePlan(plan?.id ?? '');
   const editing = plan !== undefined;

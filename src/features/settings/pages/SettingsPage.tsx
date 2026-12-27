@@ -7,10 +7,14 @@ import { Can } from '@/features/auth/guards';
 import { useDebtsOnly } from '@/features/debts/hooks/useDebts';
 import { DemoNotice } from '@/features/demo/DemoNotice';
 import { useIsDemo } from '@/features/demo/use-is-demo';
+import { NotificationSettings } from '@/features/notifications/components/NotificationSettings';
+import { useNotificationDevice } from '@/features/notifications/hooks/useNotifications';
+import { PasskeySection } from '@/features/passkeys/components/PasskeySection';
 import { t } from '@/i18n/pt-BR';
 import { ChangePasswordForm } from '../components/ChangePasswordForm';
 import { DeleteAccount } from '../components/DeleteAccount';
 import { ExportData } from '../components/ExportData';
+import { InstallApp } from '../components/InstallApp';
 import { ProfileForm } from '../components/ProfileForm';
 import { SettingsSection } from '../components/SettingsSection';
 import { SignOutEverywhere } from '../components/SignOutEverywhere';
@@ -22,7 +26,7 @@ import { WorkspacesSection } from '@/features/workspace/components/WorkspacesSec
 /**
  * `/configuracoes`: Perfil (nome e fuso, FE-013), Espaço (nome e moeda do workspace, FE-025), Seus
  * espaços (criar, padrão e arquivar, FE-140), Membros (FE-141),
- * Agentes de IA (FE-122), Senha e Sessões (FE-013), Histórico (FE-130), Seus dados e Excluir a conta
+ * Agentes de IA (FE-122), App no celular (FE-154), Notificações (FE-158), Senha (FE-013), Chaves de acesso (FE-160), Sessões (FE-013), Histórico (FE-130), Seus dados e Excluir a conta
  * (FE-114). Na conta de demonstração, o que é da conta vira uma frase; o que é do espaço continua
  * (FE-148).
  */
@@ -60,7 +64,7 @@ export function SettingsPage() {
 
   const workspace = useWorkspace();
   let space;
-  if (workspace.isError) {
+  if (workspace.isLoadingError) {
     space = (
       <Stack gap="sm" align="flex-start">
         <Text role="alert">
@@ -79,15 +83,10 @@ export function SettingsPage() {
       </Stack>
     );
   } else {
-    // `key`: se o nome ou o papel mudar no servidor, o formulário recomeça com os dados novos.
-    space = (
-      <WorkspaceForm
-        key={`${workspace.data.name}:${workspace.data.role}:${workspace.data.archived_at ?? ''}`}
-        workspace={workspace.data}
-      />
-    );
+    space = <WorkspaceForm workspace={workspace.data} />;
   }
   const role = workspace.data?.role;
+  const { state: device, publicKey } = useNotificationDevice();
 
   const shownName = (previewName ?? me.data?.display_name ?? '').trim();
 
@@ -187,6 +186,24 @@ export function SettingsPage() {
         </>
       )}
 
+      <SettingsSection
+        id="app-no-celular"
+        ready={(isDemo || !me.isPending) && (!showsWorkspace || !workspace.isPending)}
+        title={t('install.title')}
+        description={t('install.description')}
+      >
+        <InstallApp />
+      </SettingsSection>
+
+      {device && device !== 'unsupported' && (
+        <SettingsSection
+          title={t('notifications.title')}
+          description={t('notifications.description')}
+        >
+          <NotificationSettings state={device} publicKey={publicKey} />
+        </SettingsSection>
+      )}
+
       {!isDemo && (
         <>
           <SettingsSection
@@ -195,6 +212,8 @@ export function SettingsPage() {
           >
             <ChangePasswordForm />
           </SettingsSection>
+
+          <PasskeySection />
 
           <SettingsSection
             title={t('settings.sessions.title')}

@@ -85,6 +85,15 @@ export const routes: RouteObject[] = [
             element: <WorkspaceBoundary />,
             children: [
               { index: true, element: <HomeRedirect /> },
+              // Os endereços do ícone, no Android: atalho e "Compartilhar" (FE-155).
+              { path: 'ir/lancamentos', element: <HomeRedirect section="lancamentos" /> },
+              {
+                path: 'compartilhar',
+                lazy: page(
+                  () => import('@/features/transactions/pages/SharePage'),
+                  (m) => m.SharePage,
+                ),
+              },
               // Fora do `Layout`: a tela do espaço anterior sai antes de a sessão trocar (FE-140).
               { path: 'trocar-espaco/:workspaceId', element: <SwitchWorkspacePage /> },
               {

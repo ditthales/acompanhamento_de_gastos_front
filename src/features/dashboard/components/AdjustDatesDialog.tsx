@@ -97,7 +97,11 @@ function DatesForm({
 }) {
   const adjust = useAdjustDates();
   const [formError, setFormError] = useState<string | null>(null);
-  const initial: DatesValues = { closing_date: closingDate ?? '', due_date: item.due_date ?? '' };
+  // Como estava ao abrir (FE-152): se mudar em outro aparelho, só vai no salvar o que se mexeu aqui.
+  const [initial] = useState<DatesValues>({
+    closing_date: closingDate ?? '',
+    due_date: item.due_date ?? '',
+  });
   const {
     register,
     handleSubmit,

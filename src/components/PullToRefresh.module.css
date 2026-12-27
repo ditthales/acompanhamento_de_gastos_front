@@ -1,0 +1,73 @@
+/* Sai de trás do cabeçalho (z-index 100), por cima da tela. */
+.indicator {
+  position: fixed;
+  z-index: 99;
+  top: calc(var(--app-shell-header-height) - 44px);
+  left: 50%;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: 50%;
+  background: var(--mantine-color-body);
+  visibility: hidden;
+  pointer-events: none;
+  transition:
+    transform 200ms ease,
+    visibility 200ms;
+
+  &[data-visible] {
+    visibility: visible;
+  }
+
+  /* Colado no dedo. */
+  &[data-pulling] {
+    transition: none;
+  }
+
+  & circle {
+    fill: none;
+    stroke: var(--mantine-color-gray-3);
+    stroke-width: 2.5;
+
+    &:first-child {
+      fill: var(--mantine-color-gray-3);
+      stroke: none;
+    }
+
+    &[data-on] {
+      stroke: var(--mantine-color-teal-6);
+
+      &:first-child {
+        fill: var(--mantine-color-teal-8);
+      }
+    }
+  }
+
+  &[data-busy] circle {
+    animation: ring 1.2s ease-in-out infinite;
+
+    &:nth-child(2) {
+      animation-delay: 150ms;
+    }
+
+    &:nth-child(3) {
+      animation-delay: 300ms;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+
+    &[data-busy] circle {
+      animation: none;
+    }
+  }
+}
+
+@keyframes ring {
+  50% {
+    opacity: 0.25;
+  }
+}

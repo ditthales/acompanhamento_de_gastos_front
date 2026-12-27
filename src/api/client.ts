@@ -131,6 +131,14 @@ async function send(method: HttpMethod, path: string, options: RequestOptions): 
   } catch (cause) {
     // Cancelamento segue como está, para o TanStack Query reconhecer.
     if (cause instanceof DOMException && cause.name === 'AbortError') throw cause;
+    // A mensagem de uma tela que nunca foi aberta com internet (FE-156).
+    if (method === 'GET' && !navigator.onLine) {
+      throw new ApiError({
+        status: 0,
+        code: 'NOT_SAVED',
+        message: ptBR.apiErrors.codes.NOT_SAVED,
+      });
+    }
     throw networkError();
   }
 }
@@ -159,6 +167,7 @@ async function request(
   path: string,
   options: RequestOptions,
 ): Promise<Response> {
+  const token = session.getAccessToken();
   let res = await send(method, path, options);
 
   if (!res.ok) {
@@ -168,7 +177,8 @@ async function request(
     if (!canRefresh) throw error;
 
     try {
-      await refreshOnce();
+      // Ao voltar para o app, várias consultas vencem juntas: a que responder depois da renovação só repete.
+      if (session.getAccessToken() === token) await refreshOnce();
     } catch (refreshError) {
       if (!isApiError(refreshError) || refreshError.status !== 401) throw refreshError;
       session.clear();

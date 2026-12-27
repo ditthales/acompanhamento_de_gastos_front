@@ -8,6 +8,7 @@ import { useAccountList } from '@/features/accounts/hooks/useAccounts';
 import { useCategoryList } from '@/features/categories/hooks/useCategories';
 import { useAllCycles } from '@/features/cycles/api';
 import { usePeopleList } from '@/features/people/hooks/usePeople';
+import { BackLink } from '@/components/BackLink';
 import { t } from '@/i18n/pt-BR';
 import { cycleBadge, formatDate } from '@/lib/dates';
 import { FlowTotal, flowOf } from '../components/FlowTotal';
@@ -74,7 +75,7 @@ export function SearchPage() {
         description={t('search.startHint')}
       />
     );
-  } else if (search.isError) {
+  } else if (search.isLoadingError) {
     content = (
       <Stack gap="sm" align="flex-start">
         <Text role="alert">
@@ -186,9 +187,12 @@ export function SearchPage() {
 
   return (
     <Stack gap="md">
-      <Title order={1} size="h2">
-        {t('search.title')}
-      </Title>
+      <Stack gap="xs">
+        <BackLink to="/">{t('nav.dashboard')}</BackLink>
+        <Title order={1} size="h2">
+          {t('search.title')}
+        </Title>
+      </Stack>
       <TransactionFilters
         history
         filters={filters}
@@ -198,16 +202,20 @@ export function SearchPage() {
       />
       {/* Fica sempre na tela para o leitor anunciar o total quando ele muda. */}
       <div role="status" aria-label={t('search.summary')} className={classes.summary}>
-        {ready && totals && totals.count > 0 && !search.isPlaceholderData && !search.isError && (
-          <>
-            <span>
-              {totals.count === 1
-                ? t('transactions.list.countOne')
-                : t('transactions.list.count', { count: totals.count })}
-            </span>
-            <FlowTotal {...flowOf(totals, 'total')} />
-          </>
-        )}
+        {ready &&
+          totals &&
+          totals.count > 0 &&
+          !search.isPlaceholderData &&
+          !search.isLoadingError && (
+            <>
+              <span>
+                {totals.count === 1
+                  ? t('transactions.list.countOne')
+                  : t('transactions.list.count', { count: totals.count })}
+              </span>
+              <FlowTotal {...flowOf(totals, 'total')} />
+            </>
+          )}
       </div>
       {content}
     </Stack>

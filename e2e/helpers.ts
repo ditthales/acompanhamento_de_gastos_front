@@ -1,4 +1,27 @@
-import { expect, type Locator, type Page } from '@playwright/test';
+/// <reference lib="dom" />
+import {
+  expect,
+  test as base,
+  type BrowserContext,
+  type Locator,
+  type Page,
+} from '@playwright/test';
+
+/**
+ * Sem a sugestão de chave de acesso no campo de e-mail (FE-160). Cada tela de entrar aberta pediria um desafio
+ * à API, que aceita 10 por minuto de cada endereço, e todos os testes saem do mesmo. No aparelho de mentira,
+ * ela ainda responderia sozinha, antes do toque no botão.
+ */
+export const test = base.extend({
+  context: async ({ context }, use) => {
+    await context.addInitScript(() => {
+      if ('PublicKeyCredential' in window) {
+        PublicKeyCredential.isConditionalMediationAvailable = () => Promise.resolve(false);
+      }
+    });
+    await use(context);
+  },
+});
 
 /** Conta nova a cada execução: o teste não depende do que já existe no banco. */
 export function newUser() {
@@ -31,3 +54,13 @@ export async function pick(page: Page, scope: Locator, label: string, option: st
 /** Texto como se lê na tela, sem depender do espaço do `R$` nem da separação entre as colunas. */
 export const reads = (text: string) =>
   new RegExp(text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replaceAll(' ', '\\s*'));
+
+/** Como quem abriu pelo ícone da tela inicial: o navegador do teste não tem como fazer isso. */
+export const openedFromIcon = (context: BrowserContext) =>
+  context.addInitScript(() => {
+    const original = window.matchMedia.bind(window);
+    window.matchMedia = (query) =>
+      query === '(display-mode: standalone)'
+        ? Object.assign(new EventTarget(), { matches: true, media: query } as MediaQueryList)
+        : original(query);
+  });

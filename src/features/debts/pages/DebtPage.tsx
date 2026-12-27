@@ -1,10 +1,11 @@
-import { Anchor, Button, Skeleton, Stack, Text, Title } from '@mantine/core';
-import { IconArrowLeft, IconEyeOff, IconReceipt } from '@tabler/icons-react';
+import { Button, Skeleton, Stack, Text, Title } from '@mantine/core';
+import { IconEyeOff, IconReceipt } from '@tabler/icons-react';
 import type { ReactNode } from 'react';
 import { Link, useParams } from 'react-router';
 import { errorMessage, isApiError } from '@/api/errors';
 import { EmptyState } from '@/components/EmptyState';
 import classes from '@/features/people/components/CycleBalance.module.css';
+import { BackLink } from '@/components/BackLink';
 import { t } from '@/i18n/pt-BR';
 import { cycleBadge } from '@/lib/dates';
 import { DebtCycleRow } from '../components/DebtCycleRow';
@@ -19,14 +20,7 @@ export function DebtPage() {
     <DebtView
       key={personId}
       personId={personId}
-      back={
-        several && (
-          <Anchor component={Link} to="/o-que-devo" size="sm" className={classes.back}>
-            <IconArrowLeft size={16} aria-hidden="true" />
-            {t('debts.title')}
-          </Anchor>
-        )
-      }
+      back={several && <BackLink to="/o-que-devo">{t('debts.title')}</BackLink>}
     />
   );
 }

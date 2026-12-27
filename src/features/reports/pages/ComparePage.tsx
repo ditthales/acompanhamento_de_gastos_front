@@ -45,7 +45,7 @@ export function ComparePage() {
   let content;
   if (periodProblem(period)) {
     content = null;
-  } else if (report.isError) {
+  } else if (report.isLoadingError) {
     content = (
       <Stack gap="sm" align="flex-start">
         <Text role="alert">

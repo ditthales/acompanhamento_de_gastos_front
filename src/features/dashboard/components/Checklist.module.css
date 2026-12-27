@@ -3,7 +3,8 @@
   grid-template-columns: 1fr 1fr;
   gap: var(--mantine-spacing-xl);
 
-  @media (max-width: 48em) {
+  /* Também no celular deitado, que tem a barra lateral ao lado (FE-151). */
+  @media (max-width: 48em), (max-width: 62em) and (max-height: 30em) {
     grid-template-columns: 1fr;
     gap: var(--mantine-spacing-lg);
   }
@@ -123,4 +124,9 @@
   &:disabled {
     opacity: 0.6;
   }
+}
+
+/* Ao chegar pelo filtro, o título não fica embaixo do cabeçalho fixo. */
+.section {
+  scroll-margin-top: calc(var(--app-shell-header-offset, 0rem) + var(--mantine-spacing-md));
 }

@@ -83,7 +83,7 @@ export function CycleBudgets({ cycleId, readOnly }: { cycleId: string; readOnly:
         </div>
       </>
     );
-  } else if (budgets.isError) {
+  } else if (budgets.isLoadingError) {
     content = (
       <Stack gap="sm" align="flex-start">
         <Text role="alert">

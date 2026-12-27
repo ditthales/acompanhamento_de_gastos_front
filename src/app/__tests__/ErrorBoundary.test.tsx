@@ -14,7 +14,8 @@ import { axe } from 'vitest-axe';
 import { MantineProvider } from '@mantine/core';
 import { ApiError } from '@/api/errors';
 import { canReload, isChunkError, RELOAD_INTERVAL_MS, RELOAD_KEY } from '../chunk-reload';
-import { AppErrorBoundary, browser, PageErrorBoundary } from '../ErrorBoundary';
+import { browser } from '../app-update';
+import { AppErrorBoundary, PageErrorBoundary } from '../ErrorBoundary';
 import { reportError } from '../report-error';
 import { routes } from '../routes';
 

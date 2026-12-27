@@ -1,15 +1,16 @@
 import { Anchor, Button, Skeleton, Stack, Text, Title } from '@mantine/core';
-import { IconArrowLeft, IconHistory } from '@tabler/icons-react';
+import { IconHistory } from '@tabler/icons-react';
 import { useQueryClient, type InfiniteData } from '@tanstack/react-query';
 import { Link, useSearchParams } from 'react-router';
 import { errorMessage } from '@/api/errors';
 import { keys } from '@/api/keys';
 import { EmptyState } from '@/components/EmptyState';
 import { useCan } from '@/features/auth/guards';
+import { useToday } from '@/features/auth/hooks/useToday';
 import { useSession } from '@/features/auth/session';
 import { useMembers } from '@/features/members/api';
+import { BackLink } from '@/components/BackLink';
 import { t } from '@/i18n/pt-BR';
-import { todayIn } from '@/lib/dates';
 import { useAuditLog, useRegisterNames } from '../api';
 import classes from '../components/Audit.module.css';
 import { AuditEvent } from '../components/AuditEvent';
@@ -42,10 +43,7 @@ function Page({ title, children }: { title: string; children: React.ReactNode })
   return (
     <Stack gap="md" className={classes.page}>
       <Stack gap="xs">
-        <Anchor component={Link} to="/configuracoes" size="sm" className={classes.back}>
-          <IconArrowLeft size={16} aria-hidden="true" />
-          {t('audit.back')}
-        </Anchor>
+        <BackLink to="/configuracoes">{t('audit.back')}</BackLink>
         <Title order={1} size="h2">
           {title}
         </Title>
@@ -81,6 +79,7 @@ function useKnownUsers() {
 
 function OwnerPage() {
   const [params, setParams] = useSearchParams();
+  const today = useToday();
   const timeZone = useSession().user?.timezone;
   const filters = readAuditFilters(params);
   const log = useAuditLog(filters);
@@ -99,7 +98,7 @@ function OwnerPage() {
   let content;
   if (invalidAuditPeriod(filters)) {
     content = null;
-  } else if (log.isError) {
+  } else if (log.isLoadingError) {
     content = (
       <Stack gap="sm" align="flex-start">
         <Text role="alert">
@@ -130,7 +129,6 @@ function OwnerPage() {
       />
     );
   } else {
-    const today = todayIn(timeZone);
     content = (
       <Stack
         gap="md"

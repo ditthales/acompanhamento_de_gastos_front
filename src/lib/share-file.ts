@@ -3,14 +3,14 @@ import { saveFile } from './save-file';
 /**
  * Como um arquivo sai do app neste aparelho (FE-137): pela folha de compartilhar no celular e no tablet,
  * por download no computador. O computador também pode ter folha de compartilhar, mas lá o que se
- * espera é o arquivo na pasta de downloads.
+ * espera é o arquivo na pasta de downloads. `name`: o Chrome do Android decide também pela extensão.
  */
-export function canShareFiles(type: string): boolean {
+export function canShareFiles(type: string, name = 'arquivo'): boolean {
   if (!window.matchMedia('(pointer: coarse)').matches) return false;
   if (typeof navigator.share !== 'function' || typeof navigator.canShare !== 'function') {
     return false;
   }
-  return navigator.canShare({ files: [new File([''], 'arquivo', { type })] });
+  return navigator.canShare({ files: [new File([''], name, { type })] });
 }
 
 /**
@@ -22,7 +22,7 @@ export function canShareFiles(type: string): boolean {
 export type DeliveryResult = 'shared' | 'saved' | 'cancelled' | 'needs_tap';
 
 export async function deliverFile(file: File): Promise<DeliveryResult> {
-  if (!canShareFiles(file.type)) {
+  if (!canShareFiles(file.type, file.name)) {
     saveFile(file, file.name);
     return 'saved';
   }

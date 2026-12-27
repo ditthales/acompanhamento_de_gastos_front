@@ -3,13 +3,6 @@
  * corrida e, embaixo, a faixa dos quatro números do mês, no mesmo desenho dos totais de
  * Prestações (FE-060), para a tela parecer a continuação da tabela.
  */
-.back {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  align-self: flex-start;
-}
-
 .meta {
   display: flex;
   flex-wrap: wrap;

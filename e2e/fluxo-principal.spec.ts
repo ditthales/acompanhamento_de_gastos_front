@@ -1,7 +1,7 @@
 /// <reference lib="dom" />
-import { expect, test } from '@playwright/test';
+import { expect } from '@playwright/test';
 import { apiClient, watchCsp } from './csp';
-import { button, field, newUser, openMenu, pick, reads } from './helpers';
+import { button, field, newUser, openMenu, pick, reads, test } from './helpers';
 
 type Item = { id: string };
 type Items = { items: Item[] };
@@ -142,6 +142,20 @@ test('do cadastro ao ciclo seguinte, com a API de verdade', async ({ page, conte
     expect(new URL(page.url()).pathname).toBe(path);
   });
 
+  await test.step('atalho do ícone e texto compartilhado abrem no ciclo atual (FE-155)', async () => {
+    const cyclePath = new URL(page.url()).pathname;
+    const shared = encodeURIComponent('Compra: R$ 45,90 em PADARIA');
+    await page.goto(`/compartilhar?text=${shared}`);
+    const dialog = page.getByRole('dialog', { name: 'Novo lançamento' });
+    await expect(field(dialog, 'Valor')).toHaveValue('45,90');
+    await expect(field(dialog, 'Descrição')).toHaveValue('Compra: em PADARIA');
+    expect(page.url()).not.toContain('PADARIA');
+    await page.goto('/ir/lancamentos');
+    await expect(page).toHaveURL(new RegExp(`${cyclePath}/lancamentos$`));
+    await page.goto(cyclePath);
+    await expect(mother).toBeVisible();
+  });
+
   await test.step('percorrer todas as telas, sem nada bloqueado pela CSP', async () => {
     const cyclePath = new URL(page.url()).pathname;
     const [account] = (await api<Items>('/accounts')).items;
@@ -226,6 +240,17 @@ test('do cadastro ao ciclo seguinte, com a API de verdade', async ({ page, conte
       release: process.env.APP_VERSION ?? expect.stringMatching(/./),
     });
     expect((await request.response())?.status()).toBe(204);
+  });
+
+  await test.step('nada da API fica guardado com o app (FE-153)', async () => {
+    const saved = await page.evaluate(async () => {
+      await navigator.serviceWorker.ready;
+      const names = await caches.keys();
+      const requests = await Promise.all(names.map(async (n) => (await caches.open(n)).keys()));
+      return requests.flat().map((request) => new URL(request.url).pathname);
+    });
+    expect(saved).toContain('/index.html');
+    expect(saved.filter((path) => !/^\/(index\.html|assets\/.+)$/.test(path))).toEqual([]);
   });
 
   await test.step('baixar a planilha e excluir a conta', async () => {

@@ -43,7 +43,9 @@ export function ProfileForm({
     formState: { errors, dirtyFields, isDirty },
   } = useForm<ProfileValues, unknown, ProfileData>({
     resolver: zodResolver(profileSchema),
-    defaultValues: { display_name: me.display_name, timezone: me.timezone || DEFAULT_TIMEZONE },
+    // Mudou no servidor: entra no campo, menos se a pessoa já mexeu nele (FE-152).
+    values: { display_name: me.display_name, timezone: me.timezone || DEFAULT_TIMEZONE },
+    resetOptions: { keepDirtyValues: true },
   });
 
   useUnsavedForm(isDirty);

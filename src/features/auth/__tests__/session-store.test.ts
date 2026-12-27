@@ -279,3 +279,25 @@ describe('login e logout', () => {
     expect(store.getState().status).toBe('anonymous');
   });
 });
+
+describe('voltar com o acesso vencido (FE-152)', () => {
+  it('renova uma vez só, e só se já venceu', async () => {
+    const refresh = spyRefresh();
+    const store = newStore();
+    await store.start();
+    expect(refresh.calls).toBe(1);
+
+    document.dispatchEvent(new Event('visibilitychange'));
+    await Promise.resolve();
+    expect(refresh.calls).toBe(1);
+
+    const now = Date.now();
+    const clock = vi.spyOn(Date, 'now').mockReturnValue(now + 3_600_000);
+    document.dispatchEvent(new Event('visibilitychange'));
+    document.dispatchEvent(new Event('visibilitychange'));
+    await vi.waitFor(() => expect(refresh.calls).toBe(2));
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(refresh.calls).toBe(2);
+    clock.mockRestore();
+  });
+});

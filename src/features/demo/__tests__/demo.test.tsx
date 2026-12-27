@@ -102,7 +102,9 @@ describe('O que a demonstração não muda (FE-148)', () => {
     const { container } = renderAt('/configuracoes');
     await settings();
     expect(screen.getByText(LOCKED)).toBeVisible();
-    await waitFor(() => expect(sections()).toEqual(['Espaço', 'Histórico', 'Seus dados']));
+    await waitFor(() =>
+      expect(sections()).toEqual(['Espaço', 'App no celular', 'Histórico', 'Seus dados']),
+    );
     expect(await axe(container)).toHaveNoViolations();
   });
 
@@ -110,7 +112,7 @@ describe('O que a demonstração não muda (FE-148)', () => {
     renderAt('/configuracoes');
     await settings();
     expect(screen.queryByText(LOCKED)).not.toBeInTheDocument();
-    expect(sections()).toHaveLength(10);
+    expect(sections()).toHaveLength(11);
   });
 
   it.each([
@@ -183,15 +185,19 @@ describe('Ciclo que sumiu depois das 5h (FE-148)', () => {
     expect(screen.getAllByText(REBUILT)).toHaveLength(1);
   });
 
-  it('na conta comum, "não encontrado" como antes, e voltar para a aba não busca de novo', async () => {
+  it('na conta comum, "não encontrado" como antes, também ao voltar para a aba', async () => {
     const { requests } = renderAt(`/ciclos/${GONE}`);
     expect(await screen.findByRole('heading', { name: 'Ciclo não encontrado.' })).toBeVisible();
     expect(window.location.pathname).toBe(`/ciclos/${GONE}`);
     expect(screen.queryByText(REBUILT)).not.toBeInTheDocument();
 
+    // Voltar busca de novo o que está na tela (FE-152), e a tela continua a mesma.
     const before = requests.length;
     comeBack(60_000);
+    await waitFor(() => expect(requests.length).toBeGreaterThan(before));
     await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
-    expect(requests).toHaveLength(before);
+    expect(screen.getByRole('heading', { name: 'Ciclo não encontrado.' })).toBeVisible();
+    expect(window.location.pathname).toBe(`/ciclos/${GONE}`);
+    expect(screen.queryByText(REBUILT)).not.toBeInTheDocument();
   });
 });

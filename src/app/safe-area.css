@@ -1,0 +1,138 @@
+/*
+ * Tela inteira sem nada cortado (FE-151): recorte e barra de status em cima, faixa de gestos embaixo e,
+ * deitado, o recorte dos lados. Fora do app instalado e no computador, tudo isto é zero.
+ * `--inset-*` é o que o aparelho diz; `--safe-*` é o que falta respeitar agora. Use sempre `--safe-*`.
+ */
+:root {
+  --inset-top: env(safe-area-inset-top, 0px);
+  --inset-right: env(safe-area-inset-right, 0px);
+  --inset-bottom: env(safe-area-inset-bottom, 0px);
+  --inset-left: env(safe-area-inset-left, 0px);
+  --safe-top: var(--inset-top);
+  --safe-right: var(--inset-right);
+  --safe-bottom: var(--inset-bottom);
+  --safe-left: var(--inset-left);
+}
+
+/* Telas sem menu: entrar, senha, confirmação do e-mail, autorizar. */
+#root > main,
+#root > .mantine-Container-root {
+  padding-top: calc(var(--mantine-spacing-xl) + var(--safe-top));
+  padding-bottom: calc(var(--mantine-spacing-xl) + var(--safe-bottom));
+}
+
+.mantine-AppShell-header.mantine-AppShell-header {
+  padding: var(--safe-top) max(var(--mantine-spacing-xs), var(--safe-right)) 0
+    max(var(--mantine-spacing-xs), var(--safe-left));
+
+  @media (min-width: 48em) {
+    padding-inline: max(var(--mantine-spacing-md), var(--safe-left))
+      max(var(--mantine-spacing-md), var(--safe-right));
+  }
+}
+
+.mantine-AppShell-navbar.mantine-AppShell-navbar {
+  padding: var(--mantine-spacing-xs);
+  padding-inline-start: calc(var(--mantine-spacing-xs) + var(--safe-left));
+  padding-bottom: calc(var(--mantine-spacing-xs) + var(--safe-bottom));
+  overflow-y: auto;
+}
+
+.mantine-AppShell-main.mantine-AppShell-main {
+  padding-inline-end: calc(var(--app-shell-padding) + var(--safe-right));
+
+  /* Sem barra lateral, o recorte da esquerda é da própria tela. */
+  @media (max-width: 47.99em) {
+    padding-inline-start: calc(var(--app-shell-padding) + var(--safe-left));
+  }
+
+  @media (min-width: 48em) {
+    padding-bottom: calc(var(--app-shell-padding) + var(--safe-bottom));
+  }
+}
+
+/* O mesmo que o Mantine faz com a faixa de gestos, com a nossa variável, e os lados. */
+.mantine-AppShell-root[data-offset-footer] {
+  --app-shell-footer-space: calc(var(--app-shell-footer-offset, 0rem) + var(--safe-bottom));
+}
+
+.mantine-AppShell-footer.mantine-AppShell-footer {
+  height: calc(var(--app-shell-footer-height) + var(--safe-bottom));
+  padding-bottom: var(--safe-bottom);
+  padding-inline: var(--safe-left) var(--safe-right);
+}
+
+/* Diálogo em tela cheia e painel lateral. */
+.mantine-Modal-root[data-full-screen] .mantine-Modal-header,
+.mantine-Drawer-header {
+  padding-top: calc(var(--mb-padding, var(--mantine-spacing-md)) + var(--safe-top));
+}
+
+.mantine-Modal-root[data-full-screen] .mantine-Modal-body,
+.mantine-Drawer-body {
+  padding-bottom: calc(var(--mb-padding, var(--mantine-spacing-md)) + var(--safe-bottom));
+}
+
+.mantine-Modal-root[data-full-screen] .mantine-Modal-content {
+  padding-inline: var(--safe-left) var(--safe-right);
+}
+
+.mantine-Drawer-content {
+  padding-inline-end: var(--safe-right);
+}
+
+.mantine-Modal-root:not([data-full-screen]) {
+  --modal-x-offset: max(5vw, var(--safe-left), var(--safe-right));
+  --modal-y-offset: max(5dvh, var(--safe-top), var(--safe-bottom));
+}
+
+/*
+ * Teclado aberto (`keyboard.ts`): o iPhone não encolhe a página, então o que é fixo embaixo fica atrás
+ * dele. O diálogo passa a ocupar só o que se vê, com o botão de salvar sempre à mostra.
+ */
+:root[data-keyboard] {
+  --safe-bottom: 0px;
+
+  & .mantine-AppShell-footer {
+    display: none;
+  }
+
+  & .mantine-Modal-inner,
+  & .mantine-Drawer-inner {
+    top: var(--visible-top);
+    bottom: auto;
+    height: var(--visible-height);
+  }
+
+  & .mantine-Modal-inner {
+    --modal-inner-y-offset: 0;
+  }
+
+  & .mantine-Modal-content {
+    max-height: 100%;
+    /* O campo em foco não fica atrás do título nem dos botões. */
+    scroll-padding-block: 64px 72px;
+  }
+
+  & .mantine-Modal-root[data-full-screen] .mantine-Modal-content {
+    height: 100%;
+  }
+
+  /* A linha do botão de salvar, ou a que a contém, quando há mais ações ao lado. */
+  & .mantine-Modal-content form {
+    & .mantine-Group-root:has(> button[type='submit']):not(.mantine-Group-root > *),
+    & .mantine-Group-root:has(> .mantine-Group-root > button[type='submit']) {
+      position: sticky;
+      bottom: 0;
+      z-index: 2;
+      justify-content: flex-end;
+      padding-block: var(--mantine-spacing-xs);
+      background: var(--mantine-color-body);
+    }
+
+    /* Uma linha só: os atalhos ao lado do "Salvar" voltam quando o teclado fecha. */
+    & .mantine-Group-root:has(+ .mantine-Group-root > button[type='submit']) {
+      display: none;
+    }
+  }
+}

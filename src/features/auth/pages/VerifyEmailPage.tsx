@@ -102,6 +102,7 @@ export function VerifyEmailPage() {
             ? t('auth.forgot.retryIn', { time: formatCountdown(retryIn) })
             : t('actions.retry')}
         </Button>
+        <AuthLink to="/">{t('errors.backToHome')}</AuthLink>
       </AuthFrame>
     );
   }

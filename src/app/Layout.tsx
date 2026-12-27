@@ -20,6 +20,7 @@ import {
   IconPigMoney,
   IconPlus,
   IconReceipt,
+  IconRefresh,
   IconSettings,
   IconUsers,
   type Icon,
@@ -47,6 +48,8 @@ import { MovementDialog } from '@/features/goals/components/MovementDialog';
 import { InstallmentPlanDialog } from '@/features/installments/components/InstallmentPlanDialog';
 import { RecurringDialog } from '@/features/recurring/components/RecurringDialog';
 import { SelectedCycleProvider } from '@/features/cycles/selected-cycle';
+import { isSavingEnabled } from '@/features/offline/storage';
+import { KeepFormData } from '@/features/transactions/components/OutboxSync';
 import { SearchTrigger } from '@/features/transactions/components/SearchTrigger';
 import {
   NEW_TRANSACTION_DIALOG,
@@ -63,9 +66,12 @@ import {
   WorkspaceSwitcher,
 } from '@/features/workspace/components/WorkspaceSwitcher';
 import { t, type MessageKey } from '@/i18n/pt-BR';
+import { PullToRefresh } from '@/components/PullToRefresh';
+import { useRefresh } from '@/features/auth/hooks/useRefresh';
 import { DebtsOnlyLayout } from './DebtsOnlyLayout';
 import classes from './Layout.module.css';
 import { RouteFallback } from './pages';
+import { withSafeTop } from './safe-area';
 import { UserMenu } from './UserMenu';
 
 interface NavItem {
@@ -98,6 +104,7 @@ export function Layout() {
 function WorkspaceLayout() {
   const { pathname } = useLocation();
   const navigate = useNavigate();
+  const refresher = useRefresh();
   /** Chunk da próxima tela a caminho (#42): barra fina no topo do cabeçalho. */
   const loadingRoute = useNavigation().state === 'loading';
   const cycleMatch = useMatch('/ciclos/:cycleId/*');
@@ -117,6 +124,8 @@ function WorkspaceLayout() {
   const cycle = gone ? undefined : selected.data;
   const readOnly = cycle?.status === 'closed';
   const [, setParams] = useSearchParams();
+  /** Dá para lançar sem conexão (FE-157). */
+  const saves = isSavingEnabled();
   const openEntry = () =>
     setParams((current) => {
       const next = new URLSearchParams(current);
@@ -209,12 +218,18 @@ function WorkspaceLayout() {
     <SelectedCycleProvider value={{ cycleId: selectedId, cycle, readOnly }}>
       <AppShell
         // Abaixo de `md`, o espaço ganha uma linha própria em cima do ciclo.
-        header={{ height: showsSwitcher ? { base: 96, md: 56 } : 56 }}
-        navbar={{ width: 220, breakpoint: 'sm', collapsed: { mobile: true } }}
+        header={{
+          height: showsSwitcher ? { base: withSafeTop(96), md: withSafeTop(56) } : withSafeTop(56),
+        }}
+        navbar={{
+          width: 'calc(220px + var(--safe-left))',
+          breakpoint: 'sm',
+          collapsed: { mobile: true },
+        }}
         footer={{ height: { base: 60, sm: 0 } }}
         padding="md"
       >
-        <AppShell.Header px={{ base: 'xs', sm: 'md' }}>
+        <AppShell.Header>
           {loadingRoute && <span className={classes.routeProgress} aria-hidden="true" />}
           <div className={classes.header} data-switcher={showsSwitcher || undefined}>
             {showsSwitcher ? (
@@ -229,7 +244,7 @@ function WorkspaceLayout() {
             )}
             <CycleSelector selectedId={selectedId} onSelect={selectCycle} />
             <Group wrap="nowrap" className={classes.headerEnd}>
-              <Can role="editor">
+              <Can role="editor" evenOffline={saves}>
                 <Button
                   aria-label={t('quickEntry.label')}
                   disabled={!cycle || readOnly}
@@ -249,7 +264,7 @@ function WorkspaceLayout() {
           </div>
         </AppShell.Header>
 
-        <AppShell.Navbar p="xs" visibleFrom="sm" component="nav" aria-label={t('nav.main')}>
+        <AppShell.Navbar visibleFrom="sm" component="nav" aria-label={t('nav.main')}>
           {all.map((item) => (
             <NavLink
               key={item.label}
@@ -264,6 +279,7 @@ function WorkspaceLayout() {
         </AppShell.Navbar>
 
         <AppShell.Main aria-busy={loadingRoute || undefined}>
+          <PullToRefresh {...refresher} />
           <DemoBanner />
           <ArchivedBanner />
           <VerifyEmailBanner />
@@ -297,6 +313,13 @@ function WorkspaceLayout() {
                 </UnstyledButton>
               </Menu.Target>
               <Menu.Dropdown>
+                <Menu.Item
+                  leftSection={<IconRefresh size={16} stroke={1.6} aria-hidden="true" />}
+                  onClick={() => void refresher.refresh()}
+                >
+                  {t('refresh.action')}
+                </Menu.Item>
+                <Menu.Divider />
                 {more.map((item) => (
                   <Menu.Item
                     key={item.label}
@@ -319,8 +342,9 @@ function WorkspaceLayout() {
       </Can>
 
       {/* Lançamento rápido (FE-051), aberto de qualquer tela por `?dialog=lancamento`. */}
-      <Can role="editor">
+      <Can role="editor" evenOffline={saves}>
         <TransactionDialog />
+        {saves && <KeepFormData />}
       </Can>
 
       {/* Compra parcelada (FE-061), aberta de qualquer tela por `?dialog=parcelado`. */}

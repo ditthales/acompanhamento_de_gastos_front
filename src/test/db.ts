@@ -6,6 +6,8 @@ import type { Category } from '@/features/categories/types';
 import type { Cycle, Statement } from '@/features/cycles/types';
 import type { Goal, GoalMovement } from '@/features/goals/types';
 import type { InstallmentPlan } from '@/features/installments/types';
+import type { NotificationPreferences } from '@/features/notifications/types';
+import type { Passkey } from '@/features/passkeys/types';
 import type { Person } from '@/features/people/types';
 import type { RecurringTemplate } from '@/features/recurring/types';
 import type { Settlement } from '@/features/settlements/types';
@@ -37,6 +39,12 @@ export interface DbWorkspace {
   created_at: string;
   /** Arquivado (BE-180): só leitura. */
   archived_at?: string | null;
+}
+
+/** Chave de acesso (BE-203), com o que o aparelho mandaria no lugar da chave pública. */
+export interface DbPasskey extends Passkey {
+  user_id: string;
+  credential_id: string;
 }
 
 export interface DbMember {
@@ -178,6 +186,15 @@ export interface Db {
   personLinks: DbPersonLink[];
   /** Histórico de alterações (BE-170), do mais novo para o mais antigo. Os mocks não o gravam. */
   auditEvents: Scoped<AuditEvent>[];
+  passkeys: DbPasskey[];
+  /** Se o servidor manda notificações, os aparelhos (endereço → usuário) e as preferências (BE-200). */
+  push: {
+    enabled: boolean;
+    devices: Record<string, string>;
+    preferences: NotificationPreferences;
+    /** Aparelhos que pediram um teste. */
+    tests: string[];
+  };
 }
 
 function empty(): Db {
@@ -214,6 +231,19 @@ function empty(): Db {
     invitations: [],
     personLinks: [],
     auditEvents: [],
+    passkeys: [],
+    push: {
+      enabled: true,
+      devices: {},
+      preferences: {
+        due_reminders: true,
+        hour: 9,
+        days_before: 1,
+        include_income: true,
+        show_details: false,
+      },
+      tests: [],
+    },
   };
 }
 

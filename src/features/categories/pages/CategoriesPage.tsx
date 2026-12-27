@@ -56,7 +56,7 @@ export function CategoriesPage() {
   };
 
   let content;
-  if (query.isError) {
+  if (query.isLoadingError) {
     content = (
       <Stack gap="sm" align="flex-start">
         <Text role="alert">

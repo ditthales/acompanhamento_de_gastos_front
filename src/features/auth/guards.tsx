@@ -1,7 +1,14 @@
 import { Center, Loader } from '@mantine/core';
-import { useMemo, useState, type ReactNode } from 'react';
+import { useContext, useMemo, useState, type ReactNode } from 'react';
 import { Navigate, Outlet, useLocation, useOutletContext, useSearchParams } from 'react-router';
 import { t } from '@/i18n/pt-BR';
+import { useSavedData } from '@/features/offline/SavedData';
+import { ConsultingContext, useConsulting } from '@/features/offline/consulting';
+import { AppBadge } from '@/features/notifications/components/AppBadge';
+import { NotificationSync } from '@/features/notifications/components/NotificationSync';
+import { OutboxSync } from '@/features/transactions/components/OutboxSync';
+import { useStandalone } from '@/lib/standalone';
+import { useOffline } from '@/lib/useOffline';
 import { ServerDownBanner, ServerUnavailable } from './components/ServerUnavailable';
 import { safeNext, signInPath } from './next';
 import { useSession } from './session';
@@ -30,11 +37,25 @@ export function RequireAuth() {
       signedOutBy === 'logout' ? '/entrar' : signInPath(location.pathname + location.search);
     return <Navigate to={to} replace />;
   }
+  return <SignedIn serverDown={serverDown ?? false} />;
+}
+
+function SignedIn({ serverDown }: { serverDown: boolean }) {
+  const offline = useOffline();
+  const installed = useStandalone();
+  const ready = useSavedData();
+  // No navegador nada fica guardado, então a falta de internet só aparece quando a sessão vence.
+  const disconnected = serverDown || (installed && offline);
+  const consulting = useConsulting(installed && disconnected);
+  if (!ready) return <SessionLoading />;
   return (
-    <>
-      {serverDown && <ServerDownBanner />}
+    <ConsultingContext value={consulting}>
+      <OutboxSync />
+      <NotificationSync />
+      <AppBadge />
+      {disconnected && <ServerDownBanner consulting={consulting} />}
       <Outlet />
-    </>
+    </ConsultingContext>
   );
 }
 
@@ -76,12 +97,15 @@ const RANK: Record<Role, number> = { viewer: 1, editor: 2, owner: 3 };
 /**
  * `true` se o papel no workspace atual é pelo menos `role` (`owner > editor > viewer`). Num espaço
  * arquivado ninguém escreve (FE-140): só `viewer` passa, a não ser com `evenArchived`, para o que o
- * dono continua podendo ver (histórico, exportar).
+ * dono continua podendo ver (histórico, exportar). Sem conexão, no app instalado, também só se consulta
+ * (FE-156), a não ser com `evenOffline`.
  */
-export function useCan(role: Role, { evenArchived = false } = {}): boolean {
+export function useCan(role: Role, { evenArchived = false, evenOffline = false } = {}): boolean {
   const { role: current, archived } = useSession();
+  const consulting = useContext(ConsultingContext);
   if (current === null) return false;
-  const level = archived && !evenArchived ? RANK.viewer : RANK[current];
+  const onlyReads = (archived && !evenArchived) || (consulting && !evenArchived && !evenOffline);
+  const level = onlyReads ? RANK.viewer : RANK[current];
   return level >= RANK[role];
 }
 
@@ -89,11 +113,13 @@ export function useCan(role: Role, { evenArchived = false } = {}): boolean {
 export function Can({
   role,
   evenArchived,
+  evenOffline,
   children,
 }: {
   role: Role;
   evenArchived?: boolean;
+  evenOffline?: boolean;
   children: ReactNode;
 }) {
-  return useCan(role, { evenArchived }) ? children : null;
+  return useCan(role, { evenArchived, evenOffline }) ? children : null;
 }

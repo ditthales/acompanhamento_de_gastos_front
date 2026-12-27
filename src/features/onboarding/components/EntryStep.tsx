@@ -26,7 +26,7 @@ export interface FormTarget<T, S> {
 }
 
 export interface EntryStepProps<T, S> {
-  query: { isError: boolean; error: unknown; refetch: () => unknown };
+  query: { isLoadingError: boolean; error: unknown; refetch: () => unknown };
   /** `undefined` enquanto carrega. */
   entries: Entry<T>[] | undefined;
   listLabel: string;
@@ -70,7 +70,7 @@ export function EntryStep<T, S>({
     wasOpen.current = open;
   }, [open]);
 
-  if (query.isError) {
+  if (query.isLoadingError) {
     return (
       <Stack gap="sm" align="flex-start">
         <Text role="alert">{errorMessage(query.error)}</Text>

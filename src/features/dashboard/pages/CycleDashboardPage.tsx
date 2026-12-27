@@ -2,10 +2,14 @@ import { Stack, Text, Title } from '@mantine/core';
 import { useParams } from 'react-router';
 import { CycleBudgets } from '@/features/budgets/components/CycleBudgets';
 import { useCycle } from '@/features/cycles/api';
+import { PasskeyInvite } from '@/features/passkeys/components/PasskeyInvite';
+import { WaitingNotice } from '@/features/transactions/components/WaitingTransactions';
 import { t } from '@/i18n/pt-BR';
 import { formatDate } from '@/lib/dates';
 import { CategoryCharts } from '../components/CategoryCharts';
 import { Checklist } from '../components/Checklist';
+import { DueNotice } from '../components/DueNotice';
+import { InstallInvite } from '../components/InstallInvite';
 import { PeopleReceivables } from '../components/PeopleReceivables';
 import { SummaryCards } from '../components/SummaryCards';
 
@@ -34,12 +38,19 @@ export function CycleDashboardPage() {
         </Text>
       </Stack>
 
+      <WaitingNotice to={`/ciclos/${encodeURIComponent(cycleId)}/lancamentos`} />
+      <DueNotice cycleId={cycleId} />
+
       <section aria-labelledby="summary-title">
         <Title order={2} size="h4" id="summary-title" mb="sm">
           {t('dashboard.summary.title')}
         </Title>
         <SummaryCards cycleId={cycleId} />
       </section>
+
+      <PasskeyInvite>
+        <InstallInvite />
+      </PasskeyInvite>
 
       <Checklist
         cycleId={cycleId}

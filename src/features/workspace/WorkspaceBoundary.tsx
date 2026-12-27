@@ -1,6 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef } from 'react';
-import { Outlet, useNavigate } from 'react-router';
+import { Navigate, Outlet, useLocation, useNavigate } from 'react-router';
 import { isApiError } from '@/api/errors';
 import { toast } from '@/components/Toast';
 import { useSession } from '@/features/auth/session';
@@ -9,6 +9,9 @@ import { switchPath } from './switch';
 
 /** A API diz que o espaço da sessão mudou por fora: saíram com a pessoa dele, ou o arquivaram. */
 const CHANGED = new Set(['WORKSPACE_NOT_FOUND', 'WORKSPACE_ARCHIVED']);
+
+/** `/ciclos/{id}?espaco={espaço}`: o endereço de uma notificação (BE-202). */
+const WORKSPACE_PARAM = 'espaco';
 
 /**
  * Perder o espaço no meio do uso (FE-140): confere a lista no servidor e, se a pessoa não é mais dele,
@@ -65,5 +68,17 @@ export function WorkspaceBoundary() {
     };
   }, [queryClient]);
 
+  // O toque numa notificação chega com o espaço no endereço (FE-158). No iPhone, a página já abre nele.
+  const { pathname, search, hash } = useLocation();
+  const params = new URLSearchParams(search);
+  const wanted = params.get(WORKSPACE_PARAM);
+  if (wanted !== null) {
+    params.delete(WORKSPACE_PARAM);
+    const rest = params.size > 0 ? `?${params.toString()}` : '';
+    const here = pathname + rest + hash;
+    return (
+      <Navigate to={wanted === session.workspaceId ? here : switchPath(wanted, here)} replace />
+    );
+  }
   return <Outlet />;
 }

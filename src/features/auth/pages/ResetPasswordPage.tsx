@@ -135,6 +135,11 @@ function ResetForm({ token, onInvalid }: { token: string; onInvalid: () => void 
           </Button>
         </Stack>
       </form>
+      {session.status === 'authenticated' ? (
+        <AuthLink to="/">{t('errors.backToHome')}</AuthLink>
+      ) : (
+        <AuthLink to="/entrar">{t('auth.forgot.back')}</AuthLink>
+      )}
     </>
   );
 }

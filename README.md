@@ -67,6 +67,7 @@ mensagem lista todos os problemas.
 | `npm test`           | Vitest (`npm test -- --run` roda uma vez, como no CI)                 |
 | `npm run test:watch` | Vitest em modo watch                                                  |
 | `npm run e2e`        | Teste de ponta a ponta contra a API real (ver abaixo)                 |
+| `npm run pwa:assets` | Refaz as imagens do app instalado (ver "App na tela inicial")         |
 | `npm run api:types`  | Gera `src/api/types.ts` a partir do `openapi.json` (não editar à mão) |
 
 ## Teste de ponta a ponta
@@ -106,13 +107,18 @@ para a anterior e o job fica vermelho.
 - **Mudou o contrato da API?** Publique o backend antes.
 - **Ver a versão no ar:** `https://app.tudoacertado.com.br/version.json` mostra o commit.
 - **Voltar uma versão:** Actions → Deploy → Run workflow, com os 40 caracteres de um commit da `main`.
+  Quem está com o app recebe a versão antiga como se fosse uma nova. Não volte para antes da FE-153: sem o
+  `sw.js`, os aparelhos ficariam na versão que já guardaram. Nesse caso, tire o service worker do ar.
+- **Tirar o service worker do ar** (FE-153), se ele prender alguém numa versão: publique com
+  `selfDestroying: true` no `VitePWA` do `vite.config.ts`. Cada aparelho apaga o app guardado e recarrega na
+  próxima vez que abrir. Deixe assim até ninguém mais ter a versão com ele.
 - **Erro no navegador de alguém** (FE-115): o app publicado avisa a API, que escreve `erro no app` no log
   com a mensagem, a pilha, a tela e o commit (`release`). Para ler a pilha, baixe `source-maps-<commit>`
   na execução do Deploy, em Actions (90 dias), e rode, para cada `arquivo.js:linha:coluna`,
   `npx source-map-cli@1.0.1 resolve arquivo.js.map <linha> <coluna>`. Mensagem e rota saem sem textos,
   números, e-mails e ids; rede fora do ar, `4xx` e extensões do navegador não são enviados.
-- **Quem está com o app aberto** continua navegando: os arquivos das 3 versões anteriores ficam no
-  servidor.
+- **Quem está com o app aberto** continua na versão que abriu, guardada no aparelho, e vê "Há uma versão nova".
+  Os arquivos das 3 versões anteriores também ficam no servidor.
 - **Segredos do repositório:** `DEPLOY_SSH_KEY`, `DEPLOY_HOST`, `DEPLOY_PORT` e `DEPLOY_KNOWN_HOSTS`.
   Como criar a chave está no
   [`deploy/README.md`](https://github.com/ditthales/acompanhamento_de_gastos_back/blob/main/deploy/README.md)
@@ -161,6 +167,13 @@ Alias `@/` aponta para `src/`.
   Mantine usa nos exemplos. Importação nomeada por ícone (`import { IconPlus } from
 '@tabler/icons-react'`): o pacote é `sideEffects: false` e o build leva só os ícones usados.
   Ícone decorativo leva `aria-hidden="true"`; o nome acessível fica no botão (`aria-label`).
+- **App na tela inicial (FE-150).** O `public/manifest.webmanifest` diz nome, cor e ícones, e o `index.html`, o
+  que só o iPhone lê: ícone, título e telas de abertura. O **`id` do manifesto nunca muda**: é ele que diz ao
+  navegador que é o mesmo app. Tudo nasce de `public/icons/icon.svg`: ao mudá-lo, rode
+  `npm run pwa:assets http://localhost:5173`, com o app dos mocks aberto, e faça commit do resultado. Sem o
+  endereço, as imagens da instalação (`screenshots/`) ficam como estão. iPhone com tamanho de tela novo pede
+  uma linha em `SPLASH` (`scripts/pwa-assets.ts`) e um `<link>`; sem ela, só abre em branco. O iPhone não troca
+  o ícone de quem já salvou o app.
 - **Mais de um espaço (FE-140).** O espaço aberto é da aba (`sessionStorage`); o último escolhido no
   aparelho (`localStorage`) vale para abas novas e, sem ele, o padrão da pessoa. Trocar passa por
   `/trocar-espaco/:id?next=`, fora do `Layout`, e o `Layout` tem `key` pelo espaço: nada do anterior fica
@@ -174,6 +187,19 @@ Alias `@/` aponta para `src/`.
   `/o-que-devo` e as configurações dela, na moldura `DebtsOnlyLayout`; os outros endereços levam para lá.
   "Organizar meus gastos" abre o primeiro acesso, e o app inteiro aparece quando ela cadastra a primeira
   coisa. Nada fica gravado: `useDebtsOnly()` decide pelos dados. Quem usa o app para si vê "O que devo" no menu.
+- **D-042 · Dados guardados no aparelho, só no app instalado (FE-156).** Até aqui, nenhum dado financeiro ficava no
+  aparelho. Para consultar sem internet, o app aberto pelo ícone guarda por até 7 dias as respostas já vistas e o
+  mínimo da sessão (nunca token, senha nem e-mail). No navegador comum nada fica, porque o computador pode ser
+  emprestado. Não há cifra nossa: a chave teria que ficar no mesmo lugar, e quem protege é o bloqueio do aparelho.
+  Sair, ter a sessão recusada, excluir a conta, entrar de novo ou desligar a opção apaga tudo.
+- **D-043 · Fila de lançamentos no aparelho (FE-157).** No app instalado, o lançamento novo feito sem resposta do
+  servidor fica no aparelho e é enviado depois, na ordem. É a única escrita sem conexão. A fila é de cada pessoa e
+  espaço e, ao contrário do que se guarda para consultar (D-042), sobrevive a uma sessão vencida: espera a mesma
+  pessoa entrar de novo, e outra conta não a vê nem envia. Sair pelo botão avisa e, se a pessoa insistir, apaga.
+  Os totais não contam com a fila, porque quem calcula é o servidor.
+- **D-045 · Ver e apagar chaves de acesso em qualquer aparelho (FE-160).** A issue pedia que nada novo aparecesse sem
+  biometria. Quem já tem alguma chave vê a seção assim mesmo, sem o botão de criar: é por onde se apaga a de um
+  telefone perdido, a partir de um computador comum. Quem não tem chave nenhuma continua sem ver nada.
 - **De quem são os números (FE-143).** "Eu" é uma pessoa só por espaço, quem o criou. Os outros membros veem
   um aviso, uma vez, dizendo de quem são "você" e "minha parte" (`PointOfViewNote`).
 - **Componentes base** (`src/components/`, FE-006), um arquivo por componente:
@@ -598,6 +624,92 @@ Alias `@/` aponta para `src/`.
   `useSettleItem` do checklist: o otimista vale também nas páginas da lista e no detalhe, erro
   reverte e o toast tem "Desfazer". Em cartão não há selo (a coluna fica vazia para alinhar os
   blocos); ciclo fechado ou `viewer` deixam o selo só leitura.
+- **Tela inteira** (FE-151): sem a barra do navegador, o app cuida do que ela fazia.
+  - Nada fixo na borda sem `--safe-top`, `--safe-right`, `--safe-bottom` ou `--safe-left` (`src/app/safe-area.css`),
+    e não o `env()` direto: a faixa de servidor fora do ar e o teclado mudam essas variáveis. Para testar no
+    computador, troque as `--inset-*`.
+  - Tela que não está no menu tem um `BackLink` com a tela mãe. Ele volta no histórico quando a anterior é do app
+    (`src/lib/history-trail.ts`).
+  - Diálogo novo fica na URL, para o gesto de voltar o fechar. Os painéis dos cadastros, que não ficam, usam
+    `BackCloses`.
+  - Com o teclado aberto, o `html` ganha `data-keyboard`: a barra inferior some, e o botão de enviar fica à vista
+    nos diálogos. A tecla de confirmar leva ao próximo campo do formulário (`src/app/keyboard.ts`); para outra
+    tecla, defina `enterKeyHint` no campo.
+  - Arquivo sai sempre por `deliverFile`, nunca por `saveFile` direto: no iPhone em tela cheia, um download comum
+    abre uma visualização sem volta.
+  - `isStandalone()` e `useStandalone()` dizem se o app foi aberto pelo ícone.
+- **Dados em dia** (FE-152): ao voltar para o app, o que está na tela e tem mais de 30 s é buscado de novo, sem
+  apagar o que já aparece. Quem puxa a tela para baixo (`PullToRefresh`) ou toca em "Atualizar" no menu busca tudo.
+  - Erro de tela inteira usa `isLoadingError`, não `isError`: uma falha ao voltar não pode trocar os dados por um
+    aviso. A exceção é o 404 da página de um item.
+  - Formulário guarda os valores do momento em que abriu (`useState(current)`) ou usa `keepDirtyValues`. Sem isso, a
+    busca ao voltar apagaria o que a pessoa digitou.
+  - "Hoje" na tela vem de `useToday()`, que muda sozinho à meia-noite e então busca tudo de novo. `todayIn` fica para
+    o valor inicial de um formulário.
+- **App guardado no aparelho** (FE-153): o service worker (`src/sw.ts`) guarda todas as telas na primeira visita,
+  e os arquivos do PDF no primeiro uso.
+  - **Nenhuma resposta da API passa por ele.** Não crie rota para `/v1` nem para outra origem: o e2e confere que só
+    há arquivos do app guardados.
+  - A versão nova espera "Atualizar" (`UpdatePrompt`) ou a volta do segundo plano sem nada pela metade
+    (`src/app/app-update.ts`). Conta como pela metade um diálogo aberto ou um `<form>` em que a pessoa mexeu.
+  - Só existe no build, e não com `VITE_USE_MOCKS=true`. Para testar: `npm run build && npm run preview`.
+- **Convite para instalar** (FE-154): `src/lib/install.ts` guarda a oferta do navegador antes do React e diz o que dá
+  para fazer em cada aparelho (`useInstall()`). O caminho fica em Configurações, em "App no celular". O convite no
+  painel aparece no celular, a partir do terceiro dia de uso, e volta uma vez, 30 dias depois de dispensado
+  (`features/dashboard/lib/install-invite.ts`). Os nomes dos botões do iPhone são os do
+  [manual da Apple](https://support.apple.com/pt-br/guide/iphone/iphea86e5236/ios); confira a cada iOS novo.
+- **Dados sem conexão** (FE-156, D-042): no app instalado, as respostas já vistas ficam no IndexedDB por até 7 dias, uma
+  cópia por pessoa e espaço (`src/features/offline/`).
+  - **Consulta nova precisa de uma decisão** em `src/api/persisted.ts`: a lista é do que entra. O
+    `persisted.test.ts` não compila sem a linha da chave nova. Token, senha, e-mail, agentes, membros, histórico e
+    resultado de busca nunca entram.
+  - Sem resposta do servidor em 3 s, ou sem rede, a sessão abre pelo aparelho e se confirma quando ele volta. Tudo é
+    apagado por `clearSaved()`, chamado em todo fim de sessão, em todo login e ao desligar a opção em Configurações.
+  - Sem conexão, no app instalado, `useCan('editor')` é falso: os botões de mudar somem e a faixa do topo diz de
+    quando são os dados. Com um formulário aberto, espera a pessoa terminar. Use `evenOffline` para o que não depende
+    disso.
+  - Cada versão do app começa com o aparelho vazio, para um formato antigo nunca ser lido.
+- **Lançar sem conexão** (FE-157, D-043): `features/transactions/lib/outbox.ts` (a fila, no IndexedDB
+  `tudo-acertado-envios`) e `outbox-sync.ts` (o envio, que roda na página e em uma janela por vez).
+  - O `id` nasce com o formulário e vai em toda tentativa: `409 DUPLICATE_ID` quer dizer que já estava gravado.
+  - O servidor confere as regras antes do `id`. Por isso, uma recusa na fila só vira "Precisa de revisão" depois de um
+    `GET` mostrar que o lançamento não existe. Corrigido na fila e já gravado, a correção vai por `PATCH`.
+  - Sem rede, `401`, `408`, `429` e `5xx` param o envio e tentam depois (15 s, 30 s, 1 min, 5 min, ou o `Retry-After`).
+  - Uma sessão aberta pelos dados do aparelho (`unconfirmed`) não envia nada até o servidor dizer de quem ela é.
+  - `KeepFormData` busca com antecedência os cadastros que o formulário usa.
+- **Notificações** (FE-158): `src/features/notifications/`. O servidor manda os lembretes; o app registra o aparelho,
+  em Configurações, e o service worker mostra o que chega.
+  - `Notification.requestPermission()` vem antes de qualquer espera no toque: no iPhone, uma chamada à API no meio
+    gastaria o toque. A chave pública já está carregada quando o interruptor aparece.
+  - O service worker **sempre** mostra algo a cada mensagem, até com conteúdo inválido (`src/lib/push-message.ts`): a
+    Apple corta a permissão de quem recebe e não mostra.
+  - O toque só abre endereço do próprio app, na janela aberta, e não tira a pessoa de um formulário mexido. O
+    `?espaco=` do endereço troca de espaço em `WorkspaceBoundary`, porque no iPhone ele abre sem o service worker.
+  - Cada abertura registra o aparelho de novo, em silêncio (`syncDevice`). Sair o cancela (`releaseDevice`).
+  - A permissão e o recebimento de verdade só dá para conferir em um aparelho, com o app publicado.
+- **Número no ícone** (FE-159): `useAppBadge()` põe no ícone o que vence hoje ou está atrasado, somando os espaços da
+  pessoa, como o lembrete. A conta é do servidor (`GET {ws}/due-items`); o app não a refaz.
+  - Só com as notificações ligadas neste aparelho e a opção "Número no ícone". Sem conexão, fica o último.
+  - `DueNotice`, no painel, explica o número: uma linha para o ciclo, que leva ao checklist com `?vencidas=1`, e
+    outras para o que está em outro ciclo ou espaço.
+  - Com o app fechado, o número vem no lembrete. O service worker respeita a opção; no iPhone 18.4 em diante quem o
+    põe é o sistema, sem consultar o app, e com a opção desligada ele some na próxima abertura.
+- **Chaves de acesso** (FE-160): `src/features/passkeys/`, com `@simplewebauthn/browser`, na mesma versão principal do
+  servidor.
+  - O desafio é buscado ao abrir `/entrar` e trocado a cada 4 minutos: a janela do sistema precisa abrir logo depois do
+    toque. O botão e a sugestão no campo de e-mail usam o mesmo, porque só um fica aberto por vez.
+  - Cancelar não é erro (`wasDismissed`). Toda recusa do servidor é igual, então o app nunca pede ao aparelho para
+    esconder a chave: ela pode estar boa, e só o desafio ter vencido.
+  - O limite de tentativas da chave é outro no servidor: não bloqueia a senha.
+  - Nada da chave fica no aparelho pelo app nem vai para o log. O convite aparece uma vez por aparelho, e a marca disso é
+    a única preferência que sobrevive ao Sair (`PASSKEY_INVITE_SEEN`).
+  - Para testar sem biometria: DevTools do Chrome, aba WebAuthn, "Enable virtual authenticator environment".
+- **Atalhos e "Compartilhar"** (FE-155, só no Android): segurar o ícone mostra os `shortcuts` do manifesto, e o app
+  aparece no "Compartilhar" de outros apps (`share_target`). `/?dialog=lancamento` e `/ir/lancamentos` acham o ciclo
+  atual sozinhos (`HomeRedirect`). O texto recebido chega em `/compartilhar`, sai do endereço na hora e segue pelo estado
+  da navegação até o lançamento novo; nada é salvo sem a pessoa confirmar. Quem lê o texto é
+  `transactions/lib/parse-shared.ts`: usa o primeiro valor com `R$` e, na dúvida (`R$ 45.90`), deixa o campo vazio.
+  O Android só relê o manifesto de vez em quando: atalho novo pode levar um dia para aparecer em quem já instalou.
 - **Sem zoom no celular** (FE-134, D-023): em tela de toque, a pinça, o toque duplo e o zoom
   automático do iPhone ao focar um campo ficam desligados. São três peças: o `viewport` do
   `index.html` (Android), `src/app/touch.css` (`touch-action` e campos com pelo menos 16px) e

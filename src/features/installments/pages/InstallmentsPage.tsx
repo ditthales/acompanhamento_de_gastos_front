@@ -86,7 +86,7 @@ export function InstallmentsPage() {
     .map((a) => ({ value: a.id, label: a.name }));
 
   let content;
-  if (query.isError) {
+  if (query.isLoadingError) {
     content = (
       <Stack gap="sm" align="flex-start">
         <Text role="alert">

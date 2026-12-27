@@ -29,6 +29,7 @@
                   "INVALID_CREDENTIALS",
                   "INVALID_REFRESH_TOKEN",
                   "INVALID_TOKEN",
+                  "INVALID_PASSKEY",
                   "FORBIDDEN",
                   "DEMO_ACCOUNT",
                   "REGISTRATION_NOT_ALLOWED",
@@ -47,6 +48,7 @@
                   "CYCLE_OVERLAP",
                   "REFERENCE_MONTH_TAKEN",
                   "CYCLE_CLOSED",
+                  "PUSH_DISABLED",
                   "CONFLICT",
                   "INVALID_REFERENCE",
                   "BUSINESS_RULE",
@@ -1614,6 +1616,65 @@
         },
         "additionalProperties": false,
         "description": "Edita uma categoria ou a desarquiva. Só os campos enviados mudam (`null` apaga um opcional)."
+      },
+      "PushStatusInput": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "description": "`false`: este servidor não envia notificações."
+          },
+          "public_key": {
+            "description": "A `applicationServerKey` de `pushManager.subscribe()`. `null` se desligado.",
+            "type": ["string", "null"]
+          }
+        },
+        "required": ["enabled", "public_key"],
+        "examples": [
+          {
+            "enabled": false,
+            "public_key": null
+          }
+        ]
+      },
+      "NotificationPreferencesInput": {
+        "type": "object",
+        "properties": {
+          "due_reminders": {
+            "type": "boolean",
+            "description": "Lembretes de vencimento. Só chegam a quem ligou algum aparelho."
+          },
+          "hour": {
+            "type": "integer",
+            "minimum": 6,
+            "maximum": 21,
+            "description": "Hora do aviso, no fuso da pessoa."
+          },
+          "days_before": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 3,
+            "description": "Também avisa tantos dias antes. `0`: só no dia."
+          },
+          "include_income": {
+            "type": "boolean",
+            "description": "Inclui o que há para receber."
+          },
+          "show_details": {
+            "type": "boolean",
+            "description": "Com `false`, o aviso não traz nomes nem valores: ele aparece com a tela bloqueada."
+          }
+        },
+        "required": ["due_reminders", "hour", "days_before", "include_income", "show_details"],
+        "examples": [
+          {
+            "due_reminders": true,
+            "hour": 9,
+            "days_before": 1,
+            "include_income": true,
+            "show_details": false
+          }
+        ]
       },
       "CycleInput": {
         "type": "object",
@@ -4103,6 +4164,102 @@
             "settlements_count": 0,
             "goal_movements_count": 0,
             "adjustments_count": 2
+          }
+        ]
+      },
+      "DueItemsInput": {
+        "type": "object",
+        "properties": {
+          "today": {
+            "type": "string",
+            "description": "Hoje, no fuso da pessoa."
+          },
+          "until": {
+            "type": "string"
+          },
+          "overdue_count": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Quantos venceram antes de hoje."
+          },
+          "today_count": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Quantos vencem hoje."
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "cycle_id": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                },
+                "item_kind": {
+                  "type": "string",
+                  "enum": ["statement", "transaction", "receivable", "payable"],
+                  "description": "`statement` (fatura), `transaction` (lançamento fora do cartão), `receivable` ou `payable` (saldo com uma pessoa)."
+                },
+                "item_id": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                  "description": "Id da fatura, do lançamento ou da pessoa, conforme `item_kind`."
+                },
+                "label": {
+                  "type": "string",
+                  "description": "Nome do cartão, da pessoa, da reserva ou da categoria, ou descrição do lançamento."
+                },
+                "type": {
+                  "type": "string",
+                  "enum": ["expense", "income"],
+                  "description": "`expense` (a pagar) ou `income` (a receber)."
+                },
+                "due_date": {
+                  "type": "string"
+                },
+                "pending_cents": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991,
+                  "description": "Quanto ainda falta pagar ou receber, em centavos. Quitado: 0."
+                }
+              },
+              "required": [
+                "cycle_id",
+                "item_kind",
+                "item_id",
+                "label",
+                "type",
+                "due_date",
+                "pending_cents"
+              ]
+            }
+          }
+        },
+        "required": ["today", "until", "overdue_count", "today_count", "items"],
+        "description": "O que falta pagar ou receber, por vencimento.",
+        "examples": [
+          {
+            "today": "2026-12-27",
+            "until": "2026-12-28",
+            "overdue_count": 0,
+            "today_count": 1,
+            "items": [
+              {
+                "cycle_id": "0b2f6a0e-4d53-4c43-9f0f-6a5c1d6f3b10",
+                "item_kind": "transaction",
+                "item_id": "5a4f7c52-63a8-4b0c-8a4e-0f1f7f0f9d21",
+                "label": "Aluguel",
+                "type": "expense",
+                "due_date": "2026-12-27",
+                "pending_cents": 120000
+              }
+            ]
           }
         ]
       },
@@ -9104,6 +9261,191 @@
           }
         ]
       },
+      "PasskeyInput": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "name": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+          },
+          "last_used_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Última entrada com ela. `null` se nunca foi usada."
+          }
+        },
+        "required": ["id", "name", "created_at", "last_used_at"],
+        "description": "Chave de acesso: entrar com Face ID, Touch ID ou a digital.",
+        "examples": [
+          {
+            "id": "3f0c1d2e-5b6a-4c7d-8e9f-0a1b2c3d4e5f",
+            "name": "iPhone",
+            "created_at": "2026-12-27T12:00:00.000Z",
+            "last_used_at": null
+          }
+        ]
+      },
+      "PasskeyCreationOptionsInput": {
+        "type": "object",
+        "properties": {
+          "challenge": {
+            "type": "string"
+          },
+          "rp": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": ["id", "name"]
+          },
+          "user": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "displayName": {
+                "type": "string"
+              }
+            },
+            "required": ["id", "name", "displayName"]
+          },
+          "pubKeyCredParams": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "type": "string",
+                  "const": "public-key"
+                },
+                "alg": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                }
+              },
+              "required": ["type", "alg"]
+            }
+          },
+          "timeout": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Validade do desafio, em milissegundos."
+          },
+          "excludeCredentials": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "type": {
+                  "type": "string",
+                  "const": "public-key"
+                },
+                "transports": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              },
+              "required": ["id", "type"]
+            }
+          },
+          "authenticatorSelection": {
+            "type": "object",
+            "properties": {
+              "residentKey": {
+                "type": "string",
+                "const": "required"
+              },
+              "requireResidentKey": {
+                "type": "boolean"
+              },
+              "userVerification": {
+                "type": "string",
+                "const": "required"
+              }
+            },
+            "required": ["residentKey", "userVerification"]
+          },
+          "attestation": {
+            "type": "string",
+            "const": "none"
+          },
+          "extensions": {
+            "type": "object",
+            "properties": {
+              "credProps": {
+                "type": "boolean"
+              }
+            }
+          }
+        },
+        "required": [
+          "challenge",
+          "rp",
+          "user",
+          "pubKeyCredParams",
+          "timeout",
+          "excludeCredentials",
+          "authenticatorSelection",
+          "attestation"
+        ],
+        "description": "Vai como está para `startRegistration` do `@simplewebauthn/browser`."
+      },
+      "PasskeyRequestOptionsInput": {
+        "type": "object",
+        "properties": {
+          "challenge": {
+            "type": "string"
+          },
+          "rpId": {
+            "type": "string"
+          },
+          "timeout": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Validade do desafio, em milissegundos."
+          },
+          "userVerification": {
+            "type": "string",
+            "const": "required"
+          }
+        },
+        "required": ["challenge", "rpId", "timeout", "userVerification"],
+        "description": "Vai como está para `startAuthentication` do `@simplewebauthn/browser`."
+      },
       "RecurringTemplateInput": {
         "type": "object",
         "properties": {
@@ -10234,6 +10576,7 @@
                   "INVALID_CREDENTIALS",
                   "INVALID_REFRESH_TOKEN",
                   "INVALID_TOKEN",
+                  "INVALID_PASSKEY",
                   "FORBIDDEN",
                   "DEMO_ACCOUNT",
                   "REGISTRATION_NOT_ALLOWED",
@@ -10252,6 +10595,7 @@
                   "CYCLE_OVERLAP",
                   "REFERENCE_MONTH_TAKEN",
                   "CYCLE_CLOSED",
+                  "PUSH_DISABLED",
                   "CONFLICT",
                   "INVALID_REFERENCE",
                   "BUSINESS_RULE",
@@ -11864,6 +12208,67 @@
           },
           {
             "archived": false
+          }
+        ]
+      },
+      "PushStatus": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "description": "`false`: este servidor não envia notificações."
+          },
+          "public_key": {
+            "description": "A `applicationServerKey` de `pushManager.subscribe()`. `null` se desligado.",
+            "type": ["string", "null"]
+          }
+        },
+        "required": ["enabled", "public_key"],
+        "additionalProperties": false,
+        "examples": [
+          {
+            "enabled": false,
+            "public_key": null
+          }
+        ]
+      },
+      "NotificationPreferences": {
+        "type": "object",
+        "properties": {
+          "due_reminders": {
+            "type": "boolean",
+            "description": "Lembretes de vencimento. Só chegam a quem ligou algum aparelho."
+          },
+          "hour": {
+            "type": "integer",
+            "minimum": 6,
+            "maximum": 21,
+            "description": "Hora do aviso, no fuso da pessoa."
+          },
+          "days_before": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 3,
+            "description": "Também avisa tantos dias antes. `0`: só no dia."
+          },
+          "include_income": {
+            "type": "boolean",
+            "description": "Inclui o que há para receber."
+          },
+          "show_details": {
+            "type": "boolean",
+            "description": "Com `false`, o aviso não traz nomes nem valores: ele aparece com a tela bloqueada."
+          }
+        },
+        "required": ["due_reminders", "hour", "days_before", "include_income", "show_details"],
+        "additionalProperties": false,
+        "examples": [
+          {
+            "due_reminders": true,
+            "hour": 9,
+            "days_before": 1,
+            "include_income": true,
+            "show_details": false
           }
         ]
       },
@@ -14388,6 +14793,104 @@
             "settlements_count": 0,
             "goal_movements_count": 0,
             "adjustments_count": 2
+          }
+        ]
+      },
+      "DueItems": {
+        "type": "object",
+        "properties": {
+          "today": {
+            "type": "string",
+            "description": "Hoje, no fuso da pessoa."
+          },
+          "until": {
+            "type": "string"
+          },
+          "overdue_count": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Quantos venceram antes de hoje."
+          },
+          "today_count": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Quantos vencem hoje."
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "cycle_id": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                },
+                "item_kind": {
+                  "type": "string",
+                  "enum": ["statement", "transaction", "receivable", "payable"],
+                  "description": "`statement` (fatura), `transaction` (lançamento fora do cartão), `receivable` ou `payable` (saldo com uma pessoa)."
+                },
+                "item_id": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                  "description": "Id da fatura, do lançamento ou da pessoa, conforme `item_kind`."
+                },
+                "label": {
+                  "type": "string",
+                  "description": "Nome do cartão, da pessoa, da reserva ou da categoria, ou descrição do lançamento."
+                },
+                "type": {
+                  "type": "string",
+                  "enum": ["expense", "income"],
+                  "description": "`expense` (a pagar) ou `income` (a receber)."
+                },
+                "due_date": {
+                  "type": "string"
+                },
+                "pending_cents": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991,
+                  "description": "Quanto ainda falta pagar ou receber, em centavos. Quitado: 0."
+                }
+              },
+              "required": [
+                "cycle_id",
+                "item_kind",
+                "item_id",
+                "label",
+                "type",
+                "due_date",
+                "pending_cents"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": ["today", "until", "overdue_count", "today_count", "items"],
+        "additionalProperties": false,
+        "description": "O que falta pagar ou receber, por vencimento.",
+        "examples": [
+          {
+            "today": "2026-12-27",
+            "until": "2026-12-28",
+            "overdue_count": 0,
+            "today_count": 1,
+            "items": [
+              {
+                "cycle_id": "0b2f6a0e-4d53-4c43-9f0f-6a5c1d6f3b10",
+                "item_kind": "transaction",
+                "item_id": "5a4f7c52-63a8-4b0c-8a4e-0f1f7f0f9d21",
+                "label": "Aluguel",
+                "type": "expense",
+                "due_date": "2026-12-27",
+                "pending_cents": 120000
+              }
+            ]
           }
         ]
       },
@@ -19464,6 +19967,200 @@
           }
         ]
       },
+      "Passkey": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "name": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+          },
+          "last_used_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Última entrada com ela. `null` se nunca foi usada."
+          }
+        },
+        "required": ["id", "name", "created_at", "last_used_at"],
+        "additionalProperties": false,
+        "description": "Chave de acesso: entrar com Face ID, Touch ID ou a digital.",
+        "examples": [
+          {
+            "id": "3f0c1d2e-5b6a-4c7d-8e9f-0a1b2c3d4e5f",
+            "name": "iPhone",
+            "created_at": "2026-12-27T12:00:00.000Z",
+            "last_used_at": null
+          }
+        ]
+      },
+      "PasskeyCreationOptions": {
+        "type": "object",
+        "properties": {
+          "challenge": {
+            "type": "string"
+          },
+          "rp": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": ["id", "name"],
+            "additionalProperties": false
+          },
+          "user": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "displayName": {
+                "type": "string"
+              }
+            },
+            "required": ["id", "name", "displayName"],
+            "additionalProperties": false
+          },
+          "pubKeyCredParams": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "type": "string",
+                  "const": "public-key"
+                },
+                "alg": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                }
+              },
+              "required": ["type", "alg"],
+              "additionalProperties": false
+            }
+          },
+          "timeout": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Validade do desafio, em milissegundos."
+          },
+          "excludeCredentials": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "type": {
+                  "type": "string",
+                  "const": "public-key"
+                },
+                "transports": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              },
+              "required": ["id", "type"],
+              "additionalProperties": false
+            }
+          },
+          "authenticatorSelection": {
+            "type": "object",
+            "properties": {
+              "residentKey": {
+                "type": "string",
+                "const": "required"
+              },
+              "requireResidentKey": {
+                "type": "boolean"
+              },
+              "userVerification": {
+                "type": "string",
+                "const": "required"
+              }
+            },
+            "required": ["residentKey", "userVerification"],
+            "additionalProperties": false
+          },
+          "attestation": {
+            "type": "string",
+            "const": "none"
+          },
+          "extensions": {
+            "type": "object",
+            "properties": {
+              "credProps": {
+                "type": "boolean"
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "challenge",
+          "rp",
+          "user",
+          "pubKeyCredParams",
+          "timeout",
+          "excludeCredentials",
+          "authenticatorSelection",
+          "attestation"
+        ],
+        "additionalProperties": false,
+        "description": "Vai como está para `startRegistration` do `@simplewebauthn/browser`."
+      },
+      "PasskeyRequestOptions": {
+        "type": "object",
+        "properties": {
+          "challenge": {
+            "type": "string"
+          },
+          "rpId": {
+            "type": "string"
+          },
+          "timeout": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Validade do desafio, em milissegundos."
+          },
+          "userVerification": {
+            "type": "string",
+            "const": "required"
+          }
+        },
+        "required": ["challenge", "rpId", "timeout", "userVerification"],
+        "additionalProperties": false,
+        "description": "Vai como está para `startAuthentication` do `@simplewebauthn/browser`."
+      },
       "RecurringTemplate": {
         "type": "object",
         "properties": {
@@ -21532,6 +22229,1108 @@
             }
           },
           "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/me/push": {
+      "get": {
+        "summary": "Se há notificações neste servidor",
+        "tags": ["push"],
+        "description": "E a chave pública com que o navegador liga este aparelho.",
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PushStatus"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/me/push/subscription": {
+      "put": {
+        "summary": "Ligar as notificações neste aparelho",
+        "tags": ["push"],
+        "description": "Guarda ou atualiza o aparelho; repetir não duplica. Se ele era de outra pessoa, passa para esta. Sair da conta o desliga. Até 10 por pessoa: o seguinte tira o usado há mais tempo. Servidor sem notificações: `409 PUSH_DISABLED`. Na conta de demonstração, `403 DEMO_ACCOUNT`.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "endpoint": {
+                    "type": "string",
+                    "description": "Endereço de envio do aparelho, com até 2048 caracteres."
+                  },
+                  "keys": {
+                    "type": "object",
+                    "properties": {
+                      "p256dh": {
+                        "type": "string"
+                      },
+                      "auth": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9_-]{22}$"
+                      }
+                    },
+                    "required": ["p256dh", "auth"],
+                    "additionalProperties": false
+                  },
+                  "expirationTime": {
+                    "description": "Vem no `toJSON()`. É ignorado.",
+                    "type": ["number", "null"]
+                  }
+                },
+                "required": ["endpoint", "keys"],
+                "additionalProperties": false
+              },
+              "example": {
+                "endpoint": "https://fcm.googleapis.com/fcm/send/EXEMPLO-nao-e-um-aparelho",
+                "keys": {
+                  "p256dh": "BCVxsr7N_eNgVRqvHtD0zTZsEc6-VV-JvLexhqUzORcxaOzi6-AYWXvTBHm4bjyPjs7Vd8pZGH6SRpkNtoIAiw4",
+                  "auth": "BTBZMqHH6r4Tts7J_aSIgg"
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Ligado."
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Desligar as notificações neste aparelho",
+        "tags": ["push"],
+        "description": "Responde `204` mesmo se o aparelho não existe ou é de outra pessoa.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "endpoint": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 2048
+                  }
+                },
+                "required": ["endpoint"],
+                "additionalProperties": false
+              },
+              "example": {
+                "endpoint": "https://fcm.googleapis.com/fcm/send/EXEMPLO-nao-e-um-aparelho"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Desligado."
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/me/push/test": {
+      "post": {
+        "summary": "Mandar uma notificação de teste",
+        "tags": ["push"],
+        "description": "Só para este aparelho, em alguns segundos. Aparelho não ligado, ou de outra pessoa: `404`. Servidor sem notificações: `409 PUSH_DISABLED`. Limite de 5 por hora. Na conta de demonstração, `403 DEMO_ACCOUNT`.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "endpoint": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 2048
+                  }
+                },
+                "required": ["endpoint"],
+                "additionalProperties": false
+              },
+              "example": {
+                "endpoint": "https://fcm.googleapis.com/fcm/send/EXEMPLO-nao-e-um-aparelho"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "A caminho."
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/me/notification-preferences": {
+      "get": {
+        "summary": "Preferências de notificação",
+        "tags": ["push"],
+        "description": "Valem em todos os aparelhos da pessoa. Sem nada gravado, vêm os padrões.",
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationPreferences"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "summary": "Alterar as preferências de notificação",
+        "tags": ["push"],
+        "description": "Muda só os campos enviados. Na conta de demonstração, `403 DEMO_ACCOUNT`.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "due_reminders": {
+                    "type": "boolean",
+                    "description": "Lembretes de vencimento. Só chegam a quem ligou algum aparelho."
+                  },
+                  "hour": {
+                    "type": "integer",
+                    "minimum": 6,
+                    "maximum": 21,
+                    "description": "Hora do aviso, no fuso da pessoa."
+                  },
+                  "days_before": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 3,
+                    "description": "Também avisa tantos dias antes. `0`: só no dia."
+                  },
+                  "include_income": {
+                    "type": "boolean",
+                    "description": "Inclui o que há para receber."
+                  },
+                  "show_details": {
+                    "type": "boolean",
+                    "description": "Com `false`, o aviso não traz nomes nem valores: ele aparece com a tela bloqueada."
+                  }
+                },
+                "additionalProperties": false
+              },
+              "example": {
+                "hour": 8,
+                "days_before": 2
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationPreferences"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/me/passkeys/options": {
+      "post": {
+        "summary": "Começar a criar uma chave de acesso",
+        "tags": ["passkeys"],
+        "description": "Pede a senha atual e devolve as opções para o aparelho criar a chave, que valem 5 minutos e uma tentativa. Senha errada dá `401 INVALID_CREDENTIALS` e conta para o bloqueio do login (`429`). Com 10 chaves, `422 too_many_passkeys`. Na conta de demonstração, `403 DEMO_ACCOUNT`.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "password": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128,
+                    "description": "A senha atual."
+                  }
+                },
+                "required": ["password"],
+                "additionalProperties": false
+              },
+              "example": {
+                "password": "uma-senha-longa"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PasskeyCreationOptions"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/me/passkeys": {
+      "post": {
+        "summary": "Criar uma chave de acesso",
+        "tags": ["passkeys"],
+        "description": "Confere a resposta do aparelho e guarda a chave pública. A pessoa recebe um e-mail de aviso. Desafio vencido, repetido ou de outra pessoa, origem errada ou aparelho que não conferiu quem é: `400 INVALID_PASSKEY`. Chave já cadastrada: `409 CONFLICT`. Na conta de demonstração, `403 DEMO_ACCOUNT`.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 60,
+                    "description": "Como a pessoa reconhece a chave.",
+                    "example": "iPhone"
+                  },
+                  "credential": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 1400,
+                        "pattern": "^[\\w-]+$"
+                      },
+                      "rawId": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 1400,
+                        "pattern": "^[\\w-]+$"
+                      },
+                      "type": {
+                        "type": "string",
+                        "enum": ["public-key"]
+                      },
+                      "authenticatorAttachment": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "maxLength": 32
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "response": {
+                        "type": "object",
+                        "properties": {
+                          "clientDataJSON": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 8192,
+                            "pattern": "^[\\w-]+$"
+                          },
+                          "attestationObject": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 8192,
+                            "pattern": "^[\\w-]+$"
+                          },
+                          "transports": {
+                            "maxItems": 10,
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "maxLength": 32
+                            }
+                          }
+                        },
+                        "required": ["clientDataJSON", "attestationObject"]
+                      }
+                    },
+                    "required": ["id", "rawId", "type", "response"],
+                    "description": "O que `startRegistration` devolveu."
+                  }
+                },
+                "required": ["name", "credential"],
+                "additionalProperties": false
+              },
+              "example": {
+                "name": "iPhone",
+                "credential": {
+                  "id": "q9Yx0b1mT2uW3vX4yZ5a6A",
+                  "rawId": "q9Yx0b1mT2uW3vX4yZ5a6A",
+                  "type": "public-key",
+                  "response": {
+                    "clientDataJSON": "eyJ0eXBlIjoid2ViYXV0aG4uY3JlYXRlIn0",
+                    "attestationObject": "o2NmbXRkbm9uZWdhdHRTdG10oGhhdXRoRGF0YQ",
+                    "transports": ["internal", "hybrid"]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Passkey"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "summary": "Listar as próprias chaves de acesso",
+        "tags": ["passkeys"],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Passkey"
+                      },
+                      "description": "Da mais nova para a mais antiga."
+                    }
+                  },
+                  "required": ["data"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/me/passkeys/{id}": {
+      "patch": {
+        "summary": "Renomear uma chave de acesso",
+        "tags": ["passkeys"],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 60,
+                    "description": "Como a pessoa reconhece a chave.",
+                    "example": "iPhone"
+                  }
+                },
+                "required": ["name"],
+                "additionalProperties": false
+              },
+              "example": {
+                "name": "iPhone da Ana"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Passkey"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Apagar uma chave de acesso",
+        "tags": ["passkeys"],
+        "description": "Ela deixa de entrar na hora, mesmo que continue aparecendo no aparelho. As sessões abertas com ela continuam.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Apagada."
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/auth/passkey/options": {
+      "post": {
+        "summary": "Começar a entrar com uma chave de acesso",
+        "tags": ["auth"],
+        "description": "Opções para o aparelho, que valem 5 minutos e uma tentativa. Não pede e-mail: a resposta é igual para qualquer um. Limite de 10 por minuto por IP.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PasskeyRequestOptions"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/auth/passkey/login": {
+      "post": {
+        "summary": "Entrar com uma chave de acesso",
+        "tags": ["auth"],
+        "description": "Confere a resposta do aparelho e abre a sessão, com a mesma resposta e o mesmo cookie de `POST /v1/auth/login`. Toda recusa dá `401 INVALID_PASSKEY`, sem dizer o motivo. Limite de 10 por minuto por IP.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "credential": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 1400,
+                        "pattern": "^[\\w-]+$"
+                      },
+                      "rawId": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 1400,
+                        "pattern": "^[\\w-]+$"
+                      },
+                      "type": {
+                        "type": "string",
+                        "enum": ["public-key"]
+                      },
+                      "authenticatorAttachment": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "maxLength": 32
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "response": {
+                        "type": "object",
+                        "properties": {
+                          "clientDataJSON": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 8192,
+                            "pattern": "^[\\w-]+$"
+                          },
+                          "authenticatorData": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 8192,
+                            "pattern": "^[\\w-]+$"
+                          },
+                          "signature": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 8192,
+                            "pattern": "^[\\w-]+$"
+                          },
+                          "userHandle": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 200,
+                            "pattern": "^[\\w-]+$",
+                            "description": "Vem sempre nas chaves criadas aqui."
+                          }
+                        },
+                        "required": [
+                          "clientDataJSON",
+                          "authenticatorData",
+                          "signature",
+                          "userHandle"
+                        ]
+                      }
+                    },
+                    "required": ["id", "rawId", "type", "response"],
+                    "description": "O que `startAuthentication` devolveu."
+                  }
+                },
+                "required": ["credential"],
+                "additionalProperties": false
+              },
+              "example": {
+                "credential": {
+                  "id": "q9Yx0b1mT2uW3vX4yZ5a6A",
+                  "rawId": "q9Yx0b1mT2uW3vX4yZ5a6A",
+                  "type": "public-key",
+                  "response": {
+                    "clientDataJSON": "eyJ0eXBlIjoid2ViYXV0aG4uZ2V0In0",
+                    "authenticatorData": "SZYN5YgOjGh0NBcPZHZgW4_krrmihjLHmVzzuoMdl2MFAAAAAQ",
+                    "signature": "MEUCIQDx",
+                    "userHandle": "OWIyZjZjMWUtM2E0ZC00ZTVmLThhNmItN2M4ZDllMGYxYTJi"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthSession"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
             "description": "Default Response",
             "content": {
               "application/json": {
@@ -28057,6 +29856,86 @@
         }
       }
     },
+    "/v1/workspaces/{workspaceId}/due-items": {
+      "get": {
+        "summary": "O que vence",
+        "tags": ["cycles"],
+        "description": "Faturas, lançamentos e saldos com pessoas que ainda faltam, dos ciclos não fechados, com vencimento até `until`, incluindo os atrasados. É a mesma conta do lembrete diário: `overdue_count + today_count` é o número no ícone do app e não muda com `until`. Quem desligou `include_income` nas preferências de notificação não vê aqui o que tem a receber.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "in": "query",
+            "name": "until",
+            "required": false,
+            "description": "Último vencimento da lista. Padrão: hoje, no fuso da pessoa."
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "workspaceId",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DueItems"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/workspaces/{workspaceId}/transactions": {
       "get": {
         "summary": "Listar lançamentos",
@@ -32726,6 +34605,14 @@
     {
       "name": "me",
       "description": "Usuário logado"
+    },
+    {
+      "name": "push",
+      "description": "Notificações"
+    },
+    {
+      "name": "passkeys",
+      "description": "Chaves de acesso (Face ID ou digital)"
     },
     {
       "name": "workspaces",

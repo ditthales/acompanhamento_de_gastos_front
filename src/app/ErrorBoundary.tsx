@@ -4,11 +4,9 @@ import { Link, useLocation, useNavigate, useRouteError } from 'react-router';
 import { isApiError } from '@/api/errors';
 import { t, type MessageKey } from '@/i18n/pt-BR';
 import { useOffline } from '@/lib/useOffline';
+import { appUpdate } from './app-update';
 import { canReload, isChunkError, reloadOnce } from './chunk-reload';
 import { RouteFallback } from './pages';
-
-/** Recarrega a página. Separado para os testes trocarem: o jsdom não recarrega. */
-export const browser = { reload: () => window.location.reload() };
 
 function ErrorMessage({
   title,
@@ -45,13 +43,13 @@ function ErrorMessage({
 
 /**
  * Chunk que não carregou. A essa altura a URL já é a da tela pedida, então recarregar abre a tela
- * certa. Sem internet não recarrega, porque o navegador trocaria o app pela página de erro dele.
+ * certa, já na versão que o service worker tiver baixado (FE-153). Sem internet não recarrega, porque o navegador trocaria o app pela página de erro dele.
  */
 function ChunkError({ fullPage }: { fullPage: boolean }) {
   const offline = useOffline();
   const [automatic] = useState(canReload);
   useEffect(() => {
-    if (automatic && !offline) reloadOnce(browser.reload);
+    if (automatic && !offline) reloadOnce(appUpdate.apply);
   }, [automatic, offline]);
 
   if (offline) {
@@ -69,7 +67,7 @@ function ChunkError({ fullPage }: { fullPage: boolean }) {
       fullPage={fullPage}
       title="errors.screen.updateTitle"
       description="errors.screen.updateDescription"
-      action={<Button onClick={() => browser.reload()}>{t('errors.screen.update')}</Button>}
+      action={<Button onClick={appUpdate.apply}>{t('errors.screen.update')}</Button>}
     />
   );
 }

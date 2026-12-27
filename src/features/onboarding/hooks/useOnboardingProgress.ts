@@ -25,7 +25,7 @@ export function useOnboardingProgress() {
   return {
     counts,
     cyclesCount: workspace.data?.cycles_count,
-    error: queries.find((q) => q.isError)?.error ?? null,
-    retry: () => queries.forEach((q) => q.isError && void q.refetch()),
+    error: queries.find((q) => q.isLoadingError)?.error ?? null,
+    retry: () => queries.forEach((q) => q.isLoadingError && void q.refetch()),
   };
 }

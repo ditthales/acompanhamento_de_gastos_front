@@ -49,4 +49,6 @@ export interface SessionState {
   pendingLogout?: true;
   /** O access token venceu e o servidor não responde (FE-103). Só no estado autenticado. */
   serverDown?: true;
+  /** A sessão veio do aparelho (FE-156), e o servidor ainda não confirmou de quem ela é. */
+  unconfirmed?: true;
 }

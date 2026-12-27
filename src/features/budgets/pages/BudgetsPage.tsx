@@ -80,17 +80,17 @@ function Budgets({ cycle }: { cycle: CycleDetail | null }) {
   const cycleLimits = useMemo(() => toLimits(exceptions.data ?? []), [exceptions.data]);
 
   const queries = [categories, defaults, ...(cycle ? [exceptions] : [])];
-  const failed = queries.find((q) => q.isError);
+  const failed = queries.find((q) => q.isLoadingError);
   if (failed) {
     return (
-      <Frame canEdit={canEdit}>
+      <Frame>
         <Stack gap="sm" align="flex-start">
           <Text role="alert">
             {t('budgets.loadError')} {errorMessage(failed.error)}
           </Text>
           <Button
             variant="default"
-            onClick={() => queries.forEach((q) => q.isError && void q.refetch())}
+            onClick={() => queries.forEach((q) => q.isLoadingError && void q.refetch())}
           >
             {t('actions.retry')}
           </Button>
@@ -134,7 +134,7 @@ function Budgets({ cycle }: { cycle: CycleDetail | null }) {
   const suggestions = cycle && editable ? spending.top(SUGGESTIONS) : [];
 
   return (
-    <Frame canEdit={canEdit}>
+    <Frame>
       {cycle && (
         <Stack gap={6}>
           <SegmentedControl
@@ -261,7 +261,9 @@ function FamilyWarning({ name, family }: { name: string; family: FamilyLimits | 
   );
 }
 
-function Frame({ canEdit, children }: { canEdit: boolean; children: ReactNode }) {
+function Frame({ children }: { children: ReactNode }) {
+  // Sem conexão, o aviso é a faixa do topo.
+  const mayEdit = useCan('editor', { evenOffline: true });
   return (
     <Stack gap="lg" maw={760}>
       <Stack gap={4}>
@@ -272,7 +274,7 @@ function Frame({ canEdit, children }: { canEdit: boolean; children: ReactNode })
           {t('budgets.description')}
         </Text>
       </Stack>
-      {!canEdit && (
+      {!mayEdit && (
         <Text size="sm" c="dimmed">
           {t('budgets.readOnly')}
         </Text>

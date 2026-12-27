@@ -1,0 +1,32 @@
+/* A ordem é a do passo a passo; o ícone é o que a pessoa procura na tela do iPhone. */
+.steps {
+  counter-reset: passo;
+  display: grid;
+  gap: var(--mantine-spacing-md);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  & li {
+    counter-increment: passo;
+    display: grid;
+    grid-template-columns: 1.25rem 24px 1fr;
+    align-items: center;
+    gap: var(--mantine-spacing-sm);
+  }
+
+  & li::before {
+    content: counter(passo) '.';
+    color: var(--mantine-color-dimmed);
+    font-size: var(--mantine-font-size-sm);
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.icon {
+  color: var(--mantine-color-teal-8);
+}
+
+.inline {
+  vertical-align: text-bottom;
+}
