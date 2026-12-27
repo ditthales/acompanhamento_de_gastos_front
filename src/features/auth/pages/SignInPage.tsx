@@ -38,7 +38,7 @@ export function SignInPage() {
     formState: { errors },
   } = useForm<LoginBody>({
     resolver: zodResolver(loginSchema),
-    defaultValues: { email: '', password: '' },
+    defaultValues: { email: state?.email ?? '', password: '' },
   });
 
   // Vai no estado da navegação, e não na URL, para `/esqueci-a-senha` já abrir preenchido.

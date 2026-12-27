@@ -5,7 +5,8 @@
  *
  * O que é só desta aba (o espaço aberto, FE-140) fica no `sessionStorage`, com o mesmo prefixo.
  *
- * Nunca guardar token nem dado financeiro aqui: as preferências são por navegador, não por
+ * Nunca guardar token de sessão nem dado financeiro aqui. A exceção é o código de um convite, na aba,
+ * até ser aceito (FE-142): sem ele, recarregar no meio do cadastro perderia o convite. As preferências são por navegador, não por
  * usuário, e somem quando alguém sai.
  */
 export const APP_STORAGE_PREFIX = 'gastos:';

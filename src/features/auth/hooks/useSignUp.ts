@@ -13,6 +13,7 @@ export const AFTER_SIGN_UP = '/bem-vindo';
 /**
  * `POST /v1/auth/register` (BE-011). No sucesso, avisa o `RequireAnonymous` que o destino é
  * `/bem-vindo` e grava a sessão (FE-003); o guarda vê a sessão e leva para lá com `replace`.
+ * Fora dele (`/convite`, FE-142), a própria tela segue quando a sessão começa.
  * Navegar daqui disputaria com o redirecionamento do guarda para `/` (ou o `next`).
  */
 export function useSignUp() {

@@ -5,7 +5,14 @@ import { useSession } from '@/features/auth/session';
 import type { Role } from '@/features/auth/types';
 import { wsPath } from '@/features/workspace/api';
 import type { InviteBody } from './schemas';
-import type { Invitation, InvitationList, Member, MemberList } from './types';
+import type {
+  AcceptedInvitation,
+  Invitation,
+  InvitationList,
+  InvitationPreview,
+  Member,
+  MemberList,
+} from './types';
 
 /** `GET {ws}/members` (BE-181): os membros e quem só vê o que deve. */
 export function useMembers() {
@@ -110,5 +117,37 @@ export function useCancelInvitation() {
     mutationFn: (id: string) =>
       api.delete<void>(`${wsPath(ws!)}/invitations/${encodeURIComponent(id)}`),
     onSettled: invalidate,
+  });
+}
+
+/** `GET /v1/invitations/{token}` (BE-182): quem convidou e o que a pessoa vai ver. Não pede login. */
+export function useInvitationPreview(token: string) {
+  return useQuery({
+    queryKey: keys.invitation(token),
+    queryFn: ({ signal }) =>
+      api.get<InvitationPreview>(`/v1/invitations/${encodeURIComponent(token)}`, { signal }),
+  });
+}
+
+/**
+ * `POST /v1/invitations/{token}` (BE-182). Aceitar de novo dá no mesmo. O link chegou pelo e-mail da
+ * pessoa, então ele fica confirmado, e o aviso no topo do app some.
+ */
+export function useAcceptInvitation(token: string) {
+  const { reloadWorkspaces } = useSession();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async () => {
+      const accepted = await api.post<AcceptedInvitation>(
+        `/v1/invitations/${encodeURIComponent(token)}`,
+      );
+      // O espaço novo precisa estar na sessão antes de a tela ir para ele.
+      await reloadWorkspaces();
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: keys.me }),
+        queryClient.invalidateQueries({ queryKey: keys.workspaces }),
+      ]);
+      return accepted;
+    },
   });
 }
