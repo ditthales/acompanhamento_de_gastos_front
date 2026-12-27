@@ -16,3 +16,28 @@
     font-size: max(16px, 1rem) !important;
   }
 }
+
+/* Botões e itens de menu se comportam como num app (FE-151). Textos, valores e campos não mudam. */
+@media (pointer: coarse) {
+  button,
+  [role='button'],
+  [role='menuitem'],
+  [role='tab'],
+  nav a {
+    -webkit-tap-highlight-color: transparent;
+    -webkit-touch-callout: none;
+    user-select: none;
+  }
+
+  a,
+  label {
+    -webkit-tap-highlight-color: transparent;
+  }
+}
+
+/* Aberto pelo ícone, a tela não estica além do fim. No navegador, puxar para recarregar continua. */
+@media (pointer: coarse) and (display-mode: standalone) {
+  html {
+    overscroll-behavior-y: none;
+  }
+}

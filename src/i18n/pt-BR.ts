@@ -699,6 +699,9 @@ export const ptBR = {
         'Todos os registros, com arquivados e excluídos, para guardar ou levar a outro sistema.',
       progress: 'Baixando…',
       saved: 'Pronto: {name}',
+      /** No celular, falta escolher para onde vai. */
+      ready: '{name} está pronto para salvar ou enviar.',
+      share: 'Salvar ou enviar',
       failed: 'O download não terminou',
       rateLimited: 'O limite é de 5 downloads por hora.',
     },
@@ -2641,6 +2644,7 @@ export const ptBR = {
     recurring: 'Itens recorrentes',
   },
   actions: {
+    back: 'Voltar',
     cancel: 'Cancelar',
     close: 'Fechar',
     retry: 'Tentar de novo',

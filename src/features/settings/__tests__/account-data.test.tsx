@@ -12,6 +12,7 @@ import { apiUrl, errorResponse } from '@/test/handlers';
 import { SEED, SEED_PASSWORD, SEED_WS } from '@/test/seed';
 import { server } from '@/test/server';
 import { createChannelHub, userQueries } from '@/test/session';
+import { mockSharing, unmockSharing } from '@/test/sharing';
 
 const EXPORT_URL = apiUrl(`/v1/workspaces/${SEED_WS}/export`);
 
@@ -66,6 +67,41 @@ describe('Seus dados (FE-114)', () => {
     expect(files[0]!.name).toBe(name);
     expect(files[0]!.blob.type).toContain(type);
     expect(await files[0]!.blob.text()).toContain(content);
+  });
+
+  describe('no celular (FE-151)', () => {
+    afterEach(unmockSharing);
+
+    it('abre a folha de compartilhar com o arquivo, sem download', async () => {
+      const share = mockSharing();
+      const { user } = await openSettings();
+      await user.click(await screen.findByRole('button', { name: 'Planilha (CSV)' }));
+      expect(await screen.findByText('Pronto: gastos-casa-2026-12-22.csv')).toBeVisible();
+      const [file] = share.mock.calls[0]![0].files!;
+      expect(file!.name).toBe('gastos-casa-2026-12-22.csv');
+      expect(await file!.text()).toContain('Data;Descrição;Valor');
+      expect(files).toHaveLength(0);
+    });
+
+    it('se o navegador pede outro toque, um segundo botão entrega sem baixar de novo', async () => {
+      const share = mockSharing();
+      share.mockRejectedValueOnce(new DOMException('', 'NotAllowedError'));
+      const { user, container } = await openSettings();
+      let downloads = 0;
+      server.events.on('request:start', ({ request }) => {
+        if (request.url.startsWith(EXPORT_URL)) downloads += 1;
+      });
+      await user.click(await screen.findByRole('button', { name: 'Tudo (JSON)' }));
+      const send = await screen.findByRole('button', { name: 'Salvar ou enviar' });
+      expect(screen.getByText(/gastos-casa-2026-12-22\.json está pronto/)).toBeVisible();
+      expect(await axe(container)).toHaveNoViolations();
+      await user.click(send);
+      expect(await screen.findByText('Pronto: gastos-casa-2026-12-22.json')).toBeVisible();
+      expect(send).not.toBeInTheDocument();
+      expect(share).toHaveBeenCalledTimes(2);
+      expect(downloads).toBe(1);
+      server.events.removeAllListeners();
+    });
   });
 
   it('conexão cortada no meio: avisa e não salva o pedaço', async () => {

@@ -66,6 +66,7 @@ import { t, type MessageKey } from '@/i18n/pt-BR';
 import { DebtsOnlyLayout } from './DebtsOnlyLayout';
 import classes from './Layout.module.css';
 import { RouteFallback } from './pages';
+import { withSafeTop } from './safe-area';
 import { UserMenu } from './UserMenu';
 
 interface NavItem {
@@ -209,12 +210,18 @@ function WorkspaceLayout() {
     <SelectedCycleProvider value={{ cycleId: selectedId, cycle, readOnly }}>
       <AppShell
         // Abaixo de `md`, o espaço ganha uma linha própria em cima do ciclo.
-        header={{ height: showsSwitcher ? { base: 96, md: 56 } : 56 }}
-        navbar={{ width: 220, breakpoint: 'sm', collapsed: { mobile: true } }}
+        header={{
+          height: showsSwitcher ? { base: withSafeTop(96), md: withSafeTop(56) } : withSafeTop(56),
+        }}
+        navbar={{
+          width: 'calc(220px + var(--safe-left))',
+          breakpoint: 'sm',
+          collapsed: { mobile: true },
+        }}
         footer={{ height: { base: 60, sm: 0 } }}
         padding="md"
       >
-        <AppShell.Header px={{ base: 'xs', sm: 'md' }}>
+        <AppShell.Header>
           {loadingRoute && <span className={classes.routeProgress} aria-hidden="true" />}
           <div className={classes.header} data-switcher={showsSwitcher || undefined}>
             {showsSwitcher ? (
@@ -249,7 +256,7 @@ function WorkspaceLayout() {
           </div>
         </AppShell.Header>
 
-        <AppShell.Navbar p="xs" visibleFrom="sm" component="nav" aria-label={t('nav.main')}>
+        <AppShell.Navbar visibleFrom="sm" component="nav" aria-label={t('nav.main')}>
           {all.map((item) => (
             <NavLink
               key={item.label}

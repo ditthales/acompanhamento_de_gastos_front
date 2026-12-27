@@ -1,0 +1,13 @@
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  align-self: flex-start;
+
+  /* Alvo do tamanho do dedo, sem afastar o título. */
+  @media (pointer: coarse) {
+    min-height: 44px;
+    margin-block: -12px;
+    padding-inline-end: var(--mantine-spacing-sm);
+  }
+}

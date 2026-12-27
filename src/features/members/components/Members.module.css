@@ -2,12 +2,6 @@
   max-width: 760px;
 }
 
-.back {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-}
-
 .sectionTitle {
   margin: 0 0 var(--mantine-spacing-xs);
   font-size: var(--mantine-font-size-lg);

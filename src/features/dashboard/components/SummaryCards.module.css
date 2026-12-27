@@ -125,7 +125,8 @@
   }
 }
 
-@media (max-width: 40em) {
+/* Pela faixa, e não pela tela: celular deitado e tablet têm a barra lateral ao lado (FE-151). */
+@container (max-width: 43rem) {
   .equation,
   .equation[data-bank] {
     grid-template-columns: 1fr;

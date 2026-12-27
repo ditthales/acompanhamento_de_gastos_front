@@ -1,13 +1,13 @@
-import { Alert, Anchor, Button, Group, Skeleton, Stack, Text, Title } from '@mantine/core';
-import { IconArrowLeft, IconMailPlus } from '@tabler/icons-react';
+import { Alert, Button, Group, Skeleton, Stack, Text, Title } from '@mantine/core';
+import { IconMailPlus } from '@tabler/icons-react';
 import { useState } from 'react';
-import { Link } from 'react-router';
 import { errorMessage } from '@/api/errors';
 import { ResendVerificationButton } from '@/features/auth/components/ResendVerificationButton';
 import { useSession } from '@/features/auth/session';
 import { useIsDemo } from '@/features/demo/use-is-demo';
 import { useMe } from '@/features/settings/hooks/useMe';
 import { useWorkspace } from '@/features/workspace/api';
+import { BackLink } from '@/components/BackLink';
 import { t } from '@/i18n/pt-BR';
 import { useInvitations, useMembers } from '../api';
 import { InvitationList } from '../components/InvitationList';
@@ -78,10 +78,7 @@ export function MembersPage() {
   return (
     <Stack gap="xl" className={classes.page}>
       <Stack gap="xs">
-        <Anchor component={Link} to="/configuracoes" size="sm" className={classes.back}>
-          <IconArrowLeft size={16} aria-hidden="true" />
-          {t('members.back')}
-        </Anchor>
+        <BackLink to="/configuracoes">{t('members.back')}</BackLink>
         <Title order={1} size="h2">
           {t('members.title')}
         </Title>

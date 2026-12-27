@@ -28,13 +28,6 @@
   color: var(--tone);
 }
 
-.back {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  align-self: flex-start;
-}
-
 .list {
   list-style: none;
   margin: 0;
