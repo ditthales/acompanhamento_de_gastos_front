@@ -8,6 +8,7 @@ const SAVED_VIEWS = new Set<unknown>([
   'cycles',
   'budgets',
   'goals',
+  'prepaid-cards',
   'transactions',
   'accounts',
   'categories',

@@ -229,6 +229,13 @@ export const routes: RouteObject[] = [
                         ),
                       },
                       {
+                        path: 'pre-pagos',
+                        lazy: page(
+                          () => import('@/features/prepaid/pages/PrepaidCardsPage'),
+                          (m) => m.PrepaidCardsPage,
+                        ),
+                      },
+                      {
                         path: 'cadastros',
                         element: <RegistersLayout />,
                         children: [

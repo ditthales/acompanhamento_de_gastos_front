@@ -11,6 +11,7 @@ import { meHandlers } from './me';
 import { memberHandlers } from './members';
 import { oauthHandlers } from './oauth';
 import { passkeyHandlers } from './passkeys';
+import { prepaidHandlers } from './prepaid';
 import { pushHandlers } from './push';
 import { recurringHandlers } from './recurring';
 import { registerHandlers } from './registers';
@@ -39,6 +40,7 @@ export const handlers: RequestHandler[] = [
   ...registerHandlers,
   ...budgetHandlers,
   ...goalHandlers,
+  ...prepaidHandlers,
   ...recurringHandlers,
   ...installmentHandlers,
   ...transactionHandlers,

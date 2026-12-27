@@ -58,6 +58,11 @@ export const keys = {
   goals: (ws: string) => ['ws', ws, 'goals'] as const,
   goal: (ws: string, id: string) => ['ws', ws, 'goals', id] as const,
   goalMovements: (ws: string, id: string) => ['ws', ws, 'goals', id, 'movements'] as const,
+  /** Cartões pré-pagos, arquivados inclusive (BE-204). O prefixo alcança cada cartão. */
+  prepaidCards: (ws: string) => ['ws', ws, 'prepaid-cards'] as const,
+  prepaidCard: (ws: string, id: string) => ['ws', ws, 'prepaid-cards', id] as const,
+  prepaidMovements: (ws: string, id: string) =>
+    ['ws', ws, 'prepaid-cards', id, 'movements'] as const,
   transactions: (ws: string, f: object) => ['ws', ws, 'transactions', f] as const,
   accounts: (ws: string) => ['ws', ws, 'accounts'] as const,
   /** Todas as contas, arquivadas inclusive (tela de cadastro, FE-020). */

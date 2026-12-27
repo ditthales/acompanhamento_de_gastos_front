@@ -11,6 +11,7 @@ export const AUDIT_TYPES = {
   orcamentos: ['budgets', 'budget_closures'],
   membros: ['workspace_members'],
   reservas: ['goals', 'goal_cycle_plans', 'goal_movements'],
+  'pre-pagos': ['prepaid_cards', 'prepaid_movements', 'prepaid_card_shares'],
 } as const satisfies Record<string, readonly AuditTable[]>;
 
 export type AuditType = keyof typeof AUDIT_TYPES;

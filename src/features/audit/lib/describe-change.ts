@@ -81,6 +81,8 @@ const FIELDS = {
   installment_amount_cents: 'money',
   installments_count: 'text',
   first_installment_amount_cents: 'money',
+  topup_cents: 'money',
+  topup_day: 'text',
   total_amount_cents: 'money',
   settled_amount_cents: 'money',
   closed_amount_cents: 'money',
@@ -191,6 +193,14 @@ function turnedOn({ action, before, after }: AuditChange, field: string): boolea
 }
 
 const money = (value: unknown) => (isNumber(value) ? formatMoney(Math.abs(value)) : null);
+
+/** O tipo do movimento do pré-pago → a parte do nome da frase. */
+const PREPAID_KINDS: Partial<Record<string, 'Opening' | 'Topup' | 'Spend' | 'Adjustment'>> = {
+  opening: 'Opening',
+  topup: 'Topup',
+  spend: 'Spend',
+  adjustment: 'Adjustment',
+};
 
 /** Que frase conta a alteração. Uma função por tabela; a que não está aqui cai no texto genérico. */
 const WORDING: Record<
@@ -379,6 +389,32 @@ const WORDING: Record<
           : 'withdrawalDeleted';
     return { phrase, said: ['amount_cents'], headline: money(row.amount_cents) };
   },
+  prepaid_cards(change) {
+    if (change.action === 'INSERT') return { phrase: 'prepaidCreated', said: ['name'] };
+    if (change.action === 'DELETE') return { phrase: 'prepaidDeleted', said: ['name'] };
+    const archived = turnedOn(change, 'archived_at');
+    if (archived === null) return { phrase: 'prepaidEdited' };
+    return { phrase: archived ? 'prepaidArchived' : 'prepaidRestored' };
+  },
+  prepaid_movements({ action, item }, row) {
+    const kind = PREPAID_KINDS[String(item.kind)] ?? 'Adjustment';
+    if (action === 'UPDATE') return { phrase: `prepaid${kind}Edited` };
+    const cents = Number(row.amount_cents);
+    return {
+      phrase: action === 'INSERT' ? `prepaid${kind}` : `prepaid${kind}Deleted`,
+      said: ['amount_cents'],
+      // Conferir pode achar para mais ou para menos, e aí o sinal importa. Sem diferença, não há valor.
+      headline: kind === 'Adjustment' ? (cents ? formatMoney(cents) : null) : money(cents),
+    };
+  },
+  prepaid_card_shares: ({ action }) => ({
+    phrase:
+      action === 'INSERT'
+        ? 'prepaidShared'
+        : action === 'DELETE'
+          ? 'prepaidUnshared'
+          : 'prepaidShareEdited',
+  }),
   // Quem entra aceitou o próprio convite; quem sai, saiu ou foi tirado pelo dono (BE-181).
   workspace_members({ action, item }, _row, actorId) {
     if (action === 'INSERT') return { phrase: 'memberJoined', said: ['name'] };
@@ -389,7 +425,9 @@ const WORDING: Record<
 };
 
 /** De onde vem o nome do item, nas tabelas que só têm ids. */
-function subjectOf({ item }: AuditChange, context: Context): string {
+function subjectOf({ table, item }: AuditChange, context: Context): string {
+  // A frase fala do cartão; a descrição do gasto fica nos detalhes.
+  if (table === 'prepaid_movements' && isText(item.name)) return item.name;
   if (isText(item.description)) return item.description;
   if (isText(item.name)) return item.name;
   if (isText(item.label)) return item.label;
@@ -451,6 +489,7 @@ function describe(
   const { item } = change;
   const text = t(`audit.changes.${phrase}`, {
     name: subject,
+    person: nameOf('person', item.person_id, context),
     cycle: nameOf('cycle', item.cycle_id, context),
     from: nameOf('cycle', item.from_cycle_id, context),
     to: nameOf('cycle', item.to_cycle_id, context),
@@ -493,8 +532,11 @@ const PRIORITY: readonly AuditTable[] = [
   'installment_plans',
   'recurring_templates',
   'goals',
+  'prepaid_cards',
   'settlements',
   'goal_movements',
+  'prepaid_movements',
+  'prepaid_card_shares',
   'account_statements',
   'person_cycle_agreements',
   'transactions',
