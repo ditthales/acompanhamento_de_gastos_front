@@ -67,6 +67,14 @@ export const routes: RouteObject[] = [
           (m) => m.ResetPasswordPage,
         ),
       },
+      // Fora dos dois guardas: abre com e sem login, e a sessão começa nela (FE-142).
+      {
+        path: 'convite',
+        lazy: page(
+          () => import('@/features/members/pages/AcceptInvitePage'),
+          (m) => m.AcceptInvitePage,
+        ),
+      },
       // Sem `lazy`: a conta já foi excluída, e a despedida não pode depender de mais um download.
       { path: 'conta-excluida', element: <AccountDeletedPage /> },
       {

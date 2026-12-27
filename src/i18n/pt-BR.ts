@@ -183,6 +183,46 @@ export const ptBR = {
       unverified: 'Para convidar alguém, confirme antes o seu e-mail. O link foi para {email}.',
     },
   },
+  /** `/convite` (FE-142): a primeira tela do app que a pessoa convidada vê. */
+  acceptInvite: {
+    loading: 'Abrindo o convite…',
+    accepting: 'Aceitando o convite…',
+    title: '{inviter} convidou você',
+    /** Só para quem não entrou: pode nunca ter ouvido falar do app. */
+    about: 'O Tudo Acertado organiza os gastos do mês e as contas entre pessoas.',
+    access: {
+      editor:
+        'Você vai ver os gastos, os saldos e as reservas do espaço “{workspace}”, e poder lançar, mudar e excluir.',
+      viewer:
+        'Você vai ver os gastos, os saldos e as reservas do espaço “{workspace}”, sem mudar nada.',
+      person:
+        'Você vai ver a sua parte nas compras, o que já pagou e quanto falta. O resto do espaço “{workspace}” não aparece para você.',
+    },
+    until: 'O convite é para {email} e vale até {date}.',
+    accept: 'Aceitar convite',
+    later: 'Agora não',
+    signIn: 'Entrar para aceitar',
+    hasAccount: 'Você já tem conta com este e-mail.',
+    signUpTitle: 'Crie sua conta para aceitar',
+    done: 'Pronto. O espaço “{workspace}” já está na sua conta.',
+    donePerson: 'Pronto. Aqui está a sua parte.',
+    mismatch: {
+      title: 'Este convite é para outro e-mail',
+      body: 'Você entrou como {current}, e o convite é para {email}. Para aceitar, saia e entre com esse e-mail.',
+      signOut: 'Sair desta conta',
+    },
+    invalid: {
+      title: 'Este convite não vale mais',
+      body: 'Ele venceu, foi cancelado ou já foi usado. Peça outro a quem convidou você.',
+      signIn: 'Já aceitei. Entrar',
+    },
+    missing: {
+      title: 'Abra o link do convite',
+      body: 'Esta tela só funciona pelo link do e-mail. Se ele se perdeu, peça outro a quem convidou você.',
+    },
+    error: 'Não deu para abrir o convite',
+    open: 'Abrir o app',
+  },
   /** Conta de demonstração (FE-148). */
   demo: {
     title: 'Conta de demonstração',
@@ -2653,6 +2693,7 @@ export const ptBR = {
       subtitle: 'Seu espaço já vem com as categorias padrão.',
       name: 'Nome',
       email: 'E-mail',
+      fixedEmail: 'O do convite. Você vai entrar com ele.',
       password: 'Senha',
       passwordHint: 'De 10 a 128 caracteres.',
       confirm: 'Confirmar senha',

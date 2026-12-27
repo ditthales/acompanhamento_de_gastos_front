@@ -1,15 +1,18 @@
 import { Anchor, Button, Center, Container, Loader, Stack, Text, Title } from '@mantine/core';
 import { Link, Navigate } from 'react-router';
 import { errorMessage } from '@/api/errors';
+import { useCan } from '@/features/auth/guards';
 import { useWorkspace } from '@/features/workspace/api';
 import { t } from '@/i18n/pt-BR';
 
 /**
  * `/` (FE-004): abre o ciclo atual. Sem ciclo nenhum → onboarding (`/bem-vindo`, FE-014); com
- * ciclos mas nenhum atual → `/ciclos`.
+ * ciclos mas nenhum atual → `/ciclos`. Quem foi convidado não passa pelo primeiro acesso do espaço de
+ * outra pessoa (FE-142).
  */
 export function HomeRedirect() {
   const workspace = useWorkspace();
+  const isOwner = useCan('owner');
   if (workspace.isError) {
     return (
       <Container size="xs" py="xl">
@@ -32,7 +35,7 @@ export function HomeRedirect() {
   const { open_cycle_id, cycles_count } = workspace.data;
   if (open_cycle_id)
     return <Navigate to={`/ciclos/${encodeURIComponent(open_cycle_id)}`} replace />;
-  return <Navigate to={cycles_count === 0 ? '/bem-vindo' : '/ciclos'} replace />;
+  return <Navigate to={cycles_count === 0 && isOwner ? '/bem-vindo' : '/ciclos'} replace />;
 }
 
 /** Enquanto o chunk da primeira tela chega (#42): rotas carregadas sob demanda. */

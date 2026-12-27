@@ -6,6 +6,8 @@ import type { QueryClient } from '@tanstack/react-query';
  */
 export const keys = {
   me: ['me'] as const,
+  /** O convite aberto em `/convite` (FE-142), que pode ser de quem nem tem conta. */
+  invitation: (token: string) => ['invitation', token] as const,
   /** Modo do cadastro (BE-145), lido sem sessão. */
   registration: ['registration'] as const,
   /** Pedido de autorização de um agente (BE-165). O espaço dele pode não ser o atual. */

@@ -227,6 +227,7 @@ export const memberHandlers: RequestHandler[] = [
       if (row.person_id && !linkIn(ws, user.id)) {
         db.personLinks.push({ person_id: row.person_id, user_id: user.id });
       }
+      user.email_verified_at ??= now();
     }
     const body: AcceptedInvitation = {
       access: row.access,
