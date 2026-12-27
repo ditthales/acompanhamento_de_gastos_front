@@ -22,7 +22,13 @@ export default defineConfig({
     // Os endereços são os de produção, mas apontam para esta máquina, com certificado de teste.
     ignoreHTTPSErrors: Boolean(publishedUrl),
     launchOptions: publishedUrl
-      ? { args: ['--host-resolver-rules=MAP *.tudoacertado.com.br 127.0.0.1'] }
+      ? {
+          args: [
+            '--host-resolver-rules=MAP *.tudoacertado.com.br 127.0.0.1',
+            // Sem isto, o Chrome recusa o service worker por causa do certificado de teste (FE-153).
+            '--ignore-certificate-errors',
+          ],
+        }
       : {},
     locale: 'pt-BR',
     timezoneId: 'America/Sao_Paulo',

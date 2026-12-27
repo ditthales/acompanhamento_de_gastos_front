@@ -2626,6 +2626,12 @@ export const ptBR = {
     period: '{start} a {end}',
     otherCycle: 'Outro ciclo',
   },
+  /** Versão nova do app (FE-153). */
+  update: {
+    title: 'Há uma versão nova',
+    action: 'Atualizar',
+    dismiss: 'Agora não',
+  },
   /** Puxar para baixo e "Atualizar" (FE-152). */
   refresh: {
     action: 'Atualizar',

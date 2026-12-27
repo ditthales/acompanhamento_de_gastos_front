@@ -1,6 +1,7 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from '@/app/App';
+import { appUpdate, watchForms } from '@/app/app-update';
 import { watchKeyboard } from '@/app/keyboard';
 import { preventPinchZoom } from '@/app/prevent-zoom';
 import { errorReporter } from '@/app/report-error';
@@ -21,7 +22,10 @@ if (!root) throw new Error('Elemento #root não encontrado em index.html');
 errorReporter.listen();
 preventPinchZoom();
 watchKeyboard();
+watchForms();
 await enableMocks();
+// Em desenvolvimento e com os mocks não há `sw.js`.
+if (import.meta.env.PROD && import.meta.env.VITE_USE_MOCKS !== 'true') void appUpdate.start();
 
 createRoot(root).render(
   <StrictMode>
