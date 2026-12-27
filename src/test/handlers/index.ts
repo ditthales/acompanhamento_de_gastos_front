@@ -10,6 +10,7 @@ import { installmentHandlers } from './installments';
 import { meHandlers } from './me';
 import { memberHandlers } from './members';
 import { oauthHandlers } from './oauth';
+import { pushHandlers } from './push';
 import { recurringHandlers } from './recurring';
 import { registerHandlers } from './registers';
 import { reportHandlers } from './reports';
@@ -28,6 +29,7 @@ export { MOCK_ACCESS_TOKEN, mockAuthResponse, mockMe, SEED, SEED_WS as MOCK_WS }
 export const handlers: RequestHandler[] = [
   ...authHandlers,
   ...meHandlers,
+  ...pushHandlers,
   ...workspaceHandlers,
   ...memberHandlers,
   ...debtHandlers,

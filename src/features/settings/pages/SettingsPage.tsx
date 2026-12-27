@@ -7,6 +7,8 @@ import { Can } from '@/features/auth/guards';
 import { useDebtsOnly } from '@/features/debts/hooks/useDebts';
 import { DemoNotice } from '@/features/demo/DemoNotice';
 import { useIsDemo } from '@/features/demo/use-is-demo';
+import { NotificationSettings } from '@/features/notifications/components/NotificationSettings';
+import { useNotificationDevice } from '@/features/notifications/hooks/useNotifications';
 import { t } from '@/i18n/pt-BR';
 import { ChangePasswordForm } from '../components/ChangePasswordForm';
 import { DeleteAccount } from '../components/DeleteAccount';
@@ -23,7 +25,7 @@ import { WorkspacesSection } from '@/features/workspace/components/WorkspacesSec
 /**
  * `/configuracoes`: Perfil (nome e fuso, FE-013), Espaço (nome e moeda do workspace, FE-025), Seus
  * espaços (criar, padrão e arquivar, FE-140), Membros (FE-141),
- * Agentes de IA (FE-122), App no celular (FE-154), Senha e Sessões (FE-013), Histórico (FE-130), Seus dados e Excluir a conta
+ * Agentes de IA (FE-122), App no celular (FE-154), Notificações (FE-158), Senha e Sessões (FE-013), Histórico (FE-130), Seus dados e Excluir a conta
  * (FE-114). Na conta de demonstração, o que é da conta vira uma frase; o que é do espaço continua
  * (FE-148).
  */
@@ -83,6 +85,7 @@ export function SettingsPage() {
     space = <WorkspaceForm workspace={workspace.data} />;
   }
   const role = workspace.data?.role;
+  const { state: device, publicKey } = useNotificationDevice();
 
   const shownName = (previewName ?? me.data?.display_name ?? '').trim();
 
@@ -190,6 +193,15 @@ export function SettingsPage() {
       >
         <InstallApp />
       </SettingsSection>
+
+      {device && device !== 'unsupported' && (
+        <SettingsSection
+          title={t('notifications.title')}
+          description={t('notifications.description')}
+        >
+          <NotificationSettings state={device} publicKey={publicKey} />
+        </SettingsSection>
+      )}
 
       {!isDemo && (
         <>

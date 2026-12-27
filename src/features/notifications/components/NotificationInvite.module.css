@@ -1,0 +1,17 @@
+.invite {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px var(--mantine-spacing-xs);
+  margin-bottom: var(--mantine-spacing-sm);
+}
+
+.icon {
+  flex: none;
+  color: var(--mantine-primary-color-filled);
+}
+
+.actions {
+  display: flex;
+  gap: 4px;
+}

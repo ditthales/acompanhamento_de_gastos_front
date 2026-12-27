@@ -1,0 +1,26 @@
+/* Alinhada ao texto do interruptor, e não à chave. */
+.hint {
+  padding-left: calc(3rem + 4px);
+  max-width: 32rem;
+}
+
+.when {
+  display: grid;
+  grid-template-columns: 8rem minmax(0, 14rem);
+  gap: var(--mantine-spacing-md);
+
+  @media (max-width: 40em) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  }
+}
+
+.everywhere {
+  padding-top: var(--mantine-spacing-lg);
+  border-top: 1px solid var(--mantine-color-default-border);
+}
+
+.title {
+  margin: 0 0 var(--mantine-spacing-md);
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 600;
+}

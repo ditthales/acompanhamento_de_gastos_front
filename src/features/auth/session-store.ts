@@ -1,6 +1,7 @@
 import { api, registerSession } from '@/api/client';
 import { isApiError } from '@/api/errors';
 import { clearSaved, readSession, type SavedSession } from '@/features/offline/storage';
+import { releaseDevice } from '@/features/notifications/lib/push';
 import { discardAllOf } from '@/features/transactions/lib/outbox';
 import { clearAppStorage } from '@/lib/storage';
 import { createSessionChannel, type SessionChannel, type SessionMessage } from './channel';
@@ -30,6 +31,8 @@ export const UNAVAILABLE_RETRY_MS = [2_000, 5_000, 10_000, 30_000] as const;
 export const SESSION_TIMEOUT_MS = 8_000;
 /** Com dados guardados no aparelho, abre por eles se o servidor demorar mais que isto (FE-156). */
 export const SAVED_AFTER_MS = 3_000;
+/** Quanto sair espera o navegador cancelar as notificações deste aparelho (FE-158). */
+const RELEASE_TIMEOUT_MS = 1_000;
 
 const ANONYMOUS: SessionState = {
   status: 'anonymous',
@@ -479,6 +482,8 @@ export function createSessionStore(options: SessionStoreOptions = {}) {
      * Sem resposta do servidor, a saída fica pendente (FE-102).
      */
     logout: async ({ allSessions = false }: LogoutOptions = {}): Promise<void> => {
+      // O navegador às vezes demora a responder, e sair não pode esperar por ele.
+      await settledWithin(releaseDevice(), RELEASE_TIMEOUT_MS);
       await signOut(allSessions);
       clearLocal('logout');
       channel?.post({ type: 'logout' });
@@ -490,6 +495,7 @@ export function createSessionStore(options: SessionStoreOptions = {}) {
      */
     forget: (): void => {
       if (state.user) void discardAllOf(state.user.id);
+      void releaseDevice().catch(() => undefined);
       clearAppStorage();
       clearLocal('logout');
       channel?.post({ type: 'logout' });

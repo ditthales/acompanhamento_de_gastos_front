@@ -674,6 +674,16 @@ Alias `@/` aponta para `src/`.
   - Sem rede, `401`, `408`, `429` e `5xx` param o envio e tentam depois (15 s, 30 s, 1 min, 5 min, ou o `Retry-After`).
   - Uma sessão aberta pelos dados do aparelho (`unconfirmed`) não envia nada até o servidor dizer de quem ela é.
   - `KeepFormData` busca com antecedência os cadastros que o formulário usa.
+- **Notificações** (FE-158): `src/features/notifications/`. O servidor manda os lembretes; o app registra o aparelho,
+  em Configurações, e o service worker mostra o que chega.
+  - `Notification.requestPermission()` vem antes de qualquer espera no toque: no iPhone, uma chamada à API no meio
+    gastaria o toque. A chave pública já está carregada quando o interruptor aparece.
+  - O service worker **sempre** mostra algo a cada mensagem, até com conteúdo inválido (`src/lib/push-message.ts`): a
+    Apple corta a permissão de quem recebe e não mostra.
+  - O toque só abre endereço do próprio app, na janela aberta, e não tira a pessoa de um formulário mexido. O
+    `?espaco=` do endereço troca de espaço em `WorkspaceBoundary`, porque no iPhone ele abre sem o service worker.
+  - Cada abertura registra o aparelho de novo, em silêncio (`syncDevice`). Sair o cancela (`releaseDevice`).
+  - A permissão e o recebimento de verdade só dá para conferir em um aparelho, com o app publicado.
 - **Sem zoom no celular** (FE-134, D-023): em tela de toque, a pinça, o toque duplo e o zoom
   automático do iPhone ao focar um campo ficam desligados. São três peças: o `viewport` do
   `index.html` (Android), `src/app/touch.css` (`touch-action` e campos com pelo menos 16px) e

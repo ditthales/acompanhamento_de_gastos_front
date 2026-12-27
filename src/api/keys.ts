@@ -6,6 +6,11 @@ import type { QueryClient } from '@tanstack/react-query';
  */
 export const keys = {
   me: ['me'] as const,
+  /** Se o servidor manda notificações (BE-200). */
+  pushStatus: ['push', 'status'] as const,
+  /** As notificações neste aparelho (FE-158): lido do navegador, não da API. */
+  pushDevice: ['push', 'device'] as const,
+  notificationPreferences: ['push', 'preferences'] as const,
   /** O convite aberto em `/convite` (FE-142), que pode ser de quem nem tem conta. */
   invitation: (token: string) => ['invitation', token] as const,
   /** Modo do cadastro (BE-145), lido sem sessão. */
