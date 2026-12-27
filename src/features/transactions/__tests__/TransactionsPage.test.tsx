@@ -297,6 +297,62 @@ describe('Fatura paga em parte na lista por conta (FE-085)', () => {
   });
 });
 
+describe('Fatura fechada na lista por conta (FE-162)', () => {
+  const statement = () => db.statements.find((s) => s.id === mockId('statement', 1))!;
+  const close = () =>
+    Object.assign(statement(), { closed_on: '2026-12-20', closed_amount_cents: 30000 });
+  const inter = () => screen.findByRole('region', { name: 'Inter' });
+
+  it('fecha pelo cabeçalho do cartão, e o total passa a ser o valor real', async () => {
+    // Data prevista já passada, para o diálogo não depender do dia em que o teste roda.
+    statement().closing_date = '2026-12-20';
+    const { user, container } = await renderList();
+    const group = await inter();
+    await user.click(await within(group).findByRole('button', { name: 'Fechar a fatura Inter' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Fechar a fatura Inter' });
+    const amount = await within(dialog).findByRole('textbox', { name: /Valor da fatura/ });
+    await user.clear(amount);
+    await user.type(amount, '300');
+    const save = within(dialog).getByRole('button', { name: 'Fechar fatura' });
+    await waitFor(() => expect(save).toBeEnabled());
+    await user.click(save);
+
+    await waitFor(() => expect(within(group).getByText('Fechada')).toBeVisible());
+    expect(within(group).getByText('A pagar')).toBeVisible();
+    expect(group).toHaveTextContent(`${money(3650)} a mais que os lançamentos`);
+    expect(within(group).getByRole('banner')).toHaveTextContent(money(30000));
+    expect(
+      within(group).getByRole('button', { name: 'Corrigir o fechamento da fatura Inter' }),
+    ).toBeVisible();
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(await axe(container)).toHaveNoViolations();
+  });
+
+  it('com um filtro que esconde compras, o total é só do que está na lista', async () => {
+    close();
+    await renderList('?q=uber');
+    const group = await inter();
+    await waitFor(() => expect(group).toHaveTextContent('Fechada'));
+    expect(within(group).getByRole('banner')).toHaveTextContent(money(2350));
+    expect(within(group).getByRole('banner')).not.toHaveTextContent(money(6000));
+  });
+
+  it('cartão fechado aparece mesmo sem compra no ciclo; ciclo fechado não tem o botão', async () => {
+    db.statements.push({
+      ...statement(),
+      id: mockId('statement', 9),
+      cycle_id: SEED.cycles.planned,
+      closed_on: '2026-12-20',
+      closed_amount_cents: 1500,
+    });
+    db.cycles.find((c) => c.id === SEED.cycles.planned)!.status = 'closed';
+    await renderList('', SEED.cycles.planned);
+    const group = await inter();
+    expect(within(group).getByRole('banner')).toHaveTextContent(money(1500));
+    expect(within(group).queryByRole('button', { name: /fechamento/ })).not.toBeInTheDocument();
+  });
+});
+
 describe('Totais separam receita e despesa (FE-086)', () => {
   const checking = () => screen.findByRole('region', { name: 'Conta corrente' });
   const totalOf = (group: HTMLElement) => within(group).getByRole('banner');

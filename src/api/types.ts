@@ -4233,7 +4233,7 @@ export interface paths {
     head?: never;
     /**
      * Editar conta
-     * @description Edita uma conta, cartão ou credor, ou a desarquiva (`"archived": false`). Só os campos enviados mudam (`null` apaga um opcional); `{}` devolve a conta como está. Cartão precisa de `due_day` no resultado (`400 VALIDATION_ERROR`). Trocar `kind` de ou para `credit_card` só é permitido se a conta não tiver lançamentos (`422 BUSINESS_RULE`, `issue: "account_has_transactions"`), e a conta de um recorrente de receita não pode virar cartão (`account_has_recurring_income`, com `recurring_template_ids`); a conta que vira cartão ganha fatura nos ciclos `open`/`planned`, e a que deixa de ser perde as faturas dos ciclos não fechados. Mudar `closing_day`/`due_day` de um cartão recalcula `closing_date`/`due_date` das faturas não pagas de ciclos não fechados. Nome repetido entre as ativas, ao renomear ou ao desarquivar, dá `409 DUPLICATE_NAME`. Arquivar é pelo `DELETE` (`archived: true` dá `400`).
+     * @description Edita uma conta, cartão ou credor, ou a desarquiva (`"archived": false`). Só os campos enviados mudam (`null` apaga um opcional); `{}` devolve a conta como está. Cartão precisa de `due_day` no resultado (`400 VALIDATION_ERROR`). Trocar `kind` de ou para `credit_card` só é permitido se a conta não tiver lançamentos (`422 BUSINESS_RULE`, `issue: "account_has_transactions"`) nem fatura fechada num ciclo não fechado (`account_has_closed_statements`), e a conta de um recorrente de receita não pode virar cartão (`account_has_recurring_income`, com `recurring_template_ids`); a conta que vira cartão ganha fatura nos ciclos `open`/`planned`, e a que deixa de ser perde as faturas dos ciclos não fechados. Mudar `closing_day`/`due_day` de um cartão recalcula `closing_date`/`due_date` das faturas não pagas de ciclos não fechados. Nome repetido entre as ativas, ao renomear ou ao desarquivar, dá `409 DUPLICATE_NAME`. Arquivar é pelo `DELETE` (`archived: true` dá `400`).
      */
     patch: {
       parameters: {
@@ -7568,7 +7568,7 @@ export interface paths {
     head?: never;
     /**
      * Ajustar as datas da fatura
-     * @description Ajusta o fechamento e o vencimento da fatura **só neste ciclo**, para quando o banco muda a data (domingo, feriado). Os dias do cartão e as outras faturas não mudam. Mandar uma das datas liga `custom_dates`, e a partir daí nenhum recálculo mexe nela; a data que não veio fica como está. `custom_dates: false`, sozinho, volta às datas calculadas pelos dias do cartão. O vencimento tem que ser depois do fechamento (`400 VALIDATION_ERROR`) e pode passar do fim do ciclo. Lançamentos que já existem não mudam de ciclo. Fatura de ciclo fechado dá `409 CYCLE_CLOSED`. Resposta no formato de `GET {ws}/cycles/{id}/statements`.
+     * @description Ajusta o fechamento e o vencimento da fatura **só neste ciclo**, para quando o banco muda a data (domingo, feriado). Os dias do cartão e as outras faturas não mudam. Mandar uma das datas liga `custom_dates`, e a partir daí nenhum recálculo mexe nela; a data que não veio fica como está. `custom_dates: false`, sozinho, volta às datas calculadas pelos dias do cartão. O vencimento tem que ser depois do fechamento (`400 VALIDATION_ERROR`) e pode passar do fim do ciclo. Lançamentos que já existem não mudam de ciclo. Fatura de ciclo fechado dá `409 CYCLE_CLOSED`. Fatura já fechada com o valor real só aceita `due_date`: `closing_date` dá `422 BUSINESS_RULE` (`statement_closed`). Resposta no formato de `GET {ws}/cycles/{id}/statements`.
      */
     patch: {
       parameters: {
@@ -7633,6 +7633,15 @@ export interface paths {
         };
         /** @description Default Response */
         409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        422: {
           headers: {
             [name: string]: unknown;
           };
@@ -7750,6 +7759,285 @@ export interface paths {
     /**
      * Desfazer pagamento da fatura
      * @description Desfaz o `pg` da fatura (marcou errado): `settled_at` e `settled_amount_cents` voltam a `null`, e o valor volta a contar como pendente no resumo. Fatura que não está paga devolve `200` sem mudança. Fatura de ciclo fechado dá `409 CYCLE_CLOSED`. Resposta no formato de `GET {ws}/cycles/{id}/statements`.
+     */
+    delete: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          workspaceId: string;
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Default Response */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['Statement'];
+          };
+        };
+        /** @description Default Response */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        429: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/workspaces/{workspaceId}/statements/{id}/close-preview': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Prévia do fechamento da fatura
+     * @description O que mudaria ao fechar a fatura em `closed_on`: as compras posteriores, que são da próxima fatura (`leaving`), e as feitas até o dia mas lançadas na próxima (`entering`). Parcelas e recorrentes ficam de fora, porque a data deles não é a da compra. Nada é gravado. A data segue as regras de `POST {ws}/statements/{id}/close`.
+     */
+    get: {
+      parameters: {
+        query: {
+          /** @description Dia em que a fatura fechou. */
+          closed_on: string;
+        };
+        header?: never;
+        path: {
+          workspaceId: string;
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Default Response */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['StatementClosePreview'];
+          };
+        };
+        /** @description Default Response */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        429: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/workspaces/{workspaceId}/statements/{id}/close': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Fechar a fatura com a data e o valor reais
+     * @description Grava quando e em quanto a fatura fechou de verdade. A partir daí `amount_cents` é o valor informado, em todas as contas do ciclo, e lançar mais uma compra só muda a diferença para `projected_cents`. Não marca a fatura como paga nem fecha o ciclo. Repetir corrige os dois. `closed_on` não pode ser no futuro, tem que ser antes do vencimento e depois do fechamento da fatura anterior (`400 VALIDATION_ERROR`). `move_transaction_ids` muda de fatura as compras escolhidas da prévia dessa data; qualquer outra dá `422 BUSINESS_RULE` (`transaction_not_movable`, com `transaction_ids`), e nada é gravado. Fatura de ciclo fechado dá `409 CYCLE_CLOSED`. Resposta no formato de `GET {ws}/cycles/{id}/statements`.
+     */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          workspaceId: string;
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['CloseStatementInput'];
+        };
+      };
+      responses: {
+        /** @description Default Response */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['Statement'];
+          };
+        };
+        /** @description Default Response */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        422: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        429: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    /**
+     * Reabrir a fatura
+     * @description Apaga a data e o valor reais: a fatura volta à soma dos lançamentos e ao fechamento previsto. O pagamento registrado e as compras que mudaram de fatura ficam como estão. Fatura que não foi fechada devolve `200` sem mudança. Fatura de ciclo fechado dá `409 CYCLE_CLOSED`. Resposta no formato de `GET {ws}/cycles/{id}/statements`.
      */
     delete: {
       parameters: {
@@ -12903,6 +13191,10 @@ export interface components {
       carried_in_cents: number;
       /** @description Resto que passou para a fatura seguinte quando o ciclo fechou. */
       carried_out_cents: number;
+      /** @description Dia em que a fatura fechou de verdade, informado em `POST {ws}/statements/{id}/close`; `null` enquanto ela é só uma projeção. */
+      closed_on: string | null;
+      /** @description Soma das despesas do cartão no ciclo (estornos reduzem), mais `carried_in_cents`. Igual a `amount_cents` até a fatura ser fechada; depois, a diferença é `amount_cents − projected_cents`. */
+      projected_cents: number;
     };
     /** @description Conta, empréstimo ou receita fora do cartão. Marcar como pago: `POST {ws}/transactions/{id}/settle`. */
     ChecklistTransactionItemInput: {
@@ -13227,7 +13519,7 @@ export interface components {
       /** @description Valor (do `share` escolhido) ÷ `total_cents`, com 3 casas. 0 se o total é 0. */
       percent: number;
     };
-    /** @description As parcelas, com sinal, que levam do total por categoria ao total de despesas do resumo: `expenses + people + statement_carried_in + goal_contributions + budget_reserved = total_expense`. */
+    /** @description As parcelas, com sinal, que levam do total por categoria ao total de despesas do resumo: `expenses + people + statement_carried_in + statement_adjustments + goal_contributions + budget_reserved = total_expense`. */
     ExpenseReconciliationInput: {
       /** @description Despesas lançadas no ciclo pelo valor cheio, qualquer que seja o `share`. */
       expenses_cents: number;
@@ -13235,6 +13527,8 @@ export interface components {
       people_cents: number;
       /** @description Resto de fatura que veio de um ciclo anterior. */
       statement_carried_in_cents: number;
+      /** @description Valor real menos lançamentos, nas faturas fechadas do ciclo (BE-197). */
+      statement_adjustments_cents: number;
       /** @description Aportes do ciclo nas reservas. */
       goal_contributions_cents: number;
       /** @description O que falta gastar dos orçamentos abertos. */
@@ -13282,6 +13576,7 @@ export interface components {
      *         "expenses_cents": 788000,
      *         "people_cents": -12000,
      *         "statement_carried_in_cents": 0,
+     *         "statement_adjustments_cents": 0,
      *         "goal_contributions_cents": 25000,
      *         "budget_reserved_cents": 8000,
      *         "total_expense_cents": 809000
@@ -13318,7 +13613,9 @@ export interface components {
      *       "pending_cents": 412350,
      *       "status": "open",
      *       "carried_in_cents": 0,
-     *       "carried_out_cents": 0
+     *       "carried_out_cents": 0,
+     *       "closed_on": null,
+     *       "projected_cents": 412350
      *     }
      * @example {
      *       "id": "60000000-0000-4000-8000-000000000002",
@@ -13334,7 +13631,9 @@ export interface components {
      *       "pending_cents": 5000,
      *       "status": "partial",
      *       "carried_in_cents": 0,
-     *       "carried_out_cents": 0
+     *       "carried_out_cents": 0,
+     *       "closed_on": "2026-12-02",
+     *       "projected_cents": 14200
      *     }
      */
     StatementInput: {
@@ -13347,13 +13646,13 @@ export interface components {
       account_id: string;
       /** @description Nome do cartão. */
       account_name: string;
-      /** @description Fechamento da fatura; `null` se o cartão não tem dia de fechamento. */
+      /** @description Fechamento previsto; `null` se o cartão não tem dia de fechamento. */
       closing_date: string | null;
       /** @description Vencimento da fatura, dentro do ciclo. */
       due_date: string | null;
       /** @description As datas foram ajustadas à mão neste ciclo: nenhum recálculo mexe nelas. */
       custom_dates: boolean;
-      /** @description Soma das despesas do cartão no ciclo (estornos reduzem), mais `carried_in_cents`. */
+      /** @description Valor da fatura: o cobrado pelo banco, se ela foi fechada; senão, `projected_cents`. */
       amount_cents: number;
       /** @description Quantidade de lançamentos somados. */
       transactions_count: number;
@@ -13372,6 +13671,10 @@ export interface components {
       carried_in_cents: number;
       /** @description Resto que passou para a fatura seguinte quando o ciclo fechou. */
       carried_out_cents: number;
+      /** @description Dia em que a fatura fechou de verdade, informado em `POST {ws}/statements/{id}/close`; `null` enquanto ela é só uma projeção. */
+      closed_on: string | null;
+      /** @description Soma das despesas do cartão no ciclo (estornos reduzem), mais `carried_in_cents`. Igual a `amount_cents` até a fatura ser fechada; depois, a diferença é `amount_cents − projected_cents`. */
+      projected_cents: number;
     };
     /** @description As faturas dos cartões no ciclo. */
     StatementListInput: {
@@ -13414,6 +13717,74 @@ export interface components {
        * @constant
        */
       custom_dates?: false;
+    };
+    /**
+     * @description A data e o valor reais do fechamento da fatura.
+     * @example {
+     *       "closed_on": "2027-01-03",
+     *       "closed_amount_cents": 115000,
+     *       "move_transaction_ids": [
+     *         "b1000000-0000-4000-8000-000000000001"
+     *       ]
+     *     }
+     */
+    CloseStatementInput: {
+      /** @description Dia em que a fatura fechou. A compra desse dia é desta fatura. */
+      closed_on: string;
+      /** @description Total cobrado pelo banco, em centavos, já com o resto da fatura anterior. Pode ser zero, ou negativo se só há estornos. */
+      closed_amount_cents: number;
+      /**
+       * @description Compras da prévia que mudam de fatura. As outras ficam onde estão.
+       * @default []
+       */
+      move_transaction_ids: string[];
+    };
+    /** @description Compra do lado errado do fechamento. */
+    MisplacedPurchaseInput: {
+      /** Format: uuid */
+      id: string;
+      description: string;
+      occurred_on: string;
+      amount_cents: number;
+      /** @description `false`: não há ciclo seguinte aberto a mudanças, e a compra fica onde está. */
+      can_move: boolean;
+    };
+    /**
+     * @description O que mudaria ao fechar a fatura numa data. Nada é gravado.
+     * @example {
+     *       "projected_cents": 120000,
+     *       "projected_after_move_cents": 112000,
+     *       "next_cycle": {
+     *         "id": "e4000000-0000-4000-8000-000000000002",
+     *         "label": "jan-27-fev-27"
+     *       },
+     *       "leaving": [
+     *         {
+     *           "id": "b1000000-0000-4000-8000-000000000001",
+     *           "description": "Mercado",
+     *           "occurred_on": "2027-01-04",
+     *           "amount_cents": 8000,
+     *           "can_move": true
+     *         }
+     *       ],
+     *       "entering": []
+     *     }
+     */
+    StatementClosePreviewInput: {
+      /** @description Soma dos lançamentos hoje, com o resto anterior. */
+      projected_cents: number;
+      /** @description A mesma soma depois de mover todas as compras com `can_move`. */
+      projected_after_move_cents: number;
+      /** @description Ciclo do mês seguinte; `null` se não existe. */
+      next_cycle: {
+        /** Format: uuid */
+        id: string;
+        label: string;
+      } | null;
+      /** @description Feitas depois do fechamento: são da próxima fatura. */
+      leaving: components['schemas']['MisplacedPurchaseInput'][];
+      /** @description Feitas até o fechamento, mas lançadas na próxima: são desta fatura. */
+      entering: components['schemas']['MisplacedPurchaseInput'][];
     };
     /**
      * @description Quanto cada pessoa me deve neste ciclo e o que ficou de ciclos anteriores.
@@ -17768,6 +18139,10 @@ export interface components {
       carried_in_cents: number;
       /** @description Resto que passou para a fatura seguinte quando o ciclo fechou. */
       carried_out_cents: number;
+      /** @description Dia em que a fatura fechou de verdade, informado em `POST {ws}/statements/{id}/close`; `null` enquanto ela é só uma projeção. */
+      closed_on: string | null;
+      /** @description Soma das despesas do cartão no ciclo (estornos reduzem), mais `carried_in_cents`. Igual a `amount_cents` até a fatura ser fechada; depois, a diferença é `amount_cents − projected_cents`. */
+      projected_cents: number;
     };
     /** @description Conta, empréstimo ou receita fora do cartão. Marcar como pago: `POST {ws}/transactions/{id}/settle`. */
     ChecklistTransactionItem: {
@@ -18092,7 +18467,7 @@ export interface components {
       /** @description Valor (do `share` escolhido) ÷ `total_cents`, com 3 casas. 0 se o total é 0. */
       percent: number;
     };
-    /** @description As parcelas, com sinal, que levam do total por categoria ao total de despesas do resumo: `expenses + people + statement_carried_in + goal_contributions + budget_reserved = total_expense`. */
+    /** @description As parcelas, com sinal, que levam do total por categoria ao total de despesas do resumo: `expenses + people + statement_carried_in + statement_adjustments + goal_contributions + budget_reserved = total_expense`. */
     ExpenseReconciliation: {
       /** @description Despesas lançadas no ciclo pelo valor cheio, qualquer que seja o `share`. */
       expenses_cents: number;
@@ -18100,6 +18475,8 @@ export interface components {
       people_cents: number;
       /** @description Resto de fatura que veio de um ciclo anterior. */
       statement_carried_in_cents: number;
+      /** @description Valor real menos lançamentos, nas faturas fechadas do ciclo (BE-197). */
+      statement_adjustments_cents: number;
       /** @description Aportes do ciclo nas reservas. */
       goal_contributions_cents: number;
       /** @description O que falta gastar dos orçamentos abertos. */
@@ -18147,6 +18524,7 @@ export interface components {
      *         "expenses_cents": 788000,
      *         "people_cents": -12000,
      *         "statement_carried_in_cents": 0,
+     *         "statement_adjustments_cents": 0,
      *         "goal_contributions_cents": 25000,
      *         "budget_reserved_cents": 8000,
      *         "total_expense_cents": 809000
@@ -18183,7 +18561,9 @@ export interface components {
      *       "pending_cents": 412350,
      *       "status": "open",
      *       "carried_in_cents": 0,
-     *       "carried_out_cents": 0
+     *       "carried_out_cents": 0,
+     *       "closed_on": null,
+     *       "projected_cents": 412350
      *     }
      * @example {
      *       "id": "60000000-0000-4000-8000-000000000002",
@@ -18199,7 +18579,9 @@ export interface components {
      *       "pending_cents": 5000,
      *       "status": "partial",
      *       "carried_in_cents": 0,
-     *       "carried_out_cents": 0
+     *       "carried_out_cents": 0,
+     *       "closed_on": "2026-12-02",
+     *       "projected_cents": 14200
      *     }
      */
     Statement: {
@@ -18212,13 +18594,13 @@ export interface components {
       account_id: string;
       /** @description Nome do cartão. */
       account_name: string;
-      /** @description Fechamento da fatura; `null` se o cartão não tem dia de fechamento. */
+      /** @description Fechamento previsto; `null` se o cartão não tem dia de fechamento. */
       closing_date: string | null;
       /** @description Vencimento da fatura, dentro do ciclo. */
       due_date: string | null;
       /** @description As datas foram ajustadas à mão neste ciclo: nenhum recálculo mexe nelas. */
       custom_dates: boolean;
-      /** @description Soma das despesas do cartão no ciclo (estornos reduzem), mais `carried_in_cents`. */
+      /** @description Valor da fatura: o cobrado pelo banco, se ela foi fechada; senão, `projected_cents`. */
       amount_cents: number;
       /** @description Quantidade de lançamentos somados. */
       transactions_count: number;
@@ -18237,6 +18619,10 @@ export interface components {
       carried_in_cents: number;
       /** @description Resto que passou para a fatura seguinte quando o ciclo fechou. */
       carried_out_cents: number;
+      /** @description Dia em que a fatura fechou de verdade, informado em `POST {ws}/statements/{id}/close`; `null` enquanto ela é só uma projeção. */
+      closed_on: string | null;
+      /** @description Soma das despesas do cartão no ciclo (estornos reduzem), mais `carried_in_cents`. Igual a `amount_cents` até a fatura ser fechada; depois, a diferença é `amount_cents − projected_cents`. */
+      projected_cents: number;
     };
     /** @description As faturas dos cartões no ciclo. */
     StatementList: {
@@ -18279,6 +18665,74 @@ export interface components {
        * @constant
        */
       custom_dates?: false;
+    };
+    /**
+     * @description A data e o valor reais do fechamento da fatura.
+     * @example {
+     *       "closed_on": "2027-01-03",
+     *       "closed_amount_cents": 115000,
+     *       "move_transaction_ids": [
+     *         "b1000000-0000-4000-8000-000000000001"
+     *       ]
+     *     }
+     */
+    CloseStatement: {
+      /** @description Dia em que a fatura fechou. A compra desse dia é desta fatura. */
+      closed_on: string;
+      /** @description Total cobrado pelo banco, em centavos, já com o resto da fatura anterior. Pode ser zero, ou negativo se só há estornos. */
+      closed_amount_cents: number;
+      /**
+       * @description Compras da prévia que mudam de fatura. As outras ficam onde estão.
+       * @default []
+       */
+      move_transaction_ids: string[];
+    };
+    /** @description Compra do lado errado do fechamento. */
+    MisplacedPurchase: {
+      /** Format: uuid */
+      id: string;
+      description: string;
+      occurred_on: string;
+      amount_cents: number;
+      /** @description `false`: não há ciclo seguinte aberto a mudanças, e a compra fica onde está. */
+      can_move: boolean;
+    };
+    /**
+     * @description O que mudaria ao fechar a fatura numa data. Nada é gravado.
+     * @example {
+     *       "projected_cents": 120000,
+     *       "projected_after_move_cents": 112000,
+     *       "next_cycle": {
+     *         "id": "e4000000-0000-4000-8000-000000000002",
+     *         "label": "jan-27-fev-27"
+     *       },
+     *       "leaving": [
+     *         {
+     *           "id": "b1000000-0000-4000-8000-000000000001",
+     *           "description": "Mercado",
+     *           "occurred_on": "2027-01-04",
+     *           "amount_cents": 8000,
+     *           "can_move": true
+     *         }
+     *       ],
+     *       "entering": []
+     *     }
+     */
+    StatementClosePreview: {
+      /** @description Soma dos lançamentos hoje, com o resto anterior. */
+      projected_cents: number;
+      /** @description A mesma soma depois de mover todas as compras com `can_move`. */
+      projected_after_move_cents: number;
+      /** @description Ciclo do mês seguinte; `null` se não existe. */
+      next_cycle: {
+        /** Format: uuid */
+        id: string;
+        label: string;
+      } | null;
+      /** @description Feitas depois do fechamento: são da próxima fatura. */
+      leaving: components['schemas']['MisplacedPurchase'][];
+      /** @description Feitas até o fechamento, mas lançadas na próxima: são desta fatura. */
+      entering: components['schemas']['MisplacedPurchase'][];
     };
     /**
      * @description Quanto cada pessoa me deve neste ciclo e o que ficou de ciclos anteriores.

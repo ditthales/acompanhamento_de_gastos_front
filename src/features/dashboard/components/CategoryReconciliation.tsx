@@ -34,6 +34,12 @@ export function CategoryReconciliation({
       cents: r.statement_carried_in_cents,
       name: t('dashboard.categories.sum.statement'),
     },
+    {
+      key: 'adjustments',
+      cents: r.statement_adjustments_cents,
+      hint: t('dashboard.categories.sum.adjustmentsHint'),
+      name: t('dashboard.categories.sum.adjustments'),
+    },
     { key: 'goals', cents: r.goal_contributions_cents, name: t('dashboard.categories.sum.goals') },
     { key: 'reserved', cents: r.budget_reserved_cents, name: t('dashboard.categories.reserved') },
   ].filter((p) => p.cents !== 0);

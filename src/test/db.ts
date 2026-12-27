@@ -170,7 +170,8 @@ export interface Db {
   plans: Scoped<InstallmentPlan>[];
   recurring: Scoped<RecurringTemplate>[];
   settlements: Scoped<Settlement>[];
-  statements: Scoped<Statement & { cycle_id: string }>[];
+  /** `closed_amount_cents`: o valor real de uma fatura fechada (BE-197). */
+  statements: Scoped<Statement & { cycle_id: string; closed_amount_cents?: number | null }>[];
   carryovers: DbCarryover[];
   agreements: DbAgreement[];
   budgets: DbBudget[];

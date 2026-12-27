@@ -512,6 +512,13 @@ Alias `@/` aponta para `src/`.
   e clique direito) pede o total pago até agora, porque `settled_amount_cents` substitui o que havia; zerar
   apaga o pagamento. Desmarcar uma fatura paga pede confirmação. O que veio da fatura anterior ou
   passou para a próxima aparece na linha.
+  "Fechar fatura", no mesmo menu e no cabeçalho do cartão em Lançamentos (FE-162, `CloseStatementDialog` e
+  `useCloseStatement`, D-044 do backend), grava a data e o valor em que ela fechou de verdade. O valor real vale
+  em todas as contas do ciclo, e a diferença para os lançamentos só aparece escrita, sem virar lançamento. Ao
+  trocar a data, `close-preview` lista as compras do lado errado do fechamento, já marcadas para mudar de fatura.
+  Fechar não paga. "Corrigir fechamento" abre com o que foi salvo, "Reabrir fatura" volta à soma dos
+  lançamentos, e as duas valem também para a fatura paga. "Desfazer" só aparece se nenhuma compra mudou de
+  fatura, porque reabrir não as traz de volta. Fechada, "Ajustar data" só muda o vencimento.
   "Ajustar data", no menu de cada fatura, conta, salário ou empréstimo pendente, muda a data só
   neste ciclo (FE-119, `AdjustDatesDialog` e `useAdjustDates`): `PATCH statements/{id}`, com
   fechamento e vencimento (BE-157), ou `PATCH transactions/{id}` (BE-158). A linha mostra "data
@@ -547,7 +554,7 @@ Alias `@/` aponta para `src/`.
   estorno fica só na tabela, com "–" no lugar do %, e as outras dividem a soma das positivas, como na
   pizza (`lib/category-shares.ts`). No modo Total, `CategoryReconciliation` mostra a conta entre esse
   total e as despesas do "Resumo do mês" (`reconciliation`, FE-147): contas com pessoas, resto de fatura,
-  aportes e reservado, só as parcelas diferentes de zero. No modo Só meu, uma frase no lugar.
+  diferença das faturas fechadas (FE-162), aportes e reservado, só as parcelas diferentes de zero. No modo Só meu, uma frase no lugar.
 - **Contas por pessoa, no painel** (FE-043, `features/dashboard/components/PeopleReceivables.tsx`): lê
   `GET …/people-balances` (`useCyclePeopleBalances`) e mostra um cartão por pessoa com movimento no
   ciclo ou saldo anterior, na ordem do servidor. O saldo do ciclo e o "De ciclos anteriores" (só
@@ -579,7 +586,7 @@ Alias `@/` aponta para `src/`.
   Cartões mostram a fatura de `GET …/cycles/{id}/statements` (vencimento, "Em aberto",
   "Paga em parte" ou "Paga", e Pagar ou Completar). O resto da fatura anterior não é lançamento: tem
   uma linha própria e soma no total do grupo, menos em "Só meu" ou com filtro que
-  esconde compras (FE-085). Filtros na URL com os nomes da API (`account_id` e `category_id` repetidos, `type`, `person_id`, `installments`, `pending_only`, `q` com 300 ms de
+  esconde compras (FE-085). A diferença de uma fatura fechada segue a mesma regra (FE-162). Filtros na URL com os nomes da API (`account_id` e `category_id` repetidos, `type`, `person_id`, `installments`, `pending_only`, `q` com 300 ms de
   espera); no celular, ficam atrás do botão "Filtros". Páginas pelo `next_cursor`
   (`useInfiniteQuery`, "Carregar mais", sem repetir `id`). A linha abre a edição por
   `?dialog=editar&id=…` (FE-053).

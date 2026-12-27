@@ -19,7 +19,7 @@ const SAVED_VIEWS = new Set<unknown>([
   'settlements',
 ]);
 /** Respostas a uma pergunta de momento, dentro das de cima. */
-const MOMENTARY = new Set<unknown>(['preview', 'deletion-preview']);
+const MOMENTARY = new Set<unknown>(['preview', 'deletion-preview', 'close-preview']);
 
 /**
  * Esta consulta pode ficar guardada no aparelho (FE-156)? É uma lista do que entra: chave nova fica de

@@ -75,6 +75,7 @@ const NO_DIFFERENCE = {
   expenses_cents: 130000,
   people_cents: 0,
   statement_carried_in_cents: 0,
+  statement_adjustments_cents: 0,
   goal_contributions_cents: 0,
   budget_reserved_cents: 0,
   total_expense_cents: 130000,

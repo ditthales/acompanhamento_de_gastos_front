@@ -6,7 +6,7 @@ import type { StatementList } from '@/features/cycles/types';
 import { wsPath } from '@/features/workspace/api';
 
 /** Faturas dos cartões no ciclo (BE-061), para o cabeçalho de cada cartão na lista. */
-export function useCycleStatements(cycleId: string) {
+export function useCycleStatements(cycleId: string, { enabled = true } = {}) {
   const { workspaceId: ws } = useSession();
   return useQuery({
     queryKey: keys.statements(ws ?? '', cycleId),
@@ -14,7 +14,7 @@ export function useCycleStatements(cycleId: string) {
       api.get<StatementList>(`${wsPath(ws!)}/cycles/${encodeURIComponent(cycleId)}/statements`, {
         signal,
       }),
-    enabled: ws !== null,
+    enabled: ws !== null && enabled,
     select: (data) => data.items,
   });
 }
