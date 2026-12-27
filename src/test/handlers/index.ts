@@ -1,5 +1,6 @@
 import type { RequestHandler } from 'msw';
 import { agentHandlers } from './agents';
+import { auditHandlers } from './audit';
 import { authHandlers } from './auth';
 import { budgetHandlers } from './budgets';
 import { cycleHandlers } from './cycles';
@@ -37,4 +38,5 @@ export const handlers: RequestHandler[] = [
   ...reportHandlers,
   ...agentHandlers,
   ...oauthHandlers,
+  ...auditHandlers,
 ];

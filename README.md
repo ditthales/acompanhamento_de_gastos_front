@@ -132,8 +132,8 @@ Os `types.ts` de cada feature só dão nomes aos schemas gerados
 workspaces, pessoas, contas, categorias, regras de divisão, ciclos (com resumo, checklist, totais
 por categoria e faturas), lançamentos, parcelamentos (com projeção e saldo por credor),
 recorrentes, acertos e saldos (extrato da pessoa e saldos do ciclo), orçamentos, reservas, comparação de
-ciclos, agentes de IA (acessos e autorização) e o corpo de erro com o catálogo de códigos (`openapi.json` do
-fim do M11 do backend). Nenhuma resposta da API tem tipo escrito à mão
+ciclos, agentes de IA (acessos e autorização), histórico de alterações e o corpo de erro com o catálogo de códigos (`openapi.json` do
+fim do M12 do backend). Nenhuma resposta da API tem tipo escrito à mão
 (#43); as listas também usam o schema gerado (`AccountList`, `PersonList`…).
 
 ## Estrutura
@@ -288,6 +288,15 @@ Alias `@/` aponta para `src/`.
   sai do app (`src/lib/leave-app.ts`) apenas para a URL da API, conferida por `safeReturnUrl`: `https:`, ou
   `http:` para este aparelho, no domínio que a tela mostrou. O `frame-ancestors 'none'` do Caddy vale em
   todas as rotas. Nos mocks, o pedido de `seedOAuthRequest` abre a tela.
+- **Histórico** (`/configuracoes/historico`, FE-130): o que mudou, quando, por quem e o valor de antes
+  (`GET {ws}/audit-log`, D-033 do backend), só para o dono e só para consulta. Cada requisição é um item:
+  `describeChange` (função pura, `features/audit/lib/`) escolhe a alteração principal para a frase e conta o
+  resto ("fechou nov-26 (3 transferências)"), que abre em "Ver detalhes". Campo sem nome em `FIELDS` não
+  aparece, e tabela nova do backend cai num texto genérico: ao criar uma, dê a ela uma frase em `WORDING`.
+  Os nomes vêm dos cadastros, com os arquivados. Os filtros moram na URL (`readAuditFilters`); `?row_id=`
+  é o histórico de um item, por onde chega o link "Histórico" do lançamento. "Quem mudou" só aparece quando
+  o histórico tem mais de uma pessoa. A lista busca de novo a cada abertura (`staleTime: 0`), então nenhuma
+  mutação precisa invalidá-la. Os mocks não gravam histórico: os eventos vêm de `seedAudit`.
 - **Lançamento de ciclo fechado** (FE-120): de qualquer tela, abre só para consulta, num `fieldset`
   desligado, com "Reabrir" no aviso (`ClosedCycleAlert`).
 - **Categorias** (`/cadastros/categorias`, FE-021): a lista lê
