@@ -620,6 +620,14 @@ Alias `@/` aponta para `src/`.
   - Arquivo sai sempre por `deliverFile`, nunca por `saveFile` direto: no iPhone em tela cheia, um download comum
     abre uma visualização sem volta.
   - `isStandalone()` e `useStandalone()` dizem se o app foi aberto pelo ícone.
+- **Dados em dia** (FE-152): ao voltar para o app, o que está na tela e tem mais de 30 s é buscado de novo, sem
+  apagar o que já aparece. Quem puxa a tela para baixo (`PullToRefresh`) ou toca em "Atualizar" no menu busca tudo.
+  - Erro de tela inteira usa `isLoadingError`, não `isError`: uma falha ao voltar não pode trocar os dados por um
+    aviso. A exceção é o 404 da página de um item.
+  - Formulário guarda os valores do momento em que abriu (`useState(current)`) ou usa `keepDirtyValues`. Sem isso, a
+    busca ao voltar apagaria o que a pessoa digitou.
+  - "Hoje" na tela vem de `useToday()`, que muda sozinho à meia-noite e então busca tudo de novo. `todayIn` fica para
+    o valor inicial de um formulário.
 - **Sem zoom no celular** (FE-134, D-023): em tela de toque, a pinça, o toque duplo e o zoom
   automático do iPhone ao focar um campo ficam desligados. São três peças: o `viewport` do
   `index.html` (Android), `src/app/touch.css` (`touch-action` e campos com pelo menos 16px) e

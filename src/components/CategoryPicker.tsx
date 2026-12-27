@@ -96,7 +96,7 @@ export function CategoryPicker({
           label={label}
           placeholder={placeholder}
           value={shown}
-          error={error ?? (query.isError ? t('components.loadError') : undefined)}
+          error={error ?? (query.isLoadingError ? t('components.loadError') : undefined)}
           autoComplete="off"
           leftSection={
             selected && search === null ? (

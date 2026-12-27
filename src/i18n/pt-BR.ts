@@ -2626,6 +2626,15 @@ export const ptBR = {
     period: '{start} a {end}',
     otherCycle: 'Outro ciclo',
   },
+  /** Puxar para baixo e "Atualizar" (FE-152). */
+  refresh: {
+    action: 'Atualizar',
+    busy: 'Atualizando…',
+    done: 'Atualizado agora',
+    offlineTitle: 'Você está sem internet',
+    offline: 'Na tela estão os últimos dados que chegaram.',
+    failed: 'Não deu para atualizar. Na tela estão os últimos dados que chegaram.',
+  },
   quickEntry: {
     action: 'Lançamento',
     label: 'Novo lançamento',

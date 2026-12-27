@@ -58,7 +58,7 @@ function Loaded({ item, onClose }: { item: RecurringItem; onClose: () => void })
 }
 
 function AmountForm({
-  tx,
+  tx: current,
   template,
   onClose,
 }: {
@@ -66,6 +66,8 @@ function AmountForm({
   template: RecurringTemplate | undefined;
   onClose: () => void;
 }) {
+  // Como estava ao abrir (FE-152): se mudar em outro aparelho, só vai no salvar o que se mexeu aqui.
+  const [tx] = useState(current);
   const update = useUpdateTransaction();
   const watchBudgets = useBudgetWatch();
   const [amount, setAmount] = useState<number | null>(tx.amount_cents);

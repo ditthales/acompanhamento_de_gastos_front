@@ -5,14 +5,14 @@ import { errorMessage } from '@/api/errors';
 import { EmptyState } from '@/components/EmptyState';
 import { useAccountList } from '@/features/accounts/hooks/useAccounts';
 import { useCan } from '@/features/auth/guards';
-import { useSession } from '@/features/auth/session';
+import { useToday } from '@/features/auth/hooks/useToday';
 import { useCategoryList } from '@/features/categories/hooks/useCategories';
 import { useCycle } from '@/features/cycles/api';
 import type { Statement } from '@/features/cycles/types';
 import { usePeopleList } from '@/features/people/hooks/usePeople';
 import { useSettleToggle } from '@/features/dashboard/hooks/useSettleToggle';
 import { t } from '@/i18n/pt-BR';
-import { formatDate, todayIn } from '@/lib/dates';
+import { formatDate } from '@/lib/dates';
 import { AccountGroup, statementItem, transactionItem } from '../components/AccountGroup';
 import { FlowTotal, flowOf } from '../components/FlowTotal';
 import { SettleBadge } from '../components/SettleBadge';
@@ -57,8 +57,7 @@ export function TransactionsPage() {
   const toggle = useSettleToggle(cycleId);
   const canPay = useCan('editor') && cycle?.status !== 'closed';
   const [payingId, setPayingId] = useState<string | null>(null);
-  const { user } = useSession();
-  const today = todayIn(user?.timezone);
+  const today = useToday();
 
   const setFilter = <K extends keyof Filters>(key: K, value: Filters[K]) =>
     setParams((current) => writeFilter(current, key, value), { replace: true });
@@ -142,7 +141,7 @@ export function TransactionsPage() {
     .map((s) => s.account_id);
 
   let content;
-  if (transactions.isError) {
+  if (transactions.isLoadingError) {
     content = (
       <Stack gap="sm" align="flex-start">
         <Text role="alert">

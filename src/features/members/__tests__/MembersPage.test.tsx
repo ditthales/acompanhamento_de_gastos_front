@@ -262,8 +262,10 @@ describe('Convidar', () => {
   it('e-mail não confirmado: explica e oferece reenviar, no lugar do botão', async () => {
     db.users[0]!.email_verified_at = null;
     await renderPage();
-    const status = screen.getByRole('status');
-    expect(status).toHaveTextContent(/confirme antes o seu e-mail/);
+    const status = screen
+      .getAllByRole('status')
+      .find((s) => /confirme antes o seu e-mail/.test(s.textContent))!;
+    expect(status).toBeVisible();
     expect(within(status).getByRole('button', { name: /Reenviar/ })).toBeVisible();
     expect(screen.queryByRole('button', { name: 'Convidar alguém' })).not.toBeInTheDocument();
   });

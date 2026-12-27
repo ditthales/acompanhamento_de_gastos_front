@@ -30,6 +30,8 @@ export function useAuditLog(filters: AuditFilters) {
     getNextPageParam: (last) => last.next_cursor ?? undefined,
     placeholderData: keepPreviousData,
     staleTime: 0,
+    // Alternar de app em seguida não busca tudo a cada volta (FE-152).
+    refetchOnWindowFocus: ({ state }) => Date.now() - state.dataUpdatedAt > 30_000,
     enabled: ws !== null && !invalidAuditPeriod(filters),
   });
 }

@@ -26,7 +26,7 @@ export function EndingPlans({ month, onClose }: { month: string; onClose: () => 
         <h2 className={classes.endingTitle}>{title}</h2>
         <CloseButton aria-label={t('projection.ending.close')} onClick={onClose} />
       </div>
-      {query.isError ? (
+      {query.isLoadingError ? (
         <Text role="alert" size="sm">
           {t('projection.ending.error')} {errorMessage(query.error)}
         </Text>

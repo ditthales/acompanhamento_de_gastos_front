@@ -60,11 +60,12 @@ export function useDebtsOnly(): boolean | undefined {
   const { workspaces, role, archived } = useSession();
   const workspace = useWorkspace();
   const debts = useDebts();
-  if (workspaces.length !== 1 || role !== 'owner' || archived || workspace.isError) return false;
+  if (workspaces.length !== 1 || role !== 'owner' || archived || workspace.isLoadingError)
+    return false;
   if (!workspace.data) return undefined;
   const { accounts_count, people_count, cycles_count } = workspace.data;
   if (accounts_count + people_count + cycles_count > 0) return false;
   // Sem resposta, vale o app inteiro.
-  if (debts.isError) return false;
+  if (debts.isLoadingError) return false;
   return debts.data && debts.data.length > 0;
 }

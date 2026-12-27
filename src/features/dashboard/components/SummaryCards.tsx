@@ -15,7 +15,7 @@ import classes from './SummaryCards.module.css';
 export function SummaryCards({ cycleId }: { cycleId: string }) {
   const summary = useCycleSummary(cycleId);
 
-  if (summary.isError) {
+  if (summary.isLoadingError) {
     return (
       <Stack gap="sm" align="flex-start">
         <Text role="alert">

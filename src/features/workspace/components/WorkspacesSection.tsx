@@ -65,7 +65,7 @@ export function WorkspacesSection({ defaultId }: { defaultId: string | null | un
         </Button>
       </Stack>
     );
-  } else if (list.isError) {
+  } else if (list.isLoadingError) {
     content = (
       <Stack gap="sm" align="flex-start">
         <Text role="alert">

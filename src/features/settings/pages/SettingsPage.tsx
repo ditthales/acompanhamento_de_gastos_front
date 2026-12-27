@@ -60,7 +60,7 @@ export function SettingsPage() {
 
   const workspace = useWorkspace();
   let space;
-  if (workspace.isError) {
+  if (workspace.isLoadingError) {
     space = (
       <Stack gap="sm" align="flex-start">
         <Text role="alert">
@@ -79,13 +79,7 @@ export function SettingsPage() {
       </Stack>
     );
   } else {
-    // `key`: se o nome ou o papel mudar no servidor, o formulário recomeça com os dados novos.
-    space = (
-      <WorkspaceForm
-        key={`${workspace.data.name}:${workspace.data.role}:${workspace.data.archived_at ?? ''}`}
-        workspace={workspace.data}
-      />
-    );
+    space = <WorkspaceForm workspace={workspace.data} />;
   }
   const role = workspace.data?.role;
 

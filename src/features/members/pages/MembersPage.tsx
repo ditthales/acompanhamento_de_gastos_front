@@ -55,7 +55,7 @@ export function MembersPage() {
         {isOwner && !locked && <Invitations />}
       </>
     );
-  } else if (members.isError) {
+  } else if (members.isLoadingError) {
     content = (
       <Stack gap="sm" align="flex-start">
         <Text role="alert">
@@ -125,7 +125,7 @@ function InviteAction(props: { workspaceName: string; linkedPeople: readonly str
 /** Sem convite esperando resposta, a seção não aparece. */
 function Invitations() {
   const invitations = useInvitations({ enabled: true });
-  if (invitations.isError) {
+  if (invitations.isLoadingError) {
     return (
       <Stack gap="sm" align="flex-start">
         <Text role="alert">

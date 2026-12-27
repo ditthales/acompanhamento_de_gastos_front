@@ -33,7 +33,9 @@ export function WorkspaceForm({ workspace }: { workspace: WorkspaceDetail }) {
     formState: { errors, isDirty },
   } = useForm<UpdateWorkspaceBody>({
     resolver: zodResolver(updateWorkspaceSchema),
-    defaultValues: { name: workspace.name },
+    // Mudou no servidor: entra no campo, menos se a pessoa já mexeu nele (FE-152).
+    values: { name: workspace.name },
+    resetOptions: { keepDirtyValues: true },
   });
 
   useUnsavedForm(isDirty);

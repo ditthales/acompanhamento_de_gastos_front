@@ -80,7 +80,7 @@ function Budgets({ cycle }: { cycle: CycleDetail | null }) {
   const cycleLimits = useMemo(() => toLimits(exceptions.data ?? []), [exceptions.data]);
 
   const queries = [categories, defaults, ...(cycle ? [exceptions] : [])];
-  const failed = queries.find((q) => q.isError);
+  const failed = queries.find((q) => q.isLoadingError);
   if (failed) {
     return (
       <Frame canEdit={canEdit}>
@@ -90,7 +90,7 @@ function Budgets({ cycle }: { cycle: CycleDetail | null }) {
           </Text>
           <Button
             variant="default"
-            onClick={() => queries.forEach((q) => q.isError && void q.refetch())}
+            onClick={() => queries.forEach((q) => q.isLoadingError && void q.refetch())}
           >
             {t('actions.retry')}
           </Button>

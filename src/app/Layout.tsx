@@ -20,6 +20,7 @@ import {
   IconPigMoney,
   IconPlus,
   IconReceipt,
+  IconRefresh,
   IconSettings,
   IconUsers,
   type Icon,
@@ -63,6 +64,8 @@ import {
   WorkspaceSwitcher,
 } from '@/features/workspace/components/WorkspaceSwitcher';
 import { t, type MessageKey } from '@/i18n/pt-BR';
+import { PullToRefresh } from '@/components/PullToRefresh';
+import { useRefresh } from '@/features/auth/hooks/useRefresh';
 import { DebtsOnlyLayout } from './DebtsOnlyLayout';
 import classes from './Layout.module.css';
 import { RouteFallback } from './pages';
@@ -99,6 +102,7 @@ export function Layout() {
 function WorkspaceLayout() {
   const { pathname } = useLocation();
   const navigate = useNavigate();
+  const refresher = useRefresh();
   /** Chunk da próxima tela a caminho (#42): barra fina no topo do cabeçalho. */
   const loadingRoute = useNavigation().state === 'loading';
   const cycleMatch = useMatch('/ciclos/:cycleId/*');
@@ -271,6 +275,7 @@ function WorkspaceLayout() {
         </AppShell.Navbar>
 
         <AppShell.Main aria-busy={loadingRoute || undefined}>
+          <PullToRefresh {...refresher} />
           <DemoBanner />
           <ArchivedBanner />
           <VerifyEmailBanner />
@@ -304,6 +309,13 @@ function WorkspaceLayout() {
                 </UnstyledButton>
               </Menu.Target>
               <Menu.Dropdown>
+                <Menu.Item
+                  leftSection={<IconRefresh size={16} stroke={1.6} aria-hidden="true" />}
+                  onClick={() => void refresher.refresh()}
+                >
+                  {t('refresh.action')}
+                </Menu.Item>
+                <Menu.Divider />
                 {more.map((item) => (
                   <Menu.Item
                     key={item.label}

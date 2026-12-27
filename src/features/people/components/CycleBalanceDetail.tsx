@@ -45,7 +45,7 @@ export function CycleBalanceDetail({ person, cycle, canEdit, linked }: CycleBala
   const closed = cycle.status === 'closed';
   const canDelete = canEdit && !closed;
 
-  if (detail.isError) {
+  if (detail.isLoadingError) {
     return (
       <Group gap="sm">
         <Text role="alert" size="sm">
