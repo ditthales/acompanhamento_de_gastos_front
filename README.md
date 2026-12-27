@@ -704,6 +704,12 @@ Alias `@/` aponta para `src/`.
   - Nada da chave fica no aparelho pelo app nem vai para o log. O convite aparece uma vez por aparelho, e a marca disso é
     a única preferência que sobrevive ao Sair (`PASSKEY_INVITE_SEEN`).
   - Para testar sem biometria: DevTools do Chrome, aba WebAuthn, "Enable virtual authenticator environment".
+- **Atalhos e "Compartilhar"** (FE-155, só no Android): segurar o ícone mostra os `shortcuts` do manifesto, e o app
+  aparece no "Compartilhar" de outros apps (`share_target`). `/?dialog=lancamento` e `/ir/lancamentos` acham o ciclo
+  atual sozinhos (`HomeRedirect`). O texto recebido chega em `/compartilhar`, sai do endereço na hora e segue pelo estado
+  da navegação até o lançamento novo; nada é salvo sem a pessoa confirmar. Quem lê o texto é
+  `transactions/lib/parse-shared.ts`: usa o primeiro valor com `R$` e, na dúvida (`R$ 45.90`), deixa o campo vazio.
+  O Android só relê o manifesto de vez em quando: atalho novo pode levar um dia para aparecer em quem já instalou.
 - **Sem zoom no celular** (FE-134, D-023): em tela de toque, a pinça, o toque duplo e o zoom
   automático do iPhone ao focar um campo ficam desligados. São três peças: o `viewport` do
   `index.html` (Android), `src/app/touch.css` (`touch-action` e campos com pelo menos 16px) e

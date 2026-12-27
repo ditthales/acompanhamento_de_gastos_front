@@ -59,5 +59,63 @@
       "form_factor": "wide",
       "label": "Receitas e despesas de um ciclo para o outro"
     }
-  ]
+  ],
+  "launch_handler": {
+    "client_mode": "navigate-existing"
+  },
+  "shortcuts": [
+    {
+      "name": "Novo lançamento",
+      "url": "/?dialog=lancamento",
+      "icons": [
+        {
+          "src": "/icons/atalho-lancamento-96.png",
+          "sizes": "96x96",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Lançamentos do ciclo",
+      "url": "/ir/lancamentos",
+      "icons": [
+        {
+          "src": "/icons/atalho-lancamentos-96.png",
+          "sizes": "96x96",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Pessoas",
+      "url": "/pessoas",
+      "icons": [
+        {
+          "src": "/icons/atalho-pessoas-96.png",
+          "sizes": "96x96",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Buscar",
+      "url": "/busca",
+      "icons": [
+        {
+          "src": "/icons/atalho-buscar-96.png",
+          "sizes": "96x96",
+          "type": "image/png"
+        }
+      ]
+    }
+  ],
+  "share_target": {
+    "action": "/compartilhar",
+    "method": "GET",
+    "params": {
+      "title": "title",
+      "text": "text",
+      "url": "url"
+    }
+  }
 }

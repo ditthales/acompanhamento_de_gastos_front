@@ -118,6 +118,9 @@ export interface TransactionPrefill {
   description?: string;
   account_id?: string | null;
   category_id?: string | null;
+  /** De um texto compartilhado por outro app (FE-155). */
+  amount_cents?: number | null;
+  notes?: string;
 }
 
 /** A última conta usada, por usuário e espaço (`gastos:last-account:<id>:<ws>`; o logout apaga). */
@@ -182,14 +185,14 @@ export function TransactionForm({
         account_id: prefill?.account_id ?? (prefill?.type === 'income' ? null : lastAccount),
         description: prefill?.description ?? '',
         category_id: prefill?.category_id ?? null,
-        amount_cents: null,
+        amount_cents: prefill?.amount_cents ?? null,
         refund: false,
         cycle_id: defaultCycleId ?? '',
         due_date: '',
         settled: null,
         counterparty_person_id: prefill?.counterparty_person_id ?? null,
         paid_by_person_id: null,
-        notes: '',
+        notes: prefill?.notes ?? '',
       },
   });
   const { control, register, setValue, setError, setFocus, reset, formState } = form;
@@ -214,7 +217,8 @@ export function TransactionForm({
   const [split, setSplit] = useState<SplitState>(initialSplit);
   const [splitOpen, setSplitOpen] = useState(initialSplit.mode !== 'mine');
   const [moreOpen, setMoreOpen] = useState(
-    [tx, queued?.body].some((from) => from?.due_date || from?.notes || from?.paid_by_person_id),
+    Boolean(prefill?.notes) ||
+      [tx, queued?.body].some((from) => from?.due_date || from?.notes || from?.paid_by_person_id),
   );
   // Na edição o ciclo é o do lançamento: a sugestão não o troca sozinha.
   const [cycleManual, setCycleManual] = useState(editing || queued !== undefined);

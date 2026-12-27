@@ -8,6 +8,9 @@
  */
 import { readFile, writeFile } from 'node:fs/promises';
 import { chromium, type Browser, type Page } from '@playwright/test';
+import { IconPlus, IconReceipt, IconSearch, IconUsers } from '@tabler/icons-react';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 
 const PUBLIC = new URL('../public/', import.meta.url);
 const BACKGROUND = '#ffffff';
@@ -47,6 +50,17 @@ const badge = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
   </g>
   <g transform="translate(210 302) rotate(-45)" fill="#fff">${DART}</g>
 </svg>`;
+
+/** Os atalhos do ícone, no Android (FE-155): os desenhos do menu, no verde do app. */
+const SHORTCUTS = {
+  lancamento: IconPlus,
+  lancamentos: IconReceipt,
+  pessoas: IconUsers,
+  buscar: IconSearch,
+};
+const shortcut = (glyph: typeof IconPlus) =>
+  `<style>main{width:96px;height:96px;border-radius:50%;background:#087f5b;display:grid;place-items:center}</style>
+  <main>${renderToStaticMarkup(createElement(glyph, { size: 52, color: '#fff', stroke: 2 }))}</main>`;
 
 async function render(
   browser: Browser,
@@ -100,6 +114,9 @@ await render(browser, 'icons/icon-512.png', [512, 512, 1], sized(icon, 512));
 await render(browser, 'icons/maskable-512.png', [512, 512, 1], sized(maskable, 512));
 await render(browser, 'icons/apple-touch-icon-180.png', [180, 180, 1], sized(square, 180));
 await render(browser, 'icons/badge-96.png', [96, 96, 1], sized(badge, 96));
+for (const [name, glyph] of Object.entries(SHORTCUTS)) {
+  await render(browser, `icons/atalho-${name}-96.png`, [96, 96, 1], shortcut(glyph));
+}
 for (const size of SPLASH) {
   const [width, height, scale] = size;
   await render(
