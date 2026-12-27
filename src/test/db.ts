@@ -26,6 +26,8 @@ export type Scoped<T> = T & { workspace_id: string };
 
 export interface DbUser extends SessionUser {
   password: string;
+  /** O espaço padrão escolhido (BE-180). Sem ele, o primeiro em que é dono. */
+  default_workspace_id?: string;
 }
 
 export interface DbWorkspace {
@@ -33,12 +35,16 @@ export interface DbWorkspace {
   name: string;
   currency: string;
   created_at: string;
+  /** Arquivado (BE-180): só leitura. */
+  archived_at?: string | null;
 }
 
 export interface DbMember {
   workspace_id: string;
   user_id: string;
   role: Role;
+  /** Sem ele, desde que o espaço existe. */
+  joined_at?: string;
 }
 
 /** O que passou de um ciclo para outro (BE-113, BE-117): saldo de pessoa ou resto de fatura. */
@@ -104,6 +110,27 @@ export interface DbGoalPlan {
   planned_cents: number;
 }
 
+/** Convite sem resposta (BE-182). O token iria por e-mail; nos mocks, fica aqui. */
+export interface DbInvitation {
+  id: string;
+  workspace_id: string;
+  email: string;
+  access: 'editor' | 'viewer' | 'person';
+  person_id: string | null;
+  invited_by: string;
+  created_at: string;
+  expires_at: string;
+  token: string;
+  /** Quem aceitou: o link continua respondendo a ela, e a mais ninguém. */
+  accepted_by?: string;
+}
+
+/** Pessoa do cadastro ligada a uma conta (`people.linked_user_id`, BE-182). */
+export interface DbPersonLink {
+  person_id: string;
+  user_id: string;
+}
+
 /** Pedido de autorização como no banco: sabe o espaço e a URL de volta inteira (BE-165). */
 export type DbOAuthRequest = Scoped<Omit<OAuthRequest, 'workspace'>> & { redirect_uri: string };
 
@@ -147,6 +174,8 @@ export interface Db {
   /** Acessos de agentes de IA (BE-162), sem o token, como no banco. */
   agentGrants: Scoped<AgentGrant>[];
   oauthRequests: DbOAuthRequest[];
+  invitations: DbInvitation[];
+  personLinks: DbPersonLink[];
   /** Histórico de alterações (BE-170), do mais novo para o mais antigo. Os mocks não o gravam. */
   auditEvents: Scoped<AuditEvent>[];
 }
@@ -182,6 +211,8 @@ function empty(): Db {
     goalPlans: [],
     agentGrants: [],
     oauthRequests: [],
+    invitations: [],
+    personLinks: [],
     auditEvents: [],
   };
 }
@@ -219,18 +250,25 @@ export function setCycles(items: Cycle[], ws: string = SEED_WS): void {
 }
 
 /** Workspaces do usuário, como em `GET /v1/me` (BE-015) e `GET /v1/workspaces` (BE-020). */
-export function workspacesOf(userId: string): MeWorkspace[] {
+export function workspacesOf(userId: string, { archived = false } = {}): MeWorkspace[] {
   return db.members
     .filter((m) => m.user_id === userId)
     .flatMap((m) => {
       const ws = db.workspaces.find((w) => w.id === m.workspace_id);
-      return ws ? [{ id: ws.id, name: ws.name, currency: ws.currency, role: m.role }] : [];
+      return ws && (archived || !ws.archived_at) ? [membership(ws, m.role)] : [];
     });
 }
 
-/** O primeiro workspace em que o usuário é `owner` (BE-012). */
+export const membership = (
+  { id, name, currency, archived_at = null }: DbWorkspace,
+  role: Role,
+): MeWorkspace => ({ id, name, currency, role, archived_at });
+
+/** O escolhido, se ainda está ativo (BE-180); senão, o primeiro em que o usuário é `owner`. */
 export function defaultWorkspaceOf(userId: string): string {
-  const own = workspacesOf(userId).find((w) => w.role === 'owner');
+  const mine = workspacesOf(userId);
+  const chosen = db.users.find((u) => u.id === userId)?.default_workspace_id;
+  const own = mine.find((w) => w.id === chosen) ?? mine.find((w) => w.role === 'owner');
   return own?.id ?? '';
 }
 

@@ -1,9 +1,10 @@
 import { Badge, Box, Button, Group, Skeleton, Stack, Text, Title } from '@mantine/core';
-import { IconHistory, IconRobot } from '@tabler/icons-react';
+import { IconHistory, IconRobot, IconUsersGroup } from '@tabler/icons-react';
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { errorMessage } from '@/api/errors';
 import { Can } from '@/features/auth/guards';
+import { useDebtsOnly } from '@/features/debts/hooks/useDebts';
 import { DemoNotice } from '@/features/demo/DemoNotice';
 import { useIsDemo } from '@/features/demo/use-is-demo';
 import { t } from '@/i18n/pt-BR';
@@ -16,15 +17,19 @@ import { SignOutEverywhere } from '../components/SignOutEverywhere';
 import { WorkspaceForm } from '../components/WorkspaceForm';
 import { useMe } from '../hooks/useMe';
 import { useWorkspace } from '@/features/workspace/api';
+import { WorkspacesSection } from '@/features/workspace/components/WorkspacesSection';
 
 /**
- * `/configuracoes`: Perfil (nome e fuso, FE-013), Espaço (nome e moeda do workspace, FE-025),
+ * `/configuracoes`: Perfil (nome e fuso, FE-013), Espaço (nome e moeda do workspace, FE-025), Seus
+ * espaços (criar, padrão e arquivar, FE-140), Membros (FE-141),
  * Agentes de IA (FE-122), Senha e Sessões (FE-013), Histórico (FE-130), Seus dados e Excluir a conta
  * (FE-114). Na conta de demonstração, o que é da conta vira uma frase; o que é do espaço continua
  * (FE-148).
  */
 export function SettingsPage() {
   const isDemo = useIsDemo();
+  // O espaço próprio, vazio, não aparece para quem só vê o que deve (FE-143).
+  const showsWorkspace = useDebtsOnly() !== true;
   const me = useMe({ enabled: !isDemo });
   const [previewName, setPreviewName] = useState<string | null>(null);
 
@@ -77,7 +82,7 @@ export function SettingsPage() {
     // `key`: se o nome ou o papel mudar no servidor, o formulário recomeça com os dados novos.
     space = (
       <WorkspaceForm
-        key={`${workspace.data.name}:${workspace.data.role}`}
+        key={`${workspace.data.name}:${workspace.data.role}:${workspace.data.archived_at ?? ''}`}
         workspace={workspace.data}
       />
     );
@@ -117,44 +122,69 @@ export function SettingsPage() {
         </SettingsSection>
       )}
 
-      <SettingsSection
-        title={t('settings.workspace.title')}
-        description={t('settings.workspace.description')}
-        aside={
-          role && (
-            <Group gap={8} mt={4} wrap="nowrap">
-              <Text size="xs" c="dimmed">
-                {t('settings.workspace.yourRole')}
-              </Text>
-              <Badge
-                variant={role === 'owner' ? 'light' : 'outline'}
-                color={role === 'owner' ? undefined : 'gray'}
-                radius="sm"
-                tt="none"
-                fw={500}
-              >
-                {t(`settings.workspace.roles.${role}`)}
-              </Badge>
-            </Group>
-          )
-        }
-      >
-        {space}
-      </SettingsSection>
-
-      {!isDemo && (
-        <Can role="editor">
-          <SettingsSection title={t('agents.title')} description={t('agents.settingsDescription')}>
-            <Button
-              component={Link}
-              to="/configuracoes/agentes"
-              variant="default"
-              leftSection={<IconRobot size={16} stroke={1.6} aria-hidden="true" />}
-            >
-              {t('agents.settingsLink')}
-            </Button>
+      {showsWorkspace && (
+        <>
+          <SettingsSection
+            title={t('settings.workspace.title')}
+            description={t('settings.workspace.description')}
+            aside={
+              role && (
+                <Group gap={8} mt={4} wrap="nowrap">
+                  <Text size="xs" c="dimmed">
+                    {t('settings.workspace.yourRole')}
+                  </Text>
+                  <Badge
+                    variant={role === 'owner' ? 'light' : 'outline'}
+                    color={role === 'owner' ? undefined : 'gray'}
+                    radius="sm"
+                    tt="none"
+                    fw={500}
+                  >
+                    {t(`settings.workspace.roles.${role}`)}
+                  </Badge>
+                </Group>
+              )
+            }
+          >
+            {space}
           </SettingsSection>
-        </Can>
+
+          {!isDemo && (
+            <SettingsSection
+              title={t('members.title')}
+              description={t('members.settingsDescription')}
+            >
+              <Button
+                component={Link}
+                to="/configuracoes/membros"
+                variant="default"
+                leftSection={<IconUsersGroup size={16} stroke={1.6} aria-hidden="true" />}
+              >
+                {t('members.settingsLink')}
+              </Button>
+            </SettingsSection>
+          )}
+
+          {!isDemo && <WorkspacesSection defaultId={me.data?.default_workspace_id} />}
+
+          {!isDemo && (
+            <Can role="editor">
+              <SettingsSection
+                title={t('agents.title')}
+                description={t('agents.settingsDescription')}
+              >
+                <Button
+                  component={Link}
+                  to="/configuracoes/agentes"
+                  variant="default"
+                  leftSection={<IconRobot size={16} stroke={1.6} aria-hidden="true" />}
+                >
+                  {t('agents.settingsLink')}
+                </Button>
+              </SettingsSection>
+            </Can>
+          )}
+        </>
       )}
 
       {!isDemo && (
@@ -175,24 +205,27 @@ export function SettingsPage() {
         </>
       )}
 
-      <Can role="owner">
-        <SettingsSection title={t('audit.title')} description={t('audit.settingsDescription')}>
-          <Button
-            component={Link}
-            to="/configuracoes/historico"
-            variant="default"
-            leftSection={<IconHistory size={16} stroke={1.6} aria-hidden="true" />}
+      {/* Consultar e levar os dados embora valem num espaço arquivado também. */}
+      {showsWorkspace && (
+        <Can role="owner" evenArchived>
+          <SettingsSection title={t('audit.title')} description={t('audit.settingsDescription')}>
+            <Button
+              component={Link}
+              to="/configuracoes/historico"
+              variant="default"
+              leftSection={<IconHistory size={16} stroke={1.6} aria-hidden="true" />}
+            >
+              {t('audit.settingsLink')}
+            </Button>
+          </SettingsSection>
+          <SettingsSection
+            title={t('settings.export.title')}
+            description={t('settings.export.description')}
           >
-            {t('audit.settingsLink')}
-          </Button>
-        </SettingsSection>
-        <SettingsSection
-          title={t('settings.export.title')}
-          description={t('settings.export.description')}
-        >
-          <ExportData />
-        </SettingsSection>
-      </Can>
+            <ExportData />
+          </SettingsSection>
+        </Can>
+      )}
 
       {!isDemo && (
         <SettingsSection

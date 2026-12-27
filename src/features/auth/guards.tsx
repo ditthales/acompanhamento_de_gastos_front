@@ -73,13 +73,27 @@ export function useAnonymousOutlet(): AnonymousOutletContext | null {
 
 const RANK: Record<Role, number> = { viewer: 1, editor: 2, owner: 3 };
 
-/** `true` se o papel no workspace atual é pelo menos `role` (`owner > editor > viewer`). */
-export function useCan(role: Role): boolean {
-  const { role: current } = useSession();
-  return current !== null && RANK[current] >= RANK[role];
+/**
+ * `true` se o papel no workspace atual é pelo menos `role` (`owner > editor > viewer`). Num espaço
+ * arquivado ninguém escreve (FE-140): só `viewer` passa, a não ser com `evenArchived`, para o que o
+ * dono continua podendo ver (histórico, exportar).
+ */
+export function useCan(role: Role, { evenArchived = false } = {}): boolean {
+  const { role: current, archived } = useSession();
+  if (current === null) return false;
+  const level = archived && !evenArchived ? RANK.viewer : RANK[current];
+  return level >= RANK[role];
 }
 
 /** Mostra `children` só para quem tem o papel. Não é guarda de rota: esconde botões de escrita. */
-export function Can({ role, children }: { role: Role; children: ReactNode }) {
-  return useCan(role) ? children : null;
+export function Can({
+  role,
+  evenArchived,
+  children,
+}: {
+  role: Role;
+  evenArchived?: boolean;
+  children: ReactNode;
+}) {
+  return useCan(role, { evenArchived }) ? children : null;
 }

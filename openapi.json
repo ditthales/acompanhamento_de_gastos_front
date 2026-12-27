@@ -33,11 +33,15 @@
                   "DEMO_ACCOUNT",
                   "REGISTRATION_NOT_ALLOWED",
                   "WORKSPACE_NOT_FOUND",
+                  "WORKSPACE_ARCHIVED",
+                  "LAST_WORKSPACE",
                   "NOT_FOUND",
                   "DUPLICATE_ID",
                   "DUPLICATE_NAME",
                   "DUPLICATE_CODE",
                   "EMAIL_TAKEN",
+                  "ALREADY_MEMBER",
+                  "INVITATION_EMAIL_MISMATCH",
                   "LAST_OWNER",
                   "OPEN_CYCLE_EXISTS",
                   "CYCLE_OVERLAP",
@@ -682,14 +686,15 @@
               "budget_closures",
               "goals",
               "goal_cycle_plans",
-              "goal_movements"
+              "goal_movements",
+              "workspace_members"
             ]
           },
           "row_id": {
             "type": "string",
             "format": "uuid",
             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
-            "description": "O item alterado. Nas tabelas sem `id` próprio, o item a que a linha pertence: o lançamento, o parcelamento ou o recorrente nas partes, a pessoa no combinado, a categoria no orçamento encerrado e a reserva no aporte."
+            "description": "O item alterado. Nas tabelas sem `id` próprio, o item a que a linha pertence: o lançamento, o parcelamento ou o recorrente nas partes, a pessoa no combinado, a categoria no orçamento encerrado, a reserva no aporte e o usuário nos membros."
           },
           "action": {
             "type": "string",
@@ -969,7 +974,7 @@
                 "type": "null"
               }
             ],
-            "description": "Primeiro workspace não arquivado em que o usuário é owner (no MVP, o único). `null` se não houver nenhum."
+            "description": "O espaço que abre primeiro, pela mesma regra de `GET /v1/me`. `null` se não houver nenhum."
           }
         },
         "required": ["access_token", "token_type", "expires_in", "user", "default_workspace_id"],
@@ -4101,6 +4106,315 @@
           }
         ]
       },
+      "DebtInput": {
+        "type": "object",
+        "properties": {
+          "person_id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "description": "O cadastro ligado a você. Use em `GET /v1/debts/{personId}`."
+          },
+          "owner_name": {
+            "type": "string",
+            "description": "Com quem é a conta."
+          },
+          "workspace_name": {
+            "type": "string"
+          },
+          "total_balance_cents": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Saldo de todos os ciclos. Positivo: você deve. Negativo: devem a você."
+          },
+          "current_cycle": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "cycle_id": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                  },
+                  "label": {
+                    "type": "string"
+                  },
+                  "balance_cents": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  }
+                },
+                "required": ["cycle_id", "label", "balance_cents"],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "O ciclo aberto, com o saldo só dele. `null` se não há ciclo aberto."
+          }
+        },
+        "required": [
+          "person_id",
+          "owner_name",
+          "workspace_name",
+          "total_balance_cents",
+          "current_cycle"
+        ],
+        "additionalProperties": false,
+        "description": "O que há entre você e o dono de um espaço."
+      },
+      "DebtListInput": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DebtInput"
+            },
+            "description": "Uma por espaço, por nome."
+          }
+        },
+        "required": ["items"],
+        "additionalProperties": false,
+        "examples": [
+          {
+            "items": [
+              {
+                "person_id": "a1000000-0000-4000-8000-000000000003",
+                "owner_name": "Ana",
+                "workspace_name": "Minhas finanças",
+                "total_balance_cents": 140000,
+                "current_cycle": {
+                  "cycle_id": "e4000000-0000-4000-8000-000000000001",
+                  "label": "dez-26-jan-27",
+                  "balance_cents": 90000
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "DebtDetailInput": {
+        "type": "object",
+        "properties": {
+          "person_id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "description": "O cadastro ligado a você. Use em `GET /v1/debts/{personId}`."
+          },
+          "owner_name": {
+            "type": "string",
+            "description": "Com quem é a conta."
+          },
+          "workspace_name": {
+            "type": "string"
+          },
+          "total_balance_cents": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Saldo de todos os ciclos. Positivo: você deve. Negativo: devem a você."
+          },
+          "cycles": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "cycle_id": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                },
+                "label": {
+                  "type": "string"
+                },
+                "reference_month": {
+                  "type": "string"
+                },
+                "status": {
+                  "type": "string",
+                  "enum": ["planned", "open", "closed"],
+                  "description": "`planned` (ciclo futuro em simulação, ou fechado que foi reaberto), `open` (o ciclo atual, no máximo um por workspace) ou `closed` (somente leitura)."
+                },
+                "owed_cents": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991,
+                  "description": "O que coube a você no ciclo."
+                },
+                "owed_to_me_cents": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991,
+                  "description": "O que coube ao dono no que você pagou, e o que ele paga a você."
+                },
+                "paid_cents": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991,
+                  "description": "O que você já pagou."
+                },
+                "received_cents": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991,
+                  "description": "O que já pagaram a você."
+                },
+                "carried_in_cents": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991,
+                  "description": "Veio de ciclos anteriores."
+                },
+                "carried_out_cents": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991,
+                  "description": "Passou para um ciclo seguinte."
+                },
+                "balance_cents": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991,
+                  "description": "`owed − owed_to_me − paid + received + carried_in − carried_out`. Positivo: você deve."
+                }
+              },
+              "required": [
+                "cycle_id",
+                "label",
+                "reference_month",
+                "status",
+                "owed_cents",
+                "owed_to_me_cents",
+                "paid_cents",
+                "received_cents",
+                "carried_in_cents",
+                "carried_out_cents",
+                "balance_cents"
+              ],
+              "additionalProperties": false
+            },
+            "description": "Os ciclos com algo seu, do mais recente ao mais antigo."
+          },
+          "items": {
+            "description": "Só com `cycle_id`, por data.",
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "carried_in",
+                    "share",
+                    "paid_by_me",
+                    "charge",
+                    "credit",
+                    "payment",
+                    "carried_out"
+                  ],
+                  "description": "`share`: a sua parte numa compra. `paid_by_me`: compra que você pagou, pela parte do dono. `charge`: algo que você paga a ele. `credit`: algo que ele paga a você. `payment`: pagamento entre vocês. `carried_in` e `carried_out`: saldo que veio de outro ciclo ou passou para ele."
+                },
+                "occurred_on": {
+                  "description": "`null` no saldo que veio ou passou.",
+                  "type": ["string", "null"]
+                },
+                "description": {
+                  "description": "No saldo que veio ou passou, o nome do outro ciclo. `null` em `payment`.",
+                  "type": ["string", "null"]
+                },
+                "amount_cents": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991,
+                  "description": "Só a sua parte, com o efeito no saldo: positivo aumenta o que você deve, negativo diminui."
+                },
+                "is_paid": {
+                  "type": "boolean",
+                  "description": "`charge` ou `credit` já pago: não conta mais no saldo. `payment` vem sempre `true`."
+                },
+                "installment_number": {
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "Número da parcela; `null` quando não é prestação."
+                },
+                "installments_count": {
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "kind",
+                "occurred_on",
+                "description",
+                "amount_cents",
+                "is_paid",
+                "installment_number",
+                "installments_count"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": ["person_id", "owner_name", "workspace_name", "total_balance_cents", "cycles"],
+        "additionalProperties": false,
+        "description": "O que você deve a uma pessoa, ciclo a ciclo.",
+        "examples": [
+          {
+            "person_id": "a1000000-0000-4000-8000-000000000003",
+            "owner_name": "Ana",
+            "workspace_name": "Minhas finanças",
+            "total_balance_cents": 140000,
+            "cycles": [
+              {
+                "cycle_id": "e4000000-0000-4000-8000-000000000001",
+                "label": "dez-26-jan-27",
+                "reference_month": "2026-12-01",
+                "status": "open",
+                "owed_cents": 110000,
+                "owed_to_me_cents": 0,
+                "paid_cents": 20000,
+                "received_cents": 0,
+                "carried_in_cents": 50000,
+                "carried_out_cents": 0,
+                "balance_cents": 140000
+              }
+            ],
+            "items": [
+              {
+                "kind": "share",
+                "occurred_on": "2026-12-12",
+                "description": "Geladeira",
+                "amount_cents": 110000,
+                "is_paid": false,
+                "installment_number": 3,
+                "installments_count": 12
+              }
+            ]
+          }
+        ]
+      },
       "WorkspaceExportInput": {
         "type": "object",
         "properties": {
@@ -7154,6 +7468,245 @@
           }
         ]
       },
+      "InvitationInput": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "email": {
+            "type": "string"
+          },
+          "access": {
+            "type": "string",
+            "enum": ["editor", "viewer", "person"],
+            "description": "`editor`: o espaço inteiro, e lança. `viewer`: o espaço inteiro, sem alterar. `person`: só o que a pessoa deve."
+          },
+          "person": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                  },
+                  "name": {
+                    "type": "string"
+                  }
+                },
+                "required": ["id", "name"]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Cadastro que fica ligado a quem aceitar."
+          },
+          "invited_by": {
+            "type": "object",
+            "properties": {
+              "user_id": {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": ["user_id", "name"]
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+          },
+          "expired": {
+            "type": "boolean",
+            "description": "Venceu sem resposta: convide de novo."
+          }
+        },
+        "required": [
+          "id",
+          "email",
+          "access",
+          "person",
+          "invited_by",
+          "created_at",
+          "expires_at",
+          "expired"
+        ],
+        "description": "Convite para o espaço, à espera de resposta.",
+        "examples": [
+          {
+            "id": "5d1f8a2b-6c7e-4f90-8a1b-2c3d4e5f6a7b",
+            "email": "bia@exemplo.com",
+            "access": "editor",
+            "person": {
+              "id": "a1000000-0000-4000-8000-000000000002",
+              "name": "Bia"
+            },
+            "invited_by": {
+              "user_id": "9b2f6c1e-3a4d-4e5f-8a6b-7c8d9e0f1a2b",
+              "name": "Ana"
+            },
+            "created_at": "2026-12-27T12:00:00.000Z",
+            "expires_at": "2027-01-03T12:00:00.000Z",
+            "expired": false
+          }
+        ]
+      },
+      "InvitationListInput": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/InvitationInput"
+            },
+            "description": "Do mais novo ao mais antigo."
+          }
+        },
+        "required": ["items"],
+        "description": "Convites sem resposta, vencidos também."
+      },
+      "CreateInvitationInput": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "email": {
+            "example": "ana@exemplo.com",
+            "type": "string",
+            "maxLength": 254
+          },
+          "access": {
+            "type": "string",
+            "enum": ["editor", "viewer", "person"],
+            "description": "`editor`: o espaço inteiro, e lança. `viewer`: o espaço inteiro, sem alterar. `person`: só o que a pessoa deve."
+          },
+          "person_id": {
+            "description": "Cadastro da pessoa no espaço. Obrigatório em `person`, opcional nos outros.",
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          }
+        },
+        "required": ["email", "access"],
+        "additionalProperties": false,
+        "examples": [
+          {
+            "email": "mae@exemplo.com",
+            "access": "person",
+            "person_id": "a1000000-0000-4000-8000-000000000003"
+          }
+        ]
+      },
+      "InvitationPreviewInput": {
+        "type": "object",
+        "properties": {
+          "inviter_name": {
+            "type": "string",
+            "description": "Quem convidou."
+          },
+          "workspace_name": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string",
+            "description": "Só a conta com este e-mail pode aceitar."
+          },
+          "access": {
+            "type": "string",
+            "enum": ["editor", "viewer", "person"],
+            "description": "`editor`: o espaço inteiro, e lança. `viewer`: o espaço inteiro, sem alterar. `person`: só o que a pessoa deve."
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+          },
+          "has_account": {
+            "type": "boolean",
+            "description": "Já existe conta com este e-mail: entrar, em vez de cadastrar."
+          }
+        },
+        "required": [
+          "inviter_name",
+          "workspace_name",
+          "email",
+          "access",
+          "expires_at",
+          "has_account"
+        ],
+        "description": "O que o convite oferece, para quem abriu o link.",
+        "examples": [
+          {
+            "inviter_name": "Ana",
+            "workspace_name": "Casa",
+            "email": "bia@exemplo.com",
+            "access": "editor",
+            "expires_at": "2027-01-03T12:00:00.000Z",
+            "has_account": false
+          }
+        ]
+      },
+      "AcceptedInvitationInput": {
+        "type": "object",
+        "properties": {
+          "access": {
+            "type": "string",
+            "enum": ["editor", "viewer", "person"],
+            "description": "`editor`: o espaço inteiro, e lança. `viewer`: o espaço inteiro, sem alterar. `person`: só o que a pessoa deve."
+          },
+          "workspace_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Espaço em que a pessoa entrou. `null` em `person`: o espaço continua fechado a ela."
+          },
+          "person_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Cadastro ligado a ela."
+          }
+        },
+        "required": ["access", "workspace_id", "person_id"],
+        "examples": [
+          {
+            "access": "editor",
+            "workspace_id": "c1000000-0000-4000-8000-000000000001",
+            "person_id": null
+          }
+        ]
+      },
       "CycleComparisonInput": {
         "type": "object",
         "properties": {
@@ -7328,16 +7881,30 @@
             "type": "string",
             "enum": ["owner", "editor", "viewer"],
             "description": "Papel do usuário neste workspace."
+          },
+          "archived_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Quando foi arquivado, e daí em diante só leitura. `null` se está ativo."
           }
         },
-        "required": ["id", "name", "currency", "role"],
-        "description": "Workspace não arquivado em que o usuário é membro, com o papel dele.",
+        "required": ["id", "name", "currency", "role", "archived_at"],
+        "description": "Workspace em que o usuário é membro, com o papel dele.",
         "examples": [
           {
             "id": "4c1d2e3f-5a6b-4c7d-8e9f-0a1b2c3d4e5f",
             "name": "Minhas finanças",
             "currency": "BRL",
-            "role": "owner"
+            "role": "owner",
+            "archived_at": null
           }
         ]
       },
@@ -7396,7 +7963,7 @@
                 "type": "null"
               }
             ],
-            "description": "Primeiro workspace da lista em que o usuário é owner (no MVP, o pessoal). `null` se não houver nenhum."
+            "description": "O espaço que abre primeiro: o escolhido em `PATCH /v1/me`. Sem escolha, ou se ele foi arquivado ou ficou inacessível, o mais antigo em que o usuário é owner e, sem nenhum, o mais antigo da lista. `null` se a lista está vazia."
           }
         },
         "required": [
@@ -7425,10 +7992,143 @@
                 "id": "4c1d2e3f-5a6b-4c7d-8e9f-0a1b2c3d4e5f",
                 "name": "Minhas finanças",
                 "currency": "BRL",
-                "role": "owner"
+                "role": "owner",
+                "archived_at": null
               }
             ],
             "default_workspace_id": "4c1d2e3f-5a6b-4c7d-8e9f-0a1b2c3d4e5f"
+          }
+        ]
+      },
+      "MemberInput": {
+        "type": "object",
+        "properties": {
+          "user_id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "name": {
+            "type": "string"
+          },
+          "email": {
+            "description": "Só para o owner. `null` para os outros.",
+            "type": ["string", "null"]
+          },
+          "role": {
+            "type": "string",
+            "enum": ["owner", "editor", "viewer"]
+          },
+          "joined_at": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
+            "description": "Desde quando participa."
+          },
+          "person": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                  },
+                  "name": {
+                    "type": "string"
+                  }
+                },
+                "required": ["id", "name"]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Cadastro do espaço ligado a este membro, se houver."
+          }
+        },
+        "required": ["user_id", "name", "email", "role", "joined_at", "person"],
+        "description": "Quem participa do espaço, com o papel.",
+        "examples": [
+          {
+            "user_id": "9b2f6c1e-3a4d-4e5f-8a6b-7c8d9e0f1a2b",
+            "name": "Ana",
+            "email": "ana@exemplo.com",
+            "role": "owner",
+            "joined_at": "2026-12-15T12:00:00.000Z",
+            "person": null
+          }
+        ]
+      },
+      "GuestInput": {
+        "type": "object",
+        "properties": {
+          "user_id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "name": {
+            "type": "string"
+          },
+          "email": {
+            "description": "Só para o owner. `null` para os outros.",
+            "type": ["string", "null"]
+          },
+          "person": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": ["id", "name"]
+          }
+        },
+        "required": ["user_id", "name", "email", "person"],
+        "description": "Pessoa do cadastro que usa o app e só vê o que deve."
+      },
+      "MemberListInput": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MemberInput"
+            },
+            "description": "Do mais antigo ao mais novo no espaço."
+          },
+          "guests": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GuestInput"
+            },
+            "description": "Quem aceitou um convite `person`: não é membro e só vê o que deve."
+          }
+        },
+        "required": ["items", "guests"],
+        "description": "Quem tem acesso ao espaço."
+      },
+      "UpdateMemberInput": {
+        "type": "object",
+        "properties": {
+          "role": {
+            "type": "string",
+            "enum": ["owner", "editor", "viewer"],
+            "description": "Papel novo."
+          }
+        },
+        "required": ["role"],
+        "additionalProperties": false,
+        "examples": [
+          {
+            "role": "viewer"
           }
         ]
       },
@@ -9345,7 +10045,7 @@
             "items": {
               "$ref": "#/components/schemas/WorkspaceMembershipInput"
             },
-            "description": "Workspaces não arquivados em que o usuário é membro, do mais antigo ao mais novo."
+            "description": "Workspaces em que o usuário é membro, do mais antigo ao mais novo. Os arquivados só vêm com `include_archived=true`."
           }
         },
         "required": ["items"],
@@ -9357,7 +10057,8 @@
                 "id": "4c1d2e3f-5a6b-4c7d-8e9f-0a1b2c3d4e5f",
                 "name": "Minhas finanças",
                 "currency": "BRL",
-                "role": "owner"
+                "role": "owner",
+                "archived_at": null
               }
             ]
           }
@@ -9382,6 +10083,19 @@
             "type": "string",
             "enum": ["owner", "editor", "viewer"],
             "description": "Papel do usuário neste workspace."
+          },
+          "archived_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Quando foi arquivado, e daí em diante só leitura. `null` se está ativo."
           },
           "created_at": {
             "type": "string",
@@ -9419,6 +10133,10 @@
               }
             ],
             "description": "Ciclo atual (`status = open`), no máximo um por workspace. `null` se não houver."
+          },
+          "self_person_name": {
+            "description": "A pessoa \"eu\" do espaço: \"minha parte\" é sempre a dela, mesmo que outro membro veja.",
+            "type": ["string", "null"]
           }
         },
         "required": [
@@ -9426,11 +10144,13 @@
           "name",
           "currency",
           "role",
+          "archived_at",
           "created_at",
           "accounts_count",
           "people_count",
           "cycles_count",
-          "open_cycle_id"
+          "open_cycle_id",
+          "self_person_name"
         ],
         "description": "Detalhe do workspace. O frontend usa os contadores para decidir se mostra o onboarding (sem contas, sem pessoas, sem ciclo) e `open_cycle_id` para abrir o painel direto.",
         "examples": [
@@ -9439,11 +10159,37 @@
             "name": "Minhas finanças",
             "currency": "BRL",
             "role": "owner",
+            "archived_at": null,
             "created_at": "2026-12-15T12:00:00Z",
             "accounts_count": 6,
             "people_count": 3,
             "cycles_count": 4,
-            "open_cycle_id": "e4000000-0000-4000-8000-000000000001"
+            "open_cycle_id": "e4000000-0000-4000-8000-000000000001",
+            "self_person_name": "Ana"
+          }
+        ]
+      },
+      "CreateWorkspaceInput": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "description": "UUID gerado pelo cliente. Repetido: `409 DUPLICATE_ID`.",
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80,
+            "description": "Nome do espaço, sem espaços nas pontas (são removidos)."
+          }
+        },
+        "required": ["name"],
+        "additionalProperties": false,
+        "examples": [
+          {
+            "name": "Casa"
           }
         ]
       },
@@ -9451,18 +10197,25 @@
         "type": "object",
         "properties": {
           "name": {
+            "description": "Nome novo do workspace, sem espaços nas pontas (são removidos).",
             "type": "string",
             "minLength": 1,
-            "maxLength": 80,
-            "description": "Nome novo do workspace, sem espaços nas pontas (são removidos)."
+            "maxLength": 80
+          },
+          "archived": {
+            "description": "`false` restaura um espaço arquivado.",
+            "type": "boolean",
+            "const": false
           }
         },
-        "required": ["name"],
         "additionalProperties": false,
-        "description": "Renomeia o workspace. A moeda (`currency`) não é editável no MVP: mandar o campo dá `400`.",
+        "description": "Renomeia ou restaura o workspace. A moeda (`currency`) não é editável: mandar o campo dá `400`.",
         "examples": [
           {
             "name": "Finanças da casa"
+          },
+          {
+            "archived": false
           }
         ]
       },
@@ -9485,11 +10238,15 @@
                   "DEMO_ACCOUNT",
                   "REGISTRATION_NOT_ALLOWED",
                   "WORKSPACE_NOT_FOUND",
+                  "WORKSPACE_ARCHIVED",
+                  "LAST_WORKSPACE",
                   "NOT_FOUND",
                   "DUPLICATE_ID",
                   "DUPLICATE_NAME",
                   "DUPLICATE_CODE",
                   "EMAIL_TAKEN",
+                  "ALREADY_MEMBER",
+                  "INVITATION_EMAIL_MISMATCH",
                   "LAST_OWNER",
                   "OPEN_CYCLE_EXISTS",
                   "CYCLE_OVERLAP",
@@ -10140,14 +10897,15 @@
               "budget_closures",
               "goals",
               "goal_cycle_plans",
-              "goal_movements"
+              "goal_movements",
+              "workspace_members"
             ]
           },
           "row_id": {
             "type": "string",
             "format": "uuid",
             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
-            "description": "O item alterado. Nas tabelas sem `id` próprio, o item a que a linha pertence: o lançamento, o parcelamento ou o recorrente nas partes, a pessoa no combinado, a categoria no orçamento encerrado e a reserva no aporte."
+            "description": "O item alterado. Nas tabelas sem `id` próprio, o item a que a linha pertence: o lançamento, o parcelamento ou o recorrente nas partes, a pessoa no combinado, a categoria no orçamento encerrado, a reserva no aporte e o usuário nos membros."
           },
           "action": {
             "type": "string",
@@ -10434,7 +11192,7 @@
                 "type": "null"
               }
             ],
-            "description": "Primeiro workspace não arquivado em que o usuário é owner (no MVP, o único). `null` se não houver nenhum."
+            "description": "O espaço que abre primeiro, pela mesma regra de `GET /v1/me`. `null` se não houver nenhum."
           }
         },
         "required": ["access_token", "token_type", "expires_in", "user", "default_workspace_id"],
@@ -13633,6 +14391,315 @@
           }
         ]
       },
+      "Debt": {
+        "type": "object",
+        "properties": {
+          "person_id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "description": "O cadastro ligado a você. Use em `GET /v1/debts/{personId}`."
+          },
+          "owner_name": {
+            "type": "string",
+            "description": "Com quem é a conta."
+          },
+          "workspace_name": {
+            "type": "string"
+          },
+          "total_balance_cents": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Saldo de todos os ciclos. Positivo: você deve. Negativo: devem a você."
+          },
+          "current_cycle": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "cycle_id": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                  },
+                  "label": {
+                    "type": "string"
+                  },
+                  "balance_cents": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  }
+                },
+                "required": ["cycle_id", "label", "balance_cents"],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "O ciclo aberto, com o saldo só dele. `null` se não há ciclo aberto."
+          }
+        },
+        "required": [
+          "person_id",
+          "owner_name",
+          "workspace_name",
+          "total_balance_cents",
+          "current_cycle"
+        ],
+        "additionalProperties": false,
+        "description": "O que há entre você e o dono de um espaço."
+      },
+      "DebtList": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Debt"
+            },
+            "description": "Uma por espaço, por nome."
+          }
+        },
+        "required": ["items"],
+        "additionalProperties": false,
+        "examples": [
+          {
+            "items": [
+              {
+                "person_id": "a1000000-0000-4000-8000-000000000003",
+                "owner_name": "Ana",
+                "workspace_name": "Minhas finanças",
+                "total_balance_cents": 140000,
+                "current_cycle": {
+                  "cycle_id": "e4000000-0000-4000-8000-000000000001",
+                  "label": "dez-26-jan-27",
+                  "balance_cents": 90000
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "DebtDetail": {
+        "type": "object",
+        "properties": {
+          "person_id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "description": "O cadastro ligado a você. Use em `GET /v1/debts/{personId}`."
+          },
+          "owner_name": {
+            "type": "string",
+            "description": "Com quem é a conta."
+          },
+          "workspace_name": {
+            "type": "string"
+          },
+          "total_balance_cents": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Saldo de todos os ciclos. Positivo: você deve. Negativo: devem a você."
+          },
+          "cycles": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "cycle_id": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                },
+                "label": {
+                  "type": "string"
+                },
+                "reference_month": {
+                  "type": "string"
+                },
+                "status": {
+                  "type": "string",
+                  "enum": ["planned", "open", "closed"],
+                  "description": "`planned` (ciclo futuro em simulação, ou fechado que foi reaberto), `open` (o ciclo atual, no máximo um por workspace) ou `closed` (somente leitura)."
+                },
+                "owed_cents": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991,
+                  "description": "O que coube a você no ciclo."
+                },
+                "owed_to_me_cents": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991,
+                  "description": "O que coube ao dono no que você pagou, e o que ele paga a você."
+                },
+                "paid_cents": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991,
+                  "description": "O que você já pagou."
+                },
+                "received_cents": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991,
+                  "description": "O que já pagaram a você."
+                },
+                "carried_in_cents": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991,
+                  "description": "Veio de ciclos anteriores."
+                },
+                "carried_out_cents": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991,
+                  "description": "Passou para um ciclo seguinte."
+                },
+                "balance_cents": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991,
+                  "description": "`owed − owed_to_me − paid + received + carried_in − carried_out`. Positivo: você deve."
+                }
+              },
+              "required": [
+                "cycle_id",
+                "label",
+                "reference_month",
+                "status",
+                "owed_cents",
+                "owed_to_me_cents",
+                "paid_cents",
+                "received_cents",
+                "carried_in_cents",
+                "carried_out_cents",
+                "balance_cents"
+              ],
+              "additionalProperties": false
+            },
+            "description": "Os ciclos com algo seu, do mais recente ao mais antigo."
+          },
+          "items": {
+            "description": "Só com `cycle_id`, por data.",
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "carried_in",
+                    "share",
+                    "paid_by_me",
+                    "charge",
+                    "credit",
+                    "payment",
+                    "carried_out"
+                  ],
+                  "description": "`share`: a sua parte numa compra. `paid_by_me`: compra que você pagou, pela parte do dono. `charge`: algo que você paga a ele. `credit`: algo que ele paga a você. `payment`: pagamento entre vocês. `carried_in` e `carried_out`: saldo que veio de outro ciclo ou passou para ele."
+                },
+                "occurred_on": {
+                  "description": "`null` no saldo que veio ou passou.",
+                  "type": ["string", "null"]
+                },
+                "description": {
+                  "description": "No saldo que veio ou passou, o nome do outro ciclo. `null` em `payment`.",
+                  "type": ["string", "null"]
+                },
+                "amount_cents": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991,
+                  "description": "Só a sua parte, com o efeito no saldo: positivo aumenta o que você deve, negativo diminui."
+                },
+                "is_paid": {
+                  "type": "boolean",
+                  "description": "`charge` ou `credit` já pago: não conta mais no saldo. `payment` vem sempre `true`."
+                },
+                "installment_number": {
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "Número da parcela; `null` quando não é prestação."
+                },
+                "installments_count": {
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "kind",
+                "occurred_on",
+                "description",
+                "amount_cents",
+                "is_paid",
+                "installment_number",
+                "installments_count"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": ["person_id", "owner_name", "workspace_name", "total_balance_cents", "cycles"],
+        "additionalProperties": false,
+        "description": "O que você deve a uma pessoa, ciclo a ciclo.",
+        "examples": [
+          {
+            "person_id": "a1000000-0000-4000-8000-000000000003",
+            "owner_name": "Ana",
+            "workspace_name": "Minhas finanças",
+            "total_balance_cents": 140000,
+            "cycles": [
+              {
+                "cycle_id": "e4000000-0000-4000-8000-000000000001",
+                "label": "dez-26-jan-27",
+                "reference_month": "2026-12-01",
+                "status": "open",
+                "owed_cents": 110000,
+                "owed_to_me_cents": 0,
+                "paid_cents": 20000,
+                "received_cents": 0,
+                "carried_in_cents": 50000,
+                "carried_out_cents": 0,
+                "balance_cents": 140000
+              }
+            ],
+            "items": [
+              {
+                "kind": "share",
+                "occurred_on": "2026-12-12",
+                "description": "Geladeira",
+                "amount_cents": 110000,
+                "is_paid": false,
+                "installment_number": 3,
+                "installments_count": 12
+              }
+            ]
+          }
+        ]
+      },
       "WorkspaceExport": {
         "type": "object",
         "properties": {
@@ -16724,6 +17791,252 @@
           }
         ]
       },
+      "Invitation": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "email": {
+            "type": "string"
+          },
+          "access": {
+            "type": "string",
+            "enum": ["editor", "viewer", "person"],
+            "description": "`editor`: o espaço inteiro, e lança. `viewer`: o espaço inteiro, sem alterar. `person`: só o que a pessoa deve."
+          },
+          "person": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                  },
+                  "name": {
+                    "type": "string"
+                  }
+                },
+                "required": ["id", "name"],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Cadastro que fica ligado a quem aceitar."
+          },
+          "invited_by": {
+            "type": "object",
+            "properties": {
+              "user_id": {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": ["user_id", "name"],
+            "additionalProperties": false
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+          },
+          "expired": {
+            "type": "boolean",
+            "description": "Venceu sem resposta: convide de novo."
+          }
+        },
+        "required": [
+          "id",
+          "email",
+          "access",
+          "person",
+          "invited_by",
+          "created_at",
+          "expires_at",
+          "expired"
+        ],
+        "additionalProperties": false,
+        "description": "Convite para o espaço, à espera de resposta.",
+        "examples": [
+          {
+            "id": "5d1f8a2b-6c7e-4f90-8a1b-2c3d4e5f6a7b",
+            "email": "bia@exemplo.com",
+            "access": "editor",
+            "person": {
+              "id": "a1000000-0000-4000-8000-000000000002",
+              "name": "Bia"
+            },
+            "invited_by": {
+              "user_id": "9b2f6c1e-3a4d-4e5f-8a6b-7c8d9e0f1a2b",
+              "name": "Ana"
+            },
+            "created_at": "2026-12-27T12:00:00.000Z",
+            "expires_at": "2027-01-03T12:00:00.000Z",
+            "expired": false
+          }
+        ]
+      },
+      "InvitationList": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Invitation"
+            },
+            "description": "Do mais novo ao mais antigo."
+          }
+        },
+        "required": ["items"],
+        "additionalProperties": false,
+        "description": "Convites sem resposta, vencidos também."
+      },
+      "CreateInvitation": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "email": {
+            "example": "ana@exemplo.com",
+            "type": "string",
+            "format": "email",
+            "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
+          },
+          "access": {
+            "type": "string",
+            "enum": ["editor", "viewer", "person"],
+            "description": "`editor`: o espaço inteiro, e lança. `viewer`: o espaço inteiro, sem alterar. `person`: só o que a pessoa deve."
+          },
+          "person_id": {
+            "description": "Cadastro da pessoa no espaço. Obrigatório em `person`, opcional nos outros.",
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          }
+        },
+        "required": ["email", "access"],
+        "additionalProperties": false,
+        "examples": [
+          {
+            "email": "mae@exemplo.com",
+            "access": "person",
+            "person_id": "a1000000-0000-4000-8000-000000000003"
+          }
+        ]
+      },
+      "InvitationPreview": {
+        "type": "object",
+        "properties": {
+          "inviter_name": {
+            "type": "string",
+            "description": "Quem convidou."
+          },
+          "workspace_name": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string",
+            "description": "Só a conta com este e-mail pode aceitar."
+          },
+          "access": {
+            "type": "string",
+            "enum": ["editor", "viewer", "person"],
+            "description": "`editor`: o espaço inteiro, e lança. `viewer`: o espaço inteiro, sem alterar. `person`: só o que a pessoa deve."
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+          },
+          "has_account": {
+            "type": "boolean",
+            "description": "Já existe conta com este e-mail: entrar, em vez de cadastrar."
+          }
+        },
+        "required": [
+          "inviter_name",
+          "workspace_name",
+          "email",
+          "access",
+          "expires_at",
+          "has_account"
+        ],
+        "additionalProperties": false,
+        "description": "O que o convite oferece, para quem abriu o link.",
+        "examples": [
+          {
+            "inviter_name": "Ana",
+            "workspace_name": "Casa",
+            "email": "bia@exemplo.com",
+            "access": "editor",
+            "expires_at": "2027-01-03T12:00:00.000Z",
+            "has_account": false
+          }
+        ]
+      },
+      "AcceptedInvitation": {
+        "type": "object",
+        "properties": {
+          "access": {
+            "type": "string",
+            "enum": ["editor", "viewer", "person"],
+            "description": "`editor`: o espaço inteiro, e lança. `viewer`: o espaço inteiro, sem alterar. `person`: só o que a pessoa deve."
+          },
+          "workspace_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Espaço em que a pessoa entrou. `null` em `person`: o espaço continua fechado a ela."
+          },
+          "person_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Cadastro ligado a ela."
+          }
+        },
+        "required": ["access", "workspace_id", "person_id"],
+        "additionalProperties": false,
+        "examples": [
+          {
+            "access": "editor",
+            "workspace_id": "c1000000-0000-4000-8000-000000000001",
+            "person_id": null
+          }
+        ]
+      },
       "CycleComparison": {
         "type": "object",
         "properties": {
@@ -16901,17 +18214,31 @@
             "type": "string",
             "enum": ["owner", "editor", "viewer"],
             "description": "Papel do usuário neste workspace."
+          },
+          "archived_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Quando foi arquivado, e daí em diante só leitura. `null` se está ativo."
           }
         },
-        "required": ["id", "name", "currency", "role"],
+        "required": ["id", "name", "currency", "role", "archived_at"],
         "additionalProperties": false,
-        "description": "Workspace não arquivado em que o usuário é membro, com o papel dele.",
+        "description": "Workspace em que o usuário é membro, com o papel dele.",
         "examples": [
           {
             "id": "4c1d2e3f-5a6b-4c7d-8e9f-0a1b2c3d4e5f",
             "name": "Minhas finanças",
             "currency": "BRL",
-            "role": "owner"
+            "role": "owner",
+            "archived_at": null
           }
         ]
       },
@@ -16970,7 +18297,7 @@
                 "type": "null"
               }
             ],
-            "description": "Primeiro workspace da lista em que o usuário é owner (no MVP, o pessoal). `null` se não houver nenhum."
+            "description": "O espaço que abre primeiro: o escolhido em `PATCH /v1/me`. Sem escolha, ou se ele foi arquivado ou ficou inacessível, o mais antigo em que o usuário é owner e, sem nenhum, o mais antigo da lista. `null` se a lista está vazia."
           }
         },
         "required": [
@@ -17000,10 +18327,148 @@
                 "id": "4c1d2e3f-5a6b-4c7d-8e9f-0a1b2c3d4e5f",
                 "name": "Minhas finanças",
                 "currency": "BRL",
-                "role": "owner"
+                "role": "owner",
+                "archived_at": null
               }
             ],
             "default_workspace_id": "4c1d2e3f-5a6b-4c7d-8e9f-0a1b2c3d4e5f"
+          }
+        ]
+      },
+      "Member": {
+        "type": "object",
+        "properties": {
+          "user_id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "name": {
+            "type": "string"
+          },
+          "email": {
+            "description": "Só para o owner. `null` para os outros.",
+            "type": ["string", "null"]
+          },
+          "role": {
+            "type": "string",
+            "enum": ["owner", "editor", "viewer"]
+          },
+          "joined_at": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
+            "description": "Desde quando participa."
+          },
+          "person": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                  },
+                  "name": {
+                    "type": "string"
+                  }
+                },
+                "required": ["id", "name"],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Cadastro do espaço ligado a este membro, se houver."
+          }
+        },
+        "required": ["user_id", "name", "email", "role", "joined_at", "person"],
+        "additionalProperties": false,
+        "description": "Quem participa do espaço, com o papel.",
+        "examples": [
+          {
+            "user_id": "9b2f6c1e-3a4d-4e5f-8a6b-7c8d9e0f1a2b",
+            "name": "Ana",
+            "email": "ana@exemplo.com",
+            "role": "owner",
+            "joined_at": "2026-12-15T12:00:00.000Z",
+            "person": null
+          }
+        ]
+      },
+      "Guest": {
+        "type": "object",
+        "properties": {
+          "user_id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "name": {
+            "type": "string"
+          },
+          "email": {
+            "description": "Só para o owner. `null` para os outros.",
+            "type": ["string", "null"]
+          },
+          "person": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": ["id", "name"],
+            "additionalProperties": false
+          }
+        },
+        "required": ["user_id", "name", "email", "person"],
+        "additionalProperties": false,
+        "description": "Pessoa do cadastro que usa o app e só vê o que deve."
+      },
+      "MemberList": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Member"
+            },
+            "description": "Do mais antigo ao mais novo no espaço."
+          },
+          "guests": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Guest"
+            },
+            "description": "Quem aceitou um convite `person`: não é membro e só vê o que deve."
+          }
+        },
+        "required": ["items", "guests"],
+        "additionalProperties": false,
+        "description": "Quem tem acesso ao espaço."
+      },
+      "UpdateMember": {
+        "type": "object",
+        "properties": {
+          "role": {
+            "type": "string",
+            "enum": ["owner", "editor", "viewer"],
+            "description": "Papel novo."
+          }
+        },
+        "required": ["role"],
+        "additionalProperties": false,
+        "examples": [
+          {
+            "role": "viewer"
           }
         ]
       },
@@ -18955,7 +20420,7 @@
             "items": {
               "$ref": "#/components/schemas/WorkspaceMembership"
             },
-            "description": "Workspaces não arquivados em que o usuário é membro, do mais antigo ao mais novo."
+            "description": "Workspaces em que o usuário é membro, do mais antigo ao mais novo. Os arquivados só vêm com `include_archived=true`."
           }
         },
         "required": ["items"],
@@ -18968,7 +20433,8 @@
                 "id": "4c1d2e3f-5a6b-4c7d-8e9f-0a1b2c3d4e5f",
                 "name": "Minhas finanças",
                 "currency": "BRL",
-                "role": "owner"
+                "role": "owner",
+                "archived_at": null
               }
             ]
           }
@@ -18993,6 +20459,19 @@
             "type": "string",
             "enum": ["owner", "editor", "viewer"],
             "description": "Papel do usuário neste workspace."
+          },
+          "archived_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Quando foi arquivado, e daí em diante só leitura. `null` se está ativo."
           },
           "created_at": {
             "type": "string",
@@ -19030,6 +20509,10 @@
               }
             ],
             "description": "Ciclo atual (`status = open`), no máximo um por workspace. `null` se não houver."
+          },
+          "self_person_name": {
+            "description": "A pessoa \"eu\" do espaço: \"minha parte\" é sempre a dela, mesmo que outro membro veja.",
+            "type": ["string", "null"]
           }
         },
         "required": [
@@ -19037,11 +20520,13 @@
           "name",
           "currency",
           "role",
+          "archived_at",
           "created_at",
           "accounts_count",
           "people_count",
           "cycles_count",
-          "open_cycle_id"
+          "open_cycle_id",
+          "self_person_name"
         ],
         "additionalProperties": false,
         "description": "Detalhe do workspace. O frontend usa os contadores para decidir se mostra o onboarding (sem contas, sem pessoas, sem ciclo) e `open_cycle_id` para abrir o painel direto.",
@@ -19051,11 +20536,37 @@
             "name": "Minhas finanças",
             "currency": "BRL",
             "role": "owner",
+            "archived_at": null,
             "created_at": "2026-12-15T12:00:00Z",
             "accounts_count": 6,
             "people_count": 3,
             "cycles_count": 4,
-            "open_cycle_id": "e4000000-0000-4000-8000-000000000001"
+            "open_cycle_id": "e4000000-0000-4000-8000-000000000001",
+            "self_person_name": "Ana"
+          }
+        ]
+      },
+      "CreateWorkspace": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "description": "UUID gerado pelo cliente. Repetido: `409 DUPLICATE_ID`.",
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80,
+            "description": "Nome do espaço, sem espaços nas pontas (são removidos)."
+          }
+        },
+        "required": ["name"],
+        "additionalProperties": false,
+        "examples": [
+          {
+            "name": "Casa"
           }
         ]
       },
@@ -19063,18 +20574,25 @@
         "type": "object",
         "properties": {
           "name": {
+            "description": "Nome novo do workspace, sem espaços nas pontas (são removidos).",
             "type": "string",
             "minLength": 1,
-            "maxLength": 80,
-            "description": "Nome novo do workspace, sem espaços nas pontas (são removidos)."
+            "maxLength": 80
+          },
+          "archived": {
+            "description": "`false` restaura um espaço arquivado.",
+            "type": "boolean",
+            "const": false
           }
         },
-        "required": ["name"],
         "additionalProperties": false,
-        "description": "Renomeia o workspace. A moeda (`currency`) não é editável no MVP: mandar o campo dá `400`.",
+        "description": "Renomeia ou restaura o workspace. A moeda (`currency`) não é editável: mandar o campo dá `400`.",
         "examples": [
           {
             "name": "Finanças da casa"
+          },
+          {
+            "archived": false
           }
         ]
       }
@@ -19279,7 +20797,7 @@
                     "example": "Ana"
                   },
                   "invite_code": {
-                    "description": "Código do convite. Obrigatório no modo `invite`; no `open`, é ignorado.",
+                    "description": "Código do convite, ou o token de um convite para um espaço. Obrigatório no modo `invite`; no `open`, é ignorado.",
                     "type": "string",
                     "maxLength": 200
                   }
@@ -19779,7 +21297,7 @@
       "patch": {
         "summary": "Alterar o usuário logado",
         "tags": ["me"],
-        "description": "Muda nome, idioma, fuso e senha; todos os campos são opcionais e o e-mail não muda por aqui. O nome novo também vale para a pessoa \"eu\" de cada workspace em que o usuário é owner. Para trocar a senha, mande `current_password` e `new_password` juntos: senha atual errada devolve `401 INVALID_CREDENTIALS`, e a troca derruba as outras sessões (os refresh tokens delas param de valer), mantendo a atual. Na conta de demonstração, `403 DEMO_ACCOUNT`.",
+        "description": "Muda nome, idioma, fuso, espaço padrão e senha; todos os campos são opcionais e o e-mail não muda por aqui. O nome novo também vale para a pessoa \"eu\" de cada workspace que o usuário criou. Espaço padrão arquivado, ou de que ele não é membro: `422 INVALID_REFERENCE`. Para trocar a senha, mande `current_password` e `new_password` juntos: senha atual errada devolve `401 INVALID_CREDENTIALS`, e a troca derruba as outras sessões (os refresh tokens delas param de valer), mantendo a atual. Na conta de demonstração, `403 DEMO_ACCOUNT`.",
         "requestBody": {
           "required": true,
           "content": {
@@ -19804,6 +21322,19 @@
                     "example": "America/Sao_Paulo",
                     "type": "string",
                     "maxLength": 64
+                  },
+                  "default_workspace_id": {
+                    "description": "Espaço que abre primeiro, não arquivado. `null` volta ao mais antigo.",
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   },
                   "current_password": {
                     "description": "Senha atual. Obrigatória junto com `new_password`.",
@@ -19866,6 +21397,16 @@
             }
           },
           "409": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
             "description": "Default Response",
             "content": {
               "application/json": {
@@ -20017,7 +21558,19 @@
       "get": {
         "summary": "Listar workspaces",
         "tags": ["workspaces"],
-        "description": "Workspaces não arquivados em que o usuário logado é membro, com o papel dele em cada um, do mais antigo ao mais novo. No MVP cada usuário tem um só.",
+        "description": "Workspaces em que o usuário logado é membro, com o papel dele em cada um, do mais antigo ao mais novo. Os arquivados só vêm com `include_archived=true`.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "enum": ["true", "false"]
+            },
+            "in": "query",
+            "name": "include_archived",
+            "required": false,
+            "description": "`true` traz também os arquivados. Padrão `false`."
+          }
+        ],
         "responses": {
           "200": {
             "description": "Default Response",
@@ -20029,7 +21582,104 @@
               }
             }
           },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Criar workspace",
+        "tags": ["workspaces"],
+        "description": "Cria um espaço em que o usuário é owner, com a pessoa \"eu\" e as 14 categorias padrão, como no cadastro. No máximo 10 ativos de que ele é owner: acima disso, `422 BUSINESS_RULE` `too_many_workspaces`. Na conta de demonstração, `403 DEMO_ACCOUNT`.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateWorkspaceInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkspaceDetail"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
             "description": "Default Response",
             "content": {
               "application/json": {
@@ -20123,9 +21773,9 @@
         }
       },
       "patch": {
-        "summary": "Renomear workspace",
+        "summary": "Renomear ou restaurar workspace",
         "tags": ["workspaces"],
-        "description": "Muda o nome do workspace. Só o owner pode (`editor` e `viewer` recebem `403 FORBIDDEN`). A moeda fica fixa em BRL no MVP: mandar `currency` dá `400`.",
+        "description": "Muda o nome e, com `archived: false`, restaura um espaço arquivado. Só o owner pode (`editor` e `viewer` recebem `403 FORBIDDEN`). Renomear um arquivado sem restaurar: `409 WORKSPACE_ARCHIVED`. Restaurar com 10 ativos: `422 BUSINESS_RULE` `too_many_workspaces`. A moeda fica fixa em BRL: mandar `currency` dá `400`.",
         "requestBody": {
           "required": true,
           "content": {
@@ -20180,6 +21830,908 @@
             }
           },
           "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Arquivar workspace",
+        "tags": ["workspaces"],
+        "description": "O espaço sai da lista de todos os membros e fica só para leitura: escrever nele dá `409 WORKSPACE_ARCHIVED`. Revoga os acessos de agentes. Nada é apagado, e `PATCH` com `archived: false` restaura. Já arquivado: `204`, sem mudar nada. O único espaço ativo de quem pede: `409 LAST_WORKSPACE`. Na conta de demonstração, `403 DEMO_ACCOUNT`.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "workspaceId",
+            "required": true
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Espaço arquivado."
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/workspaces/{workspaceId}/members": {
+      "get": {
+        "summary": "Listar membros",
+        "tags": ["members"],
+        "description": "Quem participa do espaço, o papel e desde quando. Em `guests`, quem só vê o que deve (convite `person`). O e-mail só o owner vê.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "workspaceId",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MemberList"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/workspaces/{workspaceId}/members/{userId}": {
+      "patch": {
+        "summary": "Mudar o papel de um membro",
+        "tags": ["members"],
+        "description": "Só o owner. Para passar a posse, promova a outra pessoa a `owner` e depois se rebaixe. Rebaixar o único owner: `409 LAST_OWNER`. Quem passa a `viewer` perde os acessos de agentes. Na conta de demonstração, `403 DEMO_ACCOUNT`.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateMemberInput"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "workspaceId",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "userId",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Member"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Remover um membro ou sair do espaço",
+        "tags": ["members"],
+        "description": "O owner remove qualquer um, de `items` ou de `guests`; os outros, só a si mesmos (`403 FORBIDDEN`). Vale na requisição seguinte. Revoga os acessos de agentes da pessoa no espaço e desfaz a ligação dela com o cadastro de pessoas. O que ela lançou fica. O único owner não sai: `409 LAST_OWNER`. Vale também em espaço arquivado. Na conta de demonstração, `403 DEMO_ACCOUNT`.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "workspaceId",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "userId",
+            "required": true
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Fora do espaço."
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/workspaces/{workspaceId}/invitations": {
+      "get": {
+        "summary": "Listar convites sem resposta",
+        "tags": ["invitations"],
+        "description": "Os que esperam resposta e os que venceram. Aceitos e cancelados saem da lista.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "workspaceId",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvitationList"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Convidar para o espaço",
+        "tags": ["invitations"],
+        "description": "Manda por e-mail um link de uso único, que vale 7 dias, e cancela o convite anterior ao mesmo endereço. Só a conta com esse e-mail aceita; quem não tem cria uma pelo link. Não se convida como `owner`. Quem já tem o acesso: `409 ALREADY_MEMBER`. `422 BUSINESS_RULE` com `email_not_verified` (confirme o seu e-mail antes), `too_many_invitations` (20 à espera), `self_person`, `person_archived` ou `person_already_linked`. Limite de 30 por hora. Na conta de demonstração, `403 DEMO_ACCOUNT`.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateInvitationInput"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "workspaceId",
+            "required": true
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Invitation"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/workspaces/{workspaceId}/invitations/{id}": {
+      "delete": {
+        "summary": "Cancelar um convite",
+        "tags": ["invitations"],
+        "description": "O link deixa de valer na hora. Já aceito, cancelado ou inexistente: `404`.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "workspaceId",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Cancelado."
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/invitations/{token}": {
+      "get": {
+        "summary": "Ver um convite",
+        "tags": ["invitations"],
+        "description": "Quem convidou, o espaço e o acesso, para a tela que o link abre. Sem login. Convite inexistente, vencido, usado ou cancelado: `400 INVALID_TOKEN`, sem dizer qual.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 200
+            },
+            "in": "path",
+            "name": "token",
+            "required": true,
+            "description": "O que veio no link."
+          }
+        ],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvitationPreview"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Aceitar um convite",
+        "tags": ["invitations"],
+        "description": "A conta logada precisa ter o e-mail convidado: `403 INVITATION_EMAIL_MISMATCH`. Confirma o e-mail, porque o link chegou por ele. Quem criou a conta agora passa a abrir o app neste espaço. Aceitar de novo responde o mesmo. Convite que não vale: `400 INVALID_TOKEN`. Na conta de demonstração, `403 DEMO_ACCOUNT`.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 200
+            },
+            "in": "path",
+            "name": "token",
+            "required": true,
+            "description": "O que veio no link."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AcceptedInvitation"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/debts": {
+      "get": {
+        "summary": "O que eu devo",
+        "tags": ["debts"],
+        "description": "Uma linha por espaço em que você aceitou um convite ligado a uma pessoa do cadastro. Espaço arquivado fica de fora. Sem nenhum, lista vazia.",
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DebtList"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/debts/{personId}": {
+      "get": {
+        "summary": "O que eu devo a uma pessoa",
+        "tags": ["debts"],
+        "description": "Os mesmos saldos do extrato do dono, vistos por você, ciclo a ciclo. Com `cycle_id`, o que os compõe: data, descrição e só a sua parte. O valor total das compras, a parte dos outros, contas, categorias, notas e o combinado nunca aparecem. Perdeu o acesso, ou o ciclo não tem nada seu: `404`.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "query",
+            "name": "cycle_id",
+            "required": false,
+            "description": "Devolve também os itens deste ciclo (`items`)."
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "personId",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DebtDetail"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
             "description": "Default Response",
             "content": {
               "application/json": {
@@ -20336,7 +22888,8 @@
                   "budget_closures",
                   "goals",
                   "goal_cycle_plans",
-                  "goal_movements"
+                  "goal_movements",
+                  "workspace_members"
                 ]
               }
             },
@@ -20973,6 +23526,16 @@
               }
             }
           },
+          "409": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "422": {
             "description": "Default Response",
             "content": {
@@ -21459,6 +24022,16 @@
               }
             }
           },
+          "409": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "422": {
             "description": "Default Response",
             "content": {
@@ -21863,6 +24436,16 @@
             }
           },
           "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
             "description": "Default Response",
             "content": {
               "application/json": {
@@ -22861,6 +25444,16 @@
               }
             }
           },
+          "409": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "422": {
             "description": "Default Response",
             "content": {
@@ -22944,6 +25537,16 @@
             }
           },
           "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
             "description": "Default Response",
             "content": {
               "application/json": {
@@ -23633,6 +26236,16 @@
             }
           },
           "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
             "description": "Default Response",
             "content": {
               "application/json": {
@@ -24665,6 +27278,16 @@
               }
             }
           },
+          "409": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "429": {
             "description": "Default Response",
             "content": {
@@ -24737,6 +27360,16 @@
             }
           },
           "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
             "description": "Default Response",
             "content": {
               "application/json": {
@@ -27126,6 +29759,16 @@
               }
             }
           },
+          "409": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "422": {
             "description": "Default Response",
             "content": {
@@ -27209,6 +29852,16 @@
             }
           },
           "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
             "description": "Default Response",
             "content": {
               "application/json": {
@@ -27320,6 +29973,16 @@
             }
           },
           "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
             "description": "Default Response",
             "content": {
               "application/json": {
@@ -27949,6 +30612,16 @@
               }
             }
           },
+          "409": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "422": {
             "description": "Default Response",
             "content": {
@@ -28022,6 +30695,16 @@
             }
           },
           "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
             "description": "Default Response",
             "content": {
               "application/json": {
@@ -28869,6 +31552,16 @@
             }
           },
           "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
             "description": "Default Response",
             "content": {
               "application/json": {
@@ -29776,6 +32469,16 @@
               }
             }
           },
+          "409": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "429": {
             "description": "Default Response",
             "content": {
@@ -29848,6 +32551,16 @@
             }
           },
           "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
             "description": "Default Response",
             "content": {
               "application/json": {
@@ -29953,6 +32666,16 @@
               }
             }
           },
+          "409": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "422": {
             "description": "Default Response",
             "content": {
@@ -30007,6 +32730,18 @@
     {
       "name": "workspaces",
       "description": "Espaços de trabalho"
+    },
+    {
+      "name": "members",
+      "description": "Membros do espaço"
+    },
+    {
+      "name": "invitations",
+      "description": "Convites para o espaço"
+    },
+    {
+      "name": "debts",
+      "description": "O que eu devo no espaço de outra pessoa"
     },
     {
       "name": "people",

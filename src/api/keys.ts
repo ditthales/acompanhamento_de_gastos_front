@@ -6,10 +6,17 @@ import type { QueryClient } from '@tanstack/react-query';
  */
 export const keys = {
   me: ['me'] as const,
+  /** O convite aberto em `/convite` (FE-142), que pode ser de quem nem tem conta. */
+  invitation: (token: string) => ['invitation', token] as const,
   /** Modo do cadastro (BE-145), lido sem sessão. */
   registration: ['registration'] as const,
   /** Pedido de autorização de um agente (BE-165). O espaço dele pode não ser o atual. */
   oauthRequest: (id: string) => ['oauth-request', id] as const,
+  /** Os espaços da pessoa, arquivados inclusive (BE-180). */
+  workspaces: ['workspaces'] as const,
+  /** O que devo (BE-183): fora de `['ws', …]`, porque é da pessoa, e não de um espaço dela. */
+  debts: ['debts'] as const,
+  debt: (personId: string) => ['debts', personId] as const,
   workspace: (ws: string) => ['ws', ws] as const,
   cycles: (ws: string) => ['ws', ws, 'cycles'] as const,
   cycle: (ws: string, id: string) => ['ws', ws, 'cycles', id] as const,
@@ -59,6 +66,9 @@ export const keys = {
   recurring: (ws: string) => ['ws', ws, 'recurring-templates'] as const,
   /** Acessos de agentes de IA (BE-162). Nunca o token. */
   agentGrants: (ws: string) => ['ws', ws, 'agent-grants'] as const,
+  /** Quem tem acesso ao espaço (BE-181) e os convites sem resposta (BE-182). */
+  members: (ws: string) => ['ws', ws, 'members'] as const,
+  invitations: (ws: string) => ['ws', ws, 'invitations'] as const,
   /** Histórico de alterações (BE-170). */
   auditLog: (ws: string, f: object) => ['ws', ws, 'audit-log', f] as const,
   settlements: (ws: string, f: object) => ['ws', ws, 'settlements', f] as const,

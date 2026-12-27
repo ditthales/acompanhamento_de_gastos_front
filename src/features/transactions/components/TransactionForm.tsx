@@ -30,6 +30,7 @@ import { useBudgetWatch } from '@/features/budgets/hooks/useCycleBudgets';
 import { withOverruns } from '@/features/budgets/lib/overruns';
 import { useAccounts } from '@/features/accounts/api';
 import { useSession } from '@/features/auth/session';
+import type { SessionState } from '@/features/auth/types';
 import { useCategories } from '@/features/categories/api';
 import { useRecentCycles } from '@/features/cycles/api';
 import { usePeople } from '@/features/people/api';
@@ -114,8 +115,9 @@ export interface TransactionPrefill {
   category_id?: string | null;
 }
 
-/** A última conta usada, por usuário (`gastos:last-account:<id>`; o logout apaga). */
-const lastAccountKey = (userId: string | undefined) => `last-account:${userId ?? ''}`;
+/** A última conta usada, por usuário e espaço (`gastos:last-account:<id>:<ws>`; o logout apaga). */
+const lastAccountKey = ({ user, workspaceId }: SessionState) =>
+  `last-account:${user?.id ?? ''}:${workspaceId ?? ''}`;
 
 /**
  * Lançamento rápido (FE-051), na ordem do Tab: tipo, data, conta, descrição, categoria (`CF` +
@@ -134,7 +136,8 @@ export function TransactionForm({
   onInstallments,
   onRecurring,
 }: TransactionFormProps) {
-  const { user } = useSession();
+  const session = useSession();
+  const { user } = session;
   const accounts = useAccounts().data ?? [];
   const categories = useCategories().data ?? [];
   const rules = useSplitRuleList().data ?? [];
@@ -151,7 +154,7 @@ export function TransactionForm({
   const [initial] = useState(() => (tx ? formValuesFrom(tx) : null));
   const [initialSplit] = useState(() => (tx ? splitStateFrom(tx) : MINE));
 
-  const lastAccount = readPreference<string>(lastAccountKey(user?.id));
+  const lastAccount = readPreference<string>(lastAccountKey(session));
   const form = useForm<TransactionFormValues>({
     resolver: zodResolver(transactionFormSchema),
     defaultValues: initial ?? {
@@ -401,7 +404,7 @@ export function TransactionForm({
       // Paga por outra pessoa não usa conta, e a receita sem conta pode ter vindo de um cartão que ela
       // não aceita: a última usada continua a mesma.
       if (!payerOf(values) && (values.type === 'expense' || values.account_id !== null))
-        writePreference(lastAccountKey(user?.id), values.account_id);
+        writePreference(lastAccountKey(session), values.account_id);
       if (values.type === 'expense') rememberRule(values.category_id, split);
       if (!another) {
         onClose();

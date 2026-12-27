@@ -159,6 +159,13 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* Uma lista só, na largura da conta que fecha o ciclo (FE-143). */
+.single {
+  max-width: 420px;
+  font-size: var(--mantine-font-size-sm);
+  font-variant-numeric: tabular-nums;
+}
+
 .side {
   display: flex;
   flex-direction: column;

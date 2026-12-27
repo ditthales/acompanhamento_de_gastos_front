@@ -1,15 +1,50 @@
 /* Em 360px cabem o seletor de ciclo com o nome inteiro, lançar, buscar e a conta (FE-120). */
 .header {
+  display: flex;
+  align-items: center;
   gap: var(--mantine-spacing-xs);
+  height: 56px;
 
   @media (max-width: 36em) {
     gap: 4px;
+  }
+
+  /* Com o espaço (FE-140), ele ganha uma linha própria em cima do ciclo, com o nome inteiro. */
+  &[data-switcher] {
+    @media (max-width: 61.99em) {
+      display: grid;
+      grid-template: 40px 56px / minmax(0, 1fr) auto;
+      gap: 0 4px;
+      height: 96px;
+    }
+  }
+}
+
+/* No computador, a mesma largura da barra lateral: o espaço fica em cima do menu que é dele. */
+.workspace {
+  flex-shrink: 0;
+  width: 196px;
+  min-width: 0;
+
+  @media (max-width: 61.99em) {
+    position: relative;
+    grid-column: 1 / -1;
+    width: auto;
+
+    /* A linha que separa vai de borda a borda. */
+    &::after {
+      content: '';
+      position: absolute;
+      inset: auto -100vw -2px;
+      border-bottom: 1px solid var(--mantine-color-default-border);
+    }
   }
 }
 
 .headerEnd {
   flex-shrink: 0;
   gap: var(--mantine-spacing-sm);
+  margin-left: auto;
 
   @media (max-width: 36em) {
     gap: 4px;

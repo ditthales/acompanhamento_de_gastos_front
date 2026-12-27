@@ -180,7 +180,7 @@ export function CyclesPage() {
             <EmptyState
               icon={<IconCalendarPlus size={30} stroke={1.5} />}
               title={t('cycles.list.empty.title')}
-              description={t('cycles.list.empty.body')}
+              description={t(canEdit ? 'cycles.list.empty.body' : 'cycles.list.empty.readOnly')}
               action={
                 canEdit && (
                   <Group justify="center" gap="xs" mt="xs">

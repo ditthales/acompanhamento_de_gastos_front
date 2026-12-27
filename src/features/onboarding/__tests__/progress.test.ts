@@ -22,10 +22,12 @@ describe('progresso do primeiro acesso', () => {
   });
 
   it('ignora uma preferência estragada', () => {
-    writePreference('onboarding-skipped', { a: 1 });
-    expect(readSkipped()).toEqual([]);
-    writePreference('onboarding-skipped', ['people', 'nada']);
-    expect(readSkipped()).toEqual(['people']);
+    writePreference('onboarding-skipped:ws-1', { a: 1 });
+    expect(readSkipped('ws-1')).toEqual([]);
+    writePreference('onboarding-skipped:ws-1', ['people', 'nada']);
+    expect(readSkipped('ws-1')).toEqual(['people']);
+    // O que se pulou num espaço não vale no outro (FE-140).
+    expect(readSkipped('ws-2')).toEqual([]);
   });
 });
 

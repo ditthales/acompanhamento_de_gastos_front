@@ -4,9 +4,11 @@ import { auditHandlers } from './audit';
 import { authHandlers } from './auth';
 import { budgetHandlers } from './budgets';
 import { cycleHandlers } from './cycles';
+import { debtHandlers } from './debts';
 import { goalHandlers } from './goals';
 import { installmentHandlers } from './installments';
 import { meHandlers } from './me';
+import { memberHandlers } from './members';
 import { oauthHandlers } from './oauth';
 import { recurringHandlers } from './recurring';
 import { registerHandlers } from './registers';
@@ -27,6 +29,8 @@ export const handlers: RequestHandler[] = [
   ...authHandlers,
   ...meHandlers,
   ...workspaceHandlers,
+  ...memberHandlers,
+  ...debtHandlers,
   ...cycleHandlers,
   ...registerHandlers,
   ...budgetHandlers,

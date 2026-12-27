@@ -39,6 +39,10 @@ const MESSAGES: Record<string, string> = {
   INVALID_REFERENCE: 'Referência inválida.',
   BUSINESS_RULE: 'Regra de negócio.',
   RATE_LIMITED: 'Muitas tentativas.',
+  WORKSPACE_ARCHIVED: 'Este espaço está arquivado.',
+  LAST_WORKSPACE: 'É o seu único espaço ativo.',
+  ALREADY_MEMBER: 'Essa pessoa já tem acesso.',
+  INVITATION_EMAIL_MISMATCH: 'O convite é para outro e-mail.',
   LAST_OWNER: 'Um espaço compartilhado ficaria sem dono.',
   INTERNAL: 'Erro interno.',
   TIMEOUT: 'Tempo esgotado.',
@@ -86,15 +90,25 @@ export type Access = { user: DbUser; role: Role; ws: string } | { error: Respons
 
 /**
  * Confere token, workspace e papel mínimo, como o backend: sem token `401`, workspace alheio
- * `404 WORKSPACE_NOT_FOUND`, papel insuficiente `403 FORBIDDEN`.
+ * `404 WORKSPACE_NOT_FOUND`, papel insuficiente `403 FORBIDDEN`, escrita em espaço arquivado `409
+ * WORKSPACE_ARCHIVED` (BE-180).
  */
-export function access(request: Request, ws: unknown, minRole: Role = 'viewer'): Access {
+export function access(
+  request: Request,
+  ws: unknown,
+  minRole: Role = 'viewer',
+  { evenArchived = false } = {},
+): Access {
   const user = userFromRequest(request);
   if (!user) return { error: errorResponse(401, 'UNAUTHENTICATED') };
   const member = db.members.find((m) => m.workspace_id === ws && m.user_id === user.id);
   if (!member) return { error: errorResponse(404, 'WORKSPACE_NOT_FOUND') };
   if (ROLE_LEVEL[member.role] < ROLE_LEVEL[minRole]) {
     return { error: errorResponse(403, 'FORBIDDEN') };
+  }
+  const archived = db.workspaces.find((w) => w.id === ws)?.archived_at;
+  if (archived && request.method !== 'GET' && !evenArchived) {
+    return { error: errorResponse(409, 'WORKSPACE_ARCHIVED') };
   }
   return { user, role: member.role, ws: member.workspace_id };
 }

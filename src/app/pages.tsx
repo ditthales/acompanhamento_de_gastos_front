@@ -1,15 +1,20 @@
 import { Anchor, Button, Center, Container, Loader, Stack, Text, Title } from '@mantine/core';
 import { Link, Navigate } from 'react-router';
 import { errorMessage } from '@/api/errors';
+import { useCan } from '@/features/auth/guards';
+import { useDebtsOnly } from '@/features/debts/hooks/useDebts';
 import { useWorkspace } from '@/features/workspace/api';
 import { t } from '@/i18n/pt-BR';
 
 /**
  * `/` (FE-004): abre o ciclo atual. Sem ciclo nenhum → onboarding (`/bem-vindo`, FE-014); com
- * ciclos mas nenhum atual → `/ciclos`.
+ * ciclos mas nenhum atual → `/ciclos`. Quem foi convidado não passa pelo primeiro acesso do espaço de
+ * outra pessoa (FE-142), e quem só vê o que deve vai para a conta (FE-143).
  */
 export function HomeRedirect() {
   const workspace = useWorkspace();
+  const isOwner = useCan('owner');
+  const debtsOnly = useDebtsOnly();
   if (workspace.isError) {
     return (
       <Container size="xs" py="xl">
@@ -22,17 +27,18 @@ export function HomeRedirect() {
       </Container>
     );
   }
-  if (!workspace.data) {
+  if (!workspace.data || debtsOnly === undefined) {
     return (
       <Center mih="100dvh" role="status" aria-live="polite">
         <Loader aria-label={t('app.loading')} />
       </Center>
     );
   }
+  if (debtsOnly) return <Navigate to="/o-que-devo" replace />;
   const { open_cycle_id, cycles_count } = workspace.data;
   if (open_cycle_id)
     return <Navigate to={`/ciclos/${encodeURIComponent(open_cycle_id)}`} replace />;
-  return <Navigate to={cycles_count === 0 ? '/bem-vindo' : '/ciclos'} replace />;
+  return <Navigate to={cycles_count === 0 && isOwner ? '/bem-vindo' : '/ciclos'} replace />;
 }
 
 /** Enquanto o chunk da primeira tela chega (#42): rotas carregadas sob demanda. */

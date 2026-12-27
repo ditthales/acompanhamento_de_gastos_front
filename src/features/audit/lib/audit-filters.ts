@@ -9,6 +9,7 @@ export const AUDIT_TYPES = {
   recorrentes: ['recurring_templates', 'recurring_template_shares'],
   ciclos: ['cycles', 'balance_carryovers'],
   orcamentos: ['budgets', 'budget_closures'],
+  membros: ['workspace_members'],
   reservas: ['goals', 'goal_cycle_plans', 'goal_movements'],
 } as const satisfies Record<string, readonly AuditTable[]>;
 

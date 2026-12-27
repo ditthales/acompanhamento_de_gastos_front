@@ -105,7 +105,9 @@ export type ResetFormValues = z.infer<typeof resetFormSchema>;
 
 /** Aviso que outra tela manda para `/entrar` pelo estado da navegação. */
 export interface SignInNotice {
-  notice: 'password-reset';
+  notice?: 'password-reset';
+  /** E-mail já preenchido: o do convite (FE-142). */
+  email?: string;
 }
 
 /** `PATCH /v1/me` (BE-016). Tudo opcional; as duas senhas vêm juntas. E-mail não muda por aqui. */

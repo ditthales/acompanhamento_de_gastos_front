@@ -8,7 +8,15 @@ import {
   onPendingLogoutChange,
   signOut,
 } from './pending-logout';
-import type { AuthResponse, MeResponse, SessionState, SessionUser, TokenResponse } from './types';
+import type {
+  AuthResponse,
+  MeResponse,
+  MeWorkspace,
+  SessionState,
+  SessionUser,
+  TokenResponse,
+} from './types';
+import { chooseWorkspace, findArchived, keepInTab, rememberWorkspace } from './workspace-choice';
 
 /** Renova este tempo antes do vencimento do access token. */
 export const REFRESH_MARGIN_MS = 60_000;
@@ -33,6 +41,14 @@ const isUnauthorized = (error: unknown) => isApiError(error) && error.status ===
 export interface LogoutOptions {
   /** Sai de todos os dispositivos (`{ "all_sessions": true }`, BE-014). */
   allSessions?: boolean;
+}
+
+/** O que houve com o espaço aberto ao conferir a lista no servidor (FE-140). */
+export interface WorkspacesReloaded {
+  /** `lost`: a pessoa saiu dele. A sessão só muda quando a tela for para o `fallback`. */
+  current: 'kept' | 'archived' | 'lost';
+  /** O espaço para onde ir: o padrão. */
+  fallback: MeWorkspace | null;
 }
 
 export interface SessionStoreOptions {
@@ -178,17 +194,25 @@ export function createSessionStore(options: SessionStoreOptions = {}) {
     return api.get<MeResponse>('/v1/me', { signal: AbortSignal.timeout(SESSION_TIMEOUT_MS) });
   }
 
-  function authenticate(me: MeResponse, user: SessionUser, workspaceId: string | null) {
+  /** O espaço aberto e o papel nele. */
+  const opened = (workspace: MeWorkspace | null) => ({
+    workspaceId: workspace?.id ?? null,
+    role: workspace?.role ?? null,
+    archived: workspace?.archived_at ? (true as const) : undefined,
+  });
+
+  function authenticate(me: MeResponse, user: SessionUser, workspace: MeWorkspace | null) {
     failures = 0;
     // Uma nova tentativa pode ter tomado o lugar do timer da renovação.
     scheduleFromExpiry();
     setState({
       status: 'authenticated',
       user,
-      workspaceId,
-      role: me.workspaces.find((w) => w.id === workspaceId)?.role ?? null,
+      ...opened(workspace),
       workspaces: me.workspaces,
     });
+    // Recarregar esta aba volta ao mesmo espaço, mesmo que outra aba troque o do aparelho.
+    if (workspace) keepInTab(user.id, workspace);
   }
 
   /**
@@ -222,7 +246,9 @@ export function createSessionStore(options: SessionStoreOptions = {}) {
       if (current !== generation) return;
       const { id, email, display_name, locale, timezone, email_verified_at, is_demo } = me;
       const user = { id, email, display_name, locale, timezone, email_verified_at, is_demo };
-      authenticate(me, user, me.default_workspace_id);
+      const workspace = await chooseWorkspace(me);
+      if (current !== generation) return;
+      authenticate(me, user, workspace);
     } catch (error) {
       if (current !== generation) return;
       if (isUnauthorized(error)) return clearLocal(reason);
@@ -324,7 +350,9 @@ export function createSessionStore(options: SessionStoreOptions = {}) {
       try {
         const me = await loadMe();
         if (current !== generation) return;
-        authenticate(me, res.user, res.default_workspace_id);
+        const workspace = await chooseWorkspace(me);
+        if (current !== generation) return;
+        authenticate(me, res.user, workspace);
         channel?.post({ type: 'login' });
       } catch (error) {
         if (current === generation) clearLocal();
@@ -339,6 +367,31 @@ export function createSessionStore(options: SessionStoreOptions = {}) {
     updateUser: (user: SessionUser): void => {
       if (state.status !== 'authenticated') return;
       setState({ ...state, user });
+    },
+
+    /** Abre outro espaço nesta aba (FE-140). Quem chama é `/trocar-espaco`, com o app desmontado. */
+    switchWorkspace: (workspace: MeWorkspace): void => {
+      if (state.status !== 'authenticated' || !state.user) return;
+      rememberWorkspace(state.user.id, workspace);
+      setState({ ...state, ...opened(workspace) });
+    },
+
+    /**
+     * Confere no servidor os espaços, os papéis e se o aberto ainda é da pessoa (FE-140). Usado depois
+     * de criar, arquivar, restaurar e mudar papel, e quando a API diz que o espaço não existe.
+     */
+    reloadWorkspaces: async (): Promise<WorkspacesReloaded> => {
+      const current = generation;
+      const me = await loadMe();
+      const id = state.workspaceId;
+      const active = me.workspaces.find((w) => w.id === id) ?? null;
+      const workspace = active ?? (id ? await findArchived(id) : null);
+      const fallback =
+        me.workspaces.find((w) => w.id === me.default_workspace_id) ?? me.workspaces[0] ?? null;
+      if (current === generation && state.workspaceId === id) {
+        setState({ ...state, workspaces: me.workspaces, ...(workspace && opened(workspace)) });
+      }
+      return { current: active ? 'kept' : workspace ? 'archived' : 'lost', fallback };
     },
 
     /**

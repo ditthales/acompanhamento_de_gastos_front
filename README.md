@@ -133,7 +133,7 @@ workspaces, pessoas, contas, categorias, regras de divisão, ciclos (com resumo,
 por categoria e faturas), lançamentos, parcelamentos (com projeção e saldo por credor),
 recorrentes, acertos e saldos (extrato da pessoa e saldos do ciclo), orçamentos, reservas, comparação de
 ciclos, agentes de IA (acessos e autorização), histórico de alterações e o corpo de erro com o catálogo de códigos (`openapi.json` do
-fim do M12 do backend). Nenhuma resposta da API tem tipo escrito à mão
+fim do M13 do backend). Nenhuma resposta da API tem tipo escrito à mão
 (#43); as listas também usam o schema gerado (`AccountList`, `PersonList`…).
 
 ## Estrutura
@@ -161,6 +161,21 @@ Alias `@/` aponta para `src/`.
   Mantine usa nos exemplos. Importação nomeada por ícone (`import { IconPlus } from
 '@tabler/icons-react'`): o pacote é `sideEffects: false` e o build leva só os ícones usados.
   Ícone decorativo leva `aria-hidden="true"`; o nome acessível fica no botão (`aria-label`).
+- **Mais de um espaço (FE-140).** O espaço aberto é da aba (`sessionStorage`); o último escolhido no
+  aparelho (`localStorage`) vale para abas novas e, sem ele, o padrão da pessoa. Trocar passa por
+  `/trocar-espaco/:id?next=`, fora do `Layout`, e o `Layout` tem `key` pelo espaço: nada do anterior fica
+  na tela. Preferência que depende do espaço leva o id dele na chave. Num espaço arquivado, `useCan` só
+  deixa ler; `evenArchived` é para o que o dono continua consultando. Formulário fora de diálogo chama
+  `useUnsavedForm(isDirty)`, para a troca perguntar antes de perder o digitado.
+- **Convite (FE-142).** `/convite` fica fora dos dois guardas: a sessão começa ou acaba com a tela aberta.
+  O código sai da URL e fica no `sessionStorage` da aba até ser aceito, o único segredo que vai para lá.
+- **D-039 · Quem só vê o que deve tem um app reduzido (FE-143).** O cadastro cria um espaço próprio para
+  toda pessoa. Enquanto ele está vazio (sem conta, pessoa nem ciclo) e ela tem conta com alguém, o app é só
+  `/o-que-devo` e as configurações dela, na moldura `DebtsOnlyLayout`; os outros endereços levam para lá.
+  "Organizar meus gastos" abre o primeiro acesso, e o app inteiro aparece quando ela cadastra a primeira
+  coisa. Nada fica gravado: `useDebtsOnly()` decide pelos dados. Quem usa o app para si vê "O que devo" no menu.
+- **De quem são os números (FE-143).** "Eu" é uma pessoa só por espaço, quem o criou. Os outros membros veem
+  um aviso, uma vez, dizendo de quem são "você" e "minha parte" (`PointOfViewNote`).
 - **Componentes base** (`src/components/`, FE-006), um arquivo por componente:
   - `MoneyInput`: guarda o texto livre, lê com `evalMoneyExpression` e entrega centavos ou `null`
     (`value`/`onChange`, pronto para o `Controller` do React Hook Form). `compactPreview` só mostra o

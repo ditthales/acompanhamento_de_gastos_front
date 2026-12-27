@@ -5,6 +5,7 @@ import { useForm, type FieldErrors } from 'react-hook-form';
 import { errorMessage, isApiError } from '@/api/errors';
 import { toast } from '@/components/Toast';
 import { t } from '@/i18n/pt-BR';
+import { useUnsavedForm } from '@/lib/unsaved';
 import { useUpdateMe } from '../hooks/useUpdateMe';
 import { changePasswordSchema, type ChangePasswordValues } from '../schemas';
 
@@ -28,11 +29,13 @@ export function ChangePasswordForm() {
     reset,
     setError,
     setFocus,
-    formState: { errors },
+    formState: { errors, isDirty },
   } = useForm<ChangePasswordValues>({
     resolver: zodResolver(changePasswordSchema),
     defaultValues: { current_password: '', new_password: '', confirm: '' },
   });
+
+  useUnsavedForm(isDirty);
 
   const onSubmit = handleSubmit(async ({ current_password, new_password }) => {
     setFormError(null);

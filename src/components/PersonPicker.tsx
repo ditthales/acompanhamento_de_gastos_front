@@ -11,6 +11,8 @@ export interface PersonPickerProps extends Omit<SelectProps, 'data' | 'value' | 
   excludeSelf?: boolean;
   /** Só oferece esta pessoa (e a que já está escolhida): a divisão do que ela pagou (FE-081). */
   onlyId?: string;
+  /** Não oferece estas pessoas: as que já estão ligadas a uma conta (FE-141). */
+  excludeIds?: readonly string[];
 }
 
 /** Pessoas ativas (BE-023). "Eu" aparece como "Ana (eu)", ou some com `excludeSelf`. */
@@ -19,6 +21,7 @@ export function PersonPicker({
   onChange,
   excludeSelf = false,
   onlyId,
+  excludeIds,
   label = t('components.personPicker.label'),
   placeholder = t('components.personPicker.placeholder'),
   error,
@@ -31,9 +34,10 @@ export function PersonPicker({
         (p) =>
           p.archived_at === null &&
           !(excludeSelf && p.is_self) &&
+          !excludeIds?.includes(p.id) &&
           (onlyId === undefined || p.id === onlyId || p.id === value),
       ),
-    [query.data, excludeSelf, onlyId, value],
+    [query.data, excludeSelf, onlyId, excludeIds, value],
   );
   const data = people.map((p) => ({
     value: p.id,

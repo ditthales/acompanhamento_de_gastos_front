@@ -60,8 +60,14 @@ export const mockMe: MeResponse = {
   email_verified_at: '2026-12-01T12:00:00Z',
   is_demo: false,
   workspaces: [
-    { id: SEED_WS, name: 'Minhas finanças', currency: 'BRL', role: 'owner' },
-    { id: SHARED_WS, name: 'Finanças da família', currency: 'BRL', role: 'viewer' },
+    { id: SEED_WS, name: 'Minhas finanças', currency: 'BRL', role: 'owner', archived_at: null },
+    {
+      id: SHARED_WS,
+      name: 'Finanças da família',
+      currency: 'BRL',
+      role: 'viewer',
+      archived_at: null,
+    },
   ],
   default_workspace_id: SEED_WS,
 };
@@ -610,6 +616,53 @@ export function seedHistory(db: Db): void {
 
 const DAY_MS = 86_400_000;
 const daysFromNow = (days: number) => new Date(Date.now() + days * DAY_MS).toISOString();
+
+/** Bia lança no espaço da Ana, a Mãe só vê o que deve, e há dois convites sem resposta (FE-141). */
+export function seedMembers(db: Db): void {
+  const bia = mockId('user', 2);
+  const maria = mockId('user', 3);
+  db.users.push({
+    ...db.users[0]!,
+    id: maria,
+    display_name: 'Maria',
+    email: 'maria@exemplo.com',
+  });
+  db.members.push({
+    workspace_id: SEED_WS,
+    user_id: bia,
+    role: 'editor',
+    joined_at: '2026-12-10T12:00:00Z',
+  });
+  db.personLinks.push(
+    { person_id: SEED.people.partner, user_id: bia },
+    { person_id: SEED.people.mother, user_id: maria },
+  );
+  const invitation = {
+    workspace_id: SEED_WS,
+    person_id: null,
+    invited_by: SEED.user,
+    access: 'viewer' as const,
+  };
+  db.invitations.push(
+    {
+      ...invitation,
+      id: mockId('invitation', 1),
+      email: 'caio@exemplo.com',
+      created_at: daysFromNow(-2),
+      expires_at: daysFromNow(5),
+      token: 'convite-do-caio',
+    },
+    {
+      ...invitation,
+      id: mockId('invitation', 2),
+      email: 'duda@exemplo.com',
+      access: 'editor',
+      created_at: daysFromNow(-9),
+      expires_at: daysFromNow(-2),
+      token: 'convite-da-duda',
+    },
+  );
+}
 
 /**
  * Acessos de agentes (FE-122): um autorizado por OAuth e em uso, um token vencendo que nunca foi usado

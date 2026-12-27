@@ -15,6 +15,7 @@ import { apiUrl, created, errorResponse, noContent, now, parseBody, tokenFor } f
 export function toSessionUser(user: DbUser): SessionUser {
   const copy: Partial<DbUser> = { ...user };
   delete copy.password;
+  delete copy.default_workspace_id;
   return copy as SessionUser;
 }
 
@@ -51,7 +52,12 @@ export const authHandlers: RequestHandler[] = [
     const { mode, invites } = db.registration;
     const code = body.data.invite_code ?? '';
     const invitedEmail = invites[code];
-    const invited = invitedEmail !== undefined && (invitedEmail ?? email) === email;
+    // O convite para um espaço também autoriza o cadastro do e-mail dele, sem ser gasto (BE-182).
+    const toWorkspace = db.invitations.some(
+      (i) => i.token === code && i.email === email && !i.accepted_by && i.expires_at > now(),
+    );
+    const invited =
+      toWorkspace || (invitedEmail !== undefined && (invitedEmail ?? email) === email);
     if (mode === 'closed' || (mode === 'invite' && !invited)) {
       return errorResponse(403, 'REGISTRATION_NOT_ALLOWED');
     }

@@ -14,6 +14,7 @@ export const ptBR = {
     transactions: 'Lançamentos',
     installments: 'Prestações',
     people: 'Pessoas',
+    debts: 'O que devo',
     goals: 'Reservas',
     cycles: 'Ciclos',
     compare: 'Comparar',
@@ -26,6 +27,274 @@ export const ptBR = {
     label: 'Conta de {name}',
     settings: 'Configurações',
     signOut: 'Sair',
+  },
+  /** Mais de um espaço (FE-140). */
+  workspaces: {
+    /** Botão do cabeçalho. */
+    switcher: 'Espaço {name}. Trocar de espaço',
+    list: 'Seus espaços',
+    create: 'Criar espaço',
+    manage: 'Gerenciar espaços',
+    readOnly: 'Só leitura',
+    archived: 'Arquivado',
+    notFound: 'Você não tem acesso a este espaço.',
+    unsaved: {
+      title: 'Trocar de espaço sem salvar?',
+      message: 'O que você preencheu nesta tela ainda não foi salvo e se perde na troca.',
+      confirm: 'Trocar sem salvar',
+      cancel: 'Continuar aqui',
+    },
+    lost: {
+      title: 'Espaço indisponível',
+      message: 'Você não tem mais acesso a {name}. Abrimos {fallback}.',
+      unnamed: 'este espaço',
+    },
+    /** Para quem não é a pessoa "eu" do espaço (BE-183, FE-143). */
+    pointOfView: {
+      label: 'De quem são os números',
+      body: 'Os números deste espaço são do ponto de vista de {name}: “você” e “minha parte” querem dizer {name}.',
+      ok: 'Entendi',
+    },
+    archivedBanner: {
+      title: 'Espaço arquivado',
+      owner: 'Dá para consultar tudo, mas não para lançar nem mudar.',
+      member: 'Dá para consultar tudo, mas não para lançar nem mudar. Só o dono pode restaurar.',
+      restore: 'Restaurar espaço',
+      restored: '{name} foi restaurado.',
+    },
+    elsewhere: {
+      title: 'Este ciclo é de outro espaço',
+      message: 'O ciclo {cycle} está em {name}. Você está em {current}.',
+      open: 'Abrir em {name}',
+    },
+    settings: {
+      title: 'Seus espaços',
+      description:
+        'Separe finanças que não se misturam, como as da casa e as de uma viagem. Cada espaço tem suas contas, ciclos e pessoas.',
+      loadError: 'Não foi possível carregar os seus espaços.',
+      current: 'Aberto agora',
+      default: 'Padrão',
+      open: 'Abrir',
+      openNamed: 'Abrir {name}',
+      more: 'Mais opções de {name}',
+      makeDefault: 'Usar como padrão',
+      madeDefault: '{name} abre primeiro nos aparelhos novos.',
+      archive: 'Arquivar',
+      restore: 'Restaurar',
+      restoreNamed: 'Restaurar {name}',
+      archiveTitle: 'Arquivar {name}?',
+      archiveMessage:
+        'O espaço sai da lista e vira só leitura para todos que participam dele. Os agentes de IA ligados a ele perdem o acesso. Nada é apagado, e você pode restaurar depois.',
+      archivedToast: '{name} foi arquivado.',
+      archivedAndMoved: '{name} foi arquivado. Você está em {fallback}.',
+    },
+    form: {
+      title: 'Criar espaço',
+      name: 'Nome do espaço',
+      placeholder: 'Ex.: Viagem de julho',
+      hint: 'Começa vazio, só com as categorias de sempre. Nada dos outros espaços passa para ele.',
+      submit: 'Criar espaço',
+      created: '{name} foi criado.',
+    },
+  },
+  /** `/configuracoes/membros` (FE-141). */
+  members: {
+    title: 'Membros',
+    settingsDescription: 'Convide alguém para este espaço e escolha o que a pessoa vê.',
+    settingsLink: 'Ver membros e convites',
+    back: 'Configurações',
+    intro: 'Quem tem acesso a {name} e o que cada um vê.',
+    loadError: 'Não foi possível carregar os membros.',
+    list: 'Com acesso',
+    you: '{name} (você)',
+    since: 'Desde {date}',
+    linked: 'É {person} no cadastro',
+    guestLinked: 'Vê só o que {person} deve',
+    accessOf: 'Acesso de {name}',
+    lastOwner:
+      'Você é o único dono. Para sair ou mudar o seu acesso, torne outra pessoa dona primeiro.',
+    /** O que cada um vê, com as palavras do convite. */
+    access: { owner: 'Dono', editor: 'Ver e lançar', viewer: 'Só ver', person: 'Só o que deve' },
+    roleChanged: 'Acesso de {name}: {role}.',
+    makeOwner: {
+      title: 'Dar a {name} o acesso de dono?',
+      message:
+        '{name} vai poder convidar e remover pessoas, mudar o seu acesso e arquivar o espaço.',
+      confirm: 'Dar acesso de dono',
+    },
+    demoteSelf: {
+      title: 'Deixar de ser dono?',
+      message:
+        'Você não vai mais convidar nem remover pessoas, e os convites que mandou são cancelados. Só outro dono pode devolver esse acesso.',
+      confirm: 'Deixar de ser dono',
+    },
+    remove: {
+      action: 'Remover',
+      label: 'Remover {name}',
+      title: 'Remover {name}?',
+      member:
+        '{name} deixa de ver este espaço na hora, e os agentes de IA que conectou perdem o acesso. O que lançou continua aqui.',
+      guest: '{name} deixa de ver o que deve. O cadastro e os lançamentos continuam aqui.',
+      done: '{name} não tem mais acesso.',
+    },
+    leave: {
+      action: 'Sair do espaço',
+      title: 'Sair de {name}?',
+      message:
+        'Você deixa de ver este espaço na hora. O que você lançou continua nele. Para voltar, só com outro convite.',
+      done: 'Você saiu de {name}.',
+    },
+    invitations: {
+      title: 'Convites sem resposta',
+      loadError: 'Não foi possível carregar os convites.',
+      until: 'Vale até {date}',
+      expired: 'Venceu em {date}',
+      forPerson: 'É {person} no cadastro',
+      resend: 'Reenviar',
+      resendLabel: 'Reenviar o convite de {email}',
+      resent: 'Convite reenviado para {email}. O link anterior não vale mais.',
+      cancel: 'Cancelar convite',
+      cancelLabel: 'Cancelar o convite de {email}',
+      cancelTitle: 'Cancelar o convite de {email}?',
+      cancelMessage: 'O link que a pessoa recebeu deixa de funcionar.',
+      keep: 'Manter convite',
+      cancelled: 'Convite cancelado.',
+    },
+    invite: {
+      action: 'Convidar alguém',
+      title: 'Convidar para {name}',
+      email: 'E-mail',
+      emailHint: 'A pessoa precisa entrar no app com este e-mail.',
+      access: 'O que a pessoa vai poder fazer?',
+      options: {
+        editor: 'Vê todos os gastos, saldos e reservas, e pode lançar, mudar e excluir.',
+        viewer: 'Vê todos os gastos, saldos e reservas, sem mudar nada.',
+        person: 'Vê apenas a parte dela nas compras e o que já pagou. Nada mais do espaço aparece.',
+      },
+      person: 'Quem é no cadastro?',
+      personRequired: 'Escolha de quem são as contas que a pessoa vai ver.',
+      personHint: 'O que ela vai ver é a conta desta pessoa.',
+      personOptional: 'Quem é no cadastro? (opcional)',
+      personOptionalHint: 'Se vocês dividem gastos, ela também acompanha o que deve.',
+      personPlaceholder: 'Escolha uma pessoa',
+      noPeople: 'Ainda não há outra pessoa no cadastro.',
+      addPerson: 'Cadastrar em Pessoas',
+      someone: 'A pessoa',
+      summary: {
+        editor: '{who} vai ver tudo em {workspace} e poder lançar, mudar e excluir.',
+        viewer: '{who} vai ver tudo em {workspace}, sem poder mudar nada.',
+        person: '{who} vai ver só o que {person} deve a você.',
+      },
+      submit: 'Enviar convite',
+      sent: 'Convite enviado para {email}. Vale por 7 dias.',
+      unverified: 'Para convidar alguém, confirme antes o seu e-mail. O link foi para {email}.',
+    },
+  },
+  /** `/o-que-devo` (FE-143): lido por quem deve. {owner} é com quem é a conta. */
+  debts: {
+    title: 'O que devo',
+    with: 'Sua conta com {owner}',
+    workspace: 'Espaço “{workspace}”',
+    backTo: 'Voltar para o que devo',
+    total: {
+      iOwe: 'Você deve',
+      // Espaço que não quebra: "a" sozinho no fim da linha confunde.
+      to: 'a\u00a0{owner}',
+      owesMe: '{owner} te deve',
+      settled: 'Tudo em dia',
+    },
+    readOnly: 'Só {owner} registra pagamentos. Se você pagou e não aparece aqui, avise.',
+    loadError: 'Não foi possível carregar a sua conta.',
+    cyclesLabel: 'Sua conta por ciclo',
+    inCycle: '{amount} em {cycle}',
+    cycle: {
+      owed: 'Sua parte',
+      paid: 'Você pagou',
+      i_owe: 'Você deve',
+      owes_me: '{owner} te deve',
+      settled: 'Em dia',
+      transferred: 'Saldo',
+      error: 'Não foi possível carregar os itens do ciclo.',
+    },
+    items: {
+      iPay: 'Você paga a {owner}',
+      theyPay: '{owner} paga a você',
+      payments: 'Pagamentos',
+      total: 'Total',
+      share: 'Sua parte, {date}',
+      paidByMe: 'Parte de quem dividiu com você, {date}',
+      paidOn: 'Já pago, {date}',
+      iPaid: 'Você pagou a {owner}',
+      theyPaid: '{owner} pagou a você',
+      installment: '{number} de {total}',
+    },
+    lines: {
+      title: 'Como chega nesse valor',
+      carried_in: 'Veio de {cycle}',
+      owed: 'Sua parte neste ciclo',
+      owedToMe: 'Parte de {owner} no que você pagou',
+      paid: 'Você já pagou',
+      received: '{owner} já pagou a você',
+      carried_out: 'Passou para {cycle}',
+      i_owe: 'Você deve a {owner}',
+      owes_me: '{owner} te deve',
+      settled: 'Tudo em dia',
+    },
+    emptyCycles: {
+      title: 'Nada dividido ainda',
+      body: 'Quando {owner} lançar algo com a sua parte, aparece aqui.',
+    },
+    none: {
+      title: 'Nenhuma conta para mostrar',
+      body: 'Quem convidou você pode ter tirado o acesso ou arquivado o espaço. Se for engano, peça outro convite.',
+      home: 'Ir para o início',
+    },
+    /** O espaço próprio, escondido enquanto está vazio (D-039). */
+    start: {
+      title: 'Quer organizar os seus gastos também?',
+      body: 'Você já tem um espaço só seu, vazio. Ninguém mais o vê.',
+      action: 'Organizar meus gastos',
+    },
+  },
+  /** `/convite` (FE-142): a primeira tela do app que a pessoa convidada vê. */
+  acceptInvite: {
+    loading: 'Abrindo o convite…',
+    accepting: 'Aceitando o convite…',
+    title: '{inviter} convidou você',
+    /** Só para quem não entrou: pode nunca ter ouvido falar do app. */
+    about: 'O Tudo Acertado organiza os gastos do mês e as contas entre pessoas.',
+    access: {
+      editor:
+        'Você vai ver os gastos, os saldos e as reservas do espaço “{workspace}”, e poder lançar, mudar e excluir.',
+      viewer:
+        'Você vai ver os gastos, os saldos e as reservas do espaço “{workspace}”, sem mudar nada.',
+      person:
+        'Você vai ver a sua parte nas compras, o que já pagou e quanto falta. O resto do espaço “{workspace}” não aparece para você.',
+    },
+    until: 'O convite é para {email} e vale até {date}.',
+    accept: 'Aceitar convite',
+    later: 'Agora não',
+    signIn: 'Entrar para aceitar',
+    hasAccount: 'Você já tem conta com este e-mail.',
+    signUpTitle: 'Crie sua conta para aceitar',
+    done: 'Pronto. O espaço “{workspace}” já está na sua conta.',
+    donePerson: 'Pronto. Aqui está a sua parte.',
+    mismatch: {
+      title: 'Este convite é para outro e-mail',
+      body: 'Você entrou como {current}, e o convite é para {email}. Para aceitar, saia e entre com esse e-mail.',
+      signOut: 'Sair desta conta',
+    },
+    invalid: {
+      title: 'Este convite não vale mais',
+      body: 'Ele venceu, foi cancelado ou já foi usado. Peça outro a quem convidou você.',
+      signIn: 'Já aceitei. Entrar',
+    },
+    missing: {
+      title: 'Abra o link do convite',
+      body: 'Esta tela só funciona pelo link do e-mail. Se ele se perdeu, peça outro a quem convidou você.',
+    },
+    error: 'Não deu para abrir o convite',
+    open: 'Abrir o app',
   },
   /** Conta de demonstração (FE-148). */
   demo: {
@@ -208,6 +477,7 @@ export const ptBR = {
       recorrentes: 'Itens recorrentes',
       ciclos: 'Ciclos',
       orcamentos: 'Orçamentos',
+      membros: 'Membros',
       reservas: 'Reservas',
     },
     /** No lugar do nome que o app não achou. */
@@ -225,6 +495,7 @@ export const ptBR = {
       description: 'Descrição',
       name: 'Nome',
       label: 'Nome',
+      role: 'Acesso',
       type: 'Tipo',
       status: 'Situação',
       amount_cents: 'Valor',
@@ -332,6 +603,10 @@ export const ptBR = {
       depositDeleted: 'excluiu um aporte da reserva {name}',
       withdrawalDeleted: 'excluiu uma retirada da reserva {name}',
       movementEdited: 'mudou um movimento da reserva {name}',
+      memberJoined: 'entrou no espaço',
+      memberRoleEdited: 'mudou o acesso de {name}',
+      memberLeft: 'saiu do espaço',
+      memberRemoved: 'tirou {name} do espaço',
     },
     /** O que mais mudou junto: "Thales fechou nov-26 (3 transferências)". */
     counts: {
@@ -348,6 +623,7 @@ export const ptBR = {
       goals: { one: '1 reserva', other: '{count} reservas' },
       goal_cycle_plans: { one: '1 aporte planejado', other: '{count} aportes planejados' },
       goal_movements: { one: '1 movimento de reserva', other: '{count} movimentos de reserva' },
+      workspace_members: { one: '1 membro', other: '{count} membros' },
       unknown: { one: '1 outra alteração', other: '{count} outras alterações' },
     },
   },
@@ -387,7 +663,7 @@ export const ptBR = {
     workspace: {
       title: 'Espaço',
       description:
-        'O espaço guarda suas contas, ciclos e lançamentos. Hoje cada pessoa tem um; o nome vai servir para reconhecê-lo quando der para compartilhar.',
+        'O espaço guarda contas, ciclos e lançamentos, separados dos outros espaços. O nome aparece no topo da tela de quem tem mais de um.',
       name: 'Nome do espaço',
       currency: 'Moeda',
       currencyValue: 'Real brasileiro (BRL)',
@@ -395,11 +671,13 @@ export const ptBR = {
       save: 'Salvar nome',
       saved: 'Nome do espaço salvo.',
       loadError: 'Não foi possível carregar o espaço.',
-      yourRole: 'Seu papel aqui:',
-      roles: { owner: 'Dono', editor: 'Editor', viewer: 'Leitor' },
+      yourRole: 'Seu acesso aqui:',
+      /** As mesmas palavras do convite (FE-141). */
+      roles: { owner: 'Dono', editor: 'Ver e lançar', viewer: 'Só ver' },
       ownerOnly: 'Só o dono do espaço pode mudar o nome.',
       forbidden:
         'Você não tem mais permissão para mudar o nome deste espaço. Só o dono pode fazer isso.',
+      archivedName: 'Restaure o espaço para mudar o nome.',
     },
     sessions: {
       title: 'Sessões',
@@ -1814,6 +2092,7 @@ export const ptBR = {
       empty: {
         title: 'Nenhum ciclo ainda',
         body: 'Crie o primeiro ciclo para começar a lançar gastos e receitas, ou continue a configuração guiada, com contas, pessoas e recorrentes.',
+        readOnly: 'Quando alguém criar um ciclo neste espaço, ele aparece aqui.',
         guided: 'Continuar a configuração',
       },
       outsideRange: {
@@ -2487,6 +2766,7 @@ export const ptBR = {
       subtitle: 'Seu espaço já vem com as categorias padrão.',
       name: 'Nome',
       email: 'E-mail',
+      fixedEmail: 'O do convite. Você vai entrar com ele.',
       password: 'Senha',
       passwordHint: 'De 10 a 128 caracteres.',
       confirm: 'Confirmar senha',
@@ -2577,6 +2857,11 @@ export const ptBR = {
   apiErrors: {
     codes: {
       INVALID_TOKEN: 'Este link não vale mais. Peça outro.',
+      WORKSPACE_NOT_FOUND: 'Você não tem mais acesso a este espaço.',
+      WORKSPACE_ARCHIVED: 'Este espaço está arquivado. Restaure para mudar algo nele.',
+      LAST_WORKSPACE: 'Este é o seu único espaço ativo. Crie outro antes de arquivar este.',
+      ALREADY_MEMBER: 'Esta pessoa já tem esse acesso.',
+      LAST_OWNER: 'O espaço ficaria sem dono. Torne outra pessoa dona antes.',
       DEMO_ACCOUNT: 'Isso não está disponível na conta de demonstração.',
       REGISTRATION_NOT_ALLOWED: 'O cadastro é só por convite, e este não vale.',
       CYCLE_CLOSED: 'Este ciclo está fechado. Reabra o ciclo para editar.',
@@ -2592,6 +2877,11 @@ export const ptBR = {
     },
     /** Motivos de `422 BUSINESS_RULE` (`details[0].issue`). Cada tela pode acrescentar os seus. */
     issues: {
+      email_not_verified: 'Confirme o seu e-mail para convidar alguém.',
+      too_many_invitations: 'Há 20 convites sem resposta. Cancele um para mandar outro.',
+      self_person: 'Escolha outra pessoa: esta é você.',
+      person_already_linked: 'Esta pessoa do cadastro já está ligada a outra conta.',
+      too_many_workspaces: 'Você já tem 10 espaços ativos. Arquive um para criar outro.',
       paid_by_requires_expense: 'Só uma despesa pode ser paga por outra pessoa.',
       paid_by_with_account: 'O que outra pessoa pagou não sai de uma conta sua.',
       paid_by_with_recurring: 'Um item recorrente não pode ser pago por outra pessoa.',

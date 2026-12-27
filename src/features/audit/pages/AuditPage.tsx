@@ -7,6 +7,7 @@ import { keys } from '@/api/keys';
 import { EmptyState } from '@/components/EmptyState';
 import { useCan } from '@/features/auth/guards';
 import { useSession } from '@/features/auth/session';
+import { useMembers } from '@/features/members/api';
 import { t } from '@/i18n/pt-BR';
 import { todayIn } from '@/lib/dates';
 import { useAuditLog, useRegisterNames } from '../api';
@@ -29,7 +30,7 @@ import type { AuditLog } from '../types';
  * de antes. Só o dono do espaço vê, e só para consulta. Com `?row_id=`, o de um item.
  */
 export function AuditPage() {
-  if (useCan('owner')) return <OwnerPage />;
+  if (useCan('owner', { evenArchived: true })) return <OwnerPage />;
   return (
     <Page title={t('audit.title')}>
       <Text>{t('audit.forbidden')}</Text>
@@ -55,14 +56,17 @@ function Page({ title, children }: { title: string; children: React.ReactNode })
 }
 
 /**
- * Quem já apareceu em alguma página do histórico, com quem está usando na frente. Vem do cache, e não só
- * da lista na tela: filtrar por uma pessoa não pode tirar as outras das opções.
+ * Quem está usando, os outros membros (FE-141) e quem já apareceu em alguma página do histórico, mesmo que
+ * tenha saído. Vem do cache, e não só da lista na tela: filtrar por uma pessoa não pode tirar as outras das
+ * opções.
  */
 function useKnownUsers() {
   const { user, workspaceId } = useSession();
   const qc = useQueryClient();
+  const members = useMembers().data?.items ?? [];
   const users = new Map<string, string>();
   if (user) users.set(user.id, user.display_name);
+  for (const member of members) users.set(member.user_id, member.name);
   for (const [, data] of qc.getQueriesData<InfiniteData<AuditLog>>({
     queryKey: keys.auditLog(workspaceId ?? '', {}).slice(0, 3),
   })) {

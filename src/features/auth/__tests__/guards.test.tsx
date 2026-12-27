@@ -128,9 +128,7 @@ describe('Can / useCan', () => {
     setup('/');
     await screen.findByRole('heading', { name: 'Início' });
 
-    await act(() =>
-      store.login({ ...mockAuthResponse, default_workspace_id: mockMe.workspaces[1]!.id }),
-    );
+    act(() => store.switchWorkspace(mockMe.workspaces[1]!));
 
     expect(store.getState().role).toBe('viewer');
     expect(screen.queryByRole('button', { name: 'Novo lançamento' })).not.toBeInTheDocument();
