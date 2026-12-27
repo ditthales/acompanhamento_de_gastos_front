@@ -17,6 +17,7 @@
     "test": "vitest",
     "test:watch": "vitest --watch",
     "e2e": "playwright test",
+    "pwa:assets": "node scripts/pwa-assets.ts",
     "api:types": "openapi-typescript openapi.json -o src/api/types.ts && prettier --write src/api/types.ts"
   },
   "dependencies": {
