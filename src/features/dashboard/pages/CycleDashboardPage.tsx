@@ -7,6 +7,7 @@ import { t } from '@/i18n/pt-BR';
 import { formatDate } from '@/lib/dates';
 import { CategoryCharts } from '../components/CategoryCharts';
 import { Checklist } from '../components/Checklist';
+import { DueNotice } from '../components/DueNotice';
 import { InstallInvite } from '../components/InstallInvite';
 import { PeopleReceivables } from '../components/PeopleReceivables';
 import { SummaryCards } from '../components/SummaryCards';
@@ -37,6 +38,7 @@ export function CycleDashboardPage() {
       </Stack>
 
       <WaitingNotice to={`/ciclos/${encodeURIComponent(cycleId)}/lancamentos`} />
+      <DueNotice cycleId={cycleId} />
 
       <section aria-labelledby="summary-title">
         <Title order={2} size="h4" id="summary-title" mb="sm">

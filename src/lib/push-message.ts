@@ -26,6 +26,17 @@ export function ownUrl(value: unknown, origin: string): string {
   return `${origin}/`;
 }
 
+/** O número do ícone que vem com o lembrete, como texto e na raiz (BE-202). `null` se não vier. */
+export function readBadge(payload: string | undefined): number | null {
+  try {
+    const message = JSON.parse(payload ?? '') as { app_badge?: unknown } | null;
+    const badge = message?.app_badge;
+    return typeof badge === 'string' && /^\d{1,6}$/.test(badge) ? Number(badge) : null;
+  } catch {
+    return null;
+  }
+}
+
 export function readPush(payload: string | undefined, origin: string): ShownNotification {
   let notification: Record<string, unknown> = {};
   try {

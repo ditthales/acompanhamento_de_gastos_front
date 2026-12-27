@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isOpenMessage, ownUrl, readPush } from '../push-message';
+import { isOpenMessage, ownUrl, readBadge, readPush } from '../push-message';
 
 const ORIGIN = 'https://app.tudoacertado.com.br';
 
@@ -58,5 +58,18 @@ describe('Notificação recebida (FE-158)', () => {
     for (const other of [null, 'OPEN_URL', { type: 'OPEN_URL' }, { type: 'x', url: '/x' }]) {
       expect(isOpenMessage(other)).toBe(false);
     }
+  });
+});
+
+describe('O número que vem com o lembrete (FE-159)', () => {
+  it.each([
+    ['{"app_badge":"3"}', 3],
+    ['{"app_badge":"0"}', 0],
+    ['{"app_badge":"muitos"}', null],
+    ['{"notification":{}}', null],
+    ['não é JSON', null],
+    [undefined, null],
+  ])('%s', (payload, expected) => {
+    expect(readBadge(payload)).toBe(expected);
   });
 });

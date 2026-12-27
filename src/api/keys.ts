@@ -35,6 +35,11 @@ export const keys = {
   statements: (ws: string, id: string) => ['ws', ws, 'cycles', id, 'statements'] as const,
   /** Gasto contra limite no ciclo (BE-122). Abaixo de `cycle`: o `invalidateCycle` já alcança. */
   cycleBudgets: (ws: string, id: string) => ['ws', ws, 'cycles', id, 'budgets'] as const,
+  /**
+   * O que vence, de todos os ciclos não fechados (BE-202). O `invalidateCycle` alcança pela posição do nome,
+   * porque pagar em um ciclo muda a conta inteira.
+   */
+  dueItems: (ws: string) => ['ws', ws, 'cycles', 'all', 'due-items'] as const,
   /** Vários ciclos lado a lado (BE-161). O `invalidateCycle` alcança pela posição do nome. */
   comparison: (ws: string, p: object) => ['ws', ws, 'cycles', 'reports', 'comparison', p] as const,
   budgetsAll: (ws: string) => ['ws', ws, 'budgets'] as const,
@@ -86,6 +91,7 @@ const CARRIED_VIEWS: unknown[] = [
   'statements',
   'people-balances',
   'comparison',
+  'due-items',
 ];
 
 /**

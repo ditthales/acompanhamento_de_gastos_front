@@ -1,5 +1,5 @@
 import { Button, Group, Skeleton, Stack, Switch, Text, Title } from '@mantine/core';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { errorMessage } from '@/api/errors';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
@@ -24,6 +24,7 @@ import {
   type SettleableItem,
   type StatementItem,
 } from '../hooks/useChecklist';
+import { useDueItems } from '../hooks/useDueItems';
 import { useSettleToggle } from '../hooks/useSettleToggle';
 import classes from './Checklist.module.css';
 import { AdjustAmountDialog } from './AdjustAmountDialog';
@@ -34,6 +35,9 @@ import { SettleAmountDialog } from './SettleAmountDialog';
 
 /** `?pendentes=1` liga o filtro "Só pendentes" (fica na URL, para voltar com ele). */
 const PENDING_PARAM = 'pendentes';
+
+/** `?vencidas=1` deixa só o que venceu ou vence hoje: o que o número no ícone conta (FE-159). */
+const DUE_PARAM = 'vencidas';
 
 const pendingTotal = (items: Item[]) => items.reduce((sum, i) => sum + i.pending_cents, 0);
 
@@ -48,6 +52,7 @@ const pendingTotal = (items: Item[]) => items.reduce((sum, i) => sum + i.pending
  * O saldo no banco abre a coluna de receitas (`BankBalance`, FE-161).
  * As reservas e os orçamentos têm a própria linha (`GoalChecklistItem`, FE-094, e
  * `BudgetChecklistItem`, FE-126).
+ * `?vencidas=1` mostra só o que o servidor conta como de hoje ou atrasado (`DueNotice`, FE-159).
  * Ciclo fechado ou `viewer`: caixas desabilitadas.
  */
 export function Checklist({
@@ -61,7 +66,14 @@ export function Checklist({
   isCurrent: boolean;
 }) {
   const [params, setParams] = useSearchParams();
-  const pendingOnly = params.get(PENDING_PARAM) === '1';
+  const due = useDueItems();
+  // Sem a lista do servidor, melhor mostrar tudo do que um filtro errado.
+  const dueOnly = params.get(DUE_PARAM) === '1' && !due.isLoadingError;
+  const pendingOnly = !dueOnly && params.get(PENDING_PARAM) === '1';
+  const section = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (dueOnly) section.current?.scrollIntoView();
+  }, [dueOnly]);
   const checklist = useChecklist(cycleId, { pendingOnly });
   const toggle = useSettleToggle(cycleId);
   const canSettle = useCan('editor') && !readOnly;
@@ -72,12 +84,12 @@ export function Checklist({
   const [deletingPlan, setDeletingPlan] = useState<InstallmentItem | null>(null);
   const [unpaying, setUnpaying] = useState<StatementItem | null>(null);
 
-  const setPendingOnly = (value: boolean) =>
+  const setFilter = (param: string, value: boolean) =>
     setParams(
       (current) => {
         const next = new URLSearchParams(current);
-        if (value) next.set(PENDING_PARAM, '1');
-        else next.delete(PENDING_PARAM);
+        if (value) next.set(param, '1');
+        else next.delete(param);
         return next;
       },
       { replace: true },
@@ -106,7 +118,7 @@ export function Checklist({
         </Button>
       </Stack>
     );
-  } else if (!checklist.data) {
+  } else if (!checklist.data || (dueOnly && !due.data)) {
     content = (
       <div className={classes.columns} role="status" aria-label={t('app.loading')}>
         <Skeleton height={160} />
@@ -114,22 +126,33 @@ export function Checklist({
       </div>
     );
   } else {
+    const isDue = (item: Item) =>
+      !dueOnly ||
+      due.data!.items.some(
+        (d) =>
+          d.cycle_id === cycleId &&
+          d.due_date <= due.data!.today &&
+          d.item_kind === item.item_kind &&
+          d.item_id === item.item_id,
+      );
+    const expenses = checklist.data.expenses.filter(isDue);
+    const incomes = checklist.data.incomes.filter(isDue);
     const columns = [
       {
         key: 'expenses',
         title: t('dashboard.checklist.expenses'),
-        items: checklist.data.expenses,
+        items: expenses,
         remaining: t('dashboard.checklist.pendingExpenses', {
-          value: formatMoney(pendingTotal(checklist.data.expenses)),
+          value: formatMoney(pendingTotal(expenses)),
         }),
         empty: t('dashboard.checklist.emptyExpenses'),
       },
       {
         key: 'incomes',
         title: t('dashboard.checklist.incomes'),
-        items: checklist.data.incomes,
+        items: incomes,
         remaining: t('dashboard.checklist.pendingIncomes', {
-          value: formatMoney(pendingTotal(checklist.data.incomes)),
+          value: formatMoney(pendingTotal(incomes)),
         }),
         empty: t('dashboard.checklist.emptyIncomes'),
       },
@@ -144,12 +167,16 @@ export function Checklist({
               </Title>
               <span className={classes.remaining}>{column.remaining}</span>
             </div>
-            {column.key === 'incomes' && (
+            {column.key === 'incomes' && !dueOnly && (
               <BankBalance cycleId={cycleId} canEdit={canSettle && isCurrent} />
             )}
             {column.items.length === 0 ? (
               <Text size="sm" c="dimmed" py="sm">
-                {pendingOnly ? t('dashboard.checklist.allDone') : column.empty}
+                {dueOnly
+                  ? t('dashboard.checklist.nothingDue')
+                  : pendingOnly
+                    ? t('dashboard.checklist.allDone')
+                    : column.empty}
               </Text>
             ) : (
               <ul className={classes.list} aria-labelledby={`checklist-${column.key}`}>
@@ -207,18 +234,29 @@ export function Checklist({
   }
 
   return (
-    <section aria-labelledby="checklist-title">
+    <section aria-labelledby="checklist-title" ref={section} className={classes.section}>
       <Group justify="space-between" align="center" mb="sm">
         <Title order={2} size="h4" id="checklist-title">
           {t('dashboard.checklist.title')}
         </Title>
-        <Switch
-          label={t('dashboard.checklist.pendingOnly')}
-          checked={pendingOnly}
-          onChange={(event) => setPendingOnly(event.currentTarget.checked)}
-        />
+        {dueOnly ? (
+          <Button variant="default" size="xs" onClick={() => setFilter(DUE_PARAM, false)}>
+            {t('dashboard.checklist.showAll')}
+          </Button>
+        ) : (
+          <Switch
+            label={t('dashboard.checklist.pendingOnly')}
+            checked={pendingOnly}
+            onChange={(event) => setFilter(PENDING_PARAM, event.currentTarget.checked)}
+          />
+        )}
       </Group>
-      {isCurrent && hasUpcoming && <NotificationInvite />}
+      {dueOnly && (
+        <Text size="sm" c="dimmed" mb="sm">
+          {t('dashboard.checklist.dueOnly')}
+        </Text>
+      )}
+      {isCurrent && !dueOnly && hasUpcoming && <NotificationInvite />}
       {content}
       <SettleAmountDialog
         item={payingOther}

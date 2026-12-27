@@ -7,7 +7,8 @@ import {
 import { NavigationRoute, registerRoute } from 'workbox-routing';
 import { CacheFirst } from 'workbox-strategies';
 import { CacheableResponsePlugin } from 'workbox-cacheable-response';
-import { ownUrl, readPush, type OpenMessage } from './lib/push-message';
+import { setBadgeFromWorker } from './lib/app-badge';
+import { ownUrl, readBadge, readPush, type OpenMessage } from './lib/push-message';
 
 /**
  * Guarda o app no aparelho (FE-153): só os arquivos do build. Nenhuma rota responde pela API, então nenhum
@@ -44,8 +45,14 @@ self.addEventListener('message', (event) => {
 });
 
 self.addEventListener('push', (event) => {
-  const { title, options } = readPush(event.data?.text(), self.location.origin);
-  event.waitUntil(self.registration.showNotification(title, options));
+  const payload = event.data?.text();
+  const { title, options } = readPush(payload, self.location.origin);
+  event.waitUntil(
+    Promise.all([
+      self.registration.showNotification(title, options),
+      setBadgeFromWorker(readBadge(payload)),
+    ]),
+  );
 });
 
 /** Usa a janela já aberta, se houver: a página decide se navega (`NotificationRouting`). */

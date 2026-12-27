@@ -1,6 +1,7 @@
 import { api, registerSession } from '@/api/client';
 import { isApiError } from '@/api/errors';
 import { clearSaved, readSession, type SavedSession } from '@/features/offline/storage';
+import { setBadge } from '@/lib/app-badge';
 import { releaseDevice } from '@/features/notifications/lib/push';
 import { discardAllOf } from '@/features/transactions/lib/outbox';
 import { clearAppStorage } from '@/lib/storage';
@@ -159,6 +160,8 @@ export function createSessionStore(options: SessionStoreOptions = {}) {
     const wasSignedIn = state.status === 'authenticated';
     generation += 1;
     void clearSaved();
+    // O número no ícone é de quem saiu (FE-159).
+    void setBadge(0);
     accessToken = null;
     expiresAt = null;
     cancelTimer();

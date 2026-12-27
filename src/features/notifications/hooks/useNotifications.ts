@@ -101,5 +101,12 @@ export function useUpdatePreferences() {
       toast.error(errorMessage(error), { title: t('notifications.notSaved') });
       void qc.invalidateQueries({ queryKey });
     },
+    // Tirar as receitas muda o que vence em todos os espaços (FE-159).
+    onSettled: (_data, _error, patch) =>
+      patch.include_income === undefined
+        ? undefined
+        : qc.invalidateQueries({
+            predicate: ({ queryKey: key }) => key[0] === 'ws' && key[4] === 'due-items',
+          }),
   });
 }

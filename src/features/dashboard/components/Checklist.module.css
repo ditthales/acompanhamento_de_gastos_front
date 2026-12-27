@@ -125,3 +125,8 @@
     opacity: 0.6;
   }
 }
+
+/* Ao chegar pelo filtro, o título não fica embaixo do cabeçalho fixo. */
+.section {
+  scroll-margin-top: calc(var(--app-shell-header-offset, 0rem) + var(--mantine-spacing-md));
+}
