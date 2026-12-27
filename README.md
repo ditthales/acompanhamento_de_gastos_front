@@ -288,6 +288,11 @@ Alias `@/` aponta para `src/`.
   sai do app (`src/lib/leave-app.ts`) apenas para a URL da API, conferida por `safeReturnUrl`: `https:`, ou
   `http:` para este aparelho, no domínio que a tela mostrou. O `frame-ancestors 'none'` do Caddy vale em
   todas as rotas. Nos mocks, o pedido de `seedOAuthRequest` abre a tela.
+- **Saldo no banco** (`BankBalance`, FE-161, D-034 do backend): a primeira linha das receitas do checklist, com
+  "Tirar" e "Somar"; "Corrigir saldo" e "Parar de usar" ficam no menu. O saldo de agora vem pronto do resumo
+  (`bank_balance_cents`) e acompanha o que é marcado, sem conta no app. Só o ciclo atual aceita mudança. Com
+  saldo, o `SummaryCards` ganha o termo "No banco"; numa tela média, o projetado desce para a segunda linha
+  (`@container`).
 - **Histórico** (`/configuracoes/historico`, FE-130): o que mudou, quando, por quem e o valor de antes
   (`GET {ws}/audit-log`, D-033 do backend), só para o dono e só para consulta. Cada requisição é um item:
   `describeChange` (função pura, `features/audit/lib/`) escolhe a alteração principal para a frase e conta o
