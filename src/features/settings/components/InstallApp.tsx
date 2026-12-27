@@ -9,6 +9,7 @@ import {
 import { CopyField } from '@/features/agents/components/CopyField';
 import { t } from '@/i18n/pt-BR';
 import { isIos, promptInstall, useInstall } from '@/lib/install';
+import { SaveOffline } from './SaveOffline';
 import classes from './InstallApp.module.css';
 
 /** Os nomes são os do iPhone em português; conferidos no manual da Apple em dezembro de 2026. */
@@ -58,6 +59,7 @@ export function InstallApp() {
           <Text size="sm" c="dimmed">
             {t('install.version', { version: import.meta.env.APP_VERSION.slice(0, 7) })}
           </Text>
+          <SaveOffline />
         </Stack>
       );
     case 'added':

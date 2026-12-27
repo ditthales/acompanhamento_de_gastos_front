@@ -2634,6 +2634,12 @@ export const ptBR = {
     action: 'Instalar',
     installed: 'Você está usando o app instalado.',
     version: 'Versão {version}',
+    offline: {
+      label: 'Guardar dados neste aparelho',
+      hint: 'Para consultar sem internet o que você já abriu, por até 7 dias. Sua senha nunca é guardada, e tudo é apagado quando você sai da conta.',
+      clear: 'Apagar agora',
+      cleared: 'Os dados guardados neste aparelho foram apagados.',
+    },
     added: 'O ícone está na sua tela inicial. Da próxima vez, abra o app por ele.',
     ios: {
       share: 'No Safari, toque em Compartilhar.',
@@ -2810,6 +2816,12 @@ export const ptBR = {
       offlineDescription: 'A tela abre assim que a conexão voltar.',
       banner: 'O servidor não responde. O que você digitou continua aqui.',
       offlineBanner: 'Você está sem internet. O que você digitou continua aqui.',
+      offlineShort: 'Sem conexão',
+      downShort: 'Servidor fora do ar',
+      today: 'hoje, {time}',
+      savedAt: 'Dados de {when}',
+      onlyReads: '{reason}: só consulta',
+      typing: 'O que você digitou continua aqui.',
     },
     /** `/cadastro` (FE-010). */
     signUp: {
@@ -2924,6 +2936,7 @@ export const ptBR = {
       INTERNAL: 'Algo deu errado. Tente de novo.',
       TIMEOUT: 'Algo deu errado. Tente de novo.',
       NETWORK: 'Algo deu errado. Tente de novo.',
+      NOT_SAVED: 'Você está sem internet, e isto ainda não foi guardado neste aparelho.',
     },
     /** Motivos de `422 BUSINESS_RULE` (`details[0].issue`). Cada tela pode acrescentar os seus. */
     issues: {

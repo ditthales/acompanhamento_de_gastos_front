@@ -1,6 +1,10 @@
 import { Button, Container, Stack, Text, ThemeIcon, Title } from '@mantine/core';
 import { IconPlugConnectedX, IconWifiOff } from '@tabler/icons-react';
-import { useEffect, useRef, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { canSave } from '@/api/persisted';
+import { todayIn } from '@/lib/dates';
+import { useStandalone } from '@/lib/standalone';
 import { t } from '@/i18n/pt-BR';
 import { useOffline } from '@/lib/useOffline';
 import { useSession } from '../session';
@@ -57,12 +61,40 @@ export function ServerUnavailable() {
   );
 }
 
+/** De quando é o dado mais velho que está na tela. */
+function useOldestData(): number | null {
+  const cache = useQueryClient().getQueryCache();
+  return useSyncExternalStore(
+    useCallback((listener) => cache.subscribe(listener), [cache]),
+    () => {
+      const times = cache
+        .findAll({ type: 'active' })
+        .filter(({ queryKey, state }) => state.data !== undefined && canSave(queryKey))
+        .map(({ state }) => state.dataUpdatedAt);
+      return times.length > 0 ? Math.min(...times) : null;
+    },
+  );
+}
+
+/** "hoje, 14:32" ou "26/12, 14:32". */
+function formatWhen(at: number, timeZone: string | undefined): string {
+  const date = new Date(at);
+  const time = date.toLocaleTimeString('pt-BR', { timeZone, hour: '2-digit', minute: '2-digit' });
+  if (todayIn(timeZone, date) === todayIn(timeZone)) return t('auth.unavailable.today', { time });
+  return `${date.toLocaleDateString('pt-BR', { timeZone, day: '2-digit', month: '2-digit' })}, ${time}`;
+}
+
 /**
  * Faixa no topo enquanto o servidor não responde e o access token já venceu (FE-103). Empurra a
- * tela e os painéis abertos para baixo, em vez de cobrir o formulário de quem está digitando.
+ * tela e os painéis abertos para baixo, em vez de cobrir o formulário de quem está digitando. No app
+ * instalado, aparece assim que falta conexão e diz de quando são os dados (FE-156).
  */
-export function ServerDownBanner() {
+export function ServerDownBanner({ consulting }: { consulting: boolean }) {
   const offline = useOffline();
+  const installed = useStandalone();
+  const updatedAt = useOldestData();
+  const reason = t(offline ? 'auth.unavailable.offlineShort' : 'auth.unavailable.downShort');
+  const timeZone = useSession().user?.timezone;
   useEffect(() => {
     const root = document.documentElement;
     root.dataset.serverDown = '';
@@ -72,9 +104,22 @@ export function ServerDownBanner() {
   }, []);
   return (
     <div className={classes.banner}>
-      <Text size="sm" lh={1.3} role="alert">
-        {t(offline ? 'auth.unavailable.offlineBanner' : 'auth.unavailable.banner')}
-      </Text>
+      {installed && updatedAt !== null ? (
+        <div role="alert">
+          <Text size="sm" lh={1.3} fw={600}>
+            {consulting ? t('auth.unavailable.onlyReads', { reason }) : reason}
+          </Text>
+          <Text size="sm" lh={1.3}>
+            {consulting
+              ? t('auth.unavailable.savedAt', { when: formatWhen(updatedAt, timeZone) })
+              : t('auth.unavailable.typing')}
+          </Text>
+        </div>
+      ) : (
+        <Text size="sm" lh={1.3} role="alert">
+          {t(offline ? 'auth.unavailable.offlineBanner' : 'auth.unavailable.banner')}
+        </Text>
+      )}
       <RetryButton compact />
     </div>
   );

@@ -5,7 +5,8 @@
  *
  * O que é só desta aba (o espaço aberto, FE-140) fica no `sessionStorage`, com o mesmo prefixo.
  *
- * Nunca guardar token de sessão nem dado financeiro aqui. A exceção é o código de um convite, na aba,
+ * Nunca guardar token de sessão nem dado financeiro aqui. O que se guarda para consultar sem conexão fica no
+ * IndexedDB, só no app instalado e com regras próprias (`src/features/offline/storage.ts`, D-042). A exceção é o código de um convite, na aba,
  * até ser aceito (FE-142): sem ele, recarregar no meio do cadastro perderia o convite. As preferências são por navegador, não por
  * usuário, e somem quando alguém sai.
  */

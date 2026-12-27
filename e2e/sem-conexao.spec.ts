@@ -1,7 +1,7 @@
 /// <reference lib="dom" />
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import { watchCsp } from './csp';
-import { button, field } from './helpers';
+import { button, field, newUser } from './helpers';
 import { serveVersions } from './versions';
 
 /** Espera o app inteiro ficar guardado no aparelho. */
@@ -36,6 +36,41 @@ test('abre em qualquer tela sem internet e segue sozinho quando ela volta (FE-15
   });
   expect(version).toEqual({ cached: false, status: 200 });
   expect(violations).toEqual([]);
+});
+
+test('no app instalado, o que já foi aberto aparece sem internet (FE-156)', async ({
+  page,
+  context,
+}) => {
+  await context.addInitScript(() => {
+    const original = window.matchMedia.bind(window);
+    // O navegador do teste não tem como abrir o app pelo ícone.
+    window.matchMedia = (query) =>
+      query === '(display-mode: standalone)'
+        ? Object.assign(new EventTarget(), { matches: true, media: query } as MediaQueryList)
+        : original(query);
+  });
+  const user = newUser();
+  await page.goto('/cadastro');
+  await field(page, 'Nome').fill(user.name);
+  await field(page, 'E-mail').fill(user.email);
+  await field(page, 'Senha').fill(user.password);
+  await field(page, 'Confirmar senha').fill(user.password);
+  await button(page, 'Criar conta').click();
+  await expect(page).toHaveURL(/\/bem-vindo$/);
+  await page.goto('/cadastros/categorias');
+  await expect(page.getByText('Mercado').first()).toBeVisible();
+  await installed(page);
+  // A gravação espera as respostas assentarem.
+  await page.waitForTimeout(2_000);
+
+  await context.setOffline(true);
+  await page.goto('/cadastros/categorias');
+  await expect(page.getByText('Mercado').first()).toBeVisible();
+  await expect(page.getByText(/^Dados de hoje/)).toBeVisible();
+
+  await context.setOffline(false);
+  await expect(page.getByText(/^Dados de hoje/)).toBeHidden({ timeout: 40_000 });
 });
 
 test.describe('versão nova (FE-153)', () => {

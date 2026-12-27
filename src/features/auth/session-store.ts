@@ -1,5 +1,6 @@
 import { api, registerSession } from '@/api/client';
 import { isApiError } from '@/api/errors';
+import { clearSaved, readSession, type SavedSession } from '@/features/offline/storage';
 import { clearAppStorage } from '@/lib/storage';
 import { createSessionChannel, type SessionChannel, type SessionMessage } from './channel';
 import {
@@ -26,6 +27,8 @@ export const REFRESH_RETRY_MS = 15_000;
 export const UNAVAILABLE_RETRY_MS = [2_000, 5_000, 10_000, 30_000] as const;
 /** Fica abaixo da tolerância de 10 s do backend para repetir um refresh já usado (BE-013). */
 export const SESSION_TIMEOUT_MS = 8_000;
+/** Com dados guardados no aparelho, abre por eles se o servidor demorar mais que isto (FE-156). */
+export const SAVED_AFTER_MS = 3_000;
 
 const ANONYMOUS: SessionState = {
   status: 'anonymous',
@@ -37,6 +40,23 @@ const ANONYMOUS: SessionState = {
 const LOADING: SessionState = { ...ANONYMOUS, status: 'loading' };
 
 const isUnauthorized = (error: unknown) => isApiError(error) && error.status === 401;
+
+const sessionUser = (me: MeResponse): SessionUser => {
+  const { id, email, display_name, locale, timezone, email_verified_at, is_demo } = me;
+  return { id, email, display_name, locale, timezone, email_verified_at, is_demo };
+};
+
+/** `false` se a promessa ainda não terminou, bem ou mal, depois de `ms`. */
+function settledWithin(promise: Promise<unknown>, ms: number): Promise<boolean> {
+  return new Promise((resolve) => {
+    const timer = setTimeout(() => resolve(false), ms);
+    const done = () => {
+      clearTimeout(timer);
+      resolve(true);
+    };
+    promise.then(done, done);
+  });
+}
 
 export interface LogoutOptions {
   /** Sai de todos os dispositivos (`{ "all_sessions": true }`, BE-014). */
@@ -78,6 +98,8 @@ export function createSessionStore(options: SessionStoreOptions = {}) {
   let failures = 0;
   /** Muda a cada login/logout, para descartar respostas que chegam depois. */
   let generation = 0;
+  /** A sessão veio do aparelho (FE-156), e o servidor ainda não confirmou de quem ela é. */
+  let unconfirmed = false;
 
   let channel: SessionChannel | null = null;
   let detach: (() => void) | null = null;
@@ -134,6 +156,8 @@ export function createSessionStore(options: SessionStoreOptions = {}) {
   function clearLocal(reason?: 'logout') {
     const wasSignedIn = state.status === 'authenticated';
     generation += 1;
+    unconfirmed = false;
+    void clearSaved();
     accessToken = null;
     expiresAt = null;
     cancelTimer();
@@ -162,7 +186,9 @@ export function createSessionStore(options: SessionStoreOptions = {}) {
       })
       .then((res) => {
         // Logout durante a renovação: não ressuscita o token.
-        if (current === generation) setTokens(res);
+        if (current !== generation) return;
+        setTokens(res);
+        if (unconfirmed) void confirm(current);
       })
       .catch((error: unknown) => {
         if (current === generation && state.status === 'authenticated') onRefreshFailed(error);
@@ -217,7 +243,7 @@ export function createSessionStore(options: SessionStoreOptions = {}) {
 
   /**
    * Boot: refresh pelo cookie → `/v1/me` → `authenticated`. `401` → `anonymous`; sem resposta do
-   * servidor → `unavailable`, que tenta de novo sozinho (FE-103). Com uma saída pendente (FE-102), sai primeiro; se ainda não der, não renova o cookie de quem saiu.
+   * servidor → o que está guardado no aparelho (FE-156) ou `unavailable`, que tenta de novo sozinho (FE-103). Com uma saída pendente (FE-102), sai primeiro; se ainda não der, não renova o cookie de quem saiu.
    */
   async function boot(): Promise<void> {
     const current = ++generation;
@@ -238,21 +264,62 @@ export function createSessionStore(options: SessionStoreOptions = {}) {
     return attempt;
   }
 
-  async function tryOpen(current: number, reason?: 'logout'): Promise<void> {
+  /** Sem resposta do servidor, abre pelo que está guardado no aparelho (FE-156). */
+  function openSaved({ user, workspaces, workspaceId }: SavedSession) {
+    unconfirmed = true;
+    setState({
+      status: 'authenticated',
+      user,
+      ...opened(workspaces.find((w) => w.id === workspaceId) ?? null),
+      workspaces,
+      serverDown: true,
+    });
+  }
+
+  /** O servidor voltou: confere de quem é a sessão, os espaços e o papel. */
+  async function confirm(current: number): Promise<void> {
     try {
-      // `/v1/me` falhou depois de renovar: o token ainda vale, repete só a segunda parte.
-      if (expiresAt === null || Date.now() >= expiresAt) await refresh();
       const me = await loadMe();
-      if (current !== generation) return;
-      const { id, email, display_name, locale, timezone, email_verified_at, is_demo } = me;
-      const user = { id, email, display_name, locale, timezone, email_verified_at, is_demo };
+      if (current !== generation || !unconfirmed) return;
+      if (me.id !== state.user?.id) {
+        clearLocal();
+        bootPromise = boot();
+        return;
+      }
       const workspace = await chooseWorkspace(me);
       if (current !== generation) return;
-      authenticate(me, user, workspace);
+      unconfirmed = false;
+      authenticate(me, sessionUser(me), workspace);
+    } catch (error) {
+      if (current !== generation) return;
+      if (isUnauthorized(error)) clearLocal();
+      else scheduleRetry(error);
+    }
+  }
+
+  async function tryOpen(current: number, reason?: 'logout'): Promise<void> {
+    const saved = await readSession();
+    if (current !== generation) return;
+    try {
+      // `/v1/me` falhou depois de renovar: o token ainda vale, repete só a segunda parte.
+      if (expiresAt === null || Date.now() >= expiresAt) {
+        const renewed = refresh();
+        if (saved && !(await settledWithin(renewed, SAVED_AFTER_MS))) {
+          if (current === generation) openSaved(saved);
+          return;
+        }
+        await renewed;
+      }
+      const me = await loadMe();
+      if (current !== generation) return;
+      const workspace = await chooseWorkspace(me);
+      if (current !== generation) return;
+      authenticate(me, sessionUser(me), workspace);
     } catch (error) {
       if (current !== generation) return;
       if (isUnauthorized(error)) return clearLocal(reason);
       scheduleRetry(error);
+      if (saved) return openSaved(saved);
       if (state.status !== 'unavailable') setState({ ...ANONYMOUS, status: 'unavailable' });
     }
   }
@@ -356,6 +423,8 @@ export function createSessionStore(options: SessionStoreOptions = {}) {
      */
     login: async (res: AuthResponse): Promise<void> => {
       const current = ++generation;
+      // Nada do que outra pessoa deixou neste aparelho serve a quem entra agora.
+      void clearSaved();
       bootPromise = Promise.resolve();
       setTokens(res);
       try {

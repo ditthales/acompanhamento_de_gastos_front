@@ -29,9 +29,12 @@ export function UserMenu({ onRefresh }: { onRefresh?: () => Promise<void> } = {}
           <Text size="sm" fw={600} truncate>
             {user.display_name}
           </Text>
-          <Text size="xs" c="dimmed" truncate>
-            {user.email}
-          </Text>
+          {/* Aberto sem conexão, o e-mail não fica guardado (FE-156). */}
+          {user.email && (
+            <Text size="xs" c="dimmed" truncate>
+              {user.email}
+            </Text>
+          )}
         </div>
         <Menu.Divider />
         {onRefresh && (

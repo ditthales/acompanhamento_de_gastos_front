@@ -63,7 +63,8 @@ export function createAppUpdate(isBusy: () => boolean): AppUpdate {
     }
     const returned = hidden;
     hidden = false;
-    if (returned && ready && !isBusy()) apply();
+    // Sem internet, trocar de versão perderia os dados guardados, que são de cada versão (FE-156).
+    if (returned && ready && navigator.onLine && !isBusy()) apply();
     else check();
   };
 
