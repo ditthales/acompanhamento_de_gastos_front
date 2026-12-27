@@ -2,6 +2,10 @@
  * O resumo é uma conta: A receber − A pagar = Saldo projetado. Os três números ficam numa
  * faixa só, com os operadores entre eles, e o saldo (o que sobra) maior que os outros dois.
  */
+.summary {
+  container-type: inline-size;
+}
+
 .equation {
   display: grid;
   grid-template-columns: 1fr auto 1fr auto 1.4fr;
@@ -10,6 +14,11 @@
   padding: var(--mantine-spacing-lg);
   border: 1px solid var(--mantine-color-default-border);
   border-radius: var(--mantine-radius-md);
+}
+
+/* Com o saldo no banco, são quatro valores. */
+.equation[data-bank] {
+  grid-template-columns: 1fr auto 1fr auto 1fr auto 1.4fr;
 }
 
 .term {
@@ -94,8 +103,31 @@
   }
 }
 
+/* Os quatro valores não cabem numa linha: o saldo projetado desce para a segunda. */
+@container (max-width: 56rem) {
+  .equation[data-bank] {
+    grid-template-columns: auto auto auto auto auto auto;
+    justify-content: start;
+    column-gap: var(--mantine-spacing-lg);
+
+    & .result {
+      grid-column: 1 / -1;
+      justify-self: start;
+    }
+  }
+}
+
+@container (max-width: 40rem) {
+  .equation[data-bank] {
+    grid-template-columns: 1fr;
+    align-items: start;
+    gap: var(--mantine-spacing-xs);
+  }
+}
+
 @media (max-width: 40em) {
-  .equation {
+  .equation,
+  .equation[data-bank] {
     grid-template-columns: 1fr;
     align-items: start;
     gap: var(--mantine-spacing-xs);

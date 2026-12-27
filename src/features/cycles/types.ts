@@ -41,6 +41,9 @@ export type CycleDeletionPreview = Schemas['CycleDeletionPreview'];
 
 /** `GET {ws}/cycles/{id}/summary` (BE-058). */
 export type CycleSummary = Schemas['CycleSummary'];
+/** Saldo no banco do ciclo atual (BE-194). */
+export type PutBankBalanceBody = Schemas['PutBankBalance'];
+export type AdjustBankBalanceBody = Schemas['AdjustBankBalance'];
 
 /** `GET {ws}/cycles/{id}/checklist` (BE-059). */
 export type CycleChecklist = Schemas['CycleChecklist'];

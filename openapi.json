@@ -2451,11 +2451,24 @@
             "maximum": 9007199254740991,
             "description": "Despesas ainda não pagas (faturas, contas, o que eu devo a pessoas e o reservado nos orçamentos)."
           },
+          "bank_balance_cents": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991,
+                "description": "Saldo no banco: o informado, mais o que entrou e menos o que saiu desde então. `null` se não foi informado. Não está nas receitas."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "projected_balance_cents": {
             "type": "integer",
             "minimum": -9007199254740991,
             "maximum": 9007199254740991,
-            "description": "`pending_income_cents − pending_expense_cents`."
+            "description": "`bank_balance_cents + pending_income_cents − pending_expense_cents`. Sem saldo no banco, só o que falta receber menos o que falta pagar."
           },
           "total_income_cents": {
             "type": "integer",
@@ -2498,6 +2511,7 @@
           "cycle_id",
           "pending_income_cents",
           "pending_expense_cents",
+          "bank_balance_cents",
           "projected_balance_cents",
           "total_income_cents",
           "total_expense_cents",
@@ -2506,19 +2520,61 @@
           "pending_count",
           "items_count"
         ],
-        "description": "Resumo do mês: o que falta receber, o que falta pagar e o saldo projetado. Valores em centavos; tudo 0 num ciclo vazio.",
+        "description": "Resumo do mês: o que há no banco, o que falta receber, o que falta pagar e o saldo projetado. Valores em centavos; num ciclo vazio, tudo 0 e o saldo no banco `null`.",
         "examples": [
           {
             "cycle_id": "e4000000-0000-4000-8000-000000000001",
             "pending_income_cents": 1250000,
             "pending_expense_cents": 980000,
-            "projected_balance_cents": 270000,
+            "bank_balance_cents": 150000,
+            "projected_balance_cents": 420000,
             "total_income_cents": 1400000,
             "total_expense_cents": 1210000,
             "deferred_income_cents": 0,
             "budget_reserved_cents": 8000,
             "pending_count": 9,
             "items_count": 17
+          }
+        ]
+      },
+      "PutBankBalanceInput": {
+        "type": "object",
+        "properties": {
+          "balance_cents": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Quanto há no banco agora. Negativo: cheque especial."
+          }
+        },
+        "required": ["balance_cents"],
+        "additionalProperties": false,
+        "description": "Quanto há no banco agora.",
+        "examples": [
+          {
+            "balance_cents": 150000
+          }
+        ]
+      },
+      "AdjustBankBalanceInput": {
+        "type": "object",
+        "properties": {
+          "amount_cents": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Positivo soma no saldo; negativo tira."
+          }
+        },
+        "required": ["amount_cents"],
+        "additionalProperties": false,
+        "description": "Quanto somar ou tirar do saldo no banco.",
+        "examples": [
+          {
+            "amount_cents": -5000
+          },
+          {
+            "amount_cents": 20000
           }
         ]
       },
@@ -11909,11 +11965,24 @@
             "maximum": 9007199254740991,
             "description": "Despesas ainda não pagas (faturas, contas, o que eu devo a pessoas e o reservado nos orçamentos)."
           },
+          "bank_balance_cents": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991,
+                "description": "Saldo no banco: o informado, mais o que entrou e menos o que saiu desde então. `null` se não foi informado. Não está nas receitas."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "projected_balance_cents": {
             "type": "integer",
             "minimum": -9007199254740991,
             "maximum": 9007199254740991,
-            "description": "`pending_income_cents − pending_expense_cents`."
+            "description": "`bank_balance_cents + pending_income_cents − pending_expense_cents`. Sem saldo no banco, só o que falta receber menos o que falta pagar."
           },
           "total_income_cents": {
             "type": "integer",
@@ -11956,6 +12025,7 @@
           "cycle_id",
           "pending_income_cents",
           "pending_expense_cents",
+          "bank_balance_cents",
           "projected_balance_cents",
           "total_income_cents",
           "total_expense_cents",
@@ -11965,19 +12035,61 @@
           "items_count"
         ],
         "additionalProperties": false,
-        "description": "Resumo do mês: o que falta receber, o que falta pagar e o saldo projetado. Valores em centavos; tudo 0 num ciclo vazio.",
+        "description": "Resumo do mês: o que há no banco, o que falta receber, o que falta pagar e o saldo projetado. Valores em centavos; num ciclo vazio, tudo 0 e o saldo no banco `null`.",
         "examples": [
           {
             "cycle_id": "e4000000-0000-4000-8000-000000000001",
             "pending_income_cents": 1250000,
             "pending_expense_cents": 980000,
-            "projected_balance_cents": 270000,
+            "bank_balance_cents": 150000,
+            "projected_balance_cents": 420000,
             "total_income_cents": 1400000,
             "total_expense_cents": 1210000,
             "deferred_income_cents": 0,
             "budget_reserved_cents": 8000,
             "pending_count": 9,
             "items_count": 17
+          }
+        ]
+      },
+      "PutBankBalance": {
+        "type": "object",
+        "properties": {
+          "balance_cents": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Quanto há no banco agora. Negativo: cheque especial."
+          }
+        },
+        "required": ["balance_cents"],
+        "additionalProperties": false,
+        "description": "Quanto há no banco agora.",
+        "examples": [
+          {
+            "balance_cents": 150000
+          }
+        ]
+      },
+      "AdjustBankBalance": {
+        "type": "object",
+        "properties": {
+          "amount_cents": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Positivo soma no saldo; negativo tira."
+          }
+        },
+        "required": ["amount_cents"],
+        "additionalProperties": false,
+        "description": "Quanto somar ou tirar do saldo no banco.",
+        "examples": [
+          {
+            "amount_cents": -5000
+          },
+          {
+            "amount_cents": 20000
           }
         ]
       },
@@ -23557,7 +23669,7 @@
       "get": {
         "summary": "Resumo do ciclo",
         "tags": ["cycles"],
-        "description": "O Resumo do mês da planilha: quanto falta receber (`pending_income_cents`), quanto falta pagar (`pending_expense_cents`) e o saldo projetado, mais os totais e contagens do checklist (faturas, contas, valores a receber de pessoas, o que eu devo a elas e o que falta gastar dos orçamentos abertos, `budget_reserved_cents`). Marcar um item como pago reduz o `pending_*` pelo valor dele. Ciclo vazio devolve tudo 0. Ciclo que não existe no workspace dá `404 NOT_FOUND`.",
+        "description": "O Resumo do mês da planilha: quanto falta receber (`pending_income_cents`), quanto falta pagar (`pending_expense_cents`) e o saldo projetado, mais os totais e contagens do checklist (faturas, contas, valores a receber de pessoas, o que eu devo a elas e o que falta gastar dos orçamentos abertos, `budget_reserved_cents`). Marcar um item como pago reduz o `pending_*` pelo valor dele. Com o saldo no banco informado (`bank_balance_cents`), ele entra no projetado e o pagamento sai dele, então o projetado não muda. Ciclo vazio devolve tudo 0. Ciclo que não existe no workspace dá `404 NOT_FOUND`.",
         "parameters": [
           {
             "schema": {
@@ -23612,6 +23724,350 @@
             }
           },
           "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/workspaces/{workspaceId}/cycles/{id}/bank-balance": {
+      "put": {
+        "summary": "Informar o saldo no banco",
+        "tags": ["cycles"],
+        "description": "Guarda (ou corrige) quanto há no banco agora. O valor entra no saldo projetado do ciclo atual e, daí em diante, acompanha o checklist: pagar uma conta tira dele, receber soma, e desmarcar, editar ou excluir desfaz a diferença. O que já estava marcado não é descontado. Ao abrir outro ciclo, o saldo segue para ele. Só o ciclo `open`: planejado dá `422 BUSINESS_RULE` (`issue: \"not_open\"`); fechado, `409 CYCLE_CLOSED`. Devolve o resumo do ciclo.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PutBankBalanceInput"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "workspaceId",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CycleSummary"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Remover o saldo no banco",
+        "tags": ["cycles"],
+        "description": "O ciclo atual deixa de contar o saldo no banco, e o projetado volta a ser só o que falta receber menos o que falta pagar. `204` mesmo se não havia saldo. Ciclo planejado dá `422 not_open`; fechado, `409 CYCLE_CLOSED`.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "workspaceId",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Saldo removido."
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/workspaces/{workspaceId}/cycles/{id}/bank-balance/adjust": {
+      "post": {
+        "summary": "Somar ou tirar do saldo no banco",
+        "tags": ["cycles"],
+        "description": "Soma (`amount_cents` positivo) ou tira (negativo) do saldo de agora, para o que não está no checklist. Não cria lançamento. O saldo pode ficar negativo. Não é idempotente: repetir ajusta de novo. Sem saldo informado dá `422 BUSINESS_RULE` (`issue: \"no_bank_balance\"`); ciclo planejado, `422 not_open`; fechado, `409 CYCLE_CLOSED`. Devolve o resumo do ciclo.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdjustBankBalanceInput"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "workspaceId",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CycleSummary"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
             "description": "Default Response",
             "content": {
               "application/json": {
