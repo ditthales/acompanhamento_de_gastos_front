@@ -29,6 +29,11 @@ jobs:
           path: backend
           persist-credentials: false
 
+      # Antes de subir: se o registro da Amazon recusar por limite, usa o espelho do Google (BE-185).
+      - name: Baixar as imagens
+        working-directory: backend
+        run: deploy/test/pull-images.sh Dockerfile docker-compose.yml deploy/compose.yml
+
       - name: Subir a API e o banco
         id: api
         working-directory: backend
