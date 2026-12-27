@@ -8,7 +8,7 @@ export type ApiErrorBody = components['schemas']['ErrorResponse'];
 export type ApiErrorDetail = NonNullable<ApiErrorBody['error']['details']>[number];
 
 /** Códigos que só o cliente produz. */
-export type ClientErrorCode = 'NETWORK' | 'UNAUTHENTICATED';
+export type ClientErrorCode = 'NETWORK' | 'NOT_SAVED' | 'UNAUTHENTICATED';
 
 export interface ApiErrorInit {
   status: number;

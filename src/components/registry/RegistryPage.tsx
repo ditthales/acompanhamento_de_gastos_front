@@ -33,6 +33,8 @@ export function RegistryPage({
   children,
 }: RegistryPageProps) {
   const canEdit = useCan('editor');
+  // Sem conexão, o aviso é a faixa do topo.
+  const mayEdit = useCan('editor', { evenOffline: true });
   return (
     <Stack gap="lg" maw={760}>
       <Group justify="space-between" align="flex-start" gap="md">
@@ -51,7 +53,7 @@ export function RegistryPage({
         )}
       </Group>
 
-      {!canEdit && (
+      {!mayEdit && (
         <Text size="sm" c="dimmed">
           {t('registry.readOnly')}
         </Text>

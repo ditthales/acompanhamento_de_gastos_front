@@ -79,7 +79,7 @@ describe('Configurações: App no celular (FE-154)', () => {
     renderSection();
     expect(screen.getByText('Você está usando o app instalado.')).toBeVisible();
     expect(screen.getByText(/^Versão \S+$/)).toBeVisible();
-    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Instalar' })).not.toBeInTheDocument();
   });
 
   it('navegador que aceita: "Instalar" abre a janela do sistema, uma vez por oferta', async () => {

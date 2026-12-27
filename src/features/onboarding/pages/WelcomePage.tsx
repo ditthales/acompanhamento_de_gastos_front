@@ -52,7 +52,7 @@ const STEP_COMPONENTS = {
  */
 export function WelcomePage() {
   const { counts, cyclesCount, error, retry } = useOnboardingProgress();
-  const canEdit = useCan('editor');
+  const canEdit = useCan('editor', { evenOffline: true });
 
   if (!canEdit) return <Navigate to="/ciclos" replace />;
   if (counts && cyclesCount !== undefined) {

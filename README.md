@@ -187,6 +187,11 @@ Alias `@/` aponta para `src/`.
   `/o-que-devo` e as configurações dela, na moldura `DebtsOnlyLayout`; os outros endereços levam para lá.
   "Organizar meus gastos" abre o primeiro acesso, e o app inteiro aparece quando ela cadastra a primeira
   coisa. Nada fica gravado: `useDebtsOnly()` decide pelos dados. Quem usa o app para si vê "O que devo" no menu.
+- **D-042 · Dados guardados no aparelho, só no app instalado (FE-156).** Até aqui, nenhum dado financeiro ficava no
+  aparelho. Para consultar sem internet, o app aberto pelo ícone guarda por até 7 dias as respostas já vistas e o
+  mínimo da sessão (nunca token, senha nem e-mail). No navegador comum nada fica, porque o computador pode ser
+  emprestado. Não há cifra nossa: a chave teria que ficar no mesmo lugar, e quem protege é o bloqueio do aparelho.
+  Sair, ter a sessão recusada, excluir a conta, entrar de novo ou desligar a opção apaga tudo.
 - **De quem são os números (FE-143).** "Eu" é uma pessoa só por espaço, quem o criou. Os outros membros veem
   um aviso, uma vez, dizendo de quem são "você" e "minha parte" (`PointOfViewNote`).
 - **Componentes base** (`src/components/`, FE-006), um arquivo por componente:
@@ -645,6 +650,17 @@ Alias `@/` aponta para `src/`.
   painel aparece no celular, a partir do terceiro dia de uso, e volta uma vez, 30 dias depois de dispensado
   (`features/dashboard/lib/install-invite.ts`). Os nomes dos botões do iPhone são os do
   [manual da Apple](https://support.apple.com/pt-br/guide/iphone/iphea86e5236/ios); confira a cada iOS novo.
+- **Dados sem conexão** (FE-156, D-042): no app instalado, as respostas já vistas ficam no IndexedDB por até 7 dias, uma
+  cópia por pessoa e espaço (`src/features/offline/`).
+  - **Consulta nova precisa de uma decisão** em `src/api/persisted.ts`: a lista é do que entra. O
+    `persisted.test.ts` não compila sem a linha da chave nova. Token, senha, e-mail, agentes, membros, histórico e
+    resultado de busca nunca entram.
+  - Sem resposta do servidor em 3 s, ou sem rede, a sessão abre pelo aparelho e se confirma quando ele volta. Tudo é
+    apagado por `clearSaved()`, chamado em todo fim de sessão, em todo login e ao desligar a opção em Configurações.
+  - Sem conexão, no app instalado, `useCan('editor')` é falso: os botões de mudar somem e a faixa do topo diz de
+    quando são os dados. Com um formulário aberto, espera a pessoa terminar. Use `evenOffline` para o que não depende
+    disso.
+  - Cada versão do app começa com o aparelho vazio, para um formato antigo nunca ser lido.
 - **Sem zoom no celular** (FE-134, D-023): em tela de toque, a pinça, o toque duplo e o zoom
   automático do iPhone ao focar um campo ficam desligados. São três peças: o `viewport` do
   `index.html` (Android), `src/app/touch.css` (`touch-action` e campos com pelo menos 16px) e

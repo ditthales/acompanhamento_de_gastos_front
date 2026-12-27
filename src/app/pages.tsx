@@ -13,7 +13,7 @@ import { t } from '@/i18n/pt-BR';
  */
 export function HomeRedirect() {
   const workspace = useWorkspace();
-  const isOwner = useCan('owner');
+  const isOwner = useCan('owner', { evenOffline: true });
   const debtsOnly = useDebtsOnly();
   if (workspace.isLoadingError) {
     return (

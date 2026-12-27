@@ -5,6 +5,8 @@ const MAX_RETRIES = 2;
 
 /** Erro 4xx não melhora repetindo (validação, permissão, não encontrado, limite). */
 export function shouldRetry(failureCount: number, error: unknown): boolean {
+  // Sem internet, repetir só atrasa o aviso ou os dados guardados (FE-156).
+  if (!navigator.onLine) return false;
   if (isApiError(error) && error.status >= 400 && error.status < 500) return false;
   return failureCount < MAX_RETRIES;
 }
@@ -17,8 +19,15 @@ export function shouldRetry(failureCount: number, error: unknown): boolean {
 export function createQueryClient(): QueryClient {
   return new QueryClient({
     defaultOptions: {
-      queries: { staleTime: 30_000, refetchOnWindowFocus: true, retry: shouldRetry },
-      mutations: { retry: false },
+      // `always`: por padrão, sem internet a consulta e a escrita ficariam paradas, sem erro na tela.
+      queries: {
+        staleTime: 30_000,
+        refetchOnWindowFocus: true,
+        refetchOnReconnect: true,
+        networkMode: 'always',
+        retry: shouldRetry,
+      },
+      mutations: { retry: false, networkMode: 'always' },
     },
   });
 }
