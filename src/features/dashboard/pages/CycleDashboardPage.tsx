@@ -6,6 +6,7 @@ import { t } from '@/i18n/pt-BR';
 import { formatDate } from '@/lib/dates';
 import { CategoryCharts } from '../components/CategoryCharts';
 import { Checklist } from '../components/Checklist';
+import { InstallInvite } from '../components/InstallInvite';
 import { PeopleReceivables } from '../components/PeopleReceivables';
 import { SummaryCards } from '../components/SummaryCards';
 
@@ -40,6 +41,8 @@ export function CycleDashboardPage() {
         </Title>
         <SummaryCards cycleId={cycleId} />
       </section>
+
+      <InstallInvite />
 
       <Checklist
         cycleId={cycleId}

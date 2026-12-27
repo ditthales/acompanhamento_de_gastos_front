@@ -2626,6 +2626,37 @@ export const ptBR = {
     period: '{start} a {end}',
     otherCycle: 'Outro ciclo',
   },
+  /** App na tela inicial (FE-154). */
+  install: {
+    title: 'App no celular',
+    description:
+      'Com o ícone na tela inicial, o Tudo Acertado abre em tela cheia, como os outros apps.',
+    action: 'Instalar',
+    installed: 'Você está usando o app instalado.',
+    version: 'Versão {version}',
+    added: 'O ícone está na sua tela inicial. Da próxima vez, abra o app por ele.',
+    ios: {
+      share: 'No Safari, toque em Compartilhar.',
+      add: 'Role a lista e toque em "Adicionar à Tela de Início".',
+      webApp: 'Deixe "Abrir como App da Web" ligado e toque em Adicionar.',
+      missing: 'Não achou o Compartilhar? Toque antes no menu da página, ao lado do endereço.',
+      login: 'Na primeira vez que abrir pelo ícone, o app pode pedir para você entrar na conta.',
+    },
+    inApp: {
+      ios: 'Você está no navegador de outro app, e daqui não dá para instalar. Copie o endereço e abra no Safari.',
+      android:
+        'Você está no navegador de outro app, e daqui não dá para instalar. Copie o endereço e abra no Chrome.',
+      address: 'Endereço do app',
+    },
+    unsupported:
+      'Procure "Instalar app" ou "Adicionar à tela inicial" no menu do seu navegador. Se não houver, abra este endereço no Chrome ou no Edge.',
+    invite: {
+      title: 'Ponha o app na tela inicial',
+      body: 'Ele abre em tela cheia, com um toque.',
+      how: 'Ver como',
+      dismiss: 'Dispensar o convite',
+    },
+  },
   /** Versão nova do app (FE-153). */
   update: {
     title: 'Há uma versão nova',

@@ -11,6 +11,7 @@ import { t } from '@/i18n/pt-BR';
 import { ChangePasswordForm } from '../components/ChangePasswordForm';
 import { DeleteAccount } from '../components/DeleteAccount';
 import { ExportData } from '../components/ExportData';
+import { InstallApp } from '../components/InstallApp';
 import { ProfileForm } from '../components/ProfileForm';
 import { SettingsSection } from '../components/SettingsSection';
 import { SignOutEverywhere } from '../components/SignOutEverywhere';
@@ -22,7 +23,7 @@ import { WorkspacesSection } from '@/features/workspace/components/WorkspacesSec
 /**
  * `/configuracoes`: Perfil (nome e fuso, FE-013), Espaço (nome e moeda do workspace, FE-025), Seus
  * espaços (criar, padrão e arquivar, FE-140), Membros (FE-141),
- * Agentes de IA (FE-122), Senha e Sessões (FE-013), Histórico (FE-130), Seus dados e Excluir a conta
+ * Agentes de IA (FE-122), App no celular (FE-154), Senha e Sessões (FE-013), Histórico (FE-130), Seus dados e Excluir a conta
  * (FE-114). Na conta de demonstração, o que é da conta vira uma frase; o que é do espaço continua
  * (FE-148).
  */
@@ -180,6 +181,15 @@ export function SettingsPage() {
           )}
         </>
       )}
+
+      <SettingsSection
+        id="app-no-celular"
+        ready={(isDemo || !me.isPending) && (!showsWorkspace || !workspace.isPending)}
+        title={t('install.title')}
+        description={t('install.description')}
+      >
+        <InstallApp />
+      </SettingsSection>
 
       {!isDemo && (
         <>

@@ -640,6 +640,11 @@ Alias `@/` aponta para `src/`.
   - A versão nova espera "Atualizar" (`UpdatePrompt`) ou a volta do segundo plano sem nada pela metade
     (`src/app/app-update.ts`). Conta como pela metade um diálogo aberto ou um `<form>` em que a pessoa mexeu.
   - Só existe no build, e não com `VITE_USE_MOCKS=true`. Para testar: `npm run build && npm run preview`.
+- **Convite para instalar** (FE-154): `src/lib/install.ts` guarda a oferta do navegador antes do React e diz o que dá
+  para fazer em cada aparelho (`useInstall()`). O caminho fica em Configurações, em "App no celular". O convite no
+  painel aparece no celular, a partir do terceiro dia de uso, e volta uma vez, 30 dias depois de dispensado
+  (`features/dashboard/lib/install-invite.ts`). Os nomes dos botões do iPhone são os do
+  [manual da Apple](https://support.apple.com/pt-br/guide/iphone/iphea86e5236/ios); confira a cada iOS novo.
 - **Sem zoom no celular** (FE-134, D-023): em tela de toque, a pinça, o toque duplo e o zoom
   automático do iPhone ao focar um campo ficam desligados. São três peças: o `viewport` do
   `index.html` (Android), `src/app/touch.css` (`touch-action` e campos com pelo menos 16px) e

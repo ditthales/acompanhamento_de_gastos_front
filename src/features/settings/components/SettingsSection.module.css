@@ -1,6 +1,8 @@
 .section {
   padding-block: var(--mantine-spacing-xl);
   border-top: 1px solid var(--mantine-color-default-border);
+  /* O cabeçalho é fixo. */
+  scroll-margin-top: var(--app-shell-header-height);
 }
 
 .section:first-of-type {
