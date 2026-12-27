@@ -1,5 +1,27 @@
 /// <reference lib="dom" />
-import { expect, type BrowserContext, type Locator, type Page } from '@playwright/test';
+import {
+  expect,
+  test as base,
+  type BrowserContext,
+  type Locator,
+  type Page,
+} from '@playwright/test';
+
+/**
+ * Sem a sugestão de chave de acesso no campo de e-mail (FE-160). Cada tela de entrar aberta pediria um desafio
+ * à API, que aceita 10 por minuto de cada endereço, e todos os testes saem do mesmo. No aparelho de mentira,
+ * ela ainda responderia sozinha, antes do toque no botão.
+ */
+export const test = base.extend({
+  context: async ({ context }, use) => {
+    await context.addInitScript(() => {
+      if ('PublicKeyCredential' in window) {
+        PublicKeyCredential.isConditionalMediationAvailable = () => Promise.resolve(false);
+      }
+    });
+    await use(context);
+  },
+});
 
 /** Conta nova a cada execução: o teste não depende do que já existe no banco. */
 export function newUser() {

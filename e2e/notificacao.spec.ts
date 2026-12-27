@@ -1,7 +1,7 @@
 /// <reference lib="dom" />
 /// <reference lib="webworker" />
-import { expect, test } from '@playwright/test';
-import { button, field, newUser } from './helpers';
+import { expect } from '@playwright/test';
+import { button, field, newUser, test } from './helpers';
 
 test('a notificação vira um aviso e, no toque, abre a tela na janela aberta (FE-158)', async ({
   page,

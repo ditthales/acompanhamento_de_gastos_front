@@ -1,7 +1,7 @@
 /// <reference lib="dom" />
-import { expect, test } from '@playwright/test';
+import { expect } from '@playwright/test';
 import { watchCsp } from './csp';
-import { button, field, newUser } from './helpers';
+import { button, field, newUser, test } from './helpers';
 
 test('criar a chave de acesso, sair, entrar com ela e apagar, com a API de verdade', async ({
   page,
@@ -24,10 +24,6 @@ test('criar a chave de acesso, sair, entrar com ela e apagar, com a API de verda
   /** A pessoa responde à janela do sistema, ou não é reconhecida. */
   const recognizes = (isUserVerified: boolean) =>
     devtools.send('WebAuthn.setUserVerified', { authenticatorId, isUserVerified });
-  // A sugestão do campo de e-mail responderia sozinha neste aparelho, antes do toque no botão.
-  await context.addInitScript(() => {
-    PublicKeyCredential.isConditionalMediationAvailable = () => Promise.resolve(false);
-  });
   const withKey = page.getByRole('button', { name: /^Entrar com (digital|chave|Face)/ });
   const signOut = async () => {
     await page.getByRole('button', { name: 'Conta de Ana' }).click();

@@ -1,4 +1,5 @@
-import { expect, test } from '@playwright/test';
+import { expect } from '@playwright/test';
+import { test } from './helpers';
 
 test('o app pode ser instalado (FE-150)', async ({ page, baseURL }) => {
   await page.goto('/entrar');

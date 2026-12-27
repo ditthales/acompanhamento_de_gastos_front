@@ -1,7 +1,7 @@
 /// <reference lib="dom" />
-import { expect, test, type BrowserContext, type Page } from '@playwright/test';
+import { expect, type BrowserContext, type Page } from '@playwright/test';
 import { watchCsp } from './csp';
-import { button, field, newUser, openedFromIcon, openMenu, reads } from './helpers';
+import { button, field, newUser, openedFromIcon, openMenu, reads, test } from './helpers';
 import { serveVersions } from './versions';
 
 /** Espera o app inteiro ficar guardado no aparelho. */

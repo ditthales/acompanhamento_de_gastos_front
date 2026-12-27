@@ -1,7 +1,7 @@
 /// <reference lib="dom" />
-import { expect, test } from '@playwright/test';
+import { expect } from '@playwright/test';
 import { apiClient, watchCsp } from './csp';
-import { button, field, newUser, openMenu, pick, reads } from './helpers';
+import { button, field, newUser, openMenu, pick, reads, test } from './helpers';
 
 type Item = { id: string };
 type Items = { items: Item[] };
