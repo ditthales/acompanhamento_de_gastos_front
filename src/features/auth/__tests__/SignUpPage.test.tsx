@@ -1,6 +1,6 @@
 import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { http, HttpResponse } from 'msw';
+import { delay, http, HttpResponse } from 'msw';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { axe } from 'vitest-axe';
 import { App } from '@/app/App';
@@ -313,7 +313,12 @@ describe('/cadastro por convite (FE-111)', () => {
   });
 
   it('falha ao ler o modo: mostra o formulário, e o servidor decide', async () => {
-    server.use(http.get(apiUrl('/v1/auth/registration'), () => errorResponse(500, 'INTERNAL')));
+    server.use(
+      http.get(apiUrl('/v1/auth/registration'), async () => {
+        await delay(50);
+        return errorResponse(500, 'INTERNAL');
+      }),
+    );
     const { user } = await renderSignUp();
     await fill(user);
     await user.click(submit());
@@ -323,6 +328,26 @@ describe('/cadastro por convite (FE-111)', () => {
     await user.type(codeField(), 'codigo-bom');
     await user.click(submit());
     await waitFor(() => expect(window.location.pathname).toBe('/bem-vindo'));
+  });
+
+  it('recusa sem convite: reler o modo não apaga o que foi digitado', async () => {
+    let reads = 0;
+    server.use(
+      http.get(apiUrl('/v1/auth/registration'), async () => {
+        await delay(20);
+        reads += 1;
+        return reads === 1 ? errorResponse(500, 'INTERNAL') : HttpResponse.json({ mode: 'invite' });
+      }),
+    );
+    const { user } = await renderSignUp();
+    await fill(user);
+    await user.click(submit());
+    expect(await screen.findByRole('alert')).toBeVisible();
+    await waitFor(() => expect(reads).toBe(2));
+    await act(() => delay(20));
+    expect(codeField()).toBeVisible();
+    expect(field('Nome')).toHaveValue('Bruno');
+    expect(field('E-mail')).toHaveValue('bruno@exemplo.com');
   });
 
   it('abrir outro link de convite na mesma aba troca o código', async () => {
