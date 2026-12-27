@@ -13998,6 +13998,8 @@ export interface components {
         cycle_id: string;
         label: string;
         balance_cents: number;
+        /** @description O que se espera que você pague no ciclo, com o que veio previsto e o combinado. Negativo: devem a você. */
+        pending_cents: number;
       } | null;
     };
     /**
@@ -14011,7 +14013,8 @@ export interface components {
      *           "current_cycle": {
      *             "cycle_id": "e4000000-0000-4000-8000-000000000001",
      *             "label": "dez-26-jan-27",
-     *             "balance_cents": 90000
+     *             "balance_cents": 90000,
+     *             "pending_cents": 40000
      *           }
      *         }
      *       ]
@@ -14040,7 +14043,11 @@ export interface components {
      *           "received_cents": 0,
      *           "carried_in_cents": 50000,
      *           "carried_out_cents": 0,
-     *           "balance_cents": 140000
+     *           "balance_cents": 140000,
+     *           "agreed_cents": 60000,
+     *           "forecast_in_cents": 0,
+     *           "deferred_cents": 100000,
+     *           "pending_cents": 40000
      *         }
      *       ],
      *       "items": [
@@ -14067,7 +14074,7 @@ export interface components {
       workspace_name: string;
       /** @description Saldo de todos os ciclos. Positivo: você deve. Negativo: devem a você. */
       total_balance_cents: number;
-      /** @description Os ciclos com algo seu, do mais recente ao mais antigo. */
+      /** @description Os ciclos com algo seu, ou com o que passou do combinado antes, do mais recente ao mais antigo. */
       cycles: {
         /** Format: uuid */
         cycle_id: string;
@@ -14092,6 +14099,14 @@ export interface components {
         carried_out_cents: number;
         /** @description `owed − owed_to_me − paid + received + carried_in − carried_out`. Positivo: você deve. */
         balance_cents: number;
+        /** @description Quanto você combinou pagar no ciclo; `null` sem combinado. */
+        agreed_cents: number | null;
+        /** @description Previsto do ciclo anterior ainda não fechado: o que passou do combinado lá. Não está em `balance_cents`, porque ainda pode mudar. */
+        forecast_in_cents: number;
+        /** @description O que passa do combinado e fica previsto para o próximo ciclo; 0 sem combinado. */
+        deferred_cents: number;
+        /** @description O que se espera que você pague no ciclo, com o que veio previsto e o combinado. Negativo: devem a você. */
+        pending_cents: number;
       }[];
       /** @description Só com `cycle_id`, por data. */
       items?: {
@@ -18946,6 +18961,8 @@ export interface components {
         cycle_id: string;
         label: string;
         balance_cents: number;
+        /** @description O que se espera que você pague no ciclo, com o que veio previsto e o combinado. Negativo: devem a você. */
+        pending_cents: number;
       } | null;
     };
     /**
@@ -18959,7 +18976,8 @@ export interface components {
      *           "current_cycle": {
      *             "cycle_id": "e4000000-0000-4000-8000-000000000001",
      *             "label": "dez-26-jan-27",
-     *             "balance_cents": 90000
+     *             "balance_cents": 90000,
+     *             "pending_cents": 40000
      *           }
      *         }
      *       ]
@@ -18988,7 +19006,11 @@ export interface components {
      *           "received_cents": 0,
      *           "carried_in_cents": 50000,
      *           "carried_out_cents": 0,
-     *           "balance_cents": 140000
+     *           "balance_cents": 140000,
+     *           "agreed_cents": 60000,
+     *           "forecast_in_cents": 0,
+     *           "deferred_cents": 100000,
+     *           "pending_cents": 40000
      *         }
      *       ],
      *       "items": [
@@ -19015,7 +19037,7 @@ export interface components {
       workspace_name: string;
       /** @description Saldo de todos os ciclos. Positivo: você deve. Negativo: devem a você. */
       total_balance_cents: number;
-      /** @description Os ciclos com algo seu, do mais recente ao mais antigo. */
+      /** @description Os ciclos com algo seu, ou com o que passou do combinado antes, do mais recente ao mais antigo. */
       cycles: {
         /** Format: uuid */
         cycle_id: string;
@@ -19040,6 +19062,14 @@ export interface components {
         carried_out_cents: number;
         /** @description `owed − owed_to_me − paid + received + carried_in − carried_out`. Positivo: você deve. */
         balance_cents: number;
+        /** @description Quanto você combinou pagar no ciclo; `null` sem combinado. */
+        agreed_cents: number | null;
+        /** @description Previsto do ciclo anterior ainda não fechado: o que passou do combinado lá. Não está em `balance_cents`, porque ainda pode mudar. */
+        forecast_in_cents: number;
+        /** @description O que passa do combinado e fica previsto para o próximo ciclo; 0 sem combinado. */
+        deferred_cents: number;
+        /** @description O que se espera que você pague no ciclo, com o que veio previsto e o combinado. Negativo: devem a você. */
+        pending_cents: number;
       }[];
       /** @description Só com `cycle_id`, por data. */
       items?: {

@@ -230,7 +230,6 @@ export const ptBR = {
     },
     lines: {
       title: 'Como chega nesse valor',
-      carried_in: 'Veio de {cycle}',
       owed: 'Sua parte neste ciclo',
       owedToMe: 'Parte de {owner} no que você pagou',
       paid: 'Você já pagou',
