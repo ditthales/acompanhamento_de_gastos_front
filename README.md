@@ -197,7 +197,7 @@ Alias `@/` aponta para `src/`.
   espaço e, ao contrário do que se guarda para consultar (D-042), sobrevive a uma sessão vencida: espera a mesma
   pessoa entrar de novo, e outra conta não a vê nem envia. Sair pelo botão avisa e, se a pessoa insistir, apaga.
   Os totais não contam com a fila, porque quem calcula é o servidor.
-- **D-044 · Ver e apagar chaves de acesso em qualquer aparelho (FE-160).** A issue pedia que nada novo aparecesse sem
+- **D-045 · Ver e apagar chaves de acesso em qualquer aparelho (FE-160).** A issue pedia que nada novo aparecesse sem
   biometria. Quem já tem alguma chave vê a seção assim mesmo, sem o botão de criar: é por onde se apaga a de um
   telefone perdido, a partir de um computador comum. Quem não tem chave nenhuma continua sem ver nada.
 - **De quem são os números (FE-143).** "Eu" é uma pessoa só por espaço, quem o criou. Os outros membros veem

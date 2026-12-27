@@ -25,7 +25,7 @@ function lastUse(passkey: Passkey, timeZone: string | null | undefined): string 
 
 /**
  * Configurações › "Entrar com Face ID ou Touch ID" (FE-160). Sem biometria, só aparece para quem já tem
- * alguma chave (D-044): é por onde se apaga a de um telefone perdido.
+ * alguma chave (D-045): é por onde se apaga a de um telefone perdido.
  */
 export function PasskeySection() {
   const { user } = useSession();
