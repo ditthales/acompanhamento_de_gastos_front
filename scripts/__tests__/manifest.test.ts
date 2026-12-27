@@ -73,6 +73,8 @@ describe('app na tela inicial (FE-150)', () => {
       share_target: {
         action: '/compartilhar',
         method: 'GET',
+        // Sem ele, o Chrome acusa erro no manifesto.
+        enctype: 'application/x-www-form-urlencoded',
         params: { title: 'title', text: 'text', url: 'url' },
       },
     });

@@ -142,6 +142,20 @@ test('do cadastro ao ciclo seguinte, com a API de verdade', async ({ page, conte
     expect(new URL(page.url()).pathname).toBe(path);
   });
 
+  await test.step('atalho do ícone e texto compartilhado abrem no ciclo atual (FE-155)', async () => {
+    const cyclePath = new URL(page.url()).pathname;
+    const shared = encodeURIComponent('Compra: R$ 45,90 em PADARIA');
+    await page.goto(`/compartilhar?text=${shared}`);
+    const dialog = page.getByRole('dialog', { name: 'Novo lançamento' });
+    await expect(field(dialog, 'Valor')).toHaveValue('45,90');
+    await expect(field(dialog, 'Descrição')).toHaveValue('Compra: em PADARIA');
+    expect(page.url()).not.toContain('PADARIA');
+    await page.goto('/ir/lancamentos');
+    await expect(page).toHaveURL(new RegExp(`${cyclePath}/lancamentos$`));
+    await page.goto(cyclePath);
+    await expect(mother).toBeVisible();
+  });
+
   await test.step('percorrer todas as telas, sem nada bloqueado pela CSP', async () => {
     const cyclePath = new URL(page.url()).pathname;
     const [account] = (await api<Items>('/accounts')).items;
