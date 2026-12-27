@@ -51,10 +51,10 @@ function DebtLink({ debt }: { debt: Debt }) {
         <span className={people.figure} data-balance>
           <span className={people.figureLabel}>{t(`debts.cycle.${direction}`, { owner })} </span>
           <span className={people.balance}>{absMoney(total_balance_cents)}</span>{' '}
-          {current_cycle && current_cycle.balance_cents !== total_balance_cents && (
+          {current_cycle && current_cycle.pending_cents !== total_balance_cents && (
             <span className={people.figureLabel}>
               {t('debts.inCycle', {
-                amount: absMoney(current_cycle.balance_cents),
+                amount: absMoney(current_cycle.pending_cents),
                 cycle: current_cycle.label,
               })}
             </span>

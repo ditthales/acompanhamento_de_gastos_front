@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import { Link, useParams } from 'react-router';
 import { errorMessage, isApiError } from '@/api/errors';
 import { EmptyState } from '@/components/EmptyState';
+import { linkedCycles } from '@/features/people/balance';
 import classes from '@/features/people/components/CycleBalance.module.css';
 import { BackLink } from '@/components/BackLink';
 import { t } from '@/i18n/pt-BR';
@@ -69,6 +70,7 @@ export function DebtView({ personId, back }: { personId: string; back?: ReactNod
               owner={owner}
               cycle={cycle}
               badge={cycleBadge(cycle, openCycle)}
+              linked={linkedCycles(cycles, cycle.cycle_id)}
               startsOpen={cycle === startsOpen}
             />
           ))}

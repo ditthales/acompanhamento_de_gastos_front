@@ -187,6 +187,10 @@ Alias `@/` aponta para `src/`.
   `/o-que-devo` e as configurações dela, na moldura `DebtsOnlyLayout`; os outros endereços levam para lá.
   "Organizar meus gastos" abre o primeiro acesso, e o app inteiro aparece quando ela cadastra a primeira
   coisa. Nada fica gravado: `useDebtsOnly()` decide pelos dados. Quem usa o app para si vê "O que devo" no menu.
+- **O combinado em "O que devo" (FE-164, D-047 do backend).** A pessoa ligada vê em cada ciclo o que combinou
+  pagar e o que ficou para o próximo, com as contas e as palavras do extrato da dona (`features/people/balance.ts`).
+  `ownerView` (`features/debts/lib/owner-view.ts`) troca os nomes dos campos, que na visão dela são o contrário:
+  o que ela pagou é o que a dona recebeu. Regra nova no extrato vale nas duas telas.
 - **D-042 · Dados guardados no aparelho, só no app instalado (FE-156).** Até aqui, nenhum dado financeiro ficava no
   aparelho. Para consultar sem internet, o app aberto pelo ícone guarda por até 7 dias as respostas já vistas e o
   mínimo da sessão (nunca token, senha nem e-mail). No navegador comum nada fica, porque o computador pode ser

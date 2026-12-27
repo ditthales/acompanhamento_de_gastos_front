@@ -4,12 +4,22 @@ import { useId, useState } from 'react';
 import { errorMessage } from '@/api/errors';
 import { CycleBadge } from '@/components/CycleBadge';
 import { MoneyText } from '@/components/MoneyText';
-import { absMoney } from '@/features/people/balance';
+import {
+  absMoney,
+  agreementText,
+  cycleAgreement,
+  cycleAmount,
+  cycleLineLabel,
+  cycleLines,
+  type BalanceLineKind,
+  type LinkedCycles,
+} from '@/features/people/balance';
 import classes from '@/features/people/components/CycleBalance.module.css';
 import { t } from '@/i18n/pt-BR';
 import { formatDate, type CycleBadgeKind } from '@/lib/dates';
 import { formatMoney } from '@/lib/money';
 import { useDebtItems } from '../hooks/useDebts';
+import { ownerView } from '../lib/owner-view';
 import type { DebtCycle, DebtItem } from '../types';
 import { debtDirection } from './DebtPhrase';
 
@@ -20,19 +30,34 @@ export interface DebtCycleRowProps {
   owner: string;
   cycle: DebtCycle;
   badge: CycleBadgeKind;
+  /** Nomes dos ciclos de onde o saldo veio e para onde foi. */
+  linked: LinkedCycles;
   /** Já aparece aberto: o ciclo atual. */
   startsOpen: boolean;
 }
 
+/** O que veio de outro ciclo ou vai para ele: o resto já tem coluna. */
+const NOTE_KINDS: BalanceLineKind[] = ['carriedIn', 'forecast', 'carriedOut', 'deferred'];
+
 /**
  * Um ciclo da minha conta com alguém (FE-143): as linhas do extrato (FE-070) vistas do outro lado, sem
- * o que é só do dono (valor da compra, conta, categoria e notas nem chegam da API).
+ * o que é só do dono (valor da compra, conta, categoria e notas nem chegam da API). Com valor combinado, o que conta é ele, como no extrato (FE-164).
  */
-export function DebtCycleRow({ personId, owner, cycle, badge, startsOpen }: DebtCycleRowProps) {
+export function DebtCycleRow({
+  personId,
+  owner,
+  cycle,
+  badge,
+  linked,
+  startsOpen,
+}: DebtCycleRowProps) {
   const [open, setOpen] = useState(startsOpen);
   const detailId = useId();
-  const direction = debtDirection(cycle.balance_cents);
+  const amount = cycleAmount(cycle);
+  const direction = debtDirection(amount);
   const transferred = direction === 'settled' && cycle.carried_out_cents !== 0;
+  const agreement = cycleAgreement(ownerView(cycle));
+  const notes = cycleLines(ownerView(cycle)).filter((line) => NOTE_KINDS.includes(line.kind));
   return (
     <li className={classes.cycle} data-direction={direction}>
       <h2 className={classes.heading}>
@@ -65,13 +90,34 @@ export function DebtCycleRow({ personId, owner, cycle, badge, startsOpen }: Debt
                 owner,
               })}{' '}
             </span>
-            <span className={classes.balance}>{absMoney(cycle.balance_cents)}</span>
+            <span className={classes.balance}>{absMoney(amount)}</span>
           </span>
+          {(agreement || notes.length > 0) && (
+            <span className={classes.notes}>
+              {agreement && (
+                <span className={classes.note} data-kind="agreement">
+                  {' '}
+                  {t('people.agreement.label')}{' '}
+                  <span className={classes.noteAmount}>{agreementText(agreement)}</span>
+                  {agreement.missing !== null &&
+                    `, ${t('people.agreement.missing', { amount: formatMoney(agreement.missing) })}`}
+                </span>
+              )}
+              {notes.map(({ kind, cents }) => (
+                <span key={kind} className={classes.note} data-kind={kind}>
+                  {' '}
+                  {cycleLineLabel(kind, owner, linked)}{' '}
+                  <span className={classes.noteAmount}>{formatMoney(cents)}</span>
+                  {kind === 'forecast' && `, ${t('people.balanceLines.canChange')}`}
+                </span>
+              ))}
+            </span>
+          )}
         </UnstyledButton>
       </h2>
       {open && (
         <div id={detailId} className={classes.detail}>
-          <DebtCycleDetail personId={personId} owner={owner} cycle={cycle} />
+          <DebtCycleDetail personId={personId} owner={owner} cycle={cycle} linked={linked} />
         </div>
       )}
     </li>
@@ -82,7 +128,8 @@ function DebtCycleDetail({
   personId,
   owner,
   cycle,
-}: Pick<DebtCycleRowProps, 'personId' | 'owner' | 'cycle'>) {
+  linked,
+}: Pick<DebtCycleRowProps, 'personId' | 'owner' | 'cycle' | 'linked'>) {
   const query = useDebtItems(personId, cycle.cycle_id);
   if (query.isLoadingError) {
     return (
@@ -135,7 +182,7 @@ function DebtCycleDetail({
           <Items title={t('debts.items.payments')} items={payments} owner={owner} />
         </div>
       )}
-      <Reckoning owner={owner} cycle={cycle} items={query.data} />
+      <Reckoning owner={owner} cycle={cycle} items={query.data} linked={linked} />
     </Stack>
   );
 }
@@ -205,31 +252,46 @@ function Items({
   );
 }
 
-/** A conta que dá o saldo do ciclo, parcela por parcela, com o nome dos ciclos de onde veio. */
+/** A conta que dá o valor do ciclo, parcela por parcela, com o nome dos ciclos de onde veio. */
 function Reckoning({
   owner,
   cycle,
   items,
+  linked,
 }: {
   owner: string;
   cycle: DebtCycle;
   items: DebtItem[];
+  linked: LinkedCycles;
 }) {
-  const direction = debtDirection(cycle.balance_cents);
+  const amount = cycleAmount(cycle);
+  const direction = debtDirection(amount);
+  const agreement = cycleAgreement(ownerView(cycle));
   const carried = (kind: 'carried_in' | 'carried_out') =>
     items
       .filter((item) => item.kind === kind)
       .map((item) => ({
-        label: t(`debts.lines.${kind}`, { cycle: item.description ?? '' }),
+        label: t(
+          kind === 'carried_in' ? 'people.balanceLines.previous' : 'debts.lines.carried_out',
+          {
+            cycle: item.description ?? '',
+          },
+        ),
         cents: item.amount_cents,
       }));
-  const lines = [
+  const lines: { label: string; cents: number; forecast?: boolean }[] = [
     ...carried('carried_in'),
+    {
+      label: `${cycleLineLabel('forecast', owner, linked)}, ${t('people.balanceLines.canChange')}`,
+      cents: cycle.forecast_in_cents,
+      forecast: true,
+    },
     { label: t('debts.lines.owed'), cents: cycle.owed_cents },
     { label: t('debts.lines.owedToMe', { owner }), cents: -cycle.owed_to_me_cents },
     { label: t('debts.lines.paid'), cents: -cycle.paid_cents },
     { label: t('debts.lines.received', { owner }), cents: cycle.received_cents },
     ...carried('carried_out'),
+    { label: cycleLineLabel('deferred', owner, linked), cents: -cycle.deferred_cents },
   ].filter((line) => line.cents !== 0);
   return (
     <section>
@@ -237,15 +299,21 @@ function Reckoning({
         {t('debts.lines.title')}
       </Title>
       <dl className={classes.reckoning}>
-        {lines.map(({ label, cents }) => (
-          <div key={label}>
+        {lines.map(({ label, cents, forecast }) => (
+          <div key={label} className={forecast ? classes.forecast : undefined}>
             <dt>{label}</dt>
             <dd>{formatMoney(cents)}</dd>
           </div>
         ))}
+        {agreement && (
+          <div className={classes.agreement}>
+            <dt>{t('people.agreement.label')}</dt>
+            <dd>{agreementText(agreement)}</dd>
+          </div>
+        )}
         <div className={classes.result} data-direction={direction}>
           <dt>{t(`debts.lines.${direction}`, { owner })}</dt>
-          <dd>{absMoney(cycle.balance_cents)}</dd>
+          <dd>{absMoney(amount)}</dd>
         </div>
       </dl>
     </section>
