@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import type { PersonBalances } from '@/features/settlements/types';
-import { balanceLines, linkedCycles, type BalanceAmounts } from '../balance';
+import {
+  balanceLines,
+  cycleAgreement,
+  cycleAmount,
+  cycleLines,
+  linkedCycles,
+  type BalanceAmounts,
+} from '../balance';
 
 const zero: BalanceAmounts = {
   owed_cents: 0,
@@ -87,5 +94,73 @@ describe('linkedCycles (FE-084)', () => {
     ];
     expect(linkedCycles(cycles, 'c12').forecast).toBe('m11');
     expect(linkedCycles(cycles, 'c99')).toEqual({});
+  });
+
+  it('o que passa do combinado vai para o ciclo não fechado logo depois (FE-163)', () => {
+    const cycles = [
+      cycle(12, 'planned', { forecast_in_cents: 200, deferred_cents: 100 }),
+      cycle(11, 'open', { deferred_cents: 200 }),
+    ];
+    expect(linkedCycles(cycles, 'c11')).toMatchObject({ deferred: 'm12', deferredId: 'c12' });
+    expect(linkedCycles(cycles, 'c12')).toMatchObject({ forecastId: 'c11', deferred: undefined });
+  });
+});
+
+describe('valor do ciclo com o combinado (FE-163)', () => {
+  /** Como o servidor: o que passa do combinado e o que falta receber. */
+  const agreed = (balance: number, forecast: number, received: number, agreement: number) => {
+    const expected = balance + forecast;
+    const left = Math.max(agreement - received, 0);
+    return cycle(12, 'open', {
+      owed_cents: balance + received,
+      received_cents: received,
+      balance_cents: balance,
+      forecast_in_cents: forecast,
+      agreed_cents: agreement,
+      deferred_cents: Math.max(expected - left, 0),
+      pending_cents: expected > 0 ? Math.min(expected, left) : expected,
+    });
+  };
+
+  it('as linhas somam o valor do ciclo, com o que veio e o que fica para depois', () => {
+    for (const balance of [-300, 0, 800, 5000])
+      for (const forecast of [0, 700])
+        for (const received of [0, 500, 1500, 2000])
+          for (const agreement of [0, 1500, 9000]) {
+            const c = agreed(balance, forecast, received, agreement);
+            const total = cycleLines(c).reduce((sum, l) => sum + l.cents, 0);
+            expect(total, JSON.stringify(c)).toBe(cycleAmount(c));
+          }
+  });
+
+  it('diz o combinado, o total e o que falta depois de pagar uma parte', () => {
+    expect(cycleAgreement(agreed(5000, 0, 0, 1500))).toEqual({
+      agreed: 1500,
+      total: 5000,
+      missing: null,
+    });
+    expect(cycleAgreement(agreed(4500, 0, 500, 1500))).toEqual({
+      agreed: 1500,
+      total: 5000,
+      missing: 1000,
+    });
+    expect(cycleAgreement(agreed(3500, 0, 1500, 1500))).toMatchObject({ missing: null });
+    expect(cycleAgreement(cycle(12, 'open', { balance_cents: 500 }))).toBeNull();
+    expect(cycleAgreement(agreed(-300, 0, 0, 1500))).toBeNull();
+  });
+
+  it('ciclo fechado: vale o saldo real, com ou sem o resto transferido', () => {
+    const closed = {
+      owed_cents: 5000,
+      received_cents: 1500,
+      agreed_cents: 1500,
+      pending_cents: 0,
+    };
+    const stayed = cycle(11, 'closed', { ...closed, balance_cents: 3500 });
+    expect(cycleAmount(stayed)).toBe(3500);
+    expect(cycleAgreement(stayed)).toEqual({ agreed: 1500, total: 5000, missing: null });
+    const moved = cycle(11, 'closed', { ...closed, carried_out_cents: 3500 });
+    expect(cycleAmount(moved)).toBe(0);
+    expect(cycleAgreement(moved)).toEqual({ agreed: 1500, total: 5000, missing: null });
   });
 });

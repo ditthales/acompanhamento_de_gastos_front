@@ -9,9 +9,12 @@ import type { CycleBadgeKind } from '@/lib/dates';
 import { formatMoney } from '@/lib/money';
 import {
   absMoney,
+  agreementText,
   balanceDirection,
-  balanceLineLabel,
-  balanceLines,
+  cycleAgreement,
+  cycleAmount,
+  cycleLineLabel,
+  cycleLines,
   type BalanceLineKind,
   type LinkedCycles,
 } from '../balance';
@@ -38,12 +41,14 @@ const NOTE_KINDS: BalanceLineKind[] = [
   'carriedIn',
   'forecast',
   'carriedOut',
+  'deferred',
 ];
 
 /**
  * Um ciclo do extrato (FE-070): o que ela paga, o que eu pago (FE-127) e o que sobrou. A linha inteira
  * abre o detalhe, que só é buscado aí. Saldo em aberto ganha o filete na cor de quem deve. O que veio
- * de outro ciclo ou passou para ele fica escrito na própria linha (FE-084).
+ * de outro ciclo ou passou para ele fica escrito na própria linha (FE-084). Com valor combinado, o que
+ * conta é ele, e o resto aparece no próximo ciclo (FE-163).
  */
 export function CycleBalanceRow({
   person,
@@ -65,9 +70,11 @@ export function CycleBalanceRow({
     if (focused) button.current?.focus();
   }, [focused]);
   const detailId = useId();
-  const direction = balanceDirection(cycle.balance_cents);
+  const amount = cycleAmount(cycle);
+  const agreement = cycleAgreement(cycle);
+  const direction = balanceDirection(amount);
   const transferred = direction === 'settled' && cycle.carried_out_cents !== 0;
-  const notes = balanceLines(cycle).filter((line) => NOTE_KINDS.includes(line.kind));
+  const notes = cycleLines(cycle).filter((line) => NOTE_KINDS.includes(line.kind));
 
   const toggle = () => {
     if (open && focused) onUnfocus();
@@ -107,14 +114,23 @@ export function CycleBalanceRow({
                 ? t('people.statement.transferred')
                 : t(`people.balance.${direction}`)}{' '}
             </span>
-            <span className={classes.balance}>{absMoney(cycle.balance_cents)}</span>
+            <span className={classes.balance}>{absMoney(amount)}</span>
           </span>
-          {notes.length > 0 && (
+          {(agreement || notes.length > 0) && (
             <span className={classes.notes}>
+              {agreement && (
+                <span className={classes.note} data-kind="agreement">
+                  {' '}
+                  {t('people.agreement.label')}{' '}
+                  <span className={classes.noteAmount}>{agreementText(agreement)}</span>
+                  {agreement.missing !== null &&
+                    `, ${t('people.agreement.missing', { amount: formatMoney(agreement.missing) })}`}
+                </span>
+              )}
               {notes.map(({ kind, cents }) => (
                 <span key={kind} className={classes.note} data-kind={kind}>
                   {' '}
-                  {balanceLineLabel(kind, person.name, linked)}{' '}
+                  {cycleLineLabel(kind, person.name, linked)}{' '}
                   <span className={classes.noteAmount}>{formatMoney(cents)}</span>
                   {kind === 'forecast' && `, ${t('people.balanceLines.canChange')}`}
                 </span>

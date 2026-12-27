@@ -978,7 +978,17 @@ export const ptBR = {
       paidByMe: 'Você já pagou',
       carriedOut: 'Passou para {cycle}',
       carriedOutUnknown: 'Passou para outro ciclo',
+      deferred: 'Fica para {cycle}',
+      deferredUnknown: 'Fica para o próximo ciclo',
+      previous: 'Saldo de meses anteriores, de {cycle}',
+      previousUnknown: 'Saldo de meses anteriores',
       canChange: 'ainda pode mudar',
+    },
+    /** O valor combinado no ciclo, no extrato e no PDF (FE-163). */
+    agreement: {
+      label: 'Combinado',
+      of: '{agreed} de {total}',
+      missing: 'faltam {amount}',
     },
     fields: {
       name: 'Nome',
@@ -1061,6 +1071,8 @@ export const ptBR = {
         title: 'Transferências',
         in: 'Veio de',
         out: 'Passou para',
+        forecast: 'Previsto de',
+        deferred: 'Previsto para',
       },
       settlements: {
         title: 'Acertos',
@@ -1112,6 +1124,9 @@ export const ptBR = {
         settlementsContinued: 'Acertos (continuação)',
         settlement: '{payer} pagou a {payee}',
         canChange: '{line}, ainda pode mudar',
+        agreement: 'Combinado para este ciclo',
+        afterLast: 'Fica para depois de {cycle}',
+        afterLastNote: 'Passa do combinado',
         settledCycle: 'Em dia',
         itemFallback: 'Lançamento',
         personFallback: 'Pessoa',

@@ -66,6 +66,12 @@ const total = () => screen.getAllByText(/te deve/)[0]!;
 const money = (cents: number) => formatMoney(cents).replace(/\s+/g, ' ');
 const cycleButton = (label: string) => screen.findByRole('button', { name: new RegExp(label) });
 
+/** As linhas do resumo do ciclo aberto na tela, cada uma com o rótulo e o valor. */
+const summaryLines = () => {
+  const values = screen.getAllByRole('definition');
+  return screen.getAllByRole('term').map((label, i) => `${text(label)} ${text(values[i]!)}`);
+};
+
 /** Acerto de R$ 50,00 da Parceira no ciclo atual. */
 function addOpenSettlement(amount = 5000) {
   const settlement = makeSettlement({ id: mockId('settlement', 2), amount_cents: amount });
@@ -302,7 +308,7 @@ describe('Extrato: caminho do dinheiro entre ciclos (FE-084)', () => {
     expect(from).not.toContain('Em dia');
     const to = text(await cycleButton('^dez-26-jan-27'));
     expect(to).toContain(`Te deve ${money(140000)}`);
-    expect(to).toContain(`Veio de nov-dez-26 ${money(90000)}`);
+    expect(to).toContain(`Saldo de meses anteriores, de nov-dez-26 ${money(90000)}`);
     expect(await axe(container)).toHaveNoViolations();
   });
 
@@ -353,7 +359,7 @@ describe('Extrato: caminho do dinheiro entre ciclos (FE-084)', () => {
     expect(screen.queryByRole('heading', { name: 'Transferências' })).not.toBeInTheDocument();
   });
 
-  it('o previsto fica fora do saldo; ao fechar, vira "Veio de" e o total não muda', async () => {
+  it('o combinado é o valor do ciclo, e o resto conta no próximo (FE-163)', async () => {
     seedCarriedDebt(db);
     db.agreements.push({
       workspace_id: SEED_WS,
@@ -361,14 +367,39 @@ describe('Extrato: caminho do dinheiro entre ciclos (FE-084)', () => {
       person_id: CARRIED_PERSON,
       amount_cents: 100000,
     });
-    const { user, unmount } = await openStatement(CARRIED_PERSON, 'Laís');
+    const { user, unmount, container } = await openStatement(CARRIED_PERSON, 'Laís');
+    const current = await cycleButton('^dez-26-jan-27');
+    expect(text(current)).toContain(`Te deve ${money(100000)}`);
+    expect(text(current)).toContain(`Combinado ${money(100000)} de ${money(140000)}`);
+    expect(text(current)).toContain(`Fica para jan-fev-27 ${money(-40000)}`);
     const next = await cycleButton('^jan-fev-27');
-    expect(text(next)).toContain(`Previsto de dez-26-jan-27 ${money(40000)}, ainda pode mudar`);
-    expect(text(next)).toContain(`Em dia ${money(0)}`);
+    expect(text(next)).toContain(
+      `Saldo de meses anteriores, de dez-26-jan-27 ${money(40000)}, ainda pode mudar`,
+    );
+    expect(text(next)).toContain(`Te deve ${money(40000)}`);
     const before = text(total());
     expect(before).toContain(money(140000));
     await user.click(next);
-    expect(await screen.findByText(/^Nenhum lançamento, acerto ou transferência/)).toBeVisible();
+    expect(await screen.findByRole('button', { name: /PDF deste ciclo/ })).toBeVisible();
+    expect(summaryLines()).toEqual([
+      `Saldo de meses anteriores, de dez-26-jan-27, ainda pode mudar ${money(40000)}`,
+      `Laís te deve ${money(40000)}`,
+    ]);
+    const transfers = screen.getByRole('list', { name: 'Transferências' });
+    expect(text(transfers)).toBe(`Previsto de dez-26-jan-27 ${money(40000)}`);
+    await user.click(within(transfers).getByRole('link'));
+    expect(current).toHaveFocus();
+    await user.click(next); // fecha: o resumo passa a ser só do atual
+    await waitFor(() =>
+      expect(summaryLines()).toEqual([
+        `Laís te paga ${money(50000)}`,
+        `Saldo de meses anteriores, de nov-dez-26 ${money(90000)}`,
+        `Fica para jan-fev-27 ${money(-40000)}`,
+        `Combinado ${money(100000)} de ${money(140000)}`,
+        `Laís te deve ${money(100000)}`,
+      ]),
+    );
+    expect(await axe(container)).toHaveNoViolations();
     unmount();
     store.stop();
 
@@ -377,8 +408,42 @@ describe('Extrato: caminho do dinheiro entre ciclos (FE-084)', () => {
     await openStatement(CARRIED_PERSON, 'Laís');
     expect(text(total())).toBe(before);
     const received = text(await cycleButton('^jan-fev-27'));
-    expect(received).toContain(`Veio de dez-26-jan-27 ${money(140000)}`);
-    expect(received).not.toContain('Previsto');
+    expect(received).toContain(`Saldo de meses anteriores, de dez-26-jan-27 ${money(140000)}`);
+    expect(received).not.toContain('ainda pode mudar');
+  });
+
+  it('combinado pago em parte e inteiro (FE-163)', async () => {
+    seedCarriedDebt(db);
+    db.agreements.push({
+      workspace_id: SEED_WS,
+      cycle_id: SEED.cycles.open,
+      person_id: CARRIED_PERSON,
+      amount_cents: 100000,
+    });
+    const pay = (n: number, amount_cents: number) =>
+      db.settlements.push({
+        ...makeSettlement({
+          id: mockId('settlement', n),
+          person_id: CARRIED_PERSON,
+          cycle_id: SEED.cycles.open,
+          amount_cents,
+        }),
+        workspace_id: SEED_WS,
+      });
+    pay(50, 30000);
+    const { queryClient } = await openStatement(CARRIED_PERSON, 'Laís');
+    const current = await cycleButton('^dez-26-jan-27');
+    expect(text(current)).toContain(`Te deve ${money(70000)}`);
+    expect(text(current)).toContain(
+      `Combinado ${money(100000)} de ${money(140000)}, faltam ${money(70000)}`,
+    );
+    pay(51, 70000);
+    await queryClient.invalidateQueries();
+    await waitFor(() => expect(text(current)).toContain(`Em dia ${money(0)}`));
+    expect(text(current)).toContain(`Combinado ${money(100000)} de ${money(140000)}`);
+    expect(text(current)).not.toContain('faltam');
+    expect(text(await cycleButton('^jan-fev-27'))).toContain(`Te deve ${money(40000)}`);
+    expect(text(total())).toContain(money(40000));
   });
 });
 
@@ -400,11 +465,6 @@ describe('Extrato: receitas e despesas com a pessoa (FE-127)', () => {
       }),
       workspace_id: SEED_WS,
     });
-  /** As linhas do resumo do ciclo, cada uma com o rótulo e o valor. */
-  const summaryLines = () => {
-    const values = screen.getAllByRole('definition');
-    return screen.getAllByRole('term').map((label, i) => `${text(label)} ${text(values[i]!)}`);
-  };
 
   it('os dois lados listam tudo, e o resumo no fim faz a conta', async () => {
     entry(90, 'income', 'Reembolso', 30000);
