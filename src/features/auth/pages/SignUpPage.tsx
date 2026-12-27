@@ -27,7 +27,10 @@ import {
 export function SignUpPage() {
   const registration = useRegistrationMode();
   const [code, setCode] = useHashSecret('convite');
+  // Depois de uma recusa, o formulário fica: a releitura do modo não pode levar embora o que foi digitado.
+  const [refused, setRefused] = useState(false);
   const mode = registration.data;
+  const showForm = refused || Boolean(code);
 
   if (mode === 'closed') {
     return (
@@ -36,14 +39,14 @@ export function SignUpPage() {
       </AuthFrame>
     );
   }
-  if (!code && registration.isPending) {
+  if (!showForm && registration.isPending) {
     return (
       <AuthFrame title={t('auth.signUpTitle')}>
         <Loader size="sm" role="status" aria-label={t('app.loading')} />
       </AuthFrame>
     );
   }
-  if (!code && mode === 'invite') {
+  if (!showForm && mode === 'invite') {
     return (
       <AuthFrame title={t('auth.signUpTitle')} subtitle={t('auth.invite.subtitle')}>
         <InviteForm onCode={setCode} />
@@ -53,7 +56,13 @@ export function SignUpPage() {
   }
   return (
     <AuthFrame title={t('auth.signUpTitle')} subtitle={t('auth.signUp.subtitle')}>
-      <SignUpForm inviteCode={code} onRefused={() => void registration.refetch()} />
+      <SignUpForm
+        inviteCode={code}
+        onRefused={() => {
+          setRefused(true);
+          void registration.refetch();
+        }}
+      />
       <SignInLink />
     </AuthFrame>
   );
