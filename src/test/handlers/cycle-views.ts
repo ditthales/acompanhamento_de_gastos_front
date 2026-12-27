@@ -205,6 +205,41 @@ export function cyclePeopleBalances(ws: string, cycleId: string): CyclePeopleBal
   return { items };
 }
 
+/** O que já entrou menos o que já saiu no ciclo, como a view `cycle_settled` (BE-194). */
+function settledNet(ws: string, cycleId: string): number {
+  return checklistItems(ws, cycleId).reduce((net, i) => {
+    switch (i.item_kind) {
+      case 'statement':
+        return i.status === 'open' ? net : net - (i.settled_amount_cents ?? i.amount_cents);
+      case 'receivable':
+        return net + i.received_cents;
+      case 'goal_contribution':
+        return net - i.deposited_cents;
+      default: {
+        const settled = i.amount_cents - i.pending_cents;
+        return i.type === 'income' ? net + settled : net - settled;
+      }
+    }
+  }, 0);
+}
+
+/** Saldo no banco de agora (BE-194); `null` se não foi informado. */
+export function bankBalance(ws: string, cycleId: string): number | null {
+  const saved = db.bankBalances.find((b) => b.cycle_id === cycleId);
+  return saved ? saved.balance_cents + settledNet(ws, cycleId) - saved.settled_cents : null;
+}
+
+/** Grava o saldo de agora (`null` apaga), com o que já foi pago até aqui. */
+export function saveBankBalance(ws: string, cycleId: string, cents: number | null): void {
+  db.bankBalances = db.bankBalances.filter((b) => b.cycle_id !== cycleId);
+  if (cents === null) return;
+  db.bankBalances.push({
+    cycle_id: cycleId,
+    balance_cents: cents,
+    settled_cents: settledNet(ws, cycleId),
+  });
+}
+
 /** `GET {ws}/cycles/{id}/summary` (BE-058) sobre os itens do checklist. */
 export function cycleSummary(ws: string, cycleId: string): CycleSummary {
   const items = checklistItems(ws, cycleId);
@@ -214,11 +249,13 @@ export function cycleSummary(ws: string, cycleId: string): CycleSummary {
   const pendingExpense = sum('expense', 'pending_cents');
   // O que passa do combinado é receita do próximo ciclo (BE-186).
   const deferred = personCycleBalances(ws, { cycleId }).reduce((n, b) => n + b.deferred_cents, 0);
+  const bank = bankBalance(ws, cycleId);
   return {
     cycle_id: cycleId,
+    bank_balance_cents: bank,
     pending_income_cents: pendingIncome,
     pending_expense_cents: pendingExpense,
-    projected_balance_cents: pendingIncome - pendingExpense,
+    projected_balance_cents: (bank ?? 0) + pendingIncome - pendingExpense,
     total_income_cents: sum('income', 'amount_cents') - deferred,
     total_expense_cents: sum('expense', 'amount_cents'),
     deferred_income_cents: deferred,

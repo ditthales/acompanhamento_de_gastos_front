@@ -331,6 +331,13 @@ const update: Case[] = [
     'mudou o ciclo nov-26 | Fim: 30/11/2026 → 01/12/2026',
   ],
   [
+    'cycles',
+    { label: 'nov-26' },
+    { bank_balance_cents: null },
+    { bank_balance_cents: 100000 },
+    'mudou o saldo no banco em nov-26 | Saldo no banco: vazio → R$ 1.000,00',
+  ],
+  [
     'budgets',
     { category_id: category, cycle_id: null },
     { amount_cents: 100 },

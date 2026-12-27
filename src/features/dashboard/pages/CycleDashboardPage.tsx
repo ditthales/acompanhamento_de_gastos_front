@@ -41,7 +41,11 @@ export function CycleDashboardPage() {
         <SummaryCards cycleId={cycleId} />
       </section>
 
-      <Checklist cycleId={cycleId} readOnly={cycle.status === 'closed'} />
+      <Checklist
+        cycleId={cycleId}
+        readOnly={cycle.status === 'closed'}
+        isCurrent={cycle.status === 'open'}
+      />
 
       <CycleBudgets cycleId={cycleId} readOnly={cycle.status === 'closed'} />
 

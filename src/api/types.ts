@@ -4183,7 +4183,7 @@ export interface paths {
     };
     /**
      * Resumo do ciclo
-     * @description O Resumo do mês da planilha: quanto falta receber (`pending_income_cents`), quanto falta pagar (`pending_expense_cents`) e o saldo projetado, mais os totais e contagens do checklist (faturas, contas, valores a receber de pessoas, o que eu devo a elas e o que falta gastar dos orçamentos abertos, `budget_reserved_cents`). Marcar um item como pago reduz o `pending_*` pelo valor dele. Ciclo vazio devolve tudo 0. Ciclo que não existe no workspace dá `404 NOT_FOUND`.
+     * @description O Resumo do mês da planilha: quanto falta receber (`pending_income_cents`), quanto falta pagar (`pending_expense_cents`) e o saldo projetado, mais os totais e contagens do checklist (faturas, contas, valores a receber de pessoas, o que eu devo a elas e o que falta gastar dos orçamentos abertos, `budget_reserved_cents`). Marcar um item como pago reduz o `pending_*` pelo valor dele. Com o saldo no banco informado (`bank_balance_cents`), ele entra no projetado e o pagamento sai dele, então o projetado não muda. Ciclo vazio devolve tudo 0. Ciclo que não existe no workspace dá `404 NOT_FOUND`.
      */
     get: {
       parameters: {
@@ -4246,6 +4246,311 @@ export interface paths {
     };
     put?: never;
     post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/workspaces/{workspaceId}/cycles/{id}/bank-balance': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /**
+     * Informar o saldo no banco
+     * @description Guarda (ou corrige) quanto há no banco agora. O valor entra no saldo projetado do ciclo atual e, daí em diante, acompanha o checklist: pagar uma conta tira dele, receber soma, e desmarcar, editar ou excluir desfaz a diferença. O que já estava marcado não é descontado. Ao abrir outro ciclo, o saldo segue para ele. Só o ciclo `open`: planejado dá `422 BUSINESS_RULE` (`issue: "not_open"`); fechado, `409 CYCLE_CLOSED`. Devolve o resumo do ciclo.
+     */
+    put: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          workspaceId: string;
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['PutBankBalanceInput'];
+        };
+      };
+      responses: {
+        /** @description Default Response */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['CycleSummary'];
+          };
+        };
+        /** @description Default Response */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        422: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        429: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    post?: never;
+    /**
+     * Remover o saldo no banco
+     * @description O ciclo atual deixa de contar o saldo no banco, e o projetado volta a ser só o que falta receber menos o que falta pagar. `204` mesmo se não havia saldo. Ciclo planejado dá `422 not_open`; fechado, `409 CYCLE_CLOSED`.
+     */
+    delete: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          workspaceId: string;
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Saldo removido. */
+        204: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+        /** @description Default Response */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        422: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        429: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/workspaces/{workspaceId}/cycles/{id}/bank-balance/adjust': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Somar ou tirar do saldo no banco
+     * @description Soma (`amount_cents` positivo) ou tira (negativo) do saldo de agora, para o que não está no checklist. Não cria lançamento. O saldo pode ficar negativo. Não é idempotente: repetir ajusta de novo. Sem saldo informado dá `422 BUSINESS_RULE` (`issue: "no_bank_balance"`); ciclo planejado, `422 not_open`; fechado, `409 CYCLE_CLOSED`. Devolve o resumo do ciclo.
+     */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          workspaceId: string;
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['AdjustBankBalanceInput'];
+        };
+      };
+      responses: {
+        /** @description Default Response */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['CycleSummary'];
+          };
+        };
+        /** @description Default Response */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        422: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        429: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
     delete?: never;
     options?: never;
     head?: never;
@@ -10191,12 +10496,13 @@ export interface components {
       carryovers: components['schemas']['CycleCarryoverInput'][];
     };
     /**
-     * @description Resumo do mês: o que falta receber, o que falta pagar e o saldo projetado. Valores em centavos; tudo 0 num ciclo vazio.
+     * @description Resumo do mês: o que há no banco, o que falta receber, o que falta pagar e o saldo projetado. Valores em centavos; num ciclo vazio, tudo 0 e o saldo no banco `null`.
      * @example {
      *       "cycle_id": "e4000000-0000-4000-8000-000000000001",
      *       "pending_income_cents": 1250000,
      *       "pending_expense_cents": 980000,
-     *       "projected_balance_cents": 270000,
+     *       "bank_balance_cents": 150000,
+     *       "projected_balance_cents": 420000,
      *       "total_income_cents": 1400000,
      *       "total_expense_cents": 1210000,
      *       "deferred_income_cents": 0,
@@ -10212,7 +10518,8 @@ export interface components {
       pending_income_cents: number;
       /** @description Despesas ainda não pagas (faturas, contas, o que eu devo a pessoas e o reservado nos orçamentos). */
       pending_expense_cents: number;
-      /** @description `pending_income_cents − pending_expense_cents`. */
+      bank_balance_cents: number | null;
+      /** @description `bank_balance_cents + pending_income_cents − pending_expense_cents`. Sem saldo no banco, só o que falta receber menos o que falta pagar. */
       projected_balance_cents: number;
       /** @description As receitas do ciclo, recebidas ou não. De quem combinou um valor, conta o que já pagou mais o que falta do combinado: o resto está em `deferred_income_cents`. */
       total_income_cents: number;
@@ -10226,6 +10533,29 @@ export interface components {
       pending_count: number;
       /** @description Total de itens do checklist. */
       items_count: number;
+    };
+    /**
+     * @description Quanto há no banco agora.
+     * @example {
+     *       "balance_cents": 150000
+     *     }
+     */
+    PutBankBalanceInput: {
+      /** @description Quanto há no banco agora. Negativo: cheque especial. */
+      balance_cents: number;
+    };
+    /**
+     * @description Quanto somar ou tirar do saldo no banco.
+     * @example {
+     *       "amount_cents": -5000
+     *     }
+     * @example {
+     *       "amount_cents": 20000
+     *     }
+     */
+    AdjustBankBalanceInput: {
+      /** @description Positivo soma no saldo; negativo tira. */
+      amount_cents: number;
     };
     /** @description Fatura de cartão. Marcar como paga: `POST {ws}/statements/{id}/settle`. */
     ChecklistStatementItemInput: {
@@ -14524,12 +14854,13 @@ export interface components {
       carryovers: components['schemas']['CycleCarryover'][];
     };
     /**
-     * @description Resumo do mês: o que falta receber, o que falta pagar e o saldo projetado. Valores em centavos; tudo 0 num ciclo vazio.
+     * @description Resumo do mês: o que há no banco, o que falta receber, o que falta pagar e o saldo projetado. Valores em centavos; num ciclo vazio, tudo 0 e o saldo no banco `null`.
      * @example {
      *       "cycle_id": "e4000000-0000-4000-8000-000000000001",
      *       "pending_income_cents": 1250000,
      *       "pending_expense_cents": 980000,
-     *       "projected_balance_cents": 270000,
+     *       "bank_balance_cents": 150000,
+     *       "projected_balance_cents": 420000,
      *       "total_income_cents": 1400000,
      *       "total_expense_cents": 1210000,
      *       "deferred_income_cents": 0,
@@ -14545,7 +14876,8 @@ export interface components {
       pending_income_cents: number;
       /** @description Despesas ainda não pagas (faturas, contas, o que eu devo a pessoas e o reservado nos orçamentos). */
       pending_expense_cents: number;
-      /** @description `pending_income_cents − pending_expense_cents`. */
+      bank_balance_cents: number | null;
+      /** @description `bank_balance_cents + pending_income_cents − pending_expense_cents`. Sem saldo no banco, só o que falta receber menos o que falta pagar. */
       projected_balance_cents: number;
       /** @description As receitas do ciclo, recebidas ou não. De quem combinou um valor, conta o que já pagou mais o que falta do combinado: o resto está em `deferred_income_cents`. */
       total_income_cents: number;
@@ -14559,6 +14891,29 @@ export interface components {
       pending_count: number;
       /** @description Total de itens do checklist. */
       items_count: number;
+    };
+    /**
+     * @description Quanto há no banco agora.
+     * @example {
+     *       "balance_cents": 150000
+     *     }
+     */
+    PutBankBalance: {
+      /** @description Quanto há no banco agora. Negativo: cheque especial. */
+      balance_cents: number;
+    };
+    /**
+     * @description Quanto somar ou tirar do saldo no banco.
+     * @example {
+     *       "amount_cents": -5000
+     *     }
+     * @example {
+     *       "amount_cents": 20000
+     *     }
+     */
+    AdjustBankBalance: {
+      /** @description Positivo soma no saldo; negativo tira. */
+      amount_cents: number;
     };
     /** @description Fatura de cartão. Marcar como paga: `POST {ws}/statements/{id}/settle`. */
     ChecklistStatementItem: {
