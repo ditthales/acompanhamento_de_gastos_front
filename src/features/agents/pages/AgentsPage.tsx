@@ -63,7 +63,7 @@ function Connected({ serverUrl }: { serverUrl: string }) {
       ) : (
         <Text c="dimmed">{t('agents.list.empty')}</Text>
       );
-  } else if (grants.isError) {
+  } else if (grants.isLoadingError) {
     list = (
       <Stack gap="sm" align="flex-start">
         <Text role="alert">

@@ -159,6 +159,7 @@ async function request(
   path: string,
   options: RequestOptions,
 ): Promise<Response> {
+  const token = session.getAccessToken();
   let res = await send(method, path, options);
 
   if (!res.ok) {
@@ -168,7 +169,8 @@ async function request(
     if (!canRefresh) throw error;
 
     try {
-      await refreshOnce();
+      // Ao voltar para o app, várias consultas vencem juntas: a que responder depois da renovação só repete.
+      if (session.getAccessToken() === token) await refreshOnce();
     } catch (refreshError) {
       if (!isApiError(refreshError) || refreshError.status !== 401) throw refreshError;
       session.clear();

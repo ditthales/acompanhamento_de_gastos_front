@@ -84,7 +84,7 @@ function DebtCycleDetail({
   cycle,
 }: Pick<DebtCycleRowProps, 'personId' | 'owner' | 'cycle'>) {
   const query = useDebtItems(personId, cycle.cycle_id);
-  if (query.isError) {
+  if (query.isLoadingError) {
     return (
       <Group gap="sm">
         <Text role="alert" size="sm">

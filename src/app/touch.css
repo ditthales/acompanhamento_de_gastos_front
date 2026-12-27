@@ -35,8 +35,8 @@
   }
 }
 
-/* Aberto pelo ícone, a tela não estica além do fim. No navegador, puxar para recarregar continua. */
-@media (pointer: coarse) and (display-mode: standalone) {
+/* A tela não estica além do fim, e puxar para baixo é o nosso (`PullToRefresh`, FE-152): só os dados. */
+@media (pointer: coarse) {
   html {
     overscroll-behavior-y: none;
   }

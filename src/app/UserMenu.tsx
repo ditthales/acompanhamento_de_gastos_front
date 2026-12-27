@@ -1,14 +1,14 @@
 import { Avatar, Menu, Text, UnstyledButton } from '@mantine/core';
-import { IconLogout, IconSettings } from '@tabler/icons-react';
+import { IconLogout, IconRefresh, IconSettings } from '@tabler/icons-react';
 import { Link } from 'react-router';
 import { useSession } from '@/features/auth/session';
 import { t } from '@/i18n/pt-BR';
 
 /**
  * Menu do usuário no cabeçalho (FE-012): avatar com as iniciais; ao abrir, nome e e-mail,
- * Configurações e Sair. Sair leva para `/entrar` pelo guarda, mesmo se a API falhar.
+ * Configurações e Sair. `onRefresh`: "Atualizar", para a moldura que não tem o menu "Mais". Sair leva para `/entrar` pelo guarda, mesmo se a API falhar.
  */
-export function UserMenu() {
+export function UserMenu({ onRefresh }: { onRefresh?: () => Promise<void> } = {}) {
   const session = useSession();
   const { user } = session;
   if (!user) return null;
@@ -34,6 +34,15 @@ export function UserMenu() {
           </Text>
         </div>
         <Menu.Divider />
+        {onRefresh && (
+          <Menu.Item
+            hiddenFrom="sm"
+            onClick={() => void onRefresh()}
+            leftSection={<IconRefresh size={16} stroke={1.6} aria-hidden="true" />}
+          >
+            {t('refresh.action')}
+          </Menu.Item>
+        )}
         <Menu.Item
           component={Link}
           to="/configuracoes"

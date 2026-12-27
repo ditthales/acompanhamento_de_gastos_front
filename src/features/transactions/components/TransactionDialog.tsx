@@ -106,14 +106,14 @@ export function TransactionDialog() {
       fullScreen={small}
       closeButtonProps={{ 'aria-label': t('actions.close') }}
     >
-      {editId && detail.isError && (
+      {editId && detail.isLoadingError && (
         <Text role="alert">
           {isApiError(detail.error) && detail.error.status === 404
             ? t('transactions.edit.notFound')
             : errorMessage(detail.error)}
         </Text>
       )}
-      {editId && !detail.isError && (!detail.data || cycle.isPending) && (
+      {editId && !detail.isLoadingError && (!detail.data || cycle.isPending) && (
         <Stack gap="sm" role="status" aria-label={t('transactions.edit.loading')}>
           <Skeleton height={36} />
           <Skeleton height={36} />

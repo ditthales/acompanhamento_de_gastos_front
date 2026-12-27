@@ -90,7 +90,7 @@ export function PeopleReceivables({ cycleId, readOnly }: { cycleId: string; read
         ))}
       </ul>
     );
-  } else if (balances.isError) {
+  } else if (balances.isLoadingError) {
     content = (
       <Stack gap="sm" align="flex-start">
         <Text role="alert">

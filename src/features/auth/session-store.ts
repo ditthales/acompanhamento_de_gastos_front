@@ -308,6 +308,16 @@ export function createSessionStore(options: SessionStoreOptions = {}) {
           if (state.status === 'unavailable' || state.serverDown) void retryNow();
         };
         window.addEventListener('online', onOnline);
+        // O iPhone congela os timers em segundo plano: ao voltar, renova na hora se já passou da hora
+        // (FE-152). As consultas que saírem antes disso esperam a mesma renovação.
+        const onVisible = () => {
+          if (document.visibilityState !== 'visible') return;
+          const due = expiresAt !== null && Date.now() >= expiresAt - REFRESH_MARGIN_MS;
+          if (state.status === 'unavailable' || (state.status === 'authenticated' && due)) {
+            void retryNow();
+          }
+        };
+        document.addEventListener('visibilitychange', onVisible);
         const unregister = registerSession({
           getAccessToken: () => accessToken,
           refresh: () => {
@@ -322,6 +332,7 @@ export function createSessionStore(options: SessionStoreOptions = {}) {
           unregister();
           unwatch();
           window.removeEventListener('online', onOnline);
+          document.removeEventListener('visibilitychange', onVisible);
         };
         if (state.status === 'unavailable') schedule(0);
         else scheduleFromExpiry();

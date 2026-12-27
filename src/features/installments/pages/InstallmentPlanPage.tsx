@@ -99,8 +99,9 @@ export function InstallmentPlanPage() {
     };
   }, [cycles]);
 
-  if (query.isError) {
-    const notFound = isApiError(query.error) && query.error.status === 404;
+  // Excluído em outro aparelho: some daqui também. Outra falha mantém o que já está na tela.
+  const notFound = isApiError(query.error) && query.error.status === 404;
+  if (notFound || query.isLoadingError) {
     return (
       <Stack gap="lg">
         <BackLink to="/prestacoes">{t('installments.detail.back')}</BackLink>

@@ -54,7 +54,7 @@ export function PersonPicker({
       onChange={(id) => onChange(id, people.find((p) => p.id === id) ?? null)}
       searchable
       nothingFoundMessage={t('components.personPicker.empty')}
-      error={error ?? (query.isError ? t('components.loadError') : undefined)}
+      error={error ?? (query.isLoadingError ? t('components.loadError') : undefined)}
       rightSection={query.isPending ? <Loader size={14} /> : undefined}
     />
   );

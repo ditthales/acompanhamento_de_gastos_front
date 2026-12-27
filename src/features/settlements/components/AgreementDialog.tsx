@@ -78,7 +78,8 @@ function AgreementLoader({ personId, cycleId, onClose }: AgreementTargetProps) {
   const recent = useRecentCycles();
   const error = balances.error ?? cycle.error;
 
-  if (error) return <Text role="alert">{errorMessage(error)}</Text>;
+  if (error && !(balances.data && cycle.data))
+    return <Text role="alert">{errorMessage(error)}</Text>;
   if (!balances.data || !cycle.data || recent.isPending) {
     return (
       <Center py="lg">

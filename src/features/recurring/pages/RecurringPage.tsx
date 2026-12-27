@@ -9,12 +9,11 @@ import { SidePanelForm } from '@/components/registry/SidePanelForm';
 import { toast } from '@/components/Toast';
 import { useAccounts } from '@/features/accounts/api';
 import { useCan } from '@/features/auth/guards';
-import { useSession } from '@/features/auth/session';
+import { useToday } from '@/features/auth/hooks/useToday';
 import { useCategories } from '@/features/categories/api';
 import { usePeople } from '@/features/people/api';
 import { useSplitRuleList } from '@/features/split-rules/hooks/useSplitRules';
 import { t } from '@/i18n/pt-BR';
-import { todayIn } from '@/lib/dates';
 import { normalizeSearch } from '@/lib/text';
 import { RecurringForm, recurringErrors } from '../components/RecurringForm';
 import { RecurringSection, type RecurringLookups } from '../components/RecurringList';
@@ -36,8 +35,7 @@ export function RecurringPage() {
   const archive = useArchiveRecurring();
   const update = useUpdateRecurring();
   const canEdit = useCan('editor');
-  const { user } = useSession();
-  const currentMonth = `${todayIn(user?.timezone).slice(0, 7)}-01`;
+  const currentMonth = `${useToday().slice(0, 7)}-01`;
 
   const accounts = useAccounts().data;
   const categories = useCategories().data;
@@ -93,7 +91,7 @@ export function RecurringPage() {
   const openNew = () => setPanel({ mode: 'new' });
 
   let content;
-  if (query.isError) {
+  if (query.isLoadingError) {
     content = (
       <Stack gap="sm" align="flex-start">
         <Text role="alert">

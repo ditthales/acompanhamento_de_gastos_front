@@ -70,7 +70,7 @@ export function CategoryCharts({ cycleId }: { cycleId: string }) {
   const totals = useCategoryTotals(cycleId, { share, groupBy });
 
   let content;
-  if (totals.isError) {
+  if (totals.isLoadingError) {
     content = (
       <Stack gap="sm" align="flex-start">
         <Text role="alert">

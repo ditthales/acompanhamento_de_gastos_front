@@ -1,5 +1,6 @@
 import { Button, Modal, Skeleton, Stack, Text } from '@mantine/core';
 import { useMediaQuery } from '@mantine/hooks';
+import { useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { errorMessage } from '@/api/errors';
 import { useSession } from '@/features/auth/session';
@@ -67,7 +68,8 @@ function Content({
   onClose: () => void;
 }) {
   const { user } = useSession();
-  const today = todayIn(user?.timezone);
+  // Fixo enquanto o formulário está aberto: a virada do dia não o recomeça.
+  const [today] = useState(() => todayIn(user?.timezone));
   const goal = useGoal(goalId);
   const cycles = useRecentCycles();
   const planCycle =
@@ -76,7 +78,7 @@ function Content({
     enabled: kind === 'deposit' && planCycle !== undefined,
   });
 
-  if (goal.isError) {
+  if (goal.isLoadingError) {
     return (
       <Stack gap="sm" align="flex-start">
         <Text role="alert">

@@ -48,7 +48,9 @@ const MORE_FIELDS = ['initial_balance_cents', 'target_date', 'color', 'notes'] a
  * Formulário da reserva (FE-093). Nome, alvo e aporte à vista; o resto em "Mais opções", que já abre
  * se a reserva usa algum deles. Criar manda `POST`; editar, `PATCH` só com o que mudou.
  */
-export function GoalForm({ goal, onDone }: { goal: Goal | null; onDone: () => void }) {
+export function GoalForm({ goal: current, onDone }: { goal: Goal | null; onDone: () => void }) {
+  // Como estava ao abrir (FE-152): se mudar em outro aparelho, só vai no salvar o que se mexeu aqui.
+  const [goal] = useState(current);
   const create = useCreateGoal();
   const update = useUpdateGoal();
   const { user } = useSession();

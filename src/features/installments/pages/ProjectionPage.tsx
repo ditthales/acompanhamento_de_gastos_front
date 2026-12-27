@@ -122,7 +122,7 @@ export function ProjectionPage() {
   const toggle = (month: string) => setSelected((current) => (current === month ? null : month));
 
   let content;
-  if (query.isError) {
+  if (query.isLoadingError) {
     content = (
       <Stack gap="sm" align="flex-start">
         <Text role="alert">

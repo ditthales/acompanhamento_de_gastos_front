@@ -4,7 +4,7 @@ import { useSearchParams } from 'react-router';
 import { errorMessage } from '@/api/errors';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { useCan } from '@/features/auth/guards';
-import { useSession } from '@/features/auth/session';
+import { useToday } from '@/features/auth/hooks/useToday';
 import {
   BudgetChecklistItem,
   isBudgetItem,
@@ -15,7 +15,6 @@ import { isGoalItem } from '@/features/goals/hooks/useGoalMovement';
 import { DeletePlanDialog } from '@/features/installments/components/DeletePlanDialog';
 import { settlementDialogParams } from '@/features/settlements/components/SettlementDialog';
 import { t } from '@/i18n/pt-BR';
-import { todayIn } from '@/lib/dates';
 import { formatMoney } from '@/lib/money';
 import {
   useChecklist,
@@ -65,8 +64,7 @@ export function Checklist({
   const checklist = useChecklist(cycleId, { pendingOnly });
   const toggle = useSettleToggle(cycleId);
   const canSettle = useCan('editor') && !readOnly;
-  const { user } = useSession();
-  const today = todayIn(user?.timezone);
+  const today = useToday();
   const [payingOther, setPayingOther] = useState<StatementItem | null>(null);
   const [adjusting, setAdjusting] = useState<SettleableItem | null>(null);
   const [adjustingAmount, setAdjustingAmount] = useState<RecurringItem | null>(null);
@@ -91,7 +89,7 @@ export function Checklist({
   };
 
   let content;
-  if (checklist.isError) {
+  if (checklist.isLoadingError) {
     content = (
       <Stack gap="sm" align="flex-start">
         <Text role="alert">

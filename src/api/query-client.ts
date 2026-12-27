@@ -9,10 +9,15 @@ export function shouldRetry(failureCount: number, error: unknown): boolean {
   return failureCount < MAX_RETRIES;
 }
 
+/**
+ * Voltar para o app busca de novo o que tem mais de 30 segundos (FE-152). Os números antigos ficam na
+ * tela até os novos chegarem, e também se a busca falhar: use `isLoadingError` para trocar a tela por um
+ * erro, e não `isError`.
+ */
 export function createQueryClient(): QueryClient {
   return new QueryClient({
     defaultOptions: {
-      queries: { staleTime: 30_000, refetchOnWindowFocus: false, retry: shouldRetry },
+      queries: { staleTime: 30_000, refetchOnWindowFocus: true, retry: shouldRetry },
       mutations: { retry: false },
     },
   });

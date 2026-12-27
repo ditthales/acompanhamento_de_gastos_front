@@ -246,7 +246,7 @@ export function SettlementForm({
               onBlur={field.onBlur}
               error={
                 errors.cycle_id?.message ??
-                (balances.isError ? t('settlements.form.balancesError') : undefined)
+                (balances.isLoadingError ? t('settlements.form.balancesError') : undefined)
               }
             />
           )}

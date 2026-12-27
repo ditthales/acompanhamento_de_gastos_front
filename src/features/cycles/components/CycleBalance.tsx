@@ -22,7 +22,7 @@ export function CycleBalance({ cycleId, label }: { cycleId: string; label: strin
         style={{ fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}
       />
     );
-  } else if (summary.isError) {
+  } else if (summary.isLoadingError) {
     content = (
       <Text span size="sm" c="dimmed">
         {t('cycles.list.balanceError')}

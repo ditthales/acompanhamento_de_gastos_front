@@ -15,7 +15,7 @@ export function HomeRedirect() {
   const workspace = useWorkspace();
   const isOwner = useCan('owner');
   const debtsOnly = useDebtsOnly();
-  if (workspace.isError) {
+  if (workspace.isLoadingError) {
     return (
       <Container size="xs" py="xl">
         <Stack gap="sm" align="flex-start">
