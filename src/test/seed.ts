@@ -15,7 +15,7 @@ import {
   makeTransaction,
   mockId,
 } from './factories';
-import { defaultLabel } from '@/lib/dates';
+import { addDays, defaultLabel, todayIn } from '@/lib/dates';
 
 /**
  * Cenário dos mocks (FE-007), o mesmo no navegador (`VITE_USE_MOCKS=true`) e no começo de cada
@@ -712,7 +712,10 @@ export function seedAudit(db: Db): void {
     item: { description: 'Mercado', type: 'expense', cycle_id: cycles.open },
   } as const;
   const bia = { id: mockId('user', 2), name: 'Bia' };
-  const at = (days: number, time: string) => `${daysFromNow(-days).slice(0, 10)}T${time}:00Z`;
+  // No calendário da Ana: entre 21h e meia-noite, o dia em UTC já é o seguinte.
+  const today = todayIn(mockMe.timezone);
+  const at = (days: number, time: string) =>
+    new Date(`${addDays(today, -days)}T${time}:00-03:00`).toISOString();
   const carried = (person_id: string | null, account_id: string | null, amount_cents: number) => {
     const link = { from_cycle_id: cycles.closed, to_cycle_id: cycles.open };
     return {
@@ -750,7 +753,7 @@ export function seedAudit(db: Db): void {
           after: { amount_cents: 45230 },
         },
       ],
-      { at: at(0, '03:12') },
+      { at: at(0, '00:12') },
     ),
     auditEvent(
       [
@@ -768,7 +771,7 @@ export function seedAudit(db: Db): void {
           after: { person_id: people.partner, amount_cents: 2000 },
         },
       ],
-      { at: at(0, '03:05') },
+      { at: at(0, '00:05') },
     ),
     auditEvent(
       [
@@ -781,10 +784,10 @@ export function seedAudit(db: Db): void {
           row_id: cycles.closed,
           item: { label: 'nov-dez-26' },
           before: { status: 'open', closed_at: null },
-          after: { status: 'closed', closed_at: at(1, '22:40') },
+          after: { status: 'closed', closed_at: at(1, '19:40') },
         },
       ],
-      { at: at(1, '22:40') },
+      { at: at(1, '19:40') },
     ),
     auditEvent(
       [
@@ -806,7 +809,7 @@ export function seedAudit(db: Db): void {
         installment(1, cycles.open),
         installment(2, cycles.planned),
       ],
-      { at: at(1, '15:20'), user: bia },
+      { at: at(1, '12:20'), user: bia },
     ),
     auditEvent(
       [
@@ -816,10 +819,10 @@ export function seedAudit(db: Db): void {
           row_id: mockId('statement', 2),
           item: { account_id: accounts.nubank, cycle_id: cycles.closed },
           before: { settled_at: null, settled_amount_cents: null },
-          after: { settled_at: at(4, '13:02'), settled_amount_cents: 277175 },
+          after: { settled_at: at(4, '10:02'), settled_amount_cents: 277175 },
         },
       ],
-      { at: at(4, '13:02') },
+      { at: at(4, '10:02') },
     ),
     auditEvent(
       [
@@ -833,7 +836,7 @@ export function seedAudit(db: Db): void {
         },
       ],
       {
-        at: at(4, '12:48'),
+        at: at(4, '09:48'),
         source: 'agent',
         agent: { id: mockId('agentGrant', 1), name: 'Claude' },
       },
@@ -854,7 +857,7 @@ export function seedAudit(db: Db): void {
           },
         },
       ],
-      { at: at(6, '06:00'), source: 'system', user: null },
+      { at: at(6, '03:00'), source: 'system', user: null },
     ),
   ].map((event) => ({ ...event, workspace_id: SEED_WS }));
 }
