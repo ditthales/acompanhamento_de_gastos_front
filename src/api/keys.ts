@@ -14,6 +14,9 @@ export const keys = {
   oauthRequest: (id: string) => ['oauth-request', id] as const,
   /** Os espaços da pessoa, arquivados inclusive (BE-180). */
   workspaces: ['workspaces'] as const,
+  /** O que devo (BE-183): fora de `['ws', …]`, porque é da pessoa, e não de um espaço dela. */
+  debts: ['debts'] as const,
+  debt: (personId: string) => ['debts', personId] as const,
   workspace: (ws: string) => ['ws', ws] as const,
   cycles: (ws: string) => ['ws', ws, 'cycles'] as const,
   cycle: (ws: string, id: string) => ['ws', ws, 'cycles', id] as const,

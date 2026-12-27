@@ -13,6 +13,7 @@ import {
   IconCalendarDollar,
   IconCalendarEvent,
   IconChartBar,
+  IconCoins,
   IconDots,
   IconFolders,
   IconLayoutDashboard,
@@ -39,6 +40,7 @@ import { isApiError } from '@/api/errors';
 import { useCycle } from '@/features/cycles/api';
 import { CycleSelector } from '@/features/cycles/CycleSelector';
 import { NewCycleDialog } from '@/features/cycles/components/NewCycleDialog';
+import { useDebts, useDebtsOnly } from '@/features/debts/hooks/useDebts';
 import { DemoBanner } from '@/features/demo/DemoBanner';
 import { GoalFormPanel } from '@/features/goals/components/GoalFormPanel';
 import { MovementDialog } from '@/features/goals/components/MovementDialog';
@@ -55,12 +57,15 @@ import { SettlementDialog } from '@/features/settlements/components/SettlementDi
 import { useSession } from '@/features/auth/session';
 import { useWorkspace } from '@/features/workspace/api';
 import { ArchivedBanner } from '@/features/workspace/components/ArchivedBanner';
+import { PointOfViewNote } from '@/features/workspace/components/PointOfViewNote';
 import {
   useShowsSwitcher,
   WorkspaceSwitcher,
 } from '@/features/workspace/components/WorkspaceSwitcher';
 import { t, type MessageKey } from '@/i18n/pt-BR';
+import { DebtsOnlyLayout } from './DebtsOnlyLayout';
 import classes from './Layout.module.css';
+import { RouteFallback } from './pages';
 import { UserMenu } from './UserMenu';
 
 interface NavItem {
@@ -75,10 +80,18 @@ interface NavItem {
  * cabeçalho com o seletor de ciclo e o botão "+ Lançamento".
  *
  * `key`: outro espaço é outra moldura (FE-140). O ciclo lembrado, os diálogos e os dados que ficam na
- * tela durante uma busca começam do zero, sem nada do espaço anterior.
+ * tela durante uma busca começam do zero, sem nada do espaço anterior. Quem só vê o que deve tem uma
+ * moldura própria (FE-143).
  */
 export function Layout() {
   const { workspaceId } = useSession();
+  const debtsOnly = useDebtsOnly();
+  const emptyWorkspace = useWorkspace().data?.cycles_count === 0;
+  const { pathname } = useLocation();
+  const inBoth = isUnder(pathname, '/o-que-devo') || pathname === '/configuracoes';
+  // Só espera quando pode mesmo ser o app reduzido: o menu inteiro não pisca antes dele.
+  if (debtsOnly === undefined && (emptyWorkspace || inBoth)) return <RouteFallback />;
+  if (debtsOnly) return <DebtsOnlyLayout />;
   return <WorkspaceLayout key={workspaceId} />;
 }
 
@@ -175,9 +188,22 @@ function WorkspaceLayout() {
       active: isUnder(pathname, '/configuracoes'),
     },
   } satisfies Record<string, NavItem>;
-  const all: NavItem[] = Object.values(nav);
+  const debts: NavItem[] =
+    (useDebts().data?.length ?? 0) > 0
+      ? [
+          {
+            label: 'nav.debts',
+            icon: IconCoins,
+            to: '/o-que-devo',
+            active: isUnder(pathname, '/o-que-devo'),
+          },
+        ]
+      : [];
+  const all: NavItem[] = (Object.values(nav) as NavItem[]).flatMap((item) =>
+    item === nav.people ? [item, ...debts] : [item],
+  );
   const bottom = [nav.dashboard, nav.transactions, nav.installments, nav.people];
-  const more = [nav.goals, nav.cycles, nav.compare, nav.registers, nav.settings];
+  const more = [...debts, nav.goals, nav.cycles, nav.compare, nav.registers, nav.settings];
 
   return (
     <SelectedCycleProvider value={{ cycleId: selectedId, cycle, readOnly }}>
@@ -241,6 +267,7 @@ function WorkspaceLayout() {
           <DemoBanner />
           <ArchivedBanner />
           <VerifyEmailBanner />
+          <PointOfViewNote />
           <Outlet />
         </AppShell.Main>
 

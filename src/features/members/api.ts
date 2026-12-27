@@ -146,6 +146,7 @@ export function useAcceptInvitation(token: string) {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: keys.me }),
         queryClient.invalidateQueries({ queryKey: keys.workspaces }),
+        queryClient.invalidateQueries({ queryKey: keys.debts }),
       ]);
       return accepted;
     },

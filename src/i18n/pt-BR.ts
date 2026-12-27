@@ -14,6 +14,7 @@ export const ptBR = {
     transactions: 'Lançamentos',
     installments: 'Prestações',
     people: 'Pessoas',
+    debts: 'O que devo',
     goals: 'Reservas',
     cycles: 'Ciclos',
     compare: 'Comparar',
@@ -47,6 +48,12 @@ export const ptBR = {
       title: 'Espaço indisponível',
       message: 'Você não tem mais acesso a {name}. Abrimos {fallback}.',
       unnamed: 'este espaço',
+    },
+    /** Para quem não é a pessoa "eu" do espaço (BE-183, FE-143). */
+    pointOfView: {
+      label: 'De quem são os números',
+      body: 'Os números deste espaço são do ponto de vista de {name}: “você” e “minha parte” querem dizer {name}.',
+      ok: 'Entendi',
     },
     archivedBanner: {
       title: 'Espaço arquivado',
@@ -181,6 +188,72 @@ export const ptBR = {
       submit: 'Enviar convite',
       sent: 'Convite enviado para {email}. Vale por 7 dias.',
       unverified: 'Para convidar alguém, confirme antes o seu e-mail. O link foi para {email}.',
+    },
+  },
+  /** `/o-que-devo` (FE-143): lido por quem deve. {owner} é com quem é a conta. */
+  debts: {
+    title: 'O que devo',
+    with: 'Sua conta com {owner}',
+    workspace: 'Espaço “{workspace}”',
+    backTo: 'Voltar para o que devo',
+    total: {
+      iOwe: 'Você deve',
+      // Espaço que não quebra: "a" sozinho no fim da linha confunde.
+      to: 'a\u00a0{owner}',
+      owesMe: '{owner} te deve',
+      settled: 'Tudo em dia',
+    },
+    readOnly: 'Só {owner} registra pagamentos. Se você pagou e não aparece aqui, avise.',
+    loadError: 'Não foi possível carregar a sua conta.',
+    cyclesLabel: 'Sua conta por ciclo',
+    inCycle: '{amount} em {cycle}',
+    cycle: {
+      owed: 'Sua parte',
+      paid: 'Você pagou',
+      i_owe: 'Você deve',
+      owes_me: '{owner} te deve',
+      settled: 'Em dia',
+      transferred: 'Saldo',
+      error: 'Não foi possível carregar os itens do ciclo.',
+    },
+    items: {
+      iPay: 'Você paga a {owner}',
+      theyPay: '{owner} paga a você',
+      payments: 'Pagamentos',
+      total: 'Total',
+      share: 'Sua parte, {date}',
+      paidByMe: 'Parte de quem dividiu com você, {date}',
+      paidOn: 'Já pago, {date}',
+      iPaid: 'Você pagou a {owner}',
+      theyPaid: '{owner} pagou a você',
+      installment: '{number} de {total}',
+    },
+    lines: {
+      title: 'Como chega nesse valor',
+      carried_in: 'Veio de {cycle}',
+      owed: 'Sua parte neste ciclo',
+      owedToMe: 'Parte de {owner} no que você pagou',
+      paid: 'Você já pagou',
+      received: '{owner} já pagou a você',
+      carried_out: 'Passou para {cycle}',
+      i_owe: 'Você deve a {owner}',
+      owes_me: '{owner} te deve',
+      settled: 'Tudo em dia',
+    },
+    emptyCycles: {
+      title: 'Nada dividido ainda',
+      body: 'Quando {owner} lançar algo com a sua parte, aparece aqui.',
+    },
+    none: {
+      title: 'Nenhuma conta para mostrar',
+      body: 'Quem convidou você pode ter tirado o acesso ou arquivado o espaço. Se for engano, peça outro convite.',
+      home: 'Ir para o início',
+    },
+    /** O espaço próprio, escondido enquanto está vazio (D-039). */
+    start: {
+      title: 'Quer organizar os seus gastos também?',
+      body: 'Você já tem um espaço só seu, vazio. Ninguém mais o vê.',
+      action: 'Organizar meus gastos',
     },
   },
   /** `/convite` (FE-142): a primeira tela do app que a pessoa convidada vê. */
