@@ -1,7 +1,7 @@
 /// <reference lib="dom" />
 import { expect } from '@playwright/test';
 import { apiClient, watchCsp } from './csp';
-import { button, field, newUser, openMenu, pick, reads, test } from './helpers';
+import { button, field, newUser, openMenu, pick, reads, signUp, test } from './helpers';
 
 type Item = { id: string };
 type Items = { items: Item[] };
@@ -13,11 +13,7 @@ test('do cadastro ao ciclo seguinte, com a API de verdade', async ({ page, conte
 
   await test.step('criar conta e passar pelo primeiro acesso', async () => {
     await page.goto('/cadastro');
-    await field(page, 'Nome').fill(user.name);
-    await field(page, 'E-mail').fill(user.email);
-    await field(page, 'Senha').fill(user.password);
-    await field(page, 'Confirmar senha').fill(user.password);
-    await button(page, 'Criar conta').click();
+    await signUp(page, user);
 
     await button(page, 'Nubank').click();
     await field(page, 'Dia de fechamento').fill('25');

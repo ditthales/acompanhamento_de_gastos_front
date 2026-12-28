@@ -1,18 +1,8 @@
 /// <reference lib="dom" />
 import { expect, type Page } from '@playwright/test';
 import { watchCsp } from './csp';
-import { button, field, newUser, test } from './helpers';
+import { button, newUser, signUp, test } from './helpers';
 
-type User = ReturnType<typeof newUser>;
-
-async function signUp(page: Page, user: User) {
-  await field(page, 'Nome').fill(user.name);
-  await field(page, 'E-mail').fill(user.email);
-  await field(page, 'Senha').fill(user.password);
-  await field(page, 'Confirmar senha').fill(user.password);
-  await button(page, 'Criar conta').click();
-  await expect(page).toHaveURL(/\/bem-vindo$/);
-}
 /** A inicial, no alto da tela, com as duas contas no aparelho. */
 const avatar = (page: Page, name: string) => button(page, `Conta de ${name}. Trocar de conta`);
 

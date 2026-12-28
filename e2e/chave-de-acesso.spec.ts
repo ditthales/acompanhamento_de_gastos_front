@@ -1,7 +1,7 @@
 /// <reference lib="dom" />
 import { expect } from '@playwright/test';
 import { watchCsp } from './csp';
-import { button, field, newUser, test } from './helpers';
+import { button, field, newUser, signUp, test } from './helpers';
 
 test('criar a chave de acesso, sair, entrar com ela e apagar, com a API de verdade', async ({
   page,
@@ -33,12 +33,7 @@ test('criar a chave de acesso, sair, entrar com ela e apagar, com a API de verda
 
   const user = newUser();
   await page.goto('/cadastro');
-  await field(page, 'Nome').fill(user.name);
-  await field(page, 'E-mail').fill(user.email);
-  await field(page, 'Senha').fill(user.password);
-  await field(page, 'Confirmar senha').fill(user.password);
-  await button(page, 'Criar conta').click();
-  await expect(page).toHaveURL(/\/bem-vindo$/);
+  await signUp(page, user);
 
   await test.step('criar', async () => {
     await page.goto('/configuracoes');
