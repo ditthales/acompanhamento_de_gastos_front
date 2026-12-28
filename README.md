@@ -406,6 +406,14 @@ Alias `@/` aponta para `src/`.
   pela URL (`?dialog=novo-pre-pago` e `?dialog=editar-pre-pago&card=…`); o saldo só entra ao criar. Toda
   escrita invalida `keys.prepaidCards`, e nunca os ciclos: nada disto entra no resumo, no checklist nem
   nos campos "Conta" (D-048). No celular, o item do menu fica em "Mais".
+- **Um pré-pago** (`/pre-pagos/:cardId`, FE-166): saldo, situação, recarga cadastrada e os lançamentos por
+  mês (`GET …/prepaid-cards/{id}/movements`, 20 por página). "Gastei", "Recarga" e "Conferir saldo" abrem
+  pela URL (`PrepaidActionDialog` no `Layout`: `?dialog=gastei`, `recarga` ou `conferir-saldo`, com
+  `card=`); "Gastei" também está na lista. O efeito no saldo aparece antes de salvar, e cada aviso tem
+  "Desfazer". Toda escrita devolve o cartão, que vai direto para o cache da página e da lista
+  (`usePrepaidMovement`); só os lançamentos são buscados de novo. Reenviar o mesmo `id` depois de uma
+  resposta perdida corrige o que já foi gravado, sem duplicar. Apagar um ajuste pede confirmação, porque a
+  API só cria ajuste com a data de hoje. Arquivado, `viewer` e sem conexão: só leitura.
 - **Pessoas** (`/pessoas`, FE-022): a lista lê `GET {ws}/people?include_archived=true`
   (`keys.peopleAll`, abaixo de `keys.people`), "Você" primeiro e sem "Arquivar". O saldo total
   de cada pessoa vem pronto em `balance_cents` (positivo "Te deve", negativo "Você deve", zero

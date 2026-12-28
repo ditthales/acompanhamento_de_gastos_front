@@ -46,9 +46,9 @@ describe('PrepaidCardsPage (FE-165)', () => {
     seedPrepaid(db);
     const { container } = await renderCards();
     expect(await texts()).toEqual([
-      'AlimentaçãoR$ 300,00Conferido em 20/12',
-      'CombustívelR$ 35,50Recarga de R$ 300,00 prevista para 25/12',
-      'RefeiçãoR$ 420,00R$ 84,00 por dia até 01/01',
+      'AlimentaçãoR$ 300,00Conferido em 20/12Gastei',
+      'CombustívelR$ 35,50Recarga de R$ 300,00 prevista para 25/12Registrar recargaGastei',
+      'RefeiçãoR$ 420,00R$ 84,00 por dia até 01/01Gastei',
     ]);
     expect(screen.getByText('Só para acompanhar. Não entra nos totais do ciclo.')).toBeVisible();
     expect(document.body).not.toHaveTextContent('R$ 755,50');
@@ -65,7 +65,7 @@ describe('PrepaidCardsPage (FE-165)', () => {
     expect((await axe(form)).violations).toEqual([]);
     await user.click(within(form).getByRole('button', { name: 'Salvar' }));
     await waitFor(async () =>
-      expect(await texts()).toEqual(['AlimentaçãoR$ 300,00Conferido em 27/12']),
+      expect(await texts()).toEqual(['AlimentaçãoR$ 300,00Conferido em 27/12Gastei']),
     );
     expect(window.location.search).toBe('');
     expect(row('Alimentação')).toMatchObject({ topup_cents: null, topup_day: null });
@@ -91,7 +91,7 @@ describe('PrepaidCardsPage (FE-165)', () => {
     await user.type(within(form).getByLabelText('Valor'), '200');
     await user.click(within(form).getByRole('button', { name: 'Salvar' }));
     await waitFor(async () =>
-      expect(await texts()).toContain('TransporteR$ 0,00Próxima recarga em 31/12'),
+      expect(await texts()).toContain('TransporteR$ 0,00Próxima recarga em 31/12Gastei'),
     );
   });
 
@@ -107,39 +107,57 @@ describe('PrepaidCardsPage (FE-165)', () => {
 
   it('edita tirando a recarga, sem oferecer o saldo', async () => {
     seedPrepaid(db);
-    const { user } = await renderCards();
-    await cards();
-    await user.click(screen.getByRole('link', { name: 'Editar Refeição' }));
-    expect(window.location.search).toBe(`?dialog=editar-pre-pago&card=${MEAL}`);
+    const { user } = await renderCards(`?dialog=editar-pre-pago&card=${MEAL}`);
     const form = await screen.findByRole('form', { name: 'Editar Refeição' });
     expect(within(form).queryByLabelText('Saldo de hoje')).toBeNull();
     await user.clear(within(form).getByLabelText('Valor'));
     await user.clear(within(form).getByLabelText('Dia'));
     await user.click(within(form).getByRole('button', { name: 'Salvar' }));
     await waitFor(async () =>
-      expect(await texts()).toContain('RefeiçãoR$ 420,00Conferido em 20/12'),
+      expect(await texts()).toContain('RefeiçãoR$ 420,00Conferido em 20/12Gastei'),
     );
   });
 
-  it('arquiva, desfaz e restaura', async () => {
+  it('mostra os arquivados no fim, e restaura', async () => {
     seedPrepaid(db);
     const { user } = await renderCards();
     await cards();
-    await user.click(screen.getByRole('button', { name: 'Arquivar Refeição' }));
-    const dialog = await screen.findByRole('dialog', { name: 'Arquivar Refeição?' });
-    expect(dialog).toHaveTextContent('os gastos e recargas ficam guardados');
-    await user.click(within(dialog).getByRole('button', { name: 'Arquivar' }));
-    await waitFor(async () => expect(await cards()).toHaveLength(2));
-    await user.click(await screen.findByRole('button', { name: 'Desfazer' }));
-    await waitFor(async () => expect(await cards()).toHaveLength(3));
-    expect(row('Refeição').archived_at).toBeNull();
-
     await user.click(screen.getByRole('switch', { name: 'Mostrar arquivados' }));
-    // Os arquivados ficam depois dos que estão em uso.
     expect((await texts()).at(-1)).toBe('CulturaArquivadoR$ 15,00Conferido em 28/10');
     await user.click(screen.getByRole('button', { name: 'Restaurar Cultura' }));
     expect(await screen.findByText('Cultura voltou para a lista.')).toBeInTheDocument();
     expect(row('Cultura').archived_at).toBeNull();
+  });
+
+  it('"Gastei" direto da lista: valor em foco, e o saldo muda sem recarregar', async () => {
+    seedPrepaid(db);
+    const { user } = await renderCards();
+    await cards();
+    expect(screen.getByRole('link', { name: 'Refeição' })).toHaveAttribute(
+      'href',
+      `/pre-pagos/${MEAL}`,
+    );
+    await user.click(screen.getByRole('link', { name: 'Gastei em Refeição' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Gastei em Refeição' });
+    await waitFor(() => expect(within(dialog).getByLabelText(/^Valor/)).toHaveFocus());
+    await user.keyboard('32,50{Enter}');
+    await waitFor(async () =>
+      expect(await texts()).toContain('RefeiçãoR$ 387,50R$ 77,50 por dia até 01/01Gastei'),
+    );
+  });
+
+  it('registrar a recarga atrasada tira o aviso da lista', async () => {
+    seedPrepaid(db);
+    const { user } = await renderCards();
+    await cards();
+    await user.click(screen.getByRole('link', { name: 'Registrar recarga em Combustível' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Recarga em Combustível' });
+    expect(await within(dialog).findByLabelText(/^Valor/)).toHaveValue('300,00');
+    await user.click(within(dialog).getByRole('button', { name: 'Salvar' }));
+    await waitFor(async () =>
+      expect((await texts())[1]).toMatch(/^CombustívelR\$ 335,50.*por dia/),
+    );
+    expect(screen.queryByRole('link', { name: /Registrar recarga/ })).toBeNull();
   });
 
   it('erro ao carregar, com tentar de novo', async () => {
@@ -159,7 +177,7 @@ describe('PrepaidCardsPage (FE-165)', () => {
     await renderCards('?dialog=novo-pre-pago');
     expect(await cards()).toHaveLength(3);
     expect(screen.queryByRole('button', { name: /Novo|Arquivar/ })).toBeNull();
-    expect(screen.queryByRole('link', { name: /Editar/ })).toBeNull();
+    expect(screen.queryByRole('link', { name: /Gastei|Registrar/ })).toBeNull();
     expect(screen.queryByRole('form')).toBeNull();
   });
 
