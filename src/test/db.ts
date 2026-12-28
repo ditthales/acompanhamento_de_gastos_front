@@ -127,6 +127,13 @@ export type DbPrepaidCard = Scoped<
 /** Gasto, recarga, ajuste ou saldo de abertura de um cartão pré-pago (BE-204). */
 export type DbPrepaidMovement = Scoped<PrepaidMovement>;
 
+/** Quem vê cada cartão pré-pago (`prepaid_card_shares`, BE-205). */
+export interface DbPrepaidShare {
+  card_id: string;
+  person_id: string;
+  show_movements: boolean;
+}
+
 /** Convite sem resposta (BE-182). O token iria por e-mail; nos mocks, fica aqui. */
 export interface DbInvitation {
   id: string;
@@ -191,6 +198,7 @@ export interface Db {
   goalPlans: DbGoalPlan[];
   prepaidCards: DbPrepaidCard[];
   prepaidMovements: DbPrepaidMovement[];
+  prepaidShares: DbPrepaidShare[];
   /** Acessos de agentes de IA (BE-162), sem o token, como no banco. */
   agentGrants: Scoped<AgentGrant>[];
   oauthRequests: DbOAuthRequest[];
@@ -240,6 +248,7 @@ function empty(): Db {
     goalPlans: [],
     prepaidCards: [],
     prepaidMovements: [],
+    prepaidShares: [],
     agentGrants: [],
     oauthRequests: [],
     invitations: [],

@@ -11,6 +11,7 @@ import { t } from '@/i18n/pt-BR';
 import { cycleBadge } from '@/lib/dates';
 import { DebtCycleRow } from '../components/DebtCycleRow';
 import { DebtTotal } from '../components/DebtPhrase';
+import { SharedPrepaidCards } from '../components/SharedPrepaidCards';
 import { useDebt, useDebts } from '../hooks/useDebts';
 
 /** `/o-que-devo/:personId` (FE-143): a conta com uma pessoa, aberta da lista. */
@@ -55,6 +56,7 @@ export function DebtView({ personId, back }: { personId: string; back?: ReactNod
           {t('debts.readOnly', { owner })}
         </Text>
       </Stack>
+      <SharedPrepaidCards personId={personId} />
       {cycles.length === 0 ? (
         <EmptyState
           icon={<IconReceipt size={30} stroke={1.5} />}

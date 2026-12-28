@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { prepaidStatus } from '../lib/status';
+import { prepaidStatus, sharedPrepaidStatus } from '../lib/status';
 
 const base = {
   balance_cents: 42000,
@@ -47,5 +47,17 @@ describe('prepaidStatus (FE-165)', () => {
     const none = { topup_cents: null, next_topup_on: null, per_day_cents: null };
     expect(line(none)).toEqual(['neutral', 'Conferido em 20/12']);
     expect(line({ ...none, last_checked_on: null })).toBeNull();
+  });
+});
+
+describe('sharedPrepaidStatus (FE-167)', () => {
+  const shared = { ...base, overdue_topup_on: null as string | null };
+  const text = (fields: Partial<typeof shared> = {}) =>
+    sharedPrepaidStatus({ ...shared, ...fields })?.replace(/\s/g, ' ');
+
+  it('nunca diz o valor da recarga, nem pede para conferir', () => {
+    expect(text()).toBe('R$ 84,00 por dia até 01/01');
+    expect(text({ overdue_topup_on: '2027-01-01' })).toBe('Recarga prevista para 01/01');
+    expect(text({ balance_cents: -1 })).toBe('Saldo negativo');
   });
 });

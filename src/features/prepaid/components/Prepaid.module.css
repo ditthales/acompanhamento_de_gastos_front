@@ -143,3 +143,69 @@
     font-weight: 500;
   }
 }
+
+/* "Quem vê" (FE-167): a pessoa à esquerda, as chaves dela ao lado. */
+.people {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-md);
+}
+
+.person {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  gap: var(--mantine-spacing-sm) var(--mantine-spacing-md);
+  padding: var(--mantine-spacing-md);
+
+  & + & {
+    border-top: 1px solid var(--mantine-color-default-border);
+  }
+
+  @media (max-width: 36em) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.personName {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+/* O cartão como a pessoa convidada vê, em "O que devo". */
+.shared {
+  display: flex;
+  align-items: center;
+  gap: var(--mantine-spacing-sm);
+  width: 100%;
+  padding: var(--mantine-spacing-md);
+
+  /* No toque, o realce ficaria preso depois de abrir. */
+  @media (hover: hover) {
+    &:is(button):hover {
+      background: var(--mantine-color-default-hover);
+    }
+  }
+
+  &:is(button):focus-visible {
+    outline-offset: -2px;
+  }
+}
+
+.sharedDetail {
+  padding: 0 var(--mantine-spacing-md) var(--mantine-spacing-md);
+}
+
+.list > li + li {
+  border-top: 1px solid var(--mantine-color-default-border);
+}
+
+.chevron {
+  flex-shrink: 0;
+  color: var(--mantine-color-dimmed);
+
+  &[data-open] {
+    transform: rotate(180deg);
+  }
+}

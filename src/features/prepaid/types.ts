@@ -13,3 +13,7 @@ export type PrepaidMovementList = Schemas['PrepaidMovementList'];
 
 /** Resposta de lançar, corrigir e conferir: o movimento e o cartão com o saldo novo. */
 export type PrepaidMovementResult = Schemas['PrepaidMovementResult'];
+
+/** O que uma pessoa ligada vê do cartão (BE-205). */
+export type PrepaidCardShare = Schemas['PrepaidCardShare'];
+export type PrepaidCardShareList = Schemas['PrepaidCardShareList'];

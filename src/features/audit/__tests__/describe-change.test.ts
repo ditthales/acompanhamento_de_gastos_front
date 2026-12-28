@@ -202,7 +202,7 @@ const insert: Case[] = [
     { ...prepaid, person_id },
     null,
     { show_movements: false },
-    'deixou Laís ver o pré-pago Refeição',
+    'passou a mostrar o pré-pago Refeição para Laís',
   ],
   ['goal_movements', goal, null, { amount_cents: 700 }, 'aportou na reserva Viagem | R$ 7,00'],
   ['goal_movements', goal, null, { amount_cents: -700 }, 'retirou da reserva Viagem | R$ 7,00'],
@@ -470,7 +470,7 @@ const update: Case[] = [
     { ...prepaid, person_id },
     { show_movements: false },
     { show_movements: true },
-    'mudou o que Laís vê do pré-pago Refeição',
+    'passou a mostrar os lançamentos do pré-pago Refeição para Laís',
   ],
   [
     'goal_cycle_plans',
@@ -607,7 +607,7 @@ const remove: Case[] = [
     { ...prepaid, person_id },
     { show_movements: true },
     null,
-    'tirou de Laís o acesso ao pré-pago Refeição',
+    'deixou de mostrar o pré-pago Refeição para Laís',
   ],
   [
     'goal_movements',

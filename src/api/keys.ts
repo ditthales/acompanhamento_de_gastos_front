@@ -27,6 +27,10 @@ export const keys = {
   /** O que devo (BE-183): fora de `['ws', …]`, porque é da pessoa, e não de um espaço dela. */
   debts: ['debts'] as const,
   debt: (personId: string) => ['debts', personId] as const,
+  /** Os pré-pagos que a dona da conta me mostra (BE-205). */
+  debtPrepaid: (personId: string) => ['debts', personId, 'prepaid'] as const,
+  debtPrepaidMovements: (personId: string, cardId: string) =>
+    ['debts', personId, 'prepaid', cardId] as const,
   workspace: (ws: string) => ['ws', ws] as const,
   cycles: (ws: string) => ['ws', ws, 'cycles'] as const,
   cycle: (ws: string, id: string) => ['ws', ws, 'cycles', id] as const,
@@ -63,6 +67,8 @@ export const keys = {
   prepaidCard: (ws: string, id: string) => ['ws', ws, 'prepaid-cards', id] as const,
   prepaidMovements: (ws: string, id: string) =>
     ['ws', ws, 'prepaid-cards', id, 'movements'] as const,
+  /** Quem vê o cartão (BE-205). Fora do prefixo dos cartões, para não ficar guardada no aparelho. */
+  prepaidShares: (ws: string, id: string) => ['ws', ws, 'prepaid-shares', id] as const,
   transactions: (ws: string, f: object) => ['ws', ws, 'transactions', f] as const,
   accounts: (ws: string) => ['ws', ws, 'accounts'] as const,
   /** Todas as contas, arquivadas inclusive (tela de cadastro, FE-020). */

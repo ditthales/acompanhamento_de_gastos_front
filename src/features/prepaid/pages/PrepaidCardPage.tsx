@@ -11,6 +11,7 @@ import { t } from '@/i18n/pt-BR';
 import { formatDate } from '@/lib/dates';
 import { formatMoney } from '@/lib/money';
 import { usePrepaidCard } from '../api';
+import { CardSharing } from '../components/CardSharing';
 import { MovementList } from '../components/MovementList';
 import classes from '../components/Prepaid.module.css';
 import { usePrepaidArchive } from '../hooks/usePrepaidArchive';
@@ -47,6 +48,7 @@ export function PrepaidCardPage() {
   const { cardId } = useParams();
   const query = usePrepaidCard(cardId);
   const canEdit = useCan('editor');
+  const isOwner = useCan('owner');
   const archive = usePrepaidArchive();
   const [, setParams] = useSearchParams();
   const card = query.data;
@@ -190,6 +192,8 @@ export function PrepaidCardPage() {
         )}
         <Facts card={card} />
       </Stack>
+
+      {isOwner && !archived && <CardSharing card={card} />}
 
       <MovementList card={card} canEdit={acts} />
     </Stack>
