@@ -405,7 +405,7 @@ Alias `@/` aponta para `src/`.
   dia vêm da API. Não há soma dos cartões, porque um vale não paga a conta do outro. Criar e editar abrem
   pela URL (`?dialog=novo-pre-pago` e `?dialog=editar-pre-pago&card=…`); o saldo só entra ao criar. Toda
   escrita invalida `keys.prepaidCards`, e nunca os ciclos: nada disto entra no resumo, no checklist nem
-  nos campos "Conta" (D-048). No celular, o item do menu fica em "Mais".
+  nos campos "Conta" (D-048). No celular, fica na barra de baixo (FE-168).
 - **Um pré-pago** (`/pre-pagos/:cardId`, FE-166): saldo, situação, recarga cadastrada e os lançamentos por
   mês (`GET …/prepaid-cards/{id}/movements`, 20 por página). "Gastei", "Recarga" e "Conferir saldo" abrem
   pela URL (`PrepaidActionDialog` no `Layout`: `?dialog=gastei`, `recarga` ou `conferir-saldo`, com
@@ -794,7 +794,8 @@ Alias `@/` aponta para `src/`.
   sozinho, no máximo uma vez a cada 30 s (`chunk-reload.ts`); depois disso mostra "Há uma versão
   nova do app". Sem internet, espera a conexão voltar.
 - **Moldura** (`src/app/Layout.tsx`, FE-004): menu lateral no computador e barra inferior no
-  celular (Painel, Lançamentos, Prestações, Pessoas e "Mais"). O ciclo selecionado vem da URL
+  celular (Painel, Lançamentos, Prestações, Pré-pagos e "Mais", FE-168). "Mais" é o menu lateral
+  sem os itens da barra, na mesma ordem. O ciclo selecionado vem da URL
   (`/ciclos/:cycleId/…`); nas telas sem ciclo fica o último aberto, ou o atual. Trocar de ciclo
   mantém a sub-tela. As telas leem o ciclo com `useSelectedCycle()` e desabilitam botões de
   escrita com `useCanWriteCycle()` (papel `editor` e ciclo não fechado). O selo de cada ciclo
