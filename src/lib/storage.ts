@@ -28,6 +28,7 @@ const DEVICE_KEYS = new Set([
   'pending-logout',
   PASSKEY_INVITE_SEEN,
   'push-device',
+  'push-devices',
   'push-invite-dismissed',
   'app-badge',
   'install-invite',

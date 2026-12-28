@@ -612,7 +612,7 @@ export function createSessionStore(options: SessionStoreOptions = {}) {
     }: LogoutOptions = {}): Promise<void> => {
       const userId = state.user?.id ?? (account || null);
       // O navegador às vezes demora a responder, e sair não pode esperar por ele.
-      await settledWithin(releaseDevice(), RELEASE_TIMEOUT_MS);
+      await settledWithin(releaseDevice(allAccounts ? null : userId), RELEASE_TIMEOUT_MS);
       await signOut({ userId, allSessions, allAccounts });
       if (allAccounts) void clearSaved();
       signedOutOf(allAccounts ? null : userId);
@@ -624,7 +624,7 @@ export function createSessionStore(options: SessionStoreOptions = {}) {
      */
     forget: (): void => {
       const userId = state.user?.id ?? (account || null);
-      void releaseDevice().catch(() => undefined);
+      void releaseDevice(userId).catch(() => undefined);
       if (userId) {
         void discardAllOf(userId);
         clearAccountStorage(userId);

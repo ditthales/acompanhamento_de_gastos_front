@@ -31,7 +31,13 @@ export function SwitchAccountPage() {
     if (isOpen || booting || tried.current === userId) return;
     tried.current = userId;
     switchAccount(userId).catch((error: unknown) => {
-      if (isApiError(error) && error.status === 401) {
+      const signedOut = isApiError(error) && error.status === 401;
+      if (signedOut && signedIn && state?.fromNotification) {
+        // Quem está usando o app não pediu para entrar na outra conta: só fica sabendo.
+        toast.error(t('accountsHere.gone'));
+        return navigate('/', { replace: true });
+      }
+      if (signedOut) {
         const to = signedIn ? addAccountPath('/entrar', next) : signInPath(next);
         const notice: SignInNotice = { email: state?.email, again: state?.name ?? '' };
         return navigate(to, { replace: true, state: notice });

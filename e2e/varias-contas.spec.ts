@@ -1,3 +1,4 @@
+/// <reference lib="dom" />
 import { expect, type Page } from '@playwright/test';
 import { watchCsp } from './csp';
 import { button, field, newUser, test } from './helpers';
@@ -53,6 +54,18 @@ test('duas contas no mesmo navegador: trocar, recarregar e sair de uma, com a AP
     await page.reload();
     await expect(avatar(page, 'Ana')).toBeVisible();
     await other.close();
+  });
+
+  await test.step('o endereço de um aviso abre a conta certa', async () => {
+    const id = await page.evaluate(
+      () => JSON.parse(sessionStorage.getItem('gastos:account')!) as string,
+    );
+    await avatar(page, 'Ana').click();
+    await page.getByRole('menuitem', { name: new RegExp(bia.email) }).click();
+    await expect(avatar(page, 'Bia')).toBeVisible();
+    await page.goto(`/configuracoes?conta=${id}`);
+    await expect(avatar(page, 'Ana')).toBeVisible();
+    await expect(page).toHaveURL(/\/configuracoes$/);
   });
 
   await test.step('sair de uma mostra a outra, sem entrar sozinho', async () => {

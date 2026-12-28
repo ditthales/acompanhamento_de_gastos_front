@@ -214,7 +214,8 @@ export interface Db {
   /** Se o servidor manda notificações, os aparelhos (endereço → usuário) e as preferências (BE-200). */
   push: {
     enabled: boolean;
-    devices: Record<string, string>;
+    /** Quem recebe em cada endereço: um navegador pode ter várias contas (BE-213). */
+    devices: Record<string, string[]>;
     preferences: NotificationPreferences;
     /** Aparelhos que pediram um teste. */
     tests: string[];
