@@ -800,3 +800,50 @@ describe('Painel: excluir parcelamento pelo checklist (FE-138)', () => {
     expect(screen.queryByRole('menuitem', { name: 'Excluir parcelamento' })).toBeNull();
   });
 });
+
+describe('Painel: abrir o item pelo nome (FE-169)', () => {
+  const add = (id: number, overrides: Partial<Parameters<typeof makeTransaction>[0]>) =>
+    db.transactions.push({
+      ...makeTransaction({
+        id: mockId('transaction', id),
+        cycle_id: SEED.cycles.open,
+        account_id: SEED.accounts.checking,
+        amount_cents: 10000,
+        occurred_on: '2026-12-05',
+        settled_at: null,
+        is_settled: false,
+        ...overrides,
+      }),
+      workspace_id: SEED_WS,
+    });
+
+  it('o recorrente abre o formulário dele, e voltar traz de volta ao checklist', async () => {
+    const { user, section } = await renderDashboard();
+    await user.click(within(section).getByRole('link', { name: 'Condomínio' }));
+
+    expect(await screen.findByRole('form', { name: 'Editar Condomínio' })).toBeVisible();
+    expect(window.location.pathname).toBe('/cadastros/recorrentes');
+    await waitFor(() => expect(window.location.search).toBe(''));
+
+    window.history.back();
+    expect(await screen.findByRole('region', { name: 'Checklist' })).toBeVisible();
+    expect(window.location.pathname).toBe(`/ciclos/${SEED.cycles.open}`);
+  });
+
+  it('a parcela leva ao parcelamento, e o lançamento avulso não é link', async () => {
+    add(107, {
+      description: 'Notebook',
+      installment_plan_id: mockId('plan', 1),
+      installment_number: 6,
+      installments_count: 12,
+    });
+    add(108, { description: 'Presente' });
+    const { section } = await renderDashboard();
+    expect(within(section).getByRole('link', { name: 'Notebook' })).toHaveAttribute(
+      'href',
+      `/prestacoes/${mockId('plan', 1)}`,
+    );
+    expect(within(section).getByText('Presente')).toBeVisible();
+    expect(within(section).queryByRole('link', { name: 'Presente' })).toBeNull();
+  });
+});

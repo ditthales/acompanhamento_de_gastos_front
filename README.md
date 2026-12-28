@@ -562,6 +562,9 @@ Alias `@/` aponta para `src/`.
   "Mudar valor neste ciclo", no menu de um recorrente pendente (FE-132, `AdjustAmountDialog`), muda o
   valor e, se for dividido, as partes. A linha mostra "valor ajustado" (`custom_amount`), editar o
   cadastro não apaga o ajuste (D-022), e `custom_amount: false` volta ao cadastro.
+  O nome abre a tela do item (`itemHref`, FE-169): a fatura, os lançamentos do cartão; a pessoa, o
+  extrato; a parcela, a página do parcelamento; o recorrente, `/cadastros/recorrentes?editar=<id>`, que
+  abre o formulário e destaca a linha (arquivado ou para `viewer`, só a linha). O avulso não é link.
   Vencido usa a data de hoje no fuso do usuário (`todayIn`) e escreve "vencido". No `receivable`
   (valor a receber de uma pessoa) o nome abre o extrato e a caixa abre "Registrar acerto" (FE-071)
   com pessoa e ciclo; já acertado, ela fica marcada e desabilitada (o acerto se exclui no extrato).
@@ -645,8 +648,8 @@ Alias `@/` aponta para `src/`.
   Enter salvando, ciclo, divisão e "Mais opções"). O ciclo vem de `GET …/cycles/suggest`
   (`useCycleSuggestion`, 300 ms) até o usuário escolher outro, com o motivo quando a compra passa
   do fechamento do cartão e "Criar ciclo" (`?dialog=novo-ciclo&mes=…`) quando não há ciclo.
-  "Salvar e lançar outro" (Ctrl/Cmd + Enter) mantém data, conta, categoria e ciclo e limpa
-  descrição, valor e divisão. Cartão esconde "Já pago"; receita esconde "Dividir" e "É estorno".
+  "Salvar e lançar outro" (Ctrl/Cmd + Enter) mantém data, conta, categoria, ciclo e divisão
+  (FE-170, com o editor aberto) e limpa o resto. Cartão esconde "Já pago"; receita esconde "Dividir" e "É estorno".
   O `id` do corpo é gerado uma vez por rascunho (reenvio não duplica). A última conta fica em
   `readPreference('last-account:<userId>')`, que o logout apaga.
 - **Quem pagou** (FE-081, em "Mais opções" do mesmo formulário): em despesa sem parcela nem

@@ -1,6 +1,7 @@
 import { Button, Skeleton, Stack, Text } from '@mantine/core';
 import { IconRepeat } from '@tabler/icons-react';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router';
 import { errorMessage } from '@/api/errors';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { EmptyState } from '@/components/EmptyState';
@@ -28,13 +29,14 @@ const byId = <T extends { id: string }>(items: T[] | undefined) =>
 /**
  * `/cadastros/recorrentes` (FE-024): o que se repete todo ciclo, em duas seções (Receitas e
  * Despesas) com a soma mensal de cada. A ordem é a da API (BE-090): receitas primeiro, depois
- * pelo dia.
+ * pelo dia. `?editar=<id>` abre o item no formulário e destaca a linha (o link do checklist, FE-169).
  */
 export function RecurringPage() {
   const query = useRecurringList();
   const archive = useArchiveRecurring();
   const update = useUpdateRecurring();
   const canEdit = useCan('editor');
+  const [params, setParams] = useSearchParams();
   const currentMonth = `${useToday().slice(0, 7)}-01`;
 
   const accounts = useAccounts().data;
@@ -63,6 +65,28 @@ export function RecurringPage() {
       .filter((r) => showArchived || r.archived_at === null)
       .filter((r) => !q || normalizeSearch(r.description).includes(q));
   }, [query.data, search, showArchived]);
+
+  // `?editar=<id>`: abre o item assim que a lista chega; depois tira o parâmetro da URL.
+  const editId = params.get('editar');
+  const [openedFromUrl, setOpenedFromUrl] = useState<string | null>(null);
+  if (editId && query.data && openedFromUrl !== editId) {
+    setOpenedFromUrl(editId);
+    const template = query.data.items.find((r) => r.id === editId);
+    // Arquivado não se edita: aparece na lista, com o botão de restaurar.
+    if (template && template.archived_at !== null) setShowArchived(true);
+    else if (template && canEdit) setPanel({ mode: 'edit', template });
+  }
+  useEffect(() => {
+    if (!editId || openedFromUrl !== editId) return;
+    setParams(
+      (current) => {
+        const next = new URLSearchParams(current);
+        next.delete('editar');
+        return next;
+      },
+      { replace: true },
+    );
+  }, [editId, openedFromUrl, setParams]);
 
   const onConfirmArchive = async () => {
     if (!confirm) return;
@@ -139,6 +163,7 @@ export function RecurringPage() {
             lookups={lookups}
             canEdit={canEdit}
             busyId={restoringId}
+            highlightedId={openedFromUrl}
             onEdit={(template) => setPanel({ mode: 'edit', template })}
             onArchive={setConfirm}
             onRestore={(template) => void onRestore(template)}
@@ -164,7 +189,8 @@ export function RecurringPage() {
       </RegistryPage>
 
       <SidePanelForm
-        opened={panel !== null}
+        // Espera o parâmetro sair da URL: no celular, o painel guarda o endereço para o voltar.
+        opened={panel !== null && !editId}
         onClose={() => setPanel(null)}
         title={
           panel?.mode === 'edit'

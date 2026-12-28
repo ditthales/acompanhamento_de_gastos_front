@@ -132,7 +132,7 @@ const lastAccountKey = ({ user, workspaceId }: SessionState) =>
  * Lançamento rápido (FE-051), na ordem do Tab: tipo, data, conta, descrição, categoria (`CF` +
  * Enter), valor (Enter salva), para quem ou quem paga, ciclo, divisão e "Mais opções". O ciclo vem da sugestão do
  * servidor até o usuário escolher outro. "Salvar e lançar outro" (Ctrl/Cmd + Enter) mantém data,
- * conta, categoria e ciclo e limpa o resto. Com outra pessoa em "Quem pagou" (FE-081), a conta e o
+ * conta, categoria, ciclo e divisão (FE-170) e limpa o resto. Com outra pessoa em "Quem pagou" (FE-081), a conta e o
  * "Já pago" somem e a frase diz quanto fico devendo.
  */
 export function TransactionForm({
@@ -474,8 +474,10 @@ export function TransactionForm({
         paid_by_person_id: null,
         notes: '',
       });
-      setSplit(MINE);
-      setSplitOpen(false);
+      // A divisão continua para o próximo (FE-170), à vista, e trocar a categoria não a desfaz.
+      const divided = split.mode !== 'mine';
+      if (divided) setSplit({ ...split, touched: true });
+      setSplitOpen(divided);
       // Depois do reset (e do re-render), o foco volta à Descrição para o próximo.
       setTimeout(() => setFocus('description'), 0);
     });

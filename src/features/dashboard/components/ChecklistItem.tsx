@@ -96,28 +96,19 @@ export function ChecklistItem({
 
   const details = item.item_kind === 'statement' ? statementDetails(item) : [];
 
-  const name =
-    item.item_kind === 'statement' ? (
-      <Anchor
-        component={Link}
-        to={`/ciclos/${encodeURIComponent(cycleId)}/lancamentos?account_id=${encodeURIComponent(item.account_id)}`}
-        className={classes.name}
-        c={item.is_settled ? 'dimmed' : 'inherit'}
-      >
-        {item.label}
-      </Anchor>
-    ) : isPersonItem(item) ? (
-      <Anchor
-        component={Link}
-        to={`/pessoas/${encodeURIComponent(item.item_id)}?ciclo=${encodeURIComponent(cycleId)}`}
-        className={classes.name}
-        c={item.is_settled ? 'dimmed' : 'inherit'}
-      >
-        {label}
-      </Anchor>
-    ) : (
-      <span className={classes.name}>{label}</span>
-    );
+  const href = itemHref(item, cycleId);
+  const name = href ? (
+    <Anchor
+      component={Link}
+      to={href}
+      className={classes.name}
+      c={item.is_settled ? 'dimmed' : 'inherit'}
+    >
+      {label}
+    </Anchor>
+  ) : (
+    <span className={classes.name}>{label}</span>
+  );
 
   return (
     <li
@@ -268,6 +259,21 @@ export function ChecklistItem({
       )}
     </li>
   );
+}
+
+/** A tela do item, aberta pelo nome (FE-169). O lançamento avulso não tem uma. */
+function itemHref(item: Item, cycleId: string): string | null {
+  if (item.item_kind === 'statement') {
+    return `/ciclos/${encodeURIComponent(cycleId)}/lancamentos?account_id=${encodeURIComponent(item.account_id)}`;
+  }
+  if (isPersonItem(item)) {
+    return `/pessoas/${encodeURIComponent(item.item_id)}?ciclo=${encodeURIComponent(cycleId)}`;
+  }
+  if (isInstallmentItem(item)) return `/prestacoes/${encodeURIComponent(item.installment_plan_id)}`;
+  if (item.item_kind === 'transaction' && item.recurring_template_id !== null) {
+    return `/cadastros/recorrentes?editar=${encodeURIComponent(item.recurring_template_id)}`;
+  }
+  return null;
 }
 
 /** Quando a fatura fechou (FE-162), o que já foi pago dela e o que passou de uma para outra (FE-085). */

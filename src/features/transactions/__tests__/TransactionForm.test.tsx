@@ -310,4 +310,76 @@ describe('Novo lançamento (FE-051)', () => {
     clearAppStorage();
     expect(readPreference(`last-account:${user0}:${SEED_WS}`)).toBeNull();
   });
+
+  describe('"Salvar e lançar outro" mantém a divisão (FE-170)', () => {
+    type User = ReturnType<typeof userEvent.setup>;
+    const saveAnother = async (user: User, dialog: HTMLElement) => {
+      await user.click(within(dialog).getByRole('button', { name: 'Salvar e lançar outro' }));
+      await waitFor(() => expect(field(dialog, 'Descrição')).toHaveValue(''));
+    };
+    const fill = async (user: User, dialog: HTMLElement, description: string, value: string) => {
+      await user.type(field(dialog, 'Descrição'), description);
+      await user.type(field(dialog, 'Valor'), value);
+    };
+
+    it('por regra, mesmo trocando a categoria', async () => {
+      const bodies = spyCreate();
+      const { user, dialog } = await openForm();
+      await fill(user, dialog, 'Jantar', '240');
+      await user.click(within(dialog).getByRole('button', { name: 'Dividir' }));
+      await user.click(within(dialog).getByText('Usar regra'));
+      await user.click(within(dialog).getByRole('combobox', { name: 'Regra' }));
+      await user.click(await screen.findByRole('option', { name: 'Casal proporcional à renda' }));
+      await saveAnother(user, dialog);
+
+      expect(within(dialog).getByRole('combobox', { name: 'Regra' })).toHaveValue(
+        'Casal proporcional à renda',
+      );
+      await user.type(within(dialog).getByRole('textbox', { name: 'Categoria' }), 'MC{Enter}');
+      await fill(user, dialog, 'Mercado', '80');
+      await user.click(within(dialog).getByRole('button', { name: 'Salvar' }));
+      await waitFor(() => expect(bodies).toHaveLength(2));
+      expect(bodies[1]).toMatchObject({
+        description: 'Mercado',
+        amount_cents: 8000,
+        split_rule_id: SEED.splitRule,
+      });
+    }, 15_000);
+
+    it('manual, com as mesmas pessoas e valores', async () => {
+      const bodies = spyCreate();
+      const { user, dialog } = await openForm();
+      await fill(user, dialog, 'Jantar', '240');
+      await user.click(within(dialog).getByRole('button', { name: 'Dividir' }));
+      await user.click(within(dialog).getByRole('radio', { name: 'Manual' }));
+      await user.click(within(dialog).getByRole('button', { name: 'Adicionar pessoa' }));
+      await user.click(within(dialog).getByRole('combobox', { name: 'Pessoa' }));
+      await user.click(await screen.findByRole('option', { name: 'Mãe' }));
+      await user.type(within(dialog).getByRole('textbox', { name: 'Valor de Mãe' }), '50');
+      await saveAnother(user, dialog);
+
+      expect(within(dialog).getByRole('textbox', { name: 'Valor de Mãe' })).toHaveValue('50');
+      // Ainda sem o valor do gasto, não mostra "Você -R$ 50,00".
+      expect(within(dialog).queryByText(/-R\$/)).toBeNull();
+      await fill(user, dialog, 'Mercado', '80');
+      await user.click(within(dialog).getByRole('button', { name: 'Salvar' }));
+      await waitFor(() => expect(bodies).toHaveLength(2));
+      const shares = [{ person_id: SEED.people.mother, amount_cents: 5000 }];
+      expect(bodies[0]).toMatchObject({ amount_cents: 24000, shares });
+      expect(bodies[1]).toMatchObject({ amount_cents: 8000, shares });
+    }, 15_000);
+
+    it('sem divisão, o próximo também sai sem', async () => {
+      const bodies = spyCreate();
+      const { user, dialog } = await openForm();
+      await fill(user, dialog, 'Pão', '10');
+      await saveAnother(user, dialog);
+      expect(within(dialog).queryByRole('radio', { name: 'Manual' })).toBeNull();
+      await fill(user, dialog, 'Leite', '5');
+      await user.click(within(dialog).getByRole('button', { name: 'Salvar' }));
+      await waitFor(() => expect(bodies).toHaveLength(2));
+      expect(bodies[1]).not.toHaveProperty('split_rule_id');
+      expect(bodies[1]).not.toHaveProperty('shares');
+    }, 15_000);
+  });
 });
