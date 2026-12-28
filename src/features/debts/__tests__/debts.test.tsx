@@ -11,7 +11,14 @@ import { db, scoped } from '@/test/db';
 import { makeCycle, makePerson, mockId } from '@/test/factories';
 import { apiUrl } from '@/test/handlers';
 import { personCycleBalances, personTotal } from '@/test/person-balances';
-import { CARRIED_PERSON, SEED, SEED_WS, seedCarriedDebt, SHARED_WS } from '@/test/seed';
+import {
+  CARRIED_PERSON,
+  SEED,
+  SEED_WS,
+  seedCarriedDebt,
+  seedPrepaid,
+  SHARED_WS,
+} from '@/test/seed';
 import { server } from '@/test/server';
 import { createChannelHub } from '@/test/session';
 import type { DebtDetail } from '../types';
@@ -351,6 +358,140 @@ describe('/o-que-devo (FE-143)', () => {
     expect(
       await screen.findByRole('heading', { name: 'Nenhuma conta para mostrar' }),
     ).toBeVisible();
+  });
+});
+
+describe('cartões compartilhados com você (FE-167)', () => {
+  const [MEAL, FUEL, CULTURE] = [1, 3, 4].map((n) => mockId('prepaidCard', n)) as [
+    string,
+    string,
+    string,
+  ];
+  const share = (card_id: string, show_movements = false) =>
+    db.prepaidShares.push({ card_id, person_id: PERSON, show_movements });
+  const block = () => screen.findByRole('region', { name: 'Cartões compartilhados com você' });
+  const text = (el: Element) => (el.textContent ?? '').replace(/\s/g, ' ');
+  const cards = async () =>
+    within(await block())
+      .getAllByRole('listitem')
+      .map(text);
+  const cents = () => personTotal(SEED_WS, PERSON);
+
+  it('só o que ela mostra, só leitura, sem mudar o total, no app reduzido', async () => {
+    guest();
+    seedPrepaid(db);
+    share(MEAL);
+    share(CULTURE); // arquivado: não aparece
+    const { container } = renderAt('/o-que-devo');
+    const region = await block();
+    expect(await cards()).toEqual([
+      expect.stringMatching(/^Refeição R\$ 420,00 R\$ .+ por dia até/),
+    ]);
+    expect(
+      within(region).getByText('Só para acompanhar. Não faz parte do que você deve.'),
+    ).toBeVisible();
+    expect(within(region).queryByRole('button')).toBeNull();
+    expect(container).not.toHaveTextContent('Alimentação');
+    expect(await total()).toHaveTextContent(`Você deve ${formatMoney(cents())} a Ana`);
+    // Depois do total, antes dos ciclos.
+    const cycles = screen.getByRole('list', { name: /ciclo/i });
+    expect(region.compareDocumentPosition(cycles) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.queryByRole('navigation')).toBeNull();
+    expect(await axe(container)).toHaveNoViolations();
+  });
+
+  it('recarga atrasada, sem o valor dela, e saldo negativo', async () => {
+    guest();
+    seedPrepaid(db);
+    share(FUEL);
+    share(MEAL);
+    db.prepaidMovements.find((m) => m.card_id === MEAL && m.kind === 'opening')!.amount_cents =
+      -90000;
+    renderAt('/o-que-devo');
+    expect(await cards()).toEqual([
+      expect.stringMatching(/^Combustível R\$ 35,50 Recarga prevista para \d\d\/\d\d$/),
+      expect.stringMatching(/^Refeição -R\$ 600,00 Saldo negativo$/),
+    ]);
+  });
+
+  it('com os lançamentos liberados, o cartão abre e fecha', async () => {
+    guest();
+    seedPrepaid(db);
+    share(MEAL, true);
+    const { user, container } = renderAt('/o-que-devo');
+    const card = await screen.findByRole('button', { name: /Refeição/ });
+    expect(card).toHaveAttribute('aria-expanded', 'false');
+    await user.click(card);
+    const region = await block();
+    expect(await within(region).findByText('Almoço de aniversário')).toBeVisible();
+    // Nenhum lançamento abre.
+    expect(within(region).getAllByRole('button')).toEqual([card]);
+    expect(await axe(container)).toHaveNoViolations();
+    await user.click(card);
+    expect(within(region).queryByText('Almoço de aniversário')).toBeNull();
+  });
+
+  it('ela deixou de mostrar os lançamentos: o cartão deixa de abrir', async () => {
+    guest();
+    seedPrepaid(db);
+    share(MEAL, true);
+    const { user } = renderAt('/o-que-devo');
+    const card = await screen.findByRole('button', { name: /Refeição/ });
+    db.prepaidShares[0]!.show_movements = false;
+    await user.click(card);
+    await waitFor(() => expect(screen.queryByRole('button', { name: /Refeição/ })).toBeNull());
+    expect(await cards()).toHaveLength(1);
+  });
+
+  it('sem dever nada, vê o cartão', async () => {
+    guest();
+    seedPrepaid(db);
+    share(MEAL);
+    answer({ total_balance_cents: 0 });
+    renderAt('/o-que-devo');
+    expect(await total()).toHaveTextContent('Tudo em dia');
+    expect(await cards()).toHaveLength(1);
+  });
+
+  it.each([
+    ['nenhum cartão', 200],
+    ['perdeu o acesso', 404],
+  ])('%s: o bloco não existe', async (_, status) => {
+    guest();
+    let asked = 0;
+    server.use(
+      http.get(apiUrl('/v1/debts/:id/prepaid-cards'), () => {
+        asked += 1;
+        return HttpResponse.json(
+          status === 200 ? { items: [] } : { error: { code: 'NOT_FOUND', message: 'x' } },
+          { status },
+        );
+      }),
+    );
+    renderAt('/o-que-devo');
+    await total();
+    await waitFor(() => expect(asked).toBe(1));
+    expect(screen.queryByText('Cartões compartilhados com você')).toBeNull();
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('não carregou: o erro fica no bloco, e a conta continua', async () => {
+    guest();
+    seedPrepaid(db);
+    share(MEAL);
+    server.use(
+      http.get(apiUrl('/v1/debts/:id/prepaid-cards'), () =>
+        HttpResponse.json({ error: { code: 'BAD', message: 'x' } }, { status: 400 }),
+      ),
+    );
+    const { user } = renderAt('/o-que-devo');
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Não foi possível carregar os cartões compartilhados com você.',
+    );
+    expect(await total()).toHaveTextContent(formatMoney(cents()));
+    server.resetHandlers();
+    await user.click(screen.getByRole('button', { name: 'Tentar de novo' }));
+    expect(await cards()).toHaveLength(1);
   });
 });
 

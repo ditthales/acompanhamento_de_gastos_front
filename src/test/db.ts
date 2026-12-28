@@ -9,6 +9,7 @@ import type { InstallmentPlan } from '@/features/installments/types';
 import type { NotificationPreferences } from '@/features/notifications/types';
 import type { Passkey } from '@/features/passkeys/types';
 import type { Person } from '@/features/people/types';
+import type { PrepaidCard, PrepaidMovement } from '@/features/prepaid/types';
 import type { RecurringTemplate } from '@/features/recurring/types';
 import type { Settlement } from '@/features/settlements/types';
 import type { SplitRule } from '@/features/split-rules/types';
@@ -118,6 +119,21 @@ export interface DbGoalPlan {
   planned_cents: number;
 }
 
+/** Cartão pré-pago como está no banco (BE-204): saldo e previsão são calculados na resposta. */
+export type DbPrepaidCard = Scoped<
+  Pick<PrepaidCard, 'id' | 'name' | 'color' | 'topup_cents' | 'topup_day' | 'archived_at'>
+>;
+
+/** Gasto, recarga, ajuste ou saldo de abertura de um cartão pré-pago (BE-204). */
+export type DbPrepaidMovement = Scoped<PrepaidMovement>;
+
+/** Quem vê cada cartão pré-pago (`prepaid_card_shares`, BE-205). */
+export interface DbPrepaidShare {
+  card_id: string;
+  person_id: string;
+  show_movements: boolean;
+}
+
 /** Convite sem resposta (BE-182). O token iria por e-mail; nos mocks, fica aqui. */
 export interface DbInvitation {
   id: string;
@@ -180,6 +196,9 @@ export interface Db {
   goals: DbGoal[];
   goalMovements: DbGoalMovement[];
   goalPlans: DbGoalPlan[];
+  prepaidCards: DbPrepaidCard[];
+  prepaidMovements: DbPrepaidMovement[];
+  prepaidShares: DbPrepaidShare[];
   /** Acessos de agentes de IA (BE-162), sem o token, como no banco. */
   agentGrants: Scoped<AgentGrant>[];
   oauthRequests: DbOAuthRequest[];
@@ -227,6 +246,9 @@ function empty(): Db {
     goals: [],
     goalMovements: [],
     goalPlans: [],
+    prepaidCards: [],
+    prepaidMovements: [],
+    prepaidShares: [],
     agentGrants: [],
     oauthRequests: [],
     invitations: [],

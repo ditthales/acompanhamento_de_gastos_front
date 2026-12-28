@@ -1,0 +1,211 @@
+/* Pré-pagos (FE-165). O saldo é o que se vem ver: é o maior texto de cada cartão. */
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-md);
+  font-variant-numeric: tabular-nums;
+}
+
+.card {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--mantine-spacing-sm);
+  padding: var(--mantine-spacing-md);
+
+  & + & {
+    border-top: 1px solid var(--mantine-color-default-border);
+  }
+
+  &:hover {
+    background: var(--mantine-color-default-hover);
+  }
+}
+
+.body {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+
+.name {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+/* Um cartãozinho na cor do vale, para achar pelo olho o que está na carteira. */
+.plastic {
+  flex-shrink: 0;
+  width: 20px;
+  height: 14px;
+  /* Alinha com a primeira linha de um nome comprido. */
+  margin-top: 0.3em;
+  border-radius: 3px;
+  background: light-dark(var(--mantine-color-gray-4), var(--mantine-color-dark-2));
+  box-shadow: inset 0 0 0 1px light-dark(rgb(0 0 0 / 12%), rgb(255 255 255 / 18%));
+}
+
+/* O link é o nome; a área clicável é o cartão todo, menos as ações. */
+.link {
+  color: inherit;
+  text-decoration: none;
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: var(--mantine-radius-md);
+  }
+
+  &:focus-visible {
+    outline: none;
+  }
+
+  &:focus-visible::after {
+    outline: 2px solid var(--mantine-primary-color-filled);
+    outline-offset: -2px;
+  }
+}
+
+/* Uma ação por cima da área clicável do cartão. */
+.above {
+  position: relative;
+  justify-self: start;
+}
+
+.balance {
+  /* Em 360 px, um valor na casa dos milhões ainda cabe em uma linha. */
+  font-size: clamp(1.25rem, 6.2vw, 1.75rem);
+  font-weight: 650;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+
+  .card[data-archived] & {
+    color: var(--mantine-color-dimmed);
+  }
+}
+
+.status {
+  font-size: var(--mantine-font-size-sm);
+  color: var(--mantine-color-dimmed);
+
+  &[data-tone='attention'] {
+    font-weight: 500;
+    color: light-dark(var(--mantine-color-orange-9), var(--mantine-color-orange-4));
+  }
+}
+
+.actions {
+  position: relative;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+/* Página do cartão (FE-166). */
+.total {
+  display: block;
+  font-size: clamp(1.75rem, 9vw, 2.5rem);
+  font-weight: 650;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 24px;
+  margin: 0;
+  font-size: var(--mantine-font-size-sm);
+  font-variant-numeric: tabular-nums;
+
+  & div {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 6px;
+  }
+
+  & dt {
+    color: var(--mantine-color-dimmed);
+  }
+
+  & dd {
+    margin: 0;
+    font-weight: 500;
+  }
+}
+
+/* "Quem vê" (FE-167): a pessoa à esquerda, as chaves dela ao lado. */
+.people {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-md);
+}
+
+.person {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  gap: var(--mantine-spacing-sm) var(--mantine-spacing-md);
+  padding: var(--mantine-spacing-md);
+
+  & + & {
+    border-top: 1px solid var(--mantine-color-default-border);
+  }
+
+  @media (max-width: 36em) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.personName {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+/* O cartão como a pessoa convidada vê, em "O que devo". */
+.shared {
+  display: flex;
+  align-items: center;
+  gap: var(--mantine-spacing-sm);
+  width: 100%;
+  padding: var(--mantine-spacing-md);
+
+  /* No toque, o realce ficaria preso depois de abrir. */
+  @media (hover: hover) {
+    &:is(button):hover {
+      background: var(--mantine-color-default-hover);
+    }
+  }
+
+  &:is(button):focus-visible {
+    outline-offset: -2px;
+  }
+}
+
+.sharedDetail {
+  padding: 0 var(--mantine-spacing-md) var(--mantine-spacing-md);
+}
+
+.list > li + li {
+  border-top: 1px solid var(--mantine-color-default-border);
+}
+
+.chevron {
+  flex-shrink: 0;
+  color: var(--mantine-color-dimmed);
+
+  &[data-open] {
+    transform: rotate(180deg);
+  }
+}

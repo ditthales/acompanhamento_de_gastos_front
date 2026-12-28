@@ -1,5 +1,12 @@
 import { http, HttpResponse, type RequestHandler } from 'msw';
-import type { Debt, DebtDetail, DebtItem } from '@/features/debts/types';
+import type {
+  Debt,
+  DebtDetail,
+  DebtItem,
+  SharedPrepaidCardList,
+  SharedPrepaidMovementList,
+} from '@/features/debts/types';
+import { todayIn } from '@/lib/dates';
 import type { Transaction } from '@/features/transactions/types';
 import { db, inWorkspace, type DbUser } from '../db';
 import {
@@ -8,6 +15,7 @@ import {
   personTotal,
   settledByPerson,
 } from '../person-balances';
+import { prepaidView } from './prepaid';
 import { apiUrl, errorResponse, notFound, userFromRequest } from './shared';
 
 /** Os cadastros ligados ao usuário, em espaços ativos. */
@@ -89,6 +97,17 @@ function itemsOf({ person, workspace }: Linked, cycleId: string): DebtItem[] {
   return [...carried('carried_in'), ...middle, ...carried('carried_out')];
 }
 
+/** Os cartões ativos que a pessoa ligada pode ver, com o que o dono escolheu mostrar (BE-205). */
+const sharedCards = ({ person, workspace }: Linked) =>
+  db.prepaidShares
+    .filter((s) => s.person_id === person.id)
+    .flatMap((share) => {
+      const card = db.prepaidCards.find((c) => c.id === share.card_id);
+      return card && card.workspace_id === workspace.id && !card.archived_at
+        ? [{ card, show_movements: share.show_movements }]
+        : [];
+    });
+
 /** O que eu devo (BE-183): só o que é da pessoa ligada ao usuário. */
 export const debtHandlers: RequestHandler[] = [
   http.get(apiUrl('/v1/debts'), ({ request }) => {
@@ -150,6 +169,53 @@ export const debtHandlers: RequestHandler[] = [
       ...header(linked),
       cycles,
       ...(cycleId && { items: itemsOf(linked, cycleId) }),
+    };
+    return HttpResponse.json(body);
+  }),
+
+  http.get(apiUrl('/v1/debts/:personId/prepaid-cards'), ({ request, params }) => {
+    const user = userFromRequest(request);
+    if (!user) return errorResponse(401, 'UNAUTHENTICATED');
+    const linked = linkedTo(user).find(({ person }) => person.id === params.personId);
+    if (!linked) return notFound();
+    const today = todayIn(user.timezone);
+    const items: SharedPrepaidCardList['items'] = sharedCards(linked)
+      .map(({ card, show_movements }) => {
+        const view = prepaidView(card, today);
+        // Só estes campos: o valor da recarga e a última conferência não chegam a quem é de fora.
+        return {
+          id: view.id,
+          name: view.name,
+          color: view.color,
+          balance_cents: view.balance_cents,
+          next_topup_on: view.next_topup_on,
+          overdue_topup_on: view.overdue_topup_on,
+          per_day_cents: view.per_day_cents,
+          show_movements,
+        };
+      })
+      .sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
+    return HttpResponse.json({ items });
+  }),
+
+  http.get(apiUrl('/v1/debts/:personId/prepaid-cards/:cardId/movements'), ({ request, params }) => {
+    const user = userFromRequest(request);
+    if (!user) return errorResponse(401, 'UNAUTHENTICATED');
+    const linked = linkedTo(user).find(({ person }) => person.id === params.personId);
+    const shared = linked && sharedCards(linked).find(({ card }) => card.id === params.cardId);
+    if (!shared?.show_movements) return notFound();
+    const body: SharedPrepaidMovementList = {
+      items: db.prepaidMovements
+        .filter((m) => m.card_id === shared.card.id)
+        .sort((a, b) => b.created_at.localeCompare(a.created_at))
+        .map(({ id, kind, amount_cents, occurred_on, description }) => ({
+          id,
+          kind,
+          amount_cents,
+          occurred_on,
+          description,
+        })),
+      next_cursor: null,
     };
     return HttpResponse.json(body);
   }),

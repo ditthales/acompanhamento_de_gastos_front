@@ -398,6 +398,28 @@ Alias `@/` aponta para `src/`.
   as reservas têm linha própria (`GoalChecklistItem`): a caixa manda `fulfill_plan`, muda na hora e
   "Desfazer" exclui o aporte criado; "Não guardar neste ciclo" zera o planejado só daquele ciclo. Já
   feito, a caixa fica desabilitada e o nome leva ao histórico.
+- **Pré-pagos** (`/pre-pagos`, FE-165, `features/prepaid/`): saldo de vales e outros cartões com recarga,
+  só para acompanhar. Lê `GET {ws}/prepaid-cards?include_archived=true` (`usePrepaidCards`,
+  `keys.prepaidCards`) e mostra o saldo e uma linha só embaixo, escolhida por `prepaidStatus`: recarga
+  atrasada, saldo negativo, valor por dia, próxima recarga ou última conferência. As datas e o valor por
+  dia vêm da API. Não há soma dos cartões, porque um vale não paga a conta do outro. Criar e editar abrem
+  pela URL (`?dialog=novo-pre-pago` e `?dialog=editar-pre-pago&card=…`); o saldo só entra ao criar. Toda
+  escrita invalida `keys.prepaidCards`, e nunca os ciclos: nada disto entra no resumo, no checklist nem
+  nos campos "Conta" (D-048). No celular, o item do menu fica em "Mais".
+- **Um pré-pago** (`/pre-pagos/:cardId`, FE-166): saldo, situação, recarga cadastrada e os lançamentos por
+  mês (`GET …/prepaid-cards/{id}/movements`, 20 por página). "Gastei", "Recarga" e "Conferir saldo" abrem
+  pela URL (`PrepaidActionDialog` no `Layout`: `?dialog=gastei`, `recarga` ou `conferir-saldo`, com
+  `card=`); "Gastei" também está na lista. O efeito no saldo aparece antes de salvar, e cada aviso tem
+  "Desfazer". Toda escrita devolve o cartão, que vai direto para o cache da página e da lista
+  (`usePrepaidMovement`); só os lançamentos são buscados de novo. Reenviar o mesmo `id` depois de uma
+  resposta perdida corrige o que já foi gravado, sem duplicar. Apagar um ajuste pede confirmação, porque a
+  API só cria ajuste com a data de hoje. Arquivado, `viewer` e sem conexão: só leitura.
+- **Quem vê um pré-pago** (FE-167, D-049 do backend): na página do cartão, só o dono do espaço liga e desliga
+  o acesso de cada pessoa ligada a uma conta (`CardSharing`, `useChangeShare`): o saldo e, à parte, os
+  lançamentos. A chave muda na hora e volta se a API recusar. `keys.prepaidShares` fica fora do aparelho,
+  como a dos membros. Do outro lado, `SharedPrepaidCards` mostra os cartões em "O que devo", também no app
+  reduzido, entre o total e os ciclos e fora da dívida: sem ações, sem o valor da recarga
+  (`sharedPrepaidStatus`). Sem cartão nenhum, o bloco não existe; um `404` conta como nenhum.
 - **Pessoas** (`/pessoas`, FE-022): a lista lê `GET {ws}/people?include_archived=true`
   (`keys.peopleAll`, abaixo de `keys.people`), "Você" primeiro e sem "Arquivar". O saldo total
   de cada pessoa vem pronto em `balance_cents` (positivo "Te deve", negativo "Você deve", zero
