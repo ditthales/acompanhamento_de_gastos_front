@@ -1,6 +1,7 @@
 import type { ComponentType } from 'react';
 import { Navigate, type RouteObject } from 'react-router';
 import { RegistersLayout } from '@/components/registry/RegistersLayout';
+import { SwitchAccountPage } from '@/features/auth/pages/SwitchAccountPage';
 import { RequireAnonymous, RequireAuth } from '@/features/auth/guards';
 import { CycleOutlet } from '@/features/cycles/CycleOutlet';
 import { WorkspaceBoundary } from '@/features/workspace/WorkspaceBoundary';
@@ -45,6 +46,8 @@ export const routes: RouteObject[] = [
           },
         ],
       },
+      // Fora dos guardas e do `Layout`: a tela de uma conta sai antes de a outra entrar (FE-173).
+      { path: 'trocar-conta/:userId', element: <SwitchAccountPage /> },
       // Links do e-mail, fora do `RequireAnonymous`: servem a quem está logado também (FE-112, FE-113).
       {
         path: 'confirmar-email',

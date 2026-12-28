@@ -7,7 +7,9 @@ import { AuthFrame, AuthLink } from '@/features/auth/components/AuthFrame';
 import { ServerUnavailable } from '@/features/auth/components/ServerUnavailable';
 import { SignUpForm } from '@/features/auth/components/SignUpForm';
 import type { SignInNotice } from '@/features/auth/schemas';
+import { useDeviceAccounts } from '@/features/auth/hooks/useDeviceAccounts';
 import { useSession } from '@/features/auth/session';
+import { addAccountPath, firstName, switchAccountPath } from '@/features/auth/switch-account';
 import { switchPath } from '@/features/workspace/switch';
 import { t } from '@/i18n/pt-BR';
 import { formatDate, todayIn } from '@/lib/dates';
@@ -15,6 +17,7 @@ import { useAcceptInvitation, useInvitationPreview } from '../api';
 import { useInvitationToken, type InvitationLink } from '../invitation-token';
 import type { InvitationPreview } from '../types';
 
+const HERE = '/convite';
 const SIGN_IN = '/entrar?next=%2Fconvite';
 /** Para onde vai quem só vê o que deve (FE-143). */
 const DEBTS = '/o-que-devo';
@@ -40,12 +43,13 @@ export function AcceptInvitePage() {
 
 function Invitation({ token, link }: { token: string; link: InvitationLink }) {
   const { accepting, keepAccepting, forget } = link;
-  const session = useSession();
-  const { user } = session;
+  const { user } = useSession();
   const navigate = useNavigate();
   const preview = useInvitationPreview(token);
   const accept = useAcceptInvitation(token);
-  const [leaving, setLeaving] = useState(false);
+  const accounts = useDeviceAccounts();
+  /** Vai criar a conta do convite com outra aberta (FE-173). */
+  const [adding, setAdding] = useState(false);
   /** Uma tentativa automática por conta, mesmo com o efeito rodando duas vezes no `StrictMode`. */
   const tried = useRef<string | null>(null);
 
@@ -115,7 +119,12 @@ function Invitation({ token, link }: { token: string; link: InvitationLink }) {
   }
   if (!invitation) return <Waiting label={t('acceptInvite.loading')} />;
 
-  if (user && (!sameEmail || hasCode(accept.error, 'INVITATION_EMAIL_MISMATCH'))) {
+  const mismatch = !sameEmail || hasCode(accept.error, 'INVITATION_EMAIL_MISMATCH');
+  if (user && mismatch && !adding) {
+    // Quem recebeu o convite já está logado neste aparelho: é só trocar.
+    const here = accounts.data?.find(
+      (a) => a.id !== user.id && a.email.toLowerCase() === invitation.email.toLowerCase(),
+    );
     return (
       <AuthFrame
         key="mismatch"
@@ -126,26 +135,29 @@ function Invitation({ token, link }: { token: string; link: InvitationLink }) {
         })}
         focusTitle
       >
-        <Button
-          fullWidth
-          loading={leaving}
-          onClick={() => {
-            setLeaving(true);
-            void session.logout().then(() => {
-              setLeaving(false);
-              // Sair apaga o que é da aba, e o convite continua.
-              keepAccepting();
-            });
-          }}
-        >
-          {t('acceptInvite.mismatch.signOut')}
-        </Button>
+        {here || invitation.has_account ? (
+          <Button
+            component={Link}
+            to={here ? switchAccountPath(here.id, HERE) : addAccountPath('/entrar', HERE)}
+            state={{ email: invitation.email, name: here?.display_name }}
+            fullWidth
+            onClick={keepAccepting}
+          >
+            {here
+              ? t('acceptInvite.mismatch.switch', { name: firstName(here.display_name) })
+              : t('acceptInvite.mismatch.signIn')}
+          </Button>
+        ) : (
+          <Button fullWidth onClick={() => setAdding(true)}>
+            {t('acceptInvite.mismatch.signUp')}
+          </Button>
+        )}
         <AuthLink to="/">{t('acceptInvite.open')}</AuthLink>
       </AuthFrame>
     );
   }
 
-  if (user) {
+  if (user && !adding) {
     return (
       <Welcome invitation={invitation}>
         {accept.isError && (
@@ -187,7 +199,7 @@ function Invitation({ token, link }: { token: string; link: InvitationLink }) {
         <SignUpForm
           inviteCode={token}
           email={invitation.email}
-          signInTo={SIGN_IN}
+          signInTo={user ? addAccountPath('/entrar', HERE) : SIGN_IN}
           onRefused={() => void preview.refetch()}
         />
       </Stack>

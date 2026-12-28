@@ -18,6 +18,7 @@ const DECISIONS: Record<keyof typeof keys, Decision> = {
   passkeys: [keys.passkeys, false],
   invitation: [keys.invitation('t'), false],
   registration: [keys.registration, false],
+  deviceAccounts: [keys.deviceAccounts, false],
   oauthRequest: [keys.oauthRequest('o'), false],
   workspaces: [keys.workspaces, true],
   debts: [keys.debts, true],

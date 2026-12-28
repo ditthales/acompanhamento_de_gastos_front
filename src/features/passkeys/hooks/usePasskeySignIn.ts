@@ -7,6 +7,7 @@ import { queryOptions, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 import { api } from '@/api/client';
 import { keys } from '@/api/keys';
+import { useAnonymousOutlet } from '@/features/auth/guards';
 import { signInOverPending } from '@/features/auth/pending-logout';
 import { useSession } from '@/features/auth/session';
 import type { AuthResponse } from '@/features/auth/types';
@@ -40,6 +41,7 @@ export function usePasskeySignIn({
   paused: boolean;
 }) {
   const session = useSession();
+  const outlet = useAnonymousOutlet();
   const qc = useQueryClient();
   const support = usePasskeySupport();
   const { data: options } = useQuery({
@@ -57,6 +59,7 @@ export function usePasskeySignIn({
         api.post<AuthResponse>('/v1/auth/passkey/login', { credential }),
       );
       await session.login(res);
+      outlet?.signedIn();
     } catch (error) {
       onError(error);
       // O desafio já foi gasto.

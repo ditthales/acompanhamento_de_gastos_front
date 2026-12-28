@@ -64,12 +64,12 @@ export function spyRefresh(fail?: () => 'unauthorized' | 'network' | null) {
 
 /**
  * O que há no cache de quem estava logado: tudo, menos o que a tela de entrar lê sem sessão, o modo do
- * cadastro (FE-111) e a chave de acesso (FE-160).
+ * cadastro (FE-111), as contas do aparelho (FE-173) e a chave de acesso (FE-160).
  */
 export const userQueries = (queryClient: QueryClient) =>
   queryClient.getQueryCache().findAll({
     predicate: ({ queryKey }) =>
-      ![keys.registration, keys.passkeySupport, keys.passkeyOptions].some(
+      ![keys.registration, keys.deviceAccounts, keys.passkeySupport, keys.passkeyOptions].some(
         (key) => queryKey.join() === key.join(),
       ),
   });

@@ -20,6 +20,8 @@ export const keys = {
   invitation: (token: string) => ['invitation', token] as const,
   /** Modo do cadastro (BE-145), lido sem sessão. */
   registration: ['registration'] as const,
+  /** As contas com sessão neste navegador (BE-212). */
+  deviceAccounts: ['device-accounts'] as const,
   /** Pedido de autorização de um agente (BE-165). O espaço dele pode não ser o atual. */
   oauthRequest: (id: string) => ['oauth-request', id] as const,
   /** Os espaços da pessoa, arquivados inclusive (BE-180). */

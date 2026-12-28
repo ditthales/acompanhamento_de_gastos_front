@@ -261,7 +261,7 @@ describe('tela de entrada com a saída pendente (FE-102)', () => {
     // Quem entrar depois não cai na tela de quem saiu.
     expect(window.location.pathname + window.location.search).toBe('/entrar');
     const signIn = async (password: string) => {
-      await user.type(screen.getByLabelText(/^E-mail/), 'ana@exemplo.com');
+      await user.type(await screen.findByLabelText(/^E-mail/), 'ana@exemplo.com');
       await user.type(screen.getByLabelText(/^Senha/), password);
       await user.click(screen.getByRole('button', { name: 'Entrar' }));
     };

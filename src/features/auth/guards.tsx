@@ -68,20 +68,30 @@ export interface AnonymousOutletContext {
    * quando a sessão mudar.
    */
   setAfterAuth(path: string | null): void;
+  /** Alguém entrou por esta tela. Só faz falta ao adicionar a conta que já estava aberta (FE-173). */
+  signedIn(): void;
 }
 
 /**
  * `/entrar` e `/cadastro`. Logado vai para o destino que a tela pediu (`setAfterAuth`), senão para
- * o `next`, senão para `/`. Os dois só valem se forem caminho interno.
+ * o `next`, senão para `/`. Os dois só valem se forem caminho interno. Com `?adicionar=1`, quem está logado
+ * fica: vai entrar com outra conta, e a de agora continua (FE-173).
  */
 export function RequireAnonymous() {
-  const { status } = useSession();
+  const { status, user } = useSession();
   const [params] = useSearchParams();
   const [afterAuth, setAfterAuth] = useState<string | null>(null);
-  const context = useMemo<AnonymousOutletContext>(() => ({ setAfterAuth }), []);
+  /** Quem estava logado quando a tela abriu. `undefined`: a sessão ainda não abriu. */
+  const [before, setBefore] = useState<string | null>();
+  if (before === undefined && status !== 'loading') setBefore(user?.id ?? null);
+  const context = useMemo<AnonymousOutletContext>(
+    () => ({ setAfterAuth, signedIn: () => setBefore(null) }),
+    [],
+  );
   if (status === 'loading') return <SessionLoading />;
   if (status === 'unavailable') return <ServerUnavailable />;
-  if (status === 'authenticated') {
+  const adding = params.get('adicionar') === '1' && before !== null && before === user?.id;
+  if (status === 'authenticated' && !adding) {
     const to = safeNext(afterAuth) ?? safeNext(params.get('next')) ?? '/';
     return <Navigate to={to} replace />;
   }
