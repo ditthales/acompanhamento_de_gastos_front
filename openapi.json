@@ -40,6 +40,7 @@
                   "DUPLICATE_ID",
                   "DUPLICATE_NAME",
                   "DUPLICATE_CODE",
+                  "TOO_MANY_ACCOUNTS",
                   "EMAIL_TAKEN",
                   "ALREADY_MEMBER",
                   "INVITATION_EMAIL_MISMATCH",
@@ -983,7 +984,7 @@
           }
         },
         "required": ["access_token", "token_type", "expires_in", "user", "default_workspace_id"],
-        "description": "Sessão criada. O refresh token vem no cookie `refresh_token` (`HttpOnly; Secure; SameSite=Strict; Path=/v1/auth`), nunca no corpo.",
+        "description": "Sessão criada. O refresh token vem no cookie `refresh_token_<id do usuário>` (`HttpOnly; Secure; SameSite=Strict; Path=/v1/auth`), nunca no corpo.",
         "examples": [
           {
             "access_token": "eyJhbGciOi…",
@@ -999,6 +1000,48 @@
               "is_demo": false
             },
             "default_workspace_id": "4c1d2e3f-5a6b-4c7d-8e9f-0a1b2c3d4e5f"
+          }
+        ]
+      },
+      "BrowserAccountsInput": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                },
+                "display_name": {
+                  "type": "string"
+                },
+                "email": {
+                  "type": "string"
+                },
+                "is_demo": {
+                  "type": "boolean",
+                  "description": "Conta de demonstração, dividida pelos visitantes: o que muda a conta dá `403 DEMO_ACCOUNT`."
+                }
+              },
+              "required": ["id", "display_name", "email", "is_demo"]
+            }
+          }
+        },
+        "required": ["data"],
+        "examples": [
+          {
+            "data": [
+              {
+                "id": "9b2f6c1e-3a4d-4e5f-8a6b-7c8d9e0f1a2b",
+                "display_name": "Ana",
+                "email": "ana@exemplo.com",
+                "is_demo": false
+              }
+            ]
           }
         ]
       },
@@ -1020,7 +1063,7 @@
           }
         },
         "required": ["access_token", "token_type", "expires_in"],
-        "description": "Access token novo. O refresh token novo vem no cookie `refresh_token` (`HttpOnly; Secure; SameSite=Strict; Path=/v1/auth`), nunca no corpo.",
+        "description": "Access token novo. O refresh token novo vem no cookie `refresh_token_<id do usuário>` (`HttpOnly; Secure; SameSite=Strict; Path=/v1/auth`), nunca no corpo.",
         "examples": [
           {
             "access_token": "eyJhbGciOi…",
@@ -11576,6 +11619,7 @@
                   "DUPLICATE_ID",
                   "DUPLICATE_NAME",
                   "DUPLICATE_CODE",
+                  "TOO_MANY_ACCOUNTS",
                   "EMAIL_TAKEN",
                   "ALREADY_MEMBER",
                   "INVITATION_EMAIL_MISMATCH",
@@ -12533,7 +12577,7 @@
         },
         "required": ["access_token", "token_type", "expires_in", "user", "default_workspace_id"],
         "additionalProperties": false,
-        "description": "Sessão criada. O refresh token vem no cookie `refresh_token` (`HttpOnly; Secure; SameSite=Strict; Path=/v1/auth`), nunca no corpo.",
+        "description": "Sessão criada. O refresh token vem no cookie `refresh_token_<id do usuário>` (`HttpOnly; Secure; SameSite=Strict; Path=/v1/auth`), nunca no corpo.",
         "examples": [
           {
             "access_token": "eyJhbGciOi…",
@@ -12549,6 +12593,50 @@
               "is_demo": false
             },
             "default_workspace_id": "4c1d2e3f-5a6b-4c7d-8e9f-0a1b2c3d4e5f"
+          }
+        ]
+      },
+      "BrowserAccounts": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                },
+                "display_name": {
+                  "type": "string"
+                },
+                "email": {
+                  "type": "string"
+                },
+                "is_demo": {
+                  "type": "boolean",
+                  "description": "Conta de demonstração, dividida pelos visitantes: o que muda a conta dá `403 DEMO_ACCOUNT`."
+                }
+              },
+              "required": ["id", "display_name", "email", "is_demo"],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": ["data"],
+        "additionalProperties": false,
+        "examples": [
+          {
+            "data": [
+              {
+                "id": "9b2f6c1e-3a4d-4e5f-8a6b-7c8d9e0f1a2b",
+                "display_name": "Ana",
+                "email": "ana@exemplo.com",
+                "is_demo": false
+              }
+            ]
           }
         ]
       },
@@ -12571,7 +12659,7 @@
         },
         "required": ["access_token", "token_type", "expires_in"],
         "additionalProperties": false,
-        "description": "Access token novo. O refresh token novo vem no cookie `refresh_token` (`HttpOnly; Secure; SameSite=Strict; Path=/v1/auth`), nunca no corpo.",
+        "description": "Access token novo. O refresh token novo vem no cookie `refresh_token_<id do usuário>` (`HttpOnly; Secure; SameSite=Strict; Path=/v1/auth`), nunca no corpo.",
         "examples": [
           {
             "access_token": "eyJhbGciOi…",
@@ -23457,7 +23545,7 @@
       "post": {
         "summary": "Criar conta",
         "tags": ["auth"],
-        "description": "Cria o usuário com workspace pessoal, a pessoa \"eu\" e as 14 categorias padrão, e já abre a sessão: devolve o access token e grava o refresh token no cookie `refresh_token`. Limite de 10 cadastros por minuto por IP. No modo `invite`, exige `invite_code`: ausente, usado, vencido ou de outro e-mail dá `403 REGISTRATION_NOT_ALLOWED`, sem dizer o motivo. No modo `closed`, sempre `403`. Manda um link para confirmar o e-mail, a não ser que o convite seja preso a ele: aí já sai confirmado.",
+        "description": "Cria o usuário com workspace pessoal, a pessoa \"eu\" e as 14 categorias padrão, e já abre a sessão: devolve o access token e grava o refresh token no cookie da conta (`refresh_token_<id>`). Limite de 10 cadastros por minuto por IP. No modo `invite`, exige `invite_code`: ausente, usado, vencido ou de outro e-mail dá `403 REGISTRATION_NOT_ALLOWED`, sem dizer o motivo. No modo `closed`, sempre `403`. Manda um link para confirmar o e-mail, a não ser que o convite seja preso a ele: aí já sai confirmado.",
         "requestBody": {
           "required": true,
           "content": {
@@ -23559,7 +23647,7 @@
       "post": {
         "summary": "Entrar",
         "tags": ["auth"],
-        "description": "Entra com e-mail e senha. Devolve o access token e grava o refresh token no cookie `refresh_token`; cada login abre uma sessão nova, sem derrubar as de outros navegadores. E-mail inexistente e senha errada têm a mesma resposta (`401 INVALID_CREDENTIALS`). Limites: 10 tentativas por minuto por IP e, depois de 5 falhas seguidas do mesmo e-mail, 15 minutos de bloqueio (`429`).",
+        "description": "Entra com e-mail e senha. Devolve o access token e grava o refresh token no cookie da conta (`refresh_token_<id>`), sem mexer no das outras deste navegador; cada login abre uma sessão nova, sem derrubar as de outros navegadores. E-mail inexistente e senha errada têm a mesma resposta (`401 INVALID_CREDENTIALS`). Limites: 10 tentativas por minuto por IP e, depois de 5 falhas seguidas do mesmo e-mail, 15 minutos de bloqueio (`429`). Com 5 outras contas neste navegador, `409 TOO_MANY_ACCOUNTS`, também no cadastro.",
         "requestBody": {
           "required": true,
           "content": {
@@ -23621,6 +23709,16 @@
               }
             }
           },
+          "409": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "429": {
             "description": "Default Response",
             "content": {
@@ -23638,7 +23736,36 @@
       "post": {
         "summary": "Renovar a sessão",
         "tags": ["auth"],
-        "description": "Troca o refresh token do cookie `refresh_token` por um access token novo, sem pedir senha, e grava no cookie o próximo refresh token (rotação). Corpo vazio; exige o cabeçalho `X-Requested-With: fetch`. A sessão continua terminando 30 dias depois do login, por mais que renove. Um refresh já usado que volta depois de 10 segundos é tratado como roubo: a sessão inteira é revogada. Cookie ausente, desconhecido, vencido ou revogado → `401 INVALID_REFRESH_TOKEN`, e o cookie é apagado.",
+        "description": "Troca o refresh token do cookie da conta por um access token novo, sem pedir senha, e grava no cookie o próximo refresh token (rotação). Cada conta que entrou neste navegador tem o próprio cookie, e `user_id` diz de qual é a sessão; sem ele, vale o login mais recente. Uma recusa só apaga o cookie da conta pedida. O cookie antigo, `refresh_token`, ainda serve, e é trocado pelo da conta. Exige o cabeçalho `X-Requested-With: fetch`. A sessão continua terminando 30 dias depois do login, por mais que renove. Um refresh já usado que volta depois de 10 segundos é tratado como roubo: a sessão inteira é revogada. Cookie ausente, desconhecido, vencido ou revogado → `401 INVALID_REFRESH_TOKEN`.",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "user_id": {
+                        "description": "A conta, entre as que têm sessão neste navegador. Sem ela, a do login mais recente.",
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                      }
+                    },
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "example": {
+                "user_id": "9b2f6c1e-3a4d-4e5f-8a6b-7c8d9e0f1a2b"
+              }
+            }
+          }
+        },
         "parameters": [
           {
             "schema": {
@@ -23696,11 +23823,63 @@
         }
       }
     },
+    "/v1/auth/accounts": {
+      "get": {
+        "summary": "Contas logadas neste navegador",
+        "tags": ["auth"],
+        "description": "As contas com sessão válida neste navegador, por nome, para trocar de uma para a outra com `user_id` em `POST /v1/auth/refresh`. Não renova nem altera nenhuma. Exige o cabeçalho `X-Requested-With: fetch`.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "enum": ["fetch"]
+            },
+            "in": "header",
+            "name": "x-requested-with",
+            "required": true,
+            "description": "Sempre `fetch`: defesa contra CSRF."
+          }
+        ],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BrowserAccounts"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/auth/logout": {
       "post": {
         "summary": "Sair",
         "tags": ["auth"],
-        "description": "Encerra a sessão deste navegador: revoga o refresh token do cookie `refresh_token` (e os outros da mesma sessão) e apaga o cookie. Com `{ \"all_sessions\": true }`, encerra todas as sessões do usuário, em todos os dispositivos (na conta de demonstração, só esta, porque ela é compartilhada). Exige o cabeçalho `X-Requested-With: fetch`. Sempre `204`, mesmo sem cookie ou com cookie inválido. Access tokens já emitidos continuam válidos até vencer (até 15 minutos).",
+        "description": "Encerra a sessão da conta `user_id` neste navegador (sem ele, a do login mais recente): revoga o refresh token (e os outros da mesma sessão) e apaga o cookie dela. As outras contas continuam, a não ser com `{ \"all_accounts\": true }`. Com `{ \"all_sessions\": true }`, encerra todas as sessões da conta, em todos os dispositivos (na conta de demonstração, só esta, porque ela é compartilhada). Exige o cabeçalho `X-Requested-With: fetch`. Sempre `204`, mesmo sem cookie ou com cookie inválido. Access tokens já emitidos continuam válidos até vencer (até 15 minutos).",
         "requestBody": {
           "required": false,
           "content": {
@@ -23711,8 +23890,18 @@
                     "type": "object",
                     "properties": {
                       "all_sessions": {
-                        "description": "`true` encerra todas as sessões do usuário, não só a deste navegador.",
+                        "description": "`true` encerra todas as sessões da conta, não só a deste navegador.",
                         "type": "boolean"
+                      },
+                      "all_accounts": {
+                        "description": "`true` sai de todas as contas deste navegador. Não combina com os outros campos.",
+                        "type": "boolean"
+                      },
+                      "user_id": {
+                        "description": "A conta, entre as que têm sessão neste navegador. Sem ela, a do login mais recente.",
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                       }
                     },
                     "additionalProperties": false
@@ -23722,8 +23911,17 @@
                   }
                 ]
               },
-              "example": {
-                "all_sessions": true
+              "examples": {
+                "example1": {
+                  "value": {
+                    "user_id": "9b2f6c1e-3a4d-4e5f-8a6b-7c8d9e0f1a2b"
+                  }
+                },
+                "example2": {
+                  "value": {
+                    "all_accounts": true
+                  }
+                }
               }
             }
           }
@@ -23743,7 +23941,7 @@
         "security": [],
         "responses": {
           "204": {
-            "description": "Sessão encerrada. `Set-Cookie` apaga o `refresh_token`."
+            "description": "Sessão encerrada. `Set-Cookie` apaga o cookie dela."
           },
           "400": {
             "description": "Default Response",
@@ -24143,7 +24341,7 @@
         },
         "responses": {
           "204": {
-            "description": "Conta excluída. `Set-Cookie` apaga o `refresh_token`."
+            "description": "Conta excluída. `Set-Cookie` apaga o cookie da sessão."
           },
           "400": {
             "description": "Default Response",
@@ -24283,7 +24481,7 @@
       "put": {
         "summary": "Ligar as notificações neste aparelho",
         "tags": ["push"],
-        "description": "Guarda ou atualiza o aparelho; repetir não duplica. Se ele era de outra pessoa, passa para esta. Sair da conta o desliga. Até 10 por pessoa: o seguinte tira o usado há mais tempo. Servidor sem notificações: `409 PUSH_DISABLED`. Na conta de demonstração, `403 DEMO_ACCOUNT`.",
+        "description": "Guarda ou atualiza o aparelho; repetir não duplica. As outras contas logadas no mesmo aparelho continuam recebendo. Sair da conta o desliga. Até 10 por pessoa: o seguinte tira o usado há mais tempo. Servidor sem notificações: `409 PUSH_DISABLED`. Na conta de demonstração, `403 DEMO_ACCOUNT`.",
         "requestBody": {
           "required": true,
           "content": {
@@ -25199,7 +25397,7 @@
       "post": {
         "summary": "Entrar com uma chave de acesso",
         "tags": ["auth"],
-        "description": "Confere a resposta do aparelho e abre a sessão, com a mesma resposta e o mesmo cookie de `POST /v1/auth/login`. Toda recusa dá `401 INVALID_PASSKEY`, sem dizer o motivo. Limite de 10 por minuto por IP.",
+        "description": "Confere a resposta do aparelho e abre a sessão, com a mesma resposta e o mesmo cookie de `POST /v1/auth/login`. Toda recusa dá `401 INVALID_PASSKEY`, sem dizer o motivo, menos com 5 outras contas neste navegador (`409 TOO_MANY_ACCOUNTS`). Limite de 10 por minuto por IP.",
         "requestBody": {
           "required": true,
           "content": {
@@ -25320,6 +25518,16 @@
             }
           },
           "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
             "description": "Default Response",
             "content": {
               "application/json": {

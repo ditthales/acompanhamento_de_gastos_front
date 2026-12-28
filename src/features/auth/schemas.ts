@@ -132,4 +132,9 @@ export const deleteMeSchema = z.object({
 export type DeleteMeBody = z.infer<typeof deleteMeSchema>;
 
 /** `POST /v1/auth/logout` (BE-014): corpo opcional. */
-export const logoutSchema = z.strictObject({ all_sessions: z.boolean().optional() });
+export const refreshSchema = z.strictObject({ user_id: z.uuid().optional() });
+export const logoutSchema = z.strictObject({
+  user_id: z.uuid().optional(),
+  all_sessions: z.boolean().optional(),
+  all_accounts: z.boolean().optional(),
+});

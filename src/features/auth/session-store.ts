@@ -1,12 +1,27 @@
 import { api, registerSession } from '@/api/client';
-import { isApiError } from '@/api/errors';
-import { clearSaved, readSession, type SavedSession } from '@/features/offline/storage';
+import { ApiError, isApiError } from '@/api/errors';
+import {
+  clearSaved,
+  hasSavedOfOthers,
+  keepOnly,
+  readSession,
+  type SavedSession,
+} from '@/features/offline/storage';
+import { ptBR } from '@/i18n/pt-BR';
 import { setBadge } from '@/lib/app-badge';
 import { releaseDevice } from '@/features/notifications/lib/push';
 import { discardAllOf } from '@/features/transactions/lib/outbox';
-import { clearAppStorage } from '@/lib/storage';
+import { clearAccountStorage, clearAppStorage, setPreferenceOwner } from '@/lib/storage';
+import {
+  adoptInTab,
+  chosenAccount,
+  forgetAccount,
+  NO_ACCOUNT,
+  rememberAccount,
+} from './account-choice';
 import { createSessionChannel, type SessionChannel, type SessionMessage } from './channel';
 import {
+  dropPendingLogout,
   flushPendingLogout,
   hasPendingLogout,
   onPendingLogoutChange,
@@ -14,6 +29,7 @@ import {
 } from './pending-logout';
 import type {
   AuthResponse,
+  DeviceAccounts,
   MeResponse,
   MeWorkspace,
   SessionState,
@@ -44,6 +60,12 @@ const ANONYMOUS: SessionState = {
 };
 const LOADING: SessionState = { ...ANONYMOUS, status: 'loading' };
 
+const signedOutError = () =>
+  new ApiError({
+    status: 401,
+    code: 'UNAUTHENTICATED',
+    message: ptBR.apiErrors.codes.UNAUTHENTICATED,
+  });
 const isUnauthorized = (error: unknown) => isApiError(error) && error.status === 401;
 
 const sessionUser = (me: MeResponse): SessionUser => {
@@ -66,6 +88,8 @@ function settledWithin(promise: Promise<unknown>, ms: number): Promise<boolean> 
 export interface LogoutOptions {
   /** Sai de todos os dispositivos (`{ "all_sessions": true }`, BE-014). */
   allSessions?: boolean;
+  /** Sai de todas as contas deste navegador (`{ "all_accounts": true }`, BE-212). */
+  allAccounts?: boolean;
 }
 
 /** O que houve com o espaço aberto ao conferir a lista no servidor (FE-140). */
@@ -87,6 +111,9 @@ export type SessionStore = ReturnType<typeof createSessionStore>;
  * Sessão fora do React (FE-003). O access token fica só em memória, nesta closure; o refresh
  * fica no cookie `HttpOnly` que o JavaScript não lê (BE-013). O cliente HTTP lê o token pela
  * ponte `registerSession`, e o React lê o estado com `subscribe`/`getState`.
+ *
+ * O navegador pode ter sessão de várias contas (FE-172, D-052). Este store abre uma por vez, a da aba, e
+ * toda renovação diz qual é.
  */
 export function createSessionStore(options: SessionStoreOptions = {}) {
   const createChannel = options.createChannel ?? createSessionChannel;
@@ -96,13 +123,16 @@ export function createSessionStore(options: SessionStoreOptions = {}) {
   let expiresAt: number | null = null;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let bootPromise: Promise<void> | null = null;
-  let refreshPromise: Promise<void> | null = null;
   /** Tentativa de abrir a sessão em andamento, para o botão, o timer e o `online` não somarem. */
   let opening: Promise<void> | null = null;
   /** Falhas seguidas com o servidor fora do ar: escolhe a próxima espera. */
   let failures = 0;
-  /** Muda a cada login/logout, para descartar respostas que chegam depois. */
+  /** Muda a cada login, logout e troca de conta, para descartar respostas que chegam depois. */
   let generation = 0;
+  /** A renovação a caminho. A de uma conta que já não é a da aba não serve à outra. */
+  let refreshing: { promise: Promise<void>; generation: number } | null = null;
+  /** A conta desta aba. `null`: ninguém escolheu, e o servidor decide. `NO_ACCOUNT`: saíram dela. */
+  let account: string | null = null;
 
   let channel: SessionChannel | null = null;
   let detach: (() => void) | null = null;
@@ -152,25 +182,36 @@ export function createSessionStore(options: SessionStoreOptions = {}) {
     }
   }
 
-  /**
-   * Apaga a sessão local. Não chama a API nem avisa as outras abas. `reason` marca o estado
-   * anônimo quando alguém clicou em Sair.
-   */
-  function clearLocal(reason?: 'logout') {
+  /** Tira da memória e da tela tudo da conta aberta. O que está gravado dela continua. */
+  function leave(next: SessionState) {
     const wasSignedIn = state.status === 'authenticated';
     generation += 1;
-    void clearSaved();
     // O número no ícone é de quem saiu (FE-159).
     void setBadge(0);
     accessToken = null;
     expiresAt = null;
     cancelTimer();
-    setState({
+    setPreferenceOwner(null);
+    setState(next);
+    if (wasSignedIn) signedOutListeners.forEach((listener) => listener());
+  }
+
+  function leaveAnonymous(reason?: 'logout') {
+    leave({
       ...ANONYMOUS,
       ...(reason && { signedOutBy: reason }),
       ...(hasPendingLogout() && { pendingLogout: true }),
     });
-    if (wasSignedIn) signedOutListeners.forEach((listener) => listener());
+  }
+
+  /**
+   * Apaga a sessão local desta conta e o que ela guardou no aparelho. Não chama a API nem avisa as outras
+   * abas. `reason` marca o estado anônimo quando alguém clicou em Sair.
+   */
+  function clearLocal(reason?: 'logout') {
+    const id = state.user?.id ?? account;
+    if (id !== NO_ACCOUNT) void clearSaved(id ?? undefined);
+    leaveAnonymous(reason);
   }
 
   /** O aviso da tela de entrada acompanha a marca, mudada aqui ou em outra aba. */
@@ -181,13 +222,16 @@ export function createSessionStore(options: SessionStoreOptions = {}) {
     setState({ ...state, pendingLogout: pending || undefined });
   }
 
+  const renew = (userId: string | null) =>
+    api.post<TokenResponse>('/v1/auth/refresh', userId ? { user_id: userId } : undefined, {
+      signal: AbortSignal.timeout(SESSION_TIMEOUT_MS),
+    });
+
   /** `POST /v1/auth/refresh`, uma por vez: o timer e o cliente HTTP dividem a mesma promessa. */
   function refresh(): Promise<void> {
     const current = generation;
-    refreshPromise ??= api
-      .post<TokenResponse>('/v1/auth/refresh', undefined, {
-        signal: AbortSignal.timeout(SESSION_TIMEOUT_MS),
-      })
+    if (refreshing?.generation === current) return refreshing.promise;
+    const promise = renew(account)
       .then((res) => {
         // Logout durante a renovação: não ressuscita o token.
         if (current !== generation) return;
@@ -199,9 +243,10 @@ export function createSessionStore(options: SessionStoreOptions = {}) {
         throw error;
       })
       .finally(() => {
-        refreshPromise = null;
+        if (refreshing?.promise === promise) refreshing = null;
       });
-    return refreshPromise;
+    refreshing = { promise, generation: current };
+    return promise;
   }
 
   /** Durante o uso, só o `401` encerra a sessão. O que está na tela continua lá. */
@@ -220,8 +265,19 @@ export function createSessionStore(options: SessionStoreOptions = {}) {
     else if (state.status === 'authenticated') await refresh().catch(() => undefined);
   }
 
-  async function loadMe(): Promise<MeResponse> {
-    return api.get<MeResponse>('/v1/me', { signal: AbortSignal.timeout(SESSION_TIMEOUT_MS) });
+  /** Com `token`, confere uma conta que ainda não é a da aba. */
+  async function loadMe(token?: string): Promise<MeResponse> {
+    return api.get<MeResponse>('/v1/me', {
+      signal: AbortSignal.timeout(SESSION_TIMEOUT_MS),
+      token,
+    });
+  }
+
+  /** Daqui em diante a aba é desta conta. Antes do `setState`: as telas já leem as preferências dela. */
+  function own(userId: string) {
+    account = userId;
+    rememberAccount(userId);
+    setPreferenceOwner(userId);
   }
 
   /** O espaço aberto e o papel nele. */
@@ -235,6 +291,7 @@ export function createSessionStore(options: SessionStoreOptions = {}) {
     failures = 0;
     // Uma nova tentativa pode ter tomado o lugar do timer da renovação.
     scheduleFromExpiry();
+    own(user.id);
     setState({
       status: 'authenticated',
       user,
@@ -243,20 +300,55 @@ export function createSessionStore(options: SessionStoreOptions = {}) {
     });
     // Recarregar esta aba volta ao mesmo espaço, mesmo que outra aba troque o do aparelho.
     if (workspace) keepInTab(user.id, workspace);
+    void dropSavedOfSignedOut(user.id);
+  }
+
+  /** Uma conta pode ter perdido a sessão sem ser aberta aqui: o que ela guardou sai do aparelho. */
+  async function dropSavedOfSignedOut(userId: string): Promise<void> {
+    if (!(await hasSavedOfOthers(userId))) return;
+    try {
+      const { data } = await api.get<DeviceAccounts>('/v1/auth/accounts', {
+        signal: AbortSignal.timeout(SESSION_TIMEOUT_MS),
+      });
+      await keepOnly([userId, ...data.map(({ id }) => id)]);
+    } catch {
+      // Sem resposta, ninguém sabe quem saiu. Fica para a próxima abertura.
+    }
+  }
+
+  /**
+   * Abre a conta que o servidor acabou de confirmar. Só aqui a anterior sai, então uma falha antes não muda
+   * nada na aba.
+   */
+  async function enter(tokens: TokenResponse, me: MeResponse, user: SessionUser): Promise<void> {
+    if (state.status === 'authenticated') leave(LOADING);
+    else generation += 1;
+    const current = generation;
+    bootPromise = Promise.resolve();
+    account = user.id;
+    setTokens(tokens);
+    const workspace = await chooseWorkspace(me);
+    if (current === generation) authenticate(me, user, workspace);
   }
 
   /**
    * Boot: refresh pelo cookie → `/v1/me` → `authenticated`. `401` → `anonymous`; sem resposta do
-   * servidor → o que está guardado no aparelho (FE-156) ou `unavailable`, que tenta de novo sozinho (FE-103). Com uma saída pendente (FE-102), sai primeiro; se ainda não der, não renova o cookie de quem saiu.
+   * servidor → o que está guardado no aparelho (FE-156) ou `unavailable`, que tenta de novo sozinho (FE-103). Com uma
+   * saída pendente desta conta (FE-102), sai primeiro; se ainda não der, não renova o cookie de quem saiu. Depois de
+   * sair, não abre outra conta sozinho (FE-172).
    */
   async function boot(): Promise<void> {
     const current = ++generation;
     failures = 0;
     setState(LOADING);
-    const reason = hasPendingLogout() ? 'logout' : undefined;
-    await flushPendingLogout();
+    account = chosenAccount();
+    const reason = hasPendingLogout(account) ? 'logout' : undefined;
+    const flushed = flushPendingLogout();
+    // A saída que falta de outra conta não atrasa esta.
+    if (reason) await flushed;
     if (current !== generation) return;
-    if (hasPendingLogout()) clearLocal(reason);
+    if (account === NO_ACCOUNT) leaveAnonymous(reason);
+    else if (hasPendingLogout(account)) clearLocal(reason);
     else await open(reason);
   }
 
@@ -270,6 +362,7 @@ export function createSessionStore(options: SessionStoreOptions = {}) {
 
   /** Sem resposta do servidor, abre pelo que está guardado no aparelho (FE-156). */
   function openSaved({ user, workspaces, workspaceId }: SavedSession) {
+    own(user.id);
     setState({
       status: 'authenticated',
       user,
@@ -301,7 +394,7 @@ export function createSessionStore(options: SessionStoreOptions = {}) {
   }
 
   async function tryOpen(current: number, reason?: 'logout'): Promise<void> {
-    const saved = await readSession();
+    const saved = await readSession(account);
     if (current !== generation) return;
     try {
       // `/v1/me` falhou depois de renovar: o token ainda vale, repete só a segunda parte.
@@ -329,12 +422,21 @@ export function createSessionStore(options: SessionStoreOptions = {}) {
 
   function onMessage(message: SessionMessage) {
     if (message.type === 'logout') {
-      // Outra aba saiu: esta guarda a rota no `next`, como quando a sessão vence (FE-003).
-      clearLocal();
+      // Outra aba saiu: esta guarda a rota no `next`, como quando a sessão vence (FE-003). Só se estiver na
+      // mesma conta (FE-172).
+      if (!message.account || message.account === (state.user?.id ?? account)) clearLocal();
     } else if (state.status === 'anonymous' || state.status === 'unavailable') {
-      // Outra aba entrou: o cookie de refresh agora vale aqui também.
+      // Outra aba entrou: esta, que não tem conta aberta, vai junto.
+      if (message.account) adoptInTab(message.account);
       bootPromise = boot();
     }
+  }
+
+  /** Já saiu no servidor, ou ficou a marca. `null` é de todas as contas. */
+  function signedOutOf(userId: string | null) {
+    clearLocal('logout');
+    account = NO_ACCOUNT;
+    channel?.post({ type: 'logout', ...(userId && { account: userId }) });
   }
 
   const store = {
@@ -396,6 +498,7 @@ export function createSessionStore(options: SessionStoreOptions = {}) {
             return refresh();
           },
           clear: () => clearLocal(),
+          generation: () => generation,
         });
         detach = () => {
           unsubscribe();
@@ -422,24 +525,42 @@ export function createSessionStore(options: SessionStoreOptions = {}) {
 
     /**
      * Depois de login (FE-011) ou cadastro (FE-010): grava o token e o usuário da resposta,
-     * busca o papel em `/v1/me` e avisa as outras abas.
+     * busca o papel em `/v1/me` e avisa as outras abas. Com outra conta aberta, esta toma o lugar dela na
+     * aba (FE-172); se `/v1/me` falhar, a que estava aberta continua.
      */
     login: async (res: AuthResponse): Promise<void> => {
-      const current = ++generation;
-      // Nada do que outra pessoa deixou neste aparelho serve a quem entra agora.
-      void clearSaved();
-      bootPromise = Promise.resolve();
-      setTokens(res);
+      const me = await loadMe(res.access_token);
+      await enter(res, me, res.user);
+      channel?.post({ type: 'login', account: res.user.id });
+    },
+
+    /**
+     * Abre outra conta que já tem sessão neste navegador, sem pedir senha (FE-172). Se o servidor recusar ou
+     * não responder, lança o erro e a conta aberta continua; sem resposta, no app instalado, abre pelo que
+     * aquela conta guardou no aparelho (FE-156).
+     */
+    switchAccount: async (userId: string): Promise<void> => {
+      if (state.status === 'authenticated' && state.user?.id === userId) return;
+      // Ela saiu e o servidor ainda não sabe: o cookie vale, mas a pessoa não quis mais.
+      if (hasPendingLogout(userId)) throw signedOutError();
+      const current = generation;
       try {
-        const me = await loadMe();
-        if (current !== generation) return;
-        const workspace = await chooseWorkspace(me);
-        if (current !== generation) return;
-        authenticate(me, res.user, workspace);
-        channel?.post({ type: 'login' });
+        const tokens = await renew(userId);
+        const me = await loadMe(tokens.access_token);
+        if (current !== generation) throw signedOutError();
+        await enter(tokens, me, sessionUser(me));
       } catch (error) {
-        if (current === generation) clearLocal();
-        throw error;
+        if (current !== generation) throw error;
+        if (isUnauthorized(error)) {
+          void clearSaved(userId);
+          throw error;
+        }
+        const saved = await readSession(userId);
+        if (!saved || current !== generation) throw error;
+        leave(LOADING);
+        bootPromise = Promise.resolve();
+        openSaved(saved);
+        scheduleRetry(error);
       }
     },
 
@@ -478,30 +599,41 @@ export function createSessionStore(options: SessionStoreOptions = {}) {
     },
 
     /**
-     * Sai (FE-012): chama `POST /v1/auth/logout` (BE-014) e, mesmo se a API falhar, apaga as
-     * preferências do app no `localStorage`, limpa a sessão (o `SessionProvider` limpa todo o
-     * cache do TanStack Query) e avisa as outras abas. O guarda leva para `/entrar`.
-     * `allSessions` (FE-013) manda `{ all_sessions: true }` e encerra todos os dispositivos.
-     * Sem resposta do servidor, a saída fica pendente (FE-102).
+     * Sai desta conta (FE-012): chama `POST /v1/auth/logout` (BE-014) e, mesmo se a API falhar, apaga as
+     * preferências dela no `localStorage`, limpa a sessão (o `SessionProvider` limpa todo o
+     * cache do TanStack Query) e avisa as outras abas. O guarda leva para `/entrar`, e nenhuma outra
+     * conta abre sozinha (FE-172).
+     * `allSessions` (FE-013) encerra todos os dispositivos desta conta; `allAccounts`, todas as contas deste
+     * navegador. Sem resposta do servidor, a saída fica pendente (FE-102).
      */
-    logout: async ({ allSessions = false }: LogoutOptions = {}): Promise<void> => {
+    logout: async ({
+      allSessions = false,
+      allAccounts = false,
+    }: LogoutOptions = {}): Promise<void> => {
+      const userId = state.user?.id ?? (account || null);
       // O navegador às vezes demora a responder, e sair não pode esperar por ele.
       await settledWithin(releaseDevice(), RELEASE_TIMEOUT_MS);
-      await signOut(allSessions);
-      clearLocal('logout');
-      channel?.post({ type: 'logout' });
+      await signOut({ userId, allSessions, allAccounts });
+      if (allAccounts) void clearSaved();
+      signedOutOf(allAccounts ? null : userId);
     },
 
     /**
      * A conta foi excluída (FE-114): a mesma limpeza do Sair, sem chamar a API, que já encerrou todas
-     * as sessões.
+     * as sessões dela.
      */
     forget: (): void => {
-      if (state.user) void discardAllOf(state.user.id);
+      const userId = state.user?.id ?? (account || null);
       void releaseDevice().catch(() => undefined);
-      clearAppStorage();
-      clearLocal('logout');
-      channel?.post({ type: 'logout' });
+      if (userId) {
+        void discardAllOf(userId);
+        clearAccountStorage(userId);
+        dropPendingLogout(userId);
+      } else {
+        clearAppStorage();
+      }
+      forgetAccount(userId);
+      signedOutOf(userId);
     },
   };
 

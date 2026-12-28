@@ -28,7 +28,7 @@ function SessionLoading() {
  * Servidor fora do ar não redireciona (FE-103): a URL fica, e a tela abre quando ele voltar.
  */
 export function RequireAuth() {
-  const { status, signedOutBy, serverDown } = useSession();
+  const { status, signedOutBy, serverDown, user } = useSession();
   const location = useLocation();
   if (status === 'loading') return <SessionLoading />;
   if (status === 'unavailable') return <ServerUnavailable />;
@@ -37,7 +37,8 @@ export function RequireAuth() {
       signedOutBy === 'logout' ? '/entrar' : signInPath(location.pathname + location.search);
     return <Navigate to={to} replace />;
   }
-  return <SignedIn serverDown={serverDown ?? false} />;
+  // Trocar de conta (FE-172) monta tudo de novo: nada do que uma tela guardou passa de uma para a outra.
+  return <SignedIn key={user?.id} serverDown={serverDown ?? false} />;
 }
 
 function SignedIn({ serverDown }: { serverDown: boolean }) {

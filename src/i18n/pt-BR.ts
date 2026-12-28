@@ -3373,6 +3373,8 @@ export const ptBR = {
       DUPLICATE_CODE: 'Já existe um item com esse código.',
       REFERENCE_MONTH_TAKEN: 'Já existe um ciclo para esse mês.',
       EMAIL_TAKEN: 'Este e-mail já tem conta.',
+      TOO_MANY_ACCOUNTS:
+        'Este aparelho já está com 5 contas, o máximo. Saia de uma delas para entrar com outra.',
     },
     supportCode: 'Código: {requestId}',
   },

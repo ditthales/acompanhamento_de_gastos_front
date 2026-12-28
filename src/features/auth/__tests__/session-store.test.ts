@@ -213,7 +213,7 @@ describe('várias abas', () => {
 
     expect(tabA.getState().status).toBe('anonymous');
     expect(tabB.getState().status).toBe('anonymous');
-    expect(hub.sent).toEqual([{ type: 'logout' }]);
+    expect(hub.sent).toEqual([{ type: 'logout', account: mockMe.id }]);
   });
 
   it('login noutra aba faz a aba anônima rodar o boot de novo', async () => {
@@ -230,7 +230,7 @@ describe('várias abas', () => {
     await tabA.login(mockAuthResponse);
 
     await vi.waitFor(() => expect(tabB.getState().status).toBe('authenticated'));
-    expect(hub.sent).toEqual([{ type: 'login' }]);
+    expect(hub.sent).toEqual([{ type: 'login', account: mockMe.id }]);
   });
 });
 

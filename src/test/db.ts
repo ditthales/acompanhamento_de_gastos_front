@@ -163,7 +163,11 @@ export interface Db {
    * "Cookie de refresh" simulado: `signedIn` diz se o navegador tem o cookie, e `userId` de quem.
    * Começa logado, para o app abrir direto com os mocks.
    */
-  auth: { signedIn: boolean; userId: string };
+  /**
+   * As sessões deste navegador (BE-212). `userId` é a do login mais recente, se `signedIn`; `others`, as que
+   * entraram antes e continuam. Use `accountsOnDevice`, `startSession` e `endSession`.
+   */
+  auth: { signedIn: boolean; userId: string; others?: string[] };
   /** Quem pode criar conta e os convites que ainda valem, com o e-mail se for preso a um (BE-145). */
   registration: { mode: Registration['mode']; invites: Record<string, string | null> };
   /** Links de troca de senha que ainda valem: token → usuário (BE-147). */
@@ -326,3 +330,21 @@ export function defaultWorkspaceOf(userId: string): string {
 }
 
 reset();
+
+/** As contas com sessão neste navegador, a do login mais recente primeiro. */
+export const accountsOnDevice = (): string[] => [
+  ...(db.auth.signedIn ? [db.auth.userId] : []),
+  ...(db.auth.others ?? []),
+];
+
+/** Um login: a conta passa a ser a mais recente, sem encerrar as outras. */
+export function startSession(userId: string): void {
+  const others = accountsOnDevice().filter((id) => id !== userId);
+  db.auth = { signedIn: true, userId, others };
+}
+
+/** Encerra a sessão de uma conta neste navegador. */
+export function endSession(userId: string): void {
+  if (db.auth.userId === userId) db.auth.signedIn = false;
+  db.auth.others = db.auth.others?.filter((id) => id !== userId);
+}

@@ -207,7 +207,7 @@ export interface paths {
     put?: never;
     /**
      * Criar conta
-     * @description Cria o usuário com workspace pessoal, a pessoa "eu" e as 14 categorias padrão, e já abre a sessão: devolve o access token e grava o refresh token no cookie `refresh_token`. Limite de 10 cadastros por minuto por IP. No modo `invite`, exige `invite_code`: ausente, usado, vencido ou de outro e-mail dá `403 REGISTRATION_NOT_ALLOWED`, sem dizer o motivo. No modo `closed`, sempre `403`. Manda um link para confirmar o e-mail, a não ser que o convite seja preso a ele: aí já sai confirmado.
+     * @description Cria o usuário com workspace pessoal, a pessoa "eu" e as 14 categorias padrão, e já abre a sessão: devolve o access token e grava o refresh token no cookie da conta (`refresh_token_<id>`). Limite de 10 cadastros por minuto por IP. No modo `invite`, exige `invite_code`: ausente, usado, vencido ou de outro e-mail dá `403 REGISTRATION_NOT_ALLOWED`, sem dizer o motivo. No modo `closed`, sempre `403`. Manda um link para confirmar o e-mail, a não ser que o convite seja preso a ele: aí já sai confirmado.
      */
     post: {
       parameters: {
@@ -303,7 +303,7 @@ export interface paths {
     put?: never;
     /**
      * Entrar
-     * @description Entra com e-mail e senha. Devolve o access token e grava o refresh token no cookie `refresh_token`; cada login abre uma sessão nova, sem derrubar as de outros navegadores. E-mail inexistente e senha errada têm a mesma resposta (`401 INVALID_CREDENTIALS`). Limites: 10 tentativas por minuto por IP e, depois de 5 falhas seguidas do mesmo e-mail, 15 minutos de bloqueio (`429`).
+     * @description Entra com e-mail e senha. Devolve o access token e grava o refresh token no cookie da conta (`refresh_token_<id>`), sem mexer no das outras deste navegador; cada login abre uma sessão nova, sem derrubar as de outros navegadores. E-mail inexistente e senha errada têm a mesma resposta (`401 INVALID_CREDENTIALS`). Limites: 10 tentativas por minuto por IP e, depois de 5 falhas seguidas do mesmo e-mail, 15 minutos de bloqueio (`429`). Com 5 outras contas neste navegador, `409 TOO_MANY_ACCOUNTS`, também no cadastro.
      */
     post: {
       parameters: {
@@ -357,6 +357,15 @@ export interface paths {
           };
         };
         /** @description Default Response */
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
         429: {
           headers: {
             [name: string]: unknown;
@@ -384,7 +393,7 @@ export interface paths {
     put?: never;
     /**
      * Renovar a sessão
-     * @description Troca o refresh token do cookie `refresh_token` por um access token novo, sem pedir senha, e grava no cookie o próximo refresh token (rotação). Corpo vazio; exige o cabeçalho `X-Requested-With: fetch`. A sessão continua terminando 30 dias depois do login, por mais que renove. Um refresh já usado que volta depois de 10 segundos é tratado como roubo: a sessão inteira é revogada. Cookie ausente, desconhecido, vencido ou revogado → `401 INVALID_REFRESH_TOKEN`, e o cookie é apagado.
+     * @description Troca o refresh token do cookie da conta por um access token novo, sem pedir senha, e grava no cookie o próximo refresh token (rotação). Cada conta que entrou neste navegador tem o próprio cookie, e `user_id` diz de qual é a sessão; sem ele, vale o login mais recente. Uma recusa só apaga o cookie da conta pedida. O cookie antigo, `refresh_token`, ainda serve, e é trocado pelo da conta. Exige o cabeçalho `X-Requested-With: fetch`. A sessão continua terminando 30 dias depois do login, por mais que renove. Um refresh já usado que volta depois de 10 segundos é tratado como roubo: a sessão inteira é revogada. Cookie ausente, desconhecido, vencido ou revogado → `401 INVALID_REFRESH_TOKEN`.
      */
     post: {
       parameters: {
@@ -396,7 +405,22 @@ export interface paths {
         path?: never;
         cookie?: never;
       };
-      requestBody?: never;
+      requestBody?: {
+        content: {
+          /**
+           * @example {
+           *       "user_id": "9b2f6c1e-3a4d-4e5f-8a6b-7c8d9e0f1a2b"
+           *     }
+           */
+          'application/json': {
+            /**
+             * Format: uuid
+             * @description A conta, entre as que têm sessão neste navegador. Sem ela, a do login mais recente.
+             */
+            user_id?: string;
+          } | null;
+        };
+      };
       responses: {
         /** @description Default Response */
         200: {
@@ -442,6 +466,66 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/v1/auth/accounts': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Contas logadas neste navegador
+     * @description As contas com sessão válida neste navegador, por nome, para trocar de uma para a outra com `user_id` em `POST /v1/auth/refresh`. Não renova nem altera nenhuma. Exige o cabeçalho `X-Requested-With: fetch`.
+     */
+    get: {
+      parameters: {
+        query?: never;
+        header: {
+          /** @description Sempre `fetch`: defesa contra CSRF. */
+          'x-requested-with': 'fetch';
+        };
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Default Response */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['BrowserAccounts'];
+          };
+        };
+        /** @description Default Response */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        429: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/v1/auth/logout': {
     parameters: {
       query?: never;
@@ -453,7 +537,7 @@ export interface paths {
     put?: never;
     /**
      * Sair
-     * @description Encerra a sessão deste navegador: revoga o refresh token do cookie `refresh_token` (e os outros da mesma sessão) e apaga o cookie. Com `{ "all_sessions": true }`, encerra todas as sessões do usuário, em todos os dispositivos (na conta de demonstração, só esta, porque ela é compartilhada). Exige o cabeçalho `X-Requested-With: fetch`. Sempre `204`, mesmo sem cookie ou com cookie inválido. Access tokens já emitidos continuam válidos até vencer (até 15 minutos).
+     * @description Encerra a sessão da conta `user_id` neste navegador (sem ele, a do login mais recente): revoga o refresh token (e os outros da mesma sessão) e apaga o cookie dela. As outras contas continuam, a não ser com `{ "all_accounts": true }`. Com `{ "all_sessions": true }`, encerra todas as sessões da conta, em todos os dispositivos (na conta de demonstração, só esta, porque ela é compartilhada). Exige o cabeçalho `X-Requested-With: fetch`. Sempre `204`, mesmo sem cookie ou com cookie inválido. Access tokens já emitidos continuam válidos até vencer (até 15 minutos).
      */
     post: {
       parameters: {
@@ -467,19 +551,21 @@ export interface paths {
       };
       requestBody?: {
         content: {
-          /**
-           * @example {
-           *       "all_sessions": true
-           *     }
-           */
           'application/json': {
-            /** @description `true` encerra todas as sessões do usuário, não só a deste navegador. */
+            /** @description `true` encerra todas as sessões da conta, não só a deste navegador. */
             all_sessions?: boolean;
+            /** @description `true` sai de todas as contas deste navegador. Não combina com os outros campos. */
+            all_accounts?: boolean;
+            /**
+             * Format: uuid
+             * @description A conta, entre as que têm sessão neste navegador. Sem ela, a do login mais recente.
+             */
+            user_id?: string;
           } | null;
         };
       };
       responses: {
-        /** @description Sessão encerrada. `Set-Cookie` apaga o `refresh_token`. */
+        /** @description Sessão encerrada. `Set-Cookie` apaga o cookie dela. */
         204: {
           headers: {
             [name: string]: unknown;
@@ -792,7 +878,7 @@ export interface paths {
         };
       };
       responses: {
-        /** @description Conta excluída. `Set-Cookie` apaga o `refresh_token`. */
+        /** @description Conta excluída. `Set-Cookie` apaga o cookie da sessão. */
         204: {
           headers: {
             [name: string]: unknown;
@@ -1088,7 +1174,7 @@ export interface paths {
     get?: never;
     /**
      * Ligar as notificações neste aparelho
-     * @description Guarda ou atualiza o aparelho; repetir não duplica. Se ele era de outra pessoa, passa para esta. Sair da conta o desliga. Até 10 por pessoa: o seguinte tira o usado há mais tempo. Servidor sem notificações: `409 PUSH_DISABLED`. Na conta de demonstração, `403 DEMO_ACCOUNT`.
+     * @description Guarda ou atualiza o aparelho; repetir não duplica. As outras contas logadas no mesmo aparelho continuam recebendo. Sair da conta o desliga. Até 10 por pessoa: o seguinte tira o usado há mais tempo. Servidor sem notificações: `409 PUSH_DISABLED`. Na conta de demonstração, `403 DEMO_ACCOUNT`.
      */
     put: {
       parameters: {
@@ -1976,7 +2062,7 @@ export interface paths {
     put?: never;
     /**
      * Entrar com uma chave de acesso
-     * @description Confere a resposta do aparelho e abre a sessão, com a mesma resposta e o mesmo cookie de `POST /v1/auth/login`. Toda recusa dá `401 INVALID_PASSKEY`, sem dizer o motivo. Limite de 10 por minuto por IP.
+     * @description Confere a resposta do aparelho e abre a sessão, com a mesma resposta e o mesmo cookie de `POST /v1/auth/login`. Toda recusa dá `401 INVALID_PASSKEY`, sem dizer o motivo, menos com 5 outras contas neste navegador (`409 TOO_MANY_ACCOUNTS`). Limite de 10 por minuto por IP.
      */
     post: {
       parameters: {
@@ -2042,6 +2128,15 @@ export interface paths {
         };
         /** @description Default Response */
         401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        409: {
           headers: {
             [name: string]: unknown;
           };
@@ -13206,6 +13301,7 @@ export interface components {
           | 'DUPLICATE_ID'
           | 'DUPLICATE_NAME'
           | 'DUPLICATE_CODE'
+          | 'TOO_MANY_ACCOUNTS'
           | 'EMAIL_TAKEN'
           | 'ALREADY_MEMBER'
           | 'INVITATION_EMAIL_MISMATCH'
@@ -13642,7 +13738,7 @@ export interface components {
       is_demo: boolean;
     };
     /**
-     * @description Sessão criada. O refresh token vem no cookie `refresh_token` (`HttpOnly; Secure; SameSite=Strict; Path=/v1/auth`), nunca no corpo.
+     * @description Sessão criada. O refresh token vem no cookie `refresh_token_<id do usuário>` (`HttpOnly; Secure; SameSite=Strict; Path=/v1/auth`), nunca no corpo.
      * @example {
      *       "access_token": "eyJhbGciOi…",
      *       "token_type": "Bearer",
@@ -13670,7 +13766,29 @@ export interface components {
       default_workspace_id: string | null;
     };
     /**
-     * @description Access token novo. O refresh token novo vem no cookie `refresh_token` (`HttpOnly; Secure; SameSite=Strict; Path=/v1/auth`), nunca no corpo.
+     * @example {
+     *       "data": [
+     *         {
+     *           "id": "9b2f6c1e-3a4d-4e5f-8a6b-7c8d9e0f1a2b",
+     *           "display_name": "Ana",
+     *           "email": "ana@exemplo.com",
+     *           "is_demo": false
+     *         }
+     *       ]
+     *     }
+     */
+    BrowserAccountsInput: {
+      data: {
+        /** Format: uuid */
+        id: string;
+        display_name: string;
+        email: string;
+        /** @description Conta de demonstração, dividida pelos visitantes: o que muda a conta dá `403 DEMO_ACCOUNT`. */
+        is_demo: boolean;
+      }[];
+    };
+    /**
+     * @description Access token novo. O refresh token novo vem no cookie `refresh_token_<id do usuário>` (`HttpOnly; Secure; SameSite=Strict; Path=/v1/auth`), nunca no corpo.
      * @example {
      *       "access_token": "eyJhbGciOi…",
      *       "token_type": "Bearer",
@@ -18505,6 +18623,7 @@ export interface components {
           | 'DUPLICATE_ID'
           | 'DUPLICATE_NAME'
           | 'DUPLICATE_CODE'
+          | 'TOO_MANY_ACCOUNTS'
           | 'EMAIL_TAKEN'
           | 'ALREADY_MEMBER'
           | 'INVITATION_EMAIL_MISMATCH'
@@ -18941,7 +19060,7 @@ export interface components {
       is_demo: boolean;
     };
     /**
-     * @description Sessão criada. O refresh token vem no cookie `refresh_token` (`HttpOnly; Secure; SameSite=Strict; Path=/v1/auth`), nunca no corpo.
+     * @description Sessão criada. O refresh token vem no cookie `refresh_token_<id do usuário>` (`HttpOnly; Secure; SameSite=Strict; Path=/v1/auth`), nunca no corpo.
      * @example {
      *       "access_token": "eyJhbGciOi…",
      *       "token_type": "Bearer",
@@ -18969,7 +19088,29 @@ export interface components {
       default_workspace_id: string | null;
     };
     /**
-     * @description Access token novo. O refresh token novo vem no cookie `refresh_token` (`HttpOnly; Secure; SameSite=Strict; Path=/v1/auth`), nunca no corpo.
+     * @example {
+     *       "data": [
+     *         {
+     *           "id": "9b2f6c1e-3a4d-4e5f-8a6b-7c8d9e0f1a2b",
+     *           "display_name": "Ana",
+     *           "email": "ana@exemplo.com",
+     *           "is_demo": false
+     *         }
+     *       ]
+     *     }
+     */
+    BrowserAccounts: {
+      data: {
+        /** Format: uuid */
+        id: string;
+        display_name: string;
+        email: string;
+        /** @description Conta de demonstração, dividida pelos visitantes: o que muda a conta dá `403 DEMO_ACCOUNT`. */
+        is_demo: boolean;
+      }[];
+    };
+    /**
+     * @description Access token novo. O refresh token novo vem no cookie `refresh_token_<id do usuário>` (`HttpOnly; Secure; SameSite=Strict; Path=/v1/auth`), nunca no corpo.
      * @example {
      *       "access_token": "eyJhbGciOi…",
      *       "token_type": "Bearer",
