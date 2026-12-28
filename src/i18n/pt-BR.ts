@@ -37,6 +37,7 @@ export const ptBR = {
     add: 'Adicionar outra conta',
     limit: 'São {count} contas, o máximo neste aparelho. Saia de uma para entrar com outra.',
     failed: 'A conta de {name} não abriu. {reason}',
+    gone: 'A conta desse aviso não está mais neste aparelho.',
     signOutAll: {
       action: 'Sair de todas as contas',
       title: 'Sair de todas as contas?',
@@ -2842,6 +2843,7 @@ export const ptBR = {
     title: 'Notificações',
     description: 'Um aviso quando algo vence, mesmo com o app fechado.',
     thisDevice: 'Receber neste aparelho',
+    thisDeviceOf: 'Avisar neste aparelho sobre a conta de {name}',
     test: 'Mandar um teste',
     testSent: 'O teste está a caminho. Chega em alguns segundos.',
     turnedOn: 'Notificações ligadas neste aparelho',

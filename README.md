@@ -740,6 +740,11 @@ Alias `@/` aponta para `src/`.
   - O toque só abre endereço do próprio app, na janela aberta, e não tira a pessoa de um formulário mexido. O
     `?espaco=` do endereço troca de espaço em `WorkspaceBoundary`, porque no iPhone ele abre sem o service worker.
   - Cada abertura registra o aparelho de novo, em silêncio (`syncDevice`). Sair o cancela (`releaseDevice`).
+  - **Várias contas** (FE-174): o registro do navegador é um só, e cada conta liga as suas (`gastos:push-devices`). Ele
+    só é cancelado quando a última desliga ou sai; quem perdeu a sessão sai da lista na abertura seguinte. O
+    `?conta=` do endereço troca de conta em `AccountBoundary`, antes do `?espaco=`. Nenhuma tela usa `conta` para
+    outra coisa: a conta bancária de um lançamento novo vai em `?onde=`. O número no ícone é o da conta
+    aberta.
   - A permissão e o recebimento de verdade só dá para conferir em um aparelho, com o app publicado.
 - **Número no ícone** (FE-159): `useAppBadge()` põe no ícone o que vence hoje ou está atrasado, somando os espaços da
   pessoa, como o lembrete. A conta é do servidor (`GET {ws}/due-items`); o app não a refaz.

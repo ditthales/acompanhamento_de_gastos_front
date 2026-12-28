@@ -41,7 +41,7 @@ export function useNotificationSwitch(publicKey: string | null) {
   const change = useMutation({
     mutationFn: async (asked: Promise<NotificationPermission> | null) => {
       if (asked) return turnOn(user!.id, publicKey!, asked);
-      await turnOff();
+      await turnOff(user!.id);
       return 'off' as const;
     },
     onSuccess: (state) => qc.setQueryData(keys.pushDevice, state),

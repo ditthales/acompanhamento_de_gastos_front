@@ -4,11 +4,27 @@ import { isStandalone } from '@/lib/standalone';
 import { readPreference, removePreference, writePreference } from '@/lib/storage';
 
 /**
- * As notificações neste aparelho (FE-158). Quem as ligou fica anotado (`gastos:push-device`), porque o
- * registro é do navegador, e não da pessoa: sem isso, uma sessão vencida deixaria os avisos de um para
- * quem entrasse depois.
+ * As notificações neste aparelho (FE-158). O registro é do navegador, um só, e cada conta liga as suas
+ * (FE-174): quem as ligou fica anotado (`gastos:push-devices`). Sem isso, uma sessão vencida deixaria os
+ * avisos de um para quem entrasse depois.
  */
-const OWNER = 'push-device';
+const OWNERS = 'push-devices';
+/** Até a FE-174, uma pessoa só. Lido uma vez e trocado pela lista na primeira mudança. */
+const SINGLE_OWNER = 'push-device';
+
+function readOwners(): string[] {
+  const owners = readPreference<unknown>(OWNERS);
+  if (Array.isArray(owners)) return owners.filter((id) => typeof id === 'string');
+  const single = readPreference<string>(SINGLE_OWNER);
+  return single ? [single] : [];
+}
+
+function writeOwners(owners: readonly string[]): void {
+  if (owners.length > 0) writePreference(OWNERS, owners);
+  else removePreference(OWNERS);
+  removePreference(SINGLE_OWNER);
+}
+const withoutOwner = (userId: string) => readOwners().filter((id) => id !== userId);
 
 export type DeviceState =
   | 'on'
@@ -38,9 +54,7 @@ export async function readDevice(userId: string): Promise<DeviceState> {
   const support = deviceSupport();
   if (support !== 'supported') return support;
   if (Notification.permission === 'denied') return 'denied';
-  if (Notification.permission !== 'granted' || readPreference<string>(OWNER) !== userId) {
-    return 'off';
-  }
+  if (Notification.permission !== 'granted' || !readOwners().includes(userId)) return 'off';
   return (await currentSubscription()) ? 'on' : 'off';
 }
 
@@ -81,21 +95,28 @@ export async function turnOn(
   try {
     await register(subscription);
   } catch (error) {
-    await subscription.unsubscribe().catch(() => false);
+    if (withoutOwner(userId).length === 0) await subscription.unsubscribe().catch(() => false);
     throw error;
   }
-  writePreference(OWNER, userId);
+  writeOwners([...withoutOwner(userId), userId]);
   return 'on';
 }
 
-/** Desliga só neste aparelho. Sem resposta do servidor, ele descarta o endereço no próximo envio. */
-export async function turnOff(): Promise<void> {
+/**
+ * Desliga só neste aparelho, e só para esta conta. O registro do navegador sai com a última. Aí, sem resposta
+ * do servidor, ele descarta o endereço no próximo envio; com outra conta usando o endereço, só o servidor
+ * pode parar os desta, então a falha aparece e nada muda.
+ */
+export async function turnOff(userId: string): Promise<void> {
   const subscription = await currentSubscription();
-  removePreference(OWNER);
-  if (!subscription) return;
-  const { endpoint } = subscription;
+  const others = withoutOwner(userId);
+  const forget = (endpoint: string) =>
+    api.delete<void>('/v1/me/push/subscription', { body: { endpoint } });
+  if (subscription && others.length > 0) await forget(subscription.endpoint);
+  writeOwners(others);
+  if (!subscription || others.length > 0) return;
   await subscription.unsubscribe();
-  await api.delete('/v1/me/push/subscription', { body: { endpoint } }).catch(() => undefined);
+  await forget(subscription.endpoint).catch(() => undefined);
 }
 
 /** Um aviso de teste, só neste aparelho. */
@@ -109,21 +130,37 @@ export async function sendTest(): Promise<void> {
 
 /**
  * Ao abrir com sessão: registra de novo sem perguntar, porque o endereço de envio pode ter mudado e a
- * sessão a que o servidor o liga é outra. O registro que era de outra pessoa sai.
+ * sessão a que o servidor o liga é outra. Quem ligou e não está mais logado aqui sai da lista; `loadAccounts`
+ * dá as contas logadas, ou `null` se o servidor não respondeu, e aí ninguém sai.
  */
 export async function syncDevice(
   userId: string,
   loadKey: () => Promise<string | null>,
+  loadAccounts: () => Promise<readonly string[] | null>,
 ): Promise<void> {
   if (!isPushSupported()) return;
-  if (readPreference<string>(OWNER) !== userId) return releaseDevice();
+  if (withoutOwner(userId).length > 0) {
+    const signedIn = await loadAccounts();
+    if (signedIn) writeOwners(readOwners().filter((id) => id === userId || signedIn.includes(id)));
+  }
+  const owners = readOwners();
+  if (owners.length === 0) return cancelSubscription();
+  if (!owners.includes(userId)) return;
   if (Notification.permission !== 'granted') return;
   const publicKey = await loadKey();
   if (publicKey) await register(await subscribe(publicKey));
 }
 
-/** Quem sai não recebe mais nada aqui. O servidor já desliga o aparelho junto com a sessão. */
-export async function releaseDevice(): Promise<void> {
-  removePreference(OWNER);
+async function cancelSubscription(): Promise<void> {
   await (await currentSubscription())?.unsubscribe();
+}
+
+/**
+ * Quem sai não recebe mais nada aqui: o servidor desliga o aparelho junto com a sessão. O registro do
+ * navegador só sai com a última conta. `null`: saíram todas.
+ */
+export async function releaseDevice(userId: string | null): Promise<void> {
+  const others = userId === null ? [] : withoutOwner(userId);
+  writeOwners(others);
+  if (others.length === 0) await cancelSubscription();
 }

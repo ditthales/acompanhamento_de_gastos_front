@@ -32,7 +32,8 @@ export const EDIT_TRANSACTION_DIALOG = 'editar';
 /** Parâmetros que preenchem o lançamento novo (a quitação de um parcelamento, FE-062). */
 export const TRANSACTION_PREFILL_PARAMS = {
   description: 'descricao',
-  account: 'conta',
+  /** `conta` é de quem está logado (`AccountBoundary`, FE-174). */
+  account: 'onde',
   category: 'categoria',
   type: 'lancar',
   person: 'pessoa',

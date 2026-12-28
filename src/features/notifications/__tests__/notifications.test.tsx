@@ -108,13 +108,13 @@ const device = async () =>
 function alreadyOn(userId = mockMe.id) {
   permission = 'granted';
   push.current = new FakeSubscription('https://push.exemplo/antigo', push);
-  db.push.devices['https://push.exemplo/antigo'] = userId;
+  db.push.devices['https://push.exemplo/antigo'] = [userId];
   writePreference('push-device', userId);
 }
 
 describe('Configurações › Notificações (FE-158)', () => {
   it('liga no toque, manda o teste, e desligar só mexe neste aparelho', async () => {
-    db.push.devices['https://push.exemplo/outro'] = mockMe.id;
+    db.push.devices['https://push.exemplo/outro'] = [mockMe.id];
     const { user } = openApp();
     const toggle = await device();
     expect(toggle).not.toBeChecked();
@@ -122,7 +122,7 @@ describe('Configurações › Notificações (FE-158)', () => {
 
     await user.click(toggle);
     await waitFor(async () => expect(await device()).toBeChecked());
-    expect(db.push.devices).toHaveProperty(['https://push.exemplo/1'], mockMe.id);
+    expect(db.push.devices).toHaveProperty(['https://push.exemplo/1'], [mockMe.id]);
     const options = push.subscribe.mock.calls[0]![0];
     expect(options.userVisibleOnly).toBe(true);
     expect((options.applicationServerKey as Uint8Array).length).toBe(65);
@@ -229,7 +229,7 @@ describe('O aparelho e a sessão', () => {
     push.current = null;
     openApp();
     await waitFor(() =>
-      expect(db.push.devices).toHaveProperty(['https://push.exemplo/1'], mockMe.id),
+      expect(db.push.devices).toHaveProperty(['https://push.exemplo/1'], [mockMe.id]),
     );
     expect(request).not.toHaveBeenCalled();
   });
@@ -239,7 +239,7 @@ describe('O aparelho e a sessão', () => {
     push.staleKey = true;
     openApp();
     await waitFor(() =>
-      expect(db.push.devices).toHaveProperty(['https://push.exemplo/1'], mockMe.id),
+      expect(db.push.devices).toHaveProperty(['https://push.exemplo/1'], [mockMe.id]),
     );
   });
 
@@ -250,6 +250,7 @@ describe('O aparelho e a sessão', () => {
     await act(() => store.logout());
     expect(push.current).toBeNull();
     expect(readPreference('push-device')).toBeNull();
+    expect(readPreference('push-devices')).toBeNull();
   });
 
   it('a sessão de um venceu e outro entrou: o registro do primeiro sai', async () => {
@@ -257,6 +258,94 @@ describe('O aparelho e a sessão', () => {
     openApp();
     await waitFor(() => expect(push.current).toBeNull());
     expect(await device()).not.toBeChecked();
+  });
+});
+
+describe('Várias contas (FE-174)', () => {
+  const ana = mockMe.id;
+  const bia = mockId('user', 2);
+  const ENDPOINT = 'https://push.exemplo/antigo';
+  beforeEach(() => {
+    db.auth.others = [bia];
+    alreadyOn(ana);
+  });
+  const deviceOf = async (name: string) =>
+    within(await section()).findByRole('switch', {
+      name: `Avisar neste aparelho sobre a conta de ${name}`,
+    });
+  const goTo = (store: SessionStore, id: string) =>
+    act(async () => {
+      await store.switchAccount(id);
+    });
+
+  it('trocar e voltar mantém as da Ana, sem pedir de novo; cada uma liga as suas', async () => {
+    const { store, user } = openApp();
+    await waitFor(async () => expect(await deviceOf('Ana')).toBeChecked());
+
+    await goTo(store, bia);
+    expect(await deviceOf('Bia')).not.toBeChecked();
+    expect(push.current).not.toBeNull();
+    await user.click(await deviceOf('Bia'));
+    await waitFor(async () => expect(await deviceOf('Bia')).toBeChecked());
+    expect(db.push.devices[ENDPOINT]).toEqual([ana, bia]);
+    expect(await axe(await section())).toHaveNoViolations();
+
+    // Desligar as da Bia não mexe nas da Ana.
+    await user.click(await deviceOf('Bia'));
+    await waitFor(async () => expect(await deviceOf('Bia')).not.toBeChecked());
+    expect(db.push.devices[ENDPOINT]).toEqual([ana]);
+    expect(push.current).not.toBeNull();
+
+    await goTo(store, ana);
+    await waitFor(async () => expect(await deviceOf('Ana')).toBeChecked());
+  });
+
+  it('sem resposta ao desligar, com outra conta usando o aparelho: avisa e continua ligada', async () => {
+    writePreference('push-devices', [ana, bia]);
+    const { user } = openApp();
+    await waitFor(async () => expect(await deviceOf('Ana')).toBeChecked());
+    server.use(http.delete(apiUrl('/v1/me/push/subscription'), () => HttpResponse.error()));
+    await user.click(await deviceOf('Ana'));
+    expect(await screen.findByRole('alert')).toBeVisible();
+    await waitFor(async () => expect(await deviceOf('Ana')).toBeChecked());
+    expect(readPreference('push-devices')).toEqual([ana, bia]);
+  });
+
+  it('sair de uma mantém as da outra; sair das duas cancela o registro', async () => {
+    writePreference('push-devices', [ana, bia]);
+    const { store } = openApp();
+    await waitFor(async () => expect(await deviceOf('Ana')).toBeChecked());
+    await act(() => store.logout());
+    expect(push.current).not.toBeNull();
+    expect(readPreference('push-devices')).toEqual([bia]);
+    await goTo(store, bia);
+    await act(() => store.logout());
+    expect(push.current).toBeNull();
+  });
+
+  it('sair de todas as contas cancela o registro', async () => {
+    writePreference('push-devices', [ana, bia]);
+    const { store } = openApp();
+    await waitFor(async () => expect(await deviceOf('Ana')).toBeChecked());
+    await act(() => store.logout({ allAccounts: true }));
+    expect(push.current).toBeNull();
+    expect(readPreference('push-devices')).toBeNull();
+  });
+
+  it('quem ligou e perdeu a sessão sai da lista; sem resposta do servidor, ninguém sai', async () => {
+    writePreference('push-devices', [ana, bia]);
+    server.use(http.get(apiUrl('/v1/auth/accounts'), () => HttpResponse.error()));
+    const first = openApp();
+    await waitFor(async () => expect(await device()).toBeChecked());
+    expect(readPreference('push-devices')).toEqual([ana, bia]);
+    first.unmount();
+    first.store.stop();
+
+    server.resetHandlers();
+    db.auth.others = [];
+    openApp();
+    await waitFor(() => expect(readPreference('push-devices')).toEqual([ana]));
+    expect(push.current).not.toBeNull();
   });
 });
 
@@ -277,6 +366,44 @@ describe('Toque na notificação', () => {
     await screen.findByRole('region', { name: 'Checklist' });
     expect(window.location.pathname).toBe(`/ciclos/${SEED.cycles.open}`);
     expect(window.location.search).toBe('');
+  });
+
+  it('de outra conta, troca antes e termina no mesmo endereço, com o espaço (FE-174)', async () => {
+    const bia = mockId('user', 2);
+    db.auth.others = [bia];
+    const hers = db.workspaces.find((w) => w.id !== SEED_WS)!;
+    const { store } = openApp('/configuracoes');
+    await screen.findByRole('region', { name: 'App no celular' });
+    tap(`/pessoas?espaco=${hers.id}&conta=${bia}`);
+    await waitFor(() => expect(store.getState().user?.id).toBe(bia));
+    await waitFor(() => expect(store.getState().workspaceId).toBe(hers.id));
+    await waitFor(() => expect(window.location.search).toBe(''));
+    expect(window.location.pathname).toBe('/pessoas');
+  });
+
+  it('da conta aberta, só segue', async () => {
+    const { store } = openApp(`/pessoas?espaco=${SEED_WS}&conta=${mockMe.id}`);
+    await screen.findByRole('heading', { name: 'Pessoas' });
+    expect(window.location.search).toBe('');
+    expect(store.getState().user?.id).toBe(mockMe.id);
+  });
+
+  it('com o app fechado e ninguém escolhido, abre a conta do aviso', async () => {
+    const bia = mockId('user', 2);
+    db.auth.others = [bia];
+    writePreference('account', '');
+    const { store } = openApp(`/configuracoes?conta=${bia}`);
+    await waitFor(() => expect(store.getState().user?.id).toBe(bia));
+    await waitFor(() => expect(window.location.pathname).toBe('/configuracoes'));
+  });
+
+  it('de uma conta que já saiu daqui: avisa e abre o início', async () => {
+    const { store } = openApp(`/pessoas?conta=${mockId('user', 2)}`);
+    expect(
+      await screen.findByText('A conta desse aviso não está mais neste aparelho.'),
+    ).toBeVisible();
+    await screen.findByRole('region', { name: 'Checklist' });
+    expect(store.getState().user?.id).toBe(mockMe.id);
   });
 
   it('com um formulário aberto, não sai dele', async () => {

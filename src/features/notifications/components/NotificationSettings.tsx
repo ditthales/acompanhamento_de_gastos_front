@@ -3,6 +3,9 @@ import { useId, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { errorMessage } from '@/api/errors';
 import { t } from '@/i18n/pt-BR';
+import { useDeviceAccounts } from '@/features/auth/hooks/useDeviceAccounts';
+import { useSession } from '@/features/auth/session';
+import { firstName } from '@/features/auth/switch-account';
 import { isIos } from '@/lib/install';
 import { isStandalone } from '@/lib/standalone';
 import {
@@ -137,6 +140,9 @@ export function NotificationSettings({
   const { turnOn, turnOff, isPending } = useNotificationSwitch(publicKey);
   const test = useSendTest();
   const [badge, setBadgeWanted] = useBadgePreference();
+  const { user } = useSession();
+  // Cada conta liga as suas (FE-174): com mais de uma, o interruptor diz de quem é.
+  const several = (useDeviceAccounts().data ?? []).some(({ id }) => id !== user?.id);
   if (state === 'needs-install') {
     return (
       <Text size="sm">
@@ -152,7 +158,11 @@ export function NotificationSettings({
     <Stack gap="lg">
       <Stack gap="sm" align="flex-start">
         <Option
-          label={t('notifications.thisDevice')}
+          label={
+            several && user
+              ? t('notifications.thisDeviceOf', { name: firstName(user.display_name) })
+              : t('notifications.thisDevice')
+          }
           hint={state === 'denied' ? deniedHint() : undefined}
           checked={on}
           disabled={state === 'denied' || isPending}

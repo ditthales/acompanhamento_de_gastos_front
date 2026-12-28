@@ -1,7 +1,7 @@
 /// <reference lib="dom" />
 /// <reference lib="webworker" />
 import { expect } from '@playwright/test';
-import { button, field, newUser, test } from './helpers';
+import { newUser, signUp, test } from './helpers';
 
 test('a notificação vira um aviso e, no toque, abre a tela na janela aberta (FE-158)', async ({
   page,
@@ -9,12 +9,7 @@ test('a notificação vira um aviso e, no toque, abre a tela na janela aberta (F
 }) => {
   const user = newUser();
   await page.goto('/cadastro');
-  await field(page, 'Nome').fill(user.name);
-  await field(page, 'E-mail').fill(user.email);
-  await field(page, 'Senha').fill(user.password);
-  await field(page, 'Confirmar senha').fill(user.password);
-  await button(page, 'Criar conta').click();
-  await expect(page).toHaveURL(/\/bem-vindo$/);
+  await signUp(page, user);
   await page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined));
   const { origin } = new URL(page.url());
 

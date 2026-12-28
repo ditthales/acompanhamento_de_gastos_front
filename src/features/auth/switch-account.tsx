@@ -27,6 +27,8 @@ export const addAccountPath = (path: '/entrar' | '/cadastro' = '/entrar', next =
 export interface SwitchAccountState {
   /** A tela de onde a pessoa veio. */
   from?: string;
+  /** Veio do toque num lembrete (FE-174). */
+  fromNotification?: boolean;
   /** Preenchidos na tela de entrar, se a sessão dela acabou. */
   name?: string;
   email?: string;

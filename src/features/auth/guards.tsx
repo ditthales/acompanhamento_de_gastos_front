@@ -9,6 +9,7 @@ import { NotificationSync } from '@/features/notifications/components/Notificati
 import { OutboxSync } from '@/features/transactions/components/OutboxSync';
 import { useStandalone } from '@/lib/standalone';
 import { useOffline } from '@/lib/useOffline';
+import { AccountBoundary } from './AccountBoundary';
 import { ServerDownBanner, ServerUnavailable } from './components/ServerUnavailable';
 import { safeNext, signInPath } from './next';
 import { useSession } from './session';
@@ -32,13 +33,21 @@ export function RequireAuth() {
   const location = useLocation();
   if (status === 'loading') return <SessionLoading />;
   if (status === 'unavailable') return <ServerUnavailable />;
-  if (status === 'anonymous') {
-    const to =
-      signedOutBy === 'logout' ? '/entrar' : signInPath(location.pathname + location.search);
-    return <Navigate to={to} replace />;
-  }
-  // Trocar de conta (FE-172) monta tudo de novo: nada do que uma tela guardou passa de uma para a outra.
-  return <SignedIn key={user?.id} serverDown={serverDown ?? false} />;
+  return (
+    <AccountBoundary>
+      {status === 'anonymous' ? (
+        <Navigate
+          to={
+            signedOutBy === 'logout' ? '/entrar' : signInPath(location.pathname + location.search)
+          }
+          replace
+        />
+      ) : (
+        // Trocar de conta (FE-172) monta tudo de novo: nada do que uma tela guardou passa de uma para a outra.
+        <SignedIn key={user?.id} serverDown={serverDown ?? false} />
+      )}
+    </AccountBoundary>
+  );
 }
 
 function SignedIn({ serverDown }: { serverDown: boolean }) {
