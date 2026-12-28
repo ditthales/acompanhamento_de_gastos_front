@@ -1,6 +1,7 @@
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { QueryClient } from '@tanstack/react-query';
+import { http, HttpResponse } from 'msw';
 import { notifications } from '@mantine/notifications';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { axe } from 'vitest-axe';
@@ -8,10 +9,11 @@ import { App } from '@/app/App';
 import { createQueryClient } from '@/api/query-client';
 import { keys } from '@/api/keys';
 import { createSessionStore, type SessionStore } from '@/features/auth/session-store';
-import { db } from '@/test/db';
+import { db, workspacesOf } from '@/test/db';
 import { makeRecurring, mockId } from '@/test/factories';
+import { apiUrl } from '@/test/handlers';
 import { checklistItems } from '@/test/handlers/cycle-views';
-import { SEED, SEED_WS } from '@/test/seed';
+import { mockMe, SEED, SEED_WS } from '@/test/seed';
 import { server } from '@/test/server';
 import { createChannelHub } from '@/test/session';
 
@@ -27,8 +29,8 @@ afterEach(() => {
 const addTemplate = (overrides: Parameters<typeof makeRecurring>[0]) =>
   db.recurring.push({ ...makeRecurring(overrides), workspace_id: SEED_WS });
 
-async function renderRecurring(queryClient: QueryClient = createQueryClient()) {
-  window.history.replaceState(null, '', '/cadastros/recorrentes');
+async function renderRecurring(queryClient: QueryClient = createQueryClient(), search = '') {
+  window.history.replaceState(null, '', `/cadastros/recorrentes${search}`);
   const hub = createChannelHub();
   store = createSessionStore({ createChannel: () => hub.channel() });
   const user = userEvent.setup();
@@ -373,5 +375,67 @@ describe('Itens recorrentes (FE-024)', () => {
       ),
     ).toBeVisible();
     expect(await screen.findByText(/Nada encontrado|Nenhuma despesa recorrente/)).toBeVisible();
+  });
+});
+
+describe('Aberto pelo checklist, com `?editar=<id>` (FE-169)', () => {
+  const CONDO = mockId('recurring', 1);
+  // Com o formulário aberto, a lista atrás dele fica fora da árvore de acessibilidade.
+  const highlighted = () => screen.queryByRole('listitem', { current: true, hidden: true });
+  const open = (id: string) => renderRecurring(createQueryClient(), `?editar=${id}`);
+
+  it('abre o formulário do item, destaca a linha e limpa a URL', async () => {
+    const { user } = await open(CONDO);
+    const form = await screen.findByRole('form', { name: 'Editar Condomínio' });
+    expect(highlighted()).toHaveTextContent('Condomínio');
+    await waitFor(() => expect(window.location.search).toBe(''));
+
+    await user.click(within(form).getByRole('button', { name: 'Cancelar' }));
+    await waitFor(() => expect(screen.queryByRole('form')).not.toBeInTheDocument());
+    expect(highlighted()).toHaveTextContent('Condomínio');
+  });
+
+  it('abre também uma receita', async () => {
+    addTemplate({
+      id: mockId('recurring', 2),
+      type: 'income',
+      description: 'Salário',
+      category_id: null,
+    });
+    await open(mockId('recurring', 2));
+    expect(await screen.findByRole('form', { name: 'Editar Salário' })).toBeVisible();
+  });
+
+  it('arquivado aparece na lista, destacado e com o botão de restaurar, sem formulário', async () => {
+    db.recurring.find((r) => r.id === CONDO)!.archived_at = '2026-12-10T12:00:00Z';
+    await open(CONDO);
+    expect(await screen.findByRole('button', { name: 'Restaurar Condomínio' })).toBeVisible();
+    expect(highlighted()).toHaveTextContent('Condomínio');
+    expect(screen.queryByRole('form')).not.toBeInTheDocument();
+  });
+
+  it('id que não existe mostra a lista normal', async () => {
+    await open(mockId('recurring', 99));
+    await waitFor(() => expect(window.location.search).toBe(''));
+    expect(row('Condomínio')).toBeVisible();
+    expect(highlighted()).toBeNull();
+    expect(screen.queryByRole('form')).not.toBeInTheDocument();
+  });
+
+  it('viewer vê a linha destacada, sem formulário', async () => {
+    db.members.find((m) => m.workspace_id === SEED_WS && m.user_id === SEED.user)!.role = 'viewer';
+    server.use(
+      http.get(apiUrl('/v1/me'), () =>
+        HttpResponse.json({
+          ...mockMe,
+          workspaces: workspacesOf(SEED.user),
+          default_workspace_id: SEED_WS,
+        }),
+      ),
+    );
+    await open(CONDO);
+    await waitFor(() => expect(window.location.search).toBe(''));
+    expect(highlighted()).toHaveTextContent('Condomínio');
+    expect(screen.queryByRole('form')).not.toBeInTheDocument();
   });
 });
