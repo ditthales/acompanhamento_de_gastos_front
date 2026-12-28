@@ -46,6 +46,12 @@
   color: var(--mantine-color-dimmed);
 }
 
+/* Aberto pelo checklist (FE-169): fundo suave, sem a cor do tipo, que na despesa pareceria erro. */
+.row[aria-current] {
+  background: color-mix(in srgb, var(--mantine-primary-color-light) 45%, transparent);
+  border-radius: var(--mantine-radius-sm);
+}
+
 /* Folha do dia: faixa no topo com a cor do tipo e o número grande. */
 .leaf {
   display: grid;

@@ -40,10 +40,15 @@ export interface RecurringSectionProps {
   lookups: RecurringLookups;
   canEdit: boolean;
   busyId: string | null;
+  /** O item aberto pelo checklist: a linha fica destacada e à vista (FE-169). */
+  highlightedId?: string | null;
   onEdit: (template: RecurringTemplate) => void;
   onArchive: (template: RecurringTemplate) => void;
   onRestore: (template: RecurringTemplate) => void;
 }
+
+/** Fora do componente, para rolar só quando a linha aparece, e não a cada render. */
+const scrollToRow = (row: HTMLLIElement | null) => row?.scrollIntoView({ block: 'center' });
 
 function phaseBadge(phase: RecurringPhase, template: RecurringTemplate) {
   if (phase === 'active') return null;
@@ -79,6 +84,7 @@ export function RecurringSection({
   lookups,
   canEdit,
   busyId,
+  highlightedId = null,
   onEdit,
   onArchive,
   onRestore,
@@ -115,7 +121,9 @@ export function RecurringSection({
             return (
               <li
                 key={item.id}
+                ref={item.id === highlightedId ? scrollToRow : undefined}
                 className={classes.row}
+                aria-current={item.id === highlightedId || undefined}
                 data-dim={phase !== 'active' || undefined}
                 data-phase={phase}
               >

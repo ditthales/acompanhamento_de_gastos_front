@@ -562,6 +562,9 @@ Alias `@/` aponta para `src/`.
   "Mudar valor neste ciclo", no menu de um recorrente pendente (FE-132, `AdjustAmountDialog`), muda o
   valor e, se for dividido, as partes. A linha mostra "valor ajustado" (`custom_amount`), editar o
   cadastro não apaga o ajuste (D-022), e `custom_amount: false` volta ao cadastro.
+  O nome abre a tela do item (`itemHref`, FE-169): a fatura, os lançamentos do cartão; a pessoa, o
+  extrato; a parcela, a página do parcelamento; o recorrente, `/cadastros/recorrentes?editar=<id>`, que
+  abre o formulário e destaca a linha (arquivado ou para `viewer`, só a linha). O avulso não é link.
   Vencido usa a data de hoje no fuso do usuário (`todayIn`) e escreve "vencido". No `receivable`
   (valor a receber de uma pessoa) o nome abre o extrato e a caixa abre "Registrar acerto" (FE-071)
   com pessoa e ciclo; já acertado, ela fica marcada e desabilitada (o acerto se exclui no extrato).
