@@ -82,6 +82,11 @@ jobs:
           find dist -name '*.map' -delete
           tar cz -C dist . | backend/deploy/publish-front.sh "$APP_VERSION"
 
+      # O navegador já aponta para esta máquina (playwright.config.ts), mas o `route.fetch` dos testes roda
+      # no Node e usa o DNS: sem isto, chamaria a API de produção.
+      - name: Apontar os endereços de produção para esta máquina
+        run: echo '127.0.0.1 api.tudoacertado.com.br app.tudoacertado.com.br' | sudo tee -a /etc/hosts
+
       - run: npm run e2e
         env:
           E2E_BASE_URL: https://app.tudoacertado.com.br
