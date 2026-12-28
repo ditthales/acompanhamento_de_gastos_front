@@ -648,8 +648,8 @@ Alias `@/` aponta para `src/`.
   Enter salvando, ciclo, divisão e "Mais opções"). O ciclo vem de `GET …/cycles/suggest`
   (`useCycleSuggestion`, 300 ms) até o usuário escolher outro, com o motivo quando a compra passa
   do fechamento do cartão e "Criar ciclo" (`?dialog=novo-ciclo&mes=…`) quando não há ciclo.
-  "Salvar e lançar outro" (Ctrl/Cmd + Enter) mantém data, conta, categoria e ciclo e limpa
-  descrição, valor e divisão. Cartão esconde "Já pago"; receita esconde "Dividir" e "É estorno".
+  "Salvar e lançar outro" (Ctrl/Cmd + Enter) mantém data, conta, categoria, ciclo e divisão
+  (FE-170, com o editor aberto) e limpa o resto. Cartão esconde "Já pago"; receita esconde "Dividir" e "É estorno".
   O `id` do corpo é gerado uma vez por rascunho (reenvio não duplica). A última conta fica em
   `readPreference('last-account:<userId>')`, que o logout apaga.
 - **Quem pagou** (FE-081, em "Mais opções" do mesmo formulário): em despesa sem parcela nem

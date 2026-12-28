@@ -125,7 +125,15 @@ export function SplitEditor({ amountCents, value, onChange, manualHint, payer }:
       )}
       {allOfMenu}
 
-      <SplitPreviewLine parts={parts} amountCents={amount} fromServer={fromServer} later={later} />
+      {/* Manual em R$ sem o valor do gasto: "eu" ficaria negativo (FE-170). */}
+      {(value.mode !== 'manual' || amountCents !== null) && (
+        <SplitPreviewLine
+          parts={parts}
+          amountCents={amount}
+          fromServer={fromServer}
+          later={later}
+        />
+      )}
       {payer && intruders.length > 0 && (
         <Text size="sm" c="red.8" role="alert">
           {t('splitRules.editor.errors.thirdParty', {
