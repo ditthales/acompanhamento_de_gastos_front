@@ -71,6 +71,12 @@ describe('rota /', () => {
   });
 });
 
+/** A barra de baixo só aparece no celular; o jsdom tem 1024 px, então ela fica escondida. */
+const bottomNav = () =>
+  screen
+    .getAllByRole('navigation', { hidden: true })
+    .find((nav) => nav.getAttribute('aria-label') === 'Menu')!;
+
 describe('moldura', () => {
   it('mostra o menu com todas as seções e passa no axe', async () => {
     const { container } = renderAt(`/ciclos/${OPEN}`);
@@ -83,9 +89,9 @@ describe('moldura', () => {
       'Painel',
       'Lançamentos',
       'Prestações',
-      'Pessoas',
-      'Reservas',
       'Pré-pagos',
+      'Reservas',
+      'Pessoas',
       'Ciclos',
       'Comparar',
       'Cadastros',
@@ -99,17 +105,40 @@ describe('moldura', () => {
       'href',
       `/ciclos/${OPEN}/lancamentos`,
     );
-    // A barra inferior só aparece no celular; o jsdom tem 1024 px, então ela fica escondida.
-    const bottom = screen
-      .getAllByRole('navigation', { hidden: true })
-      .find((nav) => nav.getAttribute('aria-label') === 'Menu')!;
+    const bottom = bottomNav();
     expect(
       within(bottom)
         .getAllByRole('link', { hidden: true })
         .map((a) => a.textContent),
-    ).toEqual(['Painel', 'Lançamentos', 'Prestações', 'Pessoas']);
+    ).toEqual(['Painel', 'Lançamentos', 'Prestações', 'Pré-pagos']);
     expect(within(bottom).getByRole('button', { name: 'Mais', hidden: true })).toBeInTheDocument();
     expect(await axe(container)).toHaveNoViolations();
+  });
+
+  it('no celular, "Mais" tem o que não está na barra, na ordem do menu (FE-168)', async () => {
+    const { user } = renderAt('/pre-pagos');
+    await screen.findByRole('heading', { name: 'Pré-pagos', level: 1 });
+    const more = within(bottomNav()).getByRole('button', { name: 'Mais', hidden: true });
+    const tab = within(bottomNav()).getByRole('link', { name: 'Pré-pagos', hidden: true });
+    expect(tab).toHaveAttribute('aria-current', 'page');
+    expect(more).not.toHaveAttribute('data-active');
+
+    await user.click(more);
+    const items = await screen.findAllByRole('menuitem', { hidden: true });
+    expect(items.map((item) => item.textContent)).toEqual([
+      'Atualizar',
+      'Reservas',
+      'Pessoas',
+      'Ciclos',
+      'Comparar',
+      'Cadastros',
+      'Configurações',
+    ]);
+
+    await user.click(screen.getByRole('menuitem', { name: 'Pessoas', hidden: true }));
+    await screen.findByRole('heading', { name: 'Pessoas', level: 1, hidden: true });
+    expect(tab).not.toHaveAttribute('aria-current');
+    expect(more).toHaveAttribute('data-active');
   });
 
   it('mostra "não encontrado" com link para o início numa rota desconhecida', async () => {

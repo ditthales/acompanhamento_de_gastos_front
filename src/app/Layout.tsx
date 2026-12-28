@@ -163,11 +163,11 @@ function WorkspaceLayout() {
       to: '/prestacoes',
       active: isUnder(pathname, '/prestacoes'),
     },
-    people: {
-      label: 'nav.people',
-      icon: IconUsers,
-      to: '/pessoas',
-      active: isUnder(pathname, '/pessoas'),
+    prepaid: {
+      label: 'nav.prepaid',
+      icon: IconWallet,
+      to: '/pre-pagos',
+      active: isUnder(pathname, '/pre-pagos'),
     },
     goals: {
       label: 'nav.goals',
@@ -175,11 +175,11 @@ function WorkspaceLayout() {
       to: '/reservas',
       active: isUnder(pathname, '/reservas'),
     },
-    prepaid: {
-      label: 'nav.prepaid',
-      icon: IconWallet,
-      to: '/pre-pagos',
-      active: isUnder(pathname, '/pre-pagos'),
+    people: {
+      label: 'nav.people',
+      icon: IconUsers,
+      to: '/pessoas',
+      active: isUnder(pathname, '/pessoas'),
     },
     cycles: {
       label: 'nav.cycles',
@@ -220,16 +220,8 @@ function WorkspaceLayout() {
   const all: NavItem[] = (Object.values(nav) as NavItem[]).flatMap((item) =>
     item === nav.people ? [item, ...debts] : [item],
   );
-  const bottom = [nav.dashboard, nav.transactions, nav.installments, nav.people];
-  const more = [
-    ...debts,
-    nav.goals,
-    nav.prepaid,
-    nav.cycles,
-    nav.compare,
-    nav.registers,
-    nav.settings,
-  ];
+  const bottom: NavItem[] = [nav.dashboard, nav.transactions, nav.installments, nav.prepaid];
+  const more = all.filter((item) => !bottom.includes(item));
 
   return (
     <SelectedCycleProvider value={{ cycleId: selectedId, cycle, readOnly }}>
