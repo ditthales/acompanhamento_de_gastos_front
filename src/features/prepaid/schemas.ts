@@ -86,3 +86,40 @@ export function prepaidChanges(card: PrepaidCard, v: PrepaidFormData): UpdatePre
     Object.entries(next).filter(([key, value]) => value !== current[key as keyof typeof next]),
   );
 }
+
+const movementFields = {
+  /** Sempre positivo: o sinal vem do tipo. */
+  amount_cents: z.number().int().positive(),
+  occurred_on: z.iso.date().optional(),
+  description: z.string().trim().max(200, t('validation.description200')).nullable().optional(),
+};
+
+/** Corpo de `POST {ws}/prepaid-cards/{id}/movements` (BE-204). */
+export const createPrepaidMovementSchema = z.strictObject({
+  id: z.uuid().optional(),
+  kind: z.enum(['spend', 'topup']),
+  ...movementFields,
+});
+export type CreatePrepaidMovementBody = z.infer<typeof createPrepaidMovementSchema>;
+
+/** Corpo de `PATCH {ws}/prepaid-movements/{id}` (BE-204). */
+export const updatePrepaidMovementSchema = z.strictObject(movementFields).partial();
+export type UpdatePrepaidMovementBody = z.infer<typeof updatePrepaidMovementSchema>;
+
+/** Corpo de `PUT {ws}/prepaid-cards/{id}/balance` (BE-204). */
+export const putPrepaidBalanceSchema = z.strictObject({ balance_cents: z.number().int() });
+
+/** Formulário de gasto e recarga (FE-166). O saldo é o de hoje, então a data vai só até hoje. */
+export const prepaidMovementFormSchema = (today: string) =>
+  z.object({
+    amount_cents: z
+      .number()
+      .int()
+      .nullable()
+      .refine((v) => v !== null && v > 0, t('validation.movementAmount')),
+    occurred_on: z.iso
+      .date(t('validation.goalDate'))
+      .refine((v) => v <= today, t('prepaid.errors.futureDate')),
+    description: z.string().trim().max(200, t('validation.description200')),
+  });
+export type PrepaidMovementFormValues = z.infer<ReturnType<typeof prepaidMovementFormSchema>>;

@@ -1,10 +1,9 @@
-import { ActionIcon, Badge, Tooltip } from '@mantine/core';
-import { IconPencil } from '@tabler/icons-react';
+import { Anchor, Badge, Button } from '@mantine/core';
 import { Link, useSearchParams } from 'react-router';
 import { ArchiveAction } from '@/components/registry/ArchiveAction';
 import { t } from '@/i18n/pt-BR';
 import { formatMoney } from '@/lib/money';
-import { prepaidFormParams } from '../lib/links';
+import { prepaidActionParams, prepaidPath } from '../lib/links';
 import { prepaidStatus } from '../lib/status';
 import type { PrepaidCard } from '../types';
 import classes from './Prepaid.module.css';
@@ -16,7 +15,10 @@ export interface PrepaidCardItemProps {
   onRestore: (card: PrepaidCard) => Promise<unknown>;
 }
 
-/** Um cartão da lista (FE-165). A ordem da leitura é nome, saldo e situação. */
+/**
+ * Um cartão da lista (FE-165). A ordem da leitura é nome, saldo e situação. O cartão inteiro abre a
+ * página dele; "Gastei" fica por cima, porque é o que se faz na fila do restaurante (FE-166).
+ */
 export function PrepaidCardItem({ card, canEdit, onArchive, onRestore }: PrepaidCardItemProps) {
   const [params] = useSearchParams();
   const archived = card.archived_at !== null;
@@ -31,7 +33,9 @@ export function PrepaidCardItem({ card, canEdit, onArchive, onRestore }: Prepaid
             aria-hidden
           />
           <span>
-            {card.name}
+            <Link to={prepaidPath(card.id)} className={classes.link}>
+              {card.name}
+            </Link>
             {archived && (
               <Badge color="gray" variant="light" radius="sm" tt="none" ml={8}>
                 {t('registry.archived')}
@@ -45,29 +49,37 @@ export function PrepaidCardItem({ card, canEdit, onArchive, onRestore }: Prepaid
             {status.text}
           </span>
         )}
+        {canEdit && card.overdue_topup_on && (
+          <Anchor
+            component={Link}
+            to={{ search: prepaidActionParams(params, 'recarga', card.id).toString() }}
+            size="sm"
+            className={classes.above}
+            aria-label={t('prepaid.movement.registerTopupFor', { name: card.name })}
+          >
+            {t('prepaid.movement.registerTopup')}
+          </Anchor>
+        )}
       </div>
       {canEdit && (
         <div className={classes.actions}>
-          {!archived && (
-            <Tooltip label={t('prepaid.edit')}>
-              <ActionIcon
-                component={Link}
-                to={{ search: prepaidFormParams(params, card.id).toString() }}
-                variant="subtle"
-                color="gray"
-                aria-label={t('registry.edit', { name: card.name })}
-              >
-                <IconPencil size={18} aria-hidden="true" />
-              </ActionIcon>
-            </Tooltip>
+          {archived ? (
+            <ArchiveAction
+              name={card.name}
+              archived
+              onArchive={() => onArchive(card)}
+              onRestore={() => onRestore(card)}
+            />
+          ) : (
+            <Button
+              component={Link}
+              to={{ search: prepaidActionParams(params, 'gastei', card.id).toString() }}
+              variant="default"
+              aria-label={t('prepaid.movement.spendIn', { name: card.name })}
+            >
+              {t('prepaid.movement.spendAction')}
+            </Button>
           )}
-          <ArchiveAction
-            name={card.name}
-            archived={archived}
-            onArchive={() => onArchive(card)}
-            onRestore={() => onRestore(card)}
-            message={t('prepaid.archiveBody')}
-          />
         </div>
       )}
     </li>

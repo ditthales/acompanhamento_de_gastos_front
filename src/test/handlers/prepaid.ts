@@ -1,8 +1,19 @@
 import { http, HttpResponse, type RequestHandler } from 'msw';
-import { createPrepaidCardSchema, updatePrepaidCardSchema } from '@/features/prepaid/schemas';
-import type { PrepaidCard, PrepaidCardList } from '@/features/prepaid/types';
+import {
+  createPrepaidCardSchema,
+  createPrepaidMovementSchema,
+  putPrepaidBalanceSchema,
+  updatePrepaidCardSchema,
+  updatePrepaidMovementSchema,
+} from '@/features/prepaid/schemas';
+import type {
+  PrepaidCard,
+  PrepaidCardList,
+  PrepaidMovementList,
+  PrepaidMovementResult,
+} from '@/features/prepaid/types';
 import { addDays, addMonths, daysBetween, onDay, todayIn } from '@/lib/dates';
-import { db, unscoped, type DbPrepaidCard } from '../db';
+import { db, unscoped, type DbPrepaidCard, type DbPrepaidMovement } from '../db';
 import {
   access,
   businessRule,
@@ -82,6 +93,30 @@ const nameTaken = (ws: string, name: string, except?: string) =>
 
 const duplicateName = () =>
   errorResponse(409, 'DUPLICATE_NAME', [{ field: 'name', issue: 'duplicate' }]);
+
+const futureDate = () => businessRule('future_date', { field: 'occurred_on' });
+
+/** Um cartão que aceita lançamento, ou a resposta de erro. */
+function activeCard(ws: string, id: unknown): DbPrepaidCard | Response {
+  const card = cardsOf(ws).find((c) => c.id === id);
+  if (!card) return notFound();
+  return card.archived_at ? businessRule('archived_reference') : card;
+}
+
+/** Um movimento que se pode mudar, com o cartão dele, ou a resposta de erro. */
+function openMovement(ws: string, id: unknown) {
+  const row = db.prepaidMovements.find((m) => m.workspace_id === ws && m.id === id);
+  if (!row) return notFound();
+  const card = activeCard(ws, row.card_id);
+  if (card instanceof Response) return card;
+  return row.kind === 'opening' ? businessRule('opening_movement') : { row, card };
+}
+
+const resultOf = (
+  row: DbPrepaidMovement,
+  card: DbPrepaidCard,
+  today: string,
+): PrepaidMovementResult => ({ movement: unscoped(row), card: prepaidView(card, today) });
 
 /** Cartões pré-pagos (BE-204). */
 export const prepaidHandlers: RequestHandler[] = [
@@ -168,5 +203,107 @@ export const prepaidHandlers: RequestHandler[] = [
     if (!row) return notFound();
     row.archived_at ??= now();
     return noContent();
+  }),
+
+  http.get(wsUrl('/prepaid-cards/:id/movements'), ({ request, params }) => {
+    const auth = access(request, params.ws);
+    if ('error' in auth) return auth.error;
+    if (!cardsOf(auth.ws).some((c) => c.id === params.id)) return notFound();
+    const q = new URL(request.url).searchParams;
+    const limit = Number(q.get('limit') ?? 100);
+    const offset = Number(atob(q.get('cursor') ?? btoa('0')));
+    const all = db.prepaidMovements
+      .filter((m) => m.card_id === params.id)
+      // No mesmo instante, o que entrou por último vem antes.
+      .reverse()
+      .sort(
+        (a, b) =>
+          b.occurred_on.localeCompare(a.occurred_on) || b.created_at.localeCompare(a.created_at),
+      );
+    const body: PrepaidMovementList = {
+      items: all.slice(offset, offset + limit).map(unscoped),
+      next_cursor: offset + limit < all.length ? btoa(String(offset + limit)) : null,
+    };
+    return HttpResponse.json(body);
+  }),
+
+  http.post(wsUrl('/prepaid-cards/:id/movements'), async ({ request, params }) => {
+    const auth = access(request, params.ws, 'editor');
+    if ('error' in auth) return auth.error;
+    const parsed = await parseBody(request, createPrepaidMovementSchema);
+    if ('error' in parsed) return parsed.error;
+    const card = activeCard(auth.ws, params.id);
+    if (card instanceof Response) return card;
+    const { data: body } = parsed;
+    const today = todayIn(auth.user.timezone);
+    const occurred_on = body.occurred_on ?? today;
+    if (occurred_on > today) return futureDate();
+    if (db.prepaidMovements.some((m) => m.id === body.id)) {
+      return errorResponse(409, 'DUPLICATE_ID');
+    }
+    const row: DbPrepaidMovement = {
+      workspace_id: auth.ws,
+      id: body.id ?? crypto.randomUUID(),
+      card_id: card.id,
+      kind: body.kind,
+      amount_cents: body.kind === 'spend' ? -body.amount_cents : body.amount_cents,
+      occurred_on,
+      description: body.description ?? null,
+      created_at: now(),
+    };
+    db.prepaidMovements.push(row);
+    return created(
+      resultOf(row, card, today),
+      `/v1/workspaces/${auth.ws}/prepaid-movements/${row.id}`,
+    );
+  }),
+
+  http.put(wsUrl('/prepaid-cards/:id/balance'), async ({ request, params }) => {
+    const auth = access(request, params.ws, 'editor');
+    if ('error' in auth) return auth.error;
+    const parsed = await parseBody(request, putPrepaidBalanceSchema);
+    if ('error' in parsed) return parsed.error;
+    const card = activeCard(auth.ws, params.id);
+    if (card instanceof Response) return card;
+    const today = todayIn(auth.user.timezone);
+    const row: DbPrepaidMovement = {
+      workspace_id: auth.ws,
+      id: crypto.randomUUID(),
+      card_id: card.id,
+      kind: 'adjustment',
+      amount_cents: parsed.data.balance_cents - prepaidView(card, today).balance_cents,
+      occurred_on: today,
+      description: null,
+      created_at: now(),
+    };
+    db.prepaidMovements.push(row);
+    return HttpResponse.json(resultOf(row, card, today));
+  }),
+
+  http.patch(wsUrl('/prepaid-movements/:id'), async ({ request, params }) => {
+    const auth = access(request, params.ws, 'editor');
+    if ('error' in auth) return auth.error;
+    const parsed = await parseBody(request, updatePrepaidMovementSchema);
+    if ('error' in parsed) return parsed.error;
+    const found = openMovement(auth.ws, params.id);
+    if (found instanceof Response) return found;
+    const { row, card } = found;
+    if (row.kind === 'adjustment') return businessRule('adjustment_movement');
+    const { amount_cents, occurred_on, description } = parsed.data;
+    const today = todayIn(auth.user.timezone);
+    if (occurred_on && occurred_on > today) return futureDate();
+    if (amount_cents) row.amount_cents = row.kind === 'spend' ? -amount_cents : amount_cents;
+    if (occurred_on) row.occurred_on = occurred_on;
+    if (description !== undefined) row.description = description;
+    return HttpResponse.json(resultOf(row, card, today));
+  }),
+
+  http.delete(wsUrl('/prepaid-movements/:id'), ({ request, params }) => {
+    const auth = access(request, params.ws, 'editor');
+    if ('error' in auth) return auth.error;
+    const found = openMovement(auth.ws, params.id);
+    if (found instanceof Response) return found;
+    db.prepaidMovements = db.prepaidMovements.filter((m) => m !== found.row);
+    return HttpResponse.json(prepaidView(found.card, todayIn(auth.user.timezone)));
   }),
 ];

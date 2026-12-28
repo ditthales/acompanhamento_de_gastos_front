@@ -46,6 +46,7 @@ import { useDebts, useDebtsOnly } from '@/features/debts/hooks/useDebts';
 import { DemoBanner } from '@/features/demo/DemoBanner';
 import { GoalFormPanel } from '@/features/goals/components/GoalFormPanel';
 import { MovementDialog } from '@/features/goals/components/MovementDialog';
+import { PrepaidActionDialog } from '@/features/prepaid/components/PrepaidActionDialog';
 import { PrepaidFormPanel } from '@/features/prepaid/components/PrepaidFormPanel';
 import { InstallmentPlanDialog } from '@/features/installments/components/InstallmentPlanDialog';
 import { RecurringDialog } from '@/features/recurring/components/RecurringDialog';
@@ -396,6 +397,11 @@ function WorkspaceLayout() {
       {/* Criar ou editar cartão pré-pago (FE-165), por `?dialog=novo-pre-pago` ou `editar-pre-pago&card=`. */}
       <Can role="editor">
         <PrepaidFormPanel />
+      </Can>
+
+      {/* Gastei, recarga e conferir saldo (FE-166), por `?dialog=gastei`, `recarga` ou `conferir-saldo&card=`. */}
+      <Can role="editor">
+        <PrepaidActionDialog />
       </Can>
     </SelectedCycleProvider>
   );

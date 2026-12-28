@@ -1,0 +1,53 @@
+/* Lançamentos de um pré-pago (FE-166): o que foi, quando, e o valor alinhado à direita. */
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-md);
+  overflow: hidden;
+  font-size: var(--mantine-font-size-sm);
+  font-variant-numeric: tabular-nums;
+
+  & > li + li {
+    border-top: 1px solid var(--mantine-color-default-border);
+  }
+}
+
+.item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0 var(--mantine-spacing-md);
+  width: 100%;
+  min-height: 56px;
+  align-content: center;
+  padding: 8px var(--mantine-spacing-md);
+  font-size: inherit;
+
+  &:is(button):hover {
+    background: var(--mantine-color-default-hover);
+  }
+
+  &:is(button):focus-visible {
+    outline-offset: -2px;
+  }
+}
+
+.what {
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.when {
+  grid-column: 1;
+  color: var(--mantine-color-dimmed);
+}
+
+.amount {
+  font-weight: 600;
+  white-space: nowrap;
+
+  &[data-in] {
+    color: light-dark(var(--mantine-color-teal-9), var(--mantine-color-teal-4));
+  }
+}
