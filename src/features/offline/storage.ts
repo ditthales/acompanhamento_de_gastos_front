@@ -1,5 +1,5 @@
 import type { DehydratedState } from '@tanstack/react-query';
-import { clear, createStore, get, set, type UseStore } from 'idb-keyval';
+import { clear, createStore, delMany, get, keys, set, type UseStore } from 'idb-keyval';
 import { SAVED_MAX_AGE_MS } from '@/api/persisted';
 import type { MeWorkspace, SessionUser } from '@/features/auth/types';
 import { isStandalone } from '@/lib/standalone';
@@ -9,9 +9,10 @@ import { readPreference, removePreference, writePreference } from '@/lib/storage
  * O que fica guardado no aparelho para consultar sem conexão (FE-156, D-042): respostas de leitura já
  * vistas e o mínimo da sessão. Nunca token nem senha. Só no app instalado: no navegador, o computador pode
  * ser emprestado. Sem cifra nossa: a chave ficaria no mesmo lugar, e quem protege é o bloqueio do aparelho.
+ * Cada conta logada tem a sua cópia (FE-172), que só sai com ela.
  */
 const PREFERENCE = 'save-offline';
-const SESSION_KEY = 'session';
+const sessionKey = (userId: string) => `session:${userId}`;
 const queriesKey = (userId: string, workspaceId: string | null) =>
   `queries:${userId}:${workspaceId ?? ''}`;
 
@@ -65,8 +66,8 @@ export async function setSavingEnabled(enabled: boolean): Promise<void> {
   await clearSaved();
 }
 
-export const readSession = async (): Promise<SavedSession | undefined> =>
-  isSavingEnabled() ? read<SavedSession>(SESSION_KEY) : undefined;
+export const readSession = async (userId: string | null): Promise<SavedSession | undefined> =>
+  userId && isSavingEnabled() ? read<SavedSession>(sessionKey(userId)) : undefined;
 
 export const readQueries = (userId: string, workspaceId: string | null) =>
   read<DehydratedState>(queriesKey(userId, workspaceId));
@@ -77,15 +78,40 @@ export async function save(session: SavedSession, queries: DehydratedState, sinc
   // Sem o e-mail: nenhuma tela de consulta precisa dele.
   const user = { ...session.user, email: '' };
   await Promise.all([
-    write(SESSION_KEY, { ...session, user }),
+    write(sessionKey(user.id), { ...session, user }),
     write(queriesKey(user.id, session.workspaceId), queries),
   ]);
 }
 
 export const currentEpoch = () => epoch;
 
-/** Apaga tudo, de todos os espaços. */
-export async function clearSaved(): Promise<void> {
+/** De quem é cada chave: `session:<conta>` e `queries:<conta>:<espaço>`. */
+const ownerOf = (key: string) => key.split(':')[1] ?? '';
+
+async function clearWhere(matches: (userId: string) => boolean): Promise<void> {
+  epoch += 1;
+  await attempt(async (db) => {
+    const all = await keys<string>(db);
+    await delMany(
+      all.filter((key) => matches(ownerOf(key))),
+      db,
+    );
+  });
+}
+
+/** Apaga o que é de uma conta, de todos os espaços. Sem dizer qual, apaga tudo. */
+export async function clearSaved(userId?: string): Promise<void> {
+  if (userId !== undefined) return clearWhere((id) => id === userId);
   epoch += 1;
   await attempt((db) => clear(db));
 }
+
+/** Há algo guardado de outra conta que não esta? */
+export async function hasSavedOfOthers(userId: string): Promise<boolean> {
+  const all = (await attempt((db) => keys<string>(db))) ?? [];
+  return all.some((key) => ownerOf(key) !== userId);
+}
+
+/** Guarda só o das contas que o servidor diz que continuam logadas neste aparelho. */
+export const keepOnly = (userIds: readonly string[]): Promise<void> =>
+  clearWhere((id) => !userIds.includes(id));

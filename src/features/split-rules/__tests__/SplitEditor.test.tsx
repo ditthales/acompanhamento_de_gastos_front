@@ -2,7 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import { useState } from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { formatMoney } from '@/lib/money';
-import { clearAppStorage } from '@/lib/storage';
+import { clearAppStorage, readPreference } from '@/lib/storage';
 import { makeSplitRule, mockId } from '@/test/factories';
 import { renderWithProviders } from '@/test/render';
 import { SEED } from '@/test/seed';
@@ -216,9 +216,9 @@ describe('Sugestão de regra por categoria', () => {
 
   it('depois de Sair, a preferência não existe mais', () => {
     rememberRule(mercado, { ...MINE, mode: 'rule', ruleId: SEED.splitRule });
-    expect(localStorage.getItem('gastos:split-by-category')).not.toBeNull();
+    expect(readPreference('split-by-category')).not.toBeNull();
     clearAppStorage(); // o que o logout chama (FE-012)
-    expect(localStorage.getItem('gastos:split-by-category')).toBeNull();
+    expect(readPreference('split-by-category')).toBeNull();
     expect(applySuggestion(MINE, mercado, rules)).toEqual(MINE);
   });
 });

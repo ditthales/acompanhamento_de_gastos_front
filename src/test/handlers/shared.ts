@@ -31,6 +31,7 @@ const MESSAGES: Record<string, string> = {
   INVALID_TOKEN: 'Este link não vale mais. Peça outro.',
   REGISTRATION_NOT_ALLOWED: 'O cadastro é só por convite, e este não vale.',
   EMAIL_TAKEN: 'Este e-mail já tem conta.',
+  TOO_MANY_ACCOUNTS: 'Este navegador já está com 5 contas.',
   OPEN_CYCLE_EXISTS: 'Já existe um ciclo atual.',
   CYCLE_OVERLAP: 'As datas se sobrepõem a outro ciclo.',
   REFERENCE_MONTH_TAKEN: 'Já existe um ciclo para esse mês.',

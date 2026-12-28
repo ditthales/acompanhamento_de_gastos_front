@@ -204,6 +204,12 @@ Alias `@/` aponta para `src/`.
 - **D-045 · Ver e apagar chaves de acesso em qualquer aparelho (FE-160).** A issue pedia que nada novo aparecesse sem
   biometria. Quem já tem alguma chave vê a seção assim mesmo, sem o botão de criar: é por onde se apaga a de um
   telefone perdido, a partir de um computador comum. Quem não tem chave nenhuma continua sem ver nada.
+- **D-052 · A aba escolhe a conta, e o que é de uma não aparece na outra (FE-172).** O navegador pode ter sessão de
+  até 5 contas (D-050 do backend). Abre a da aba; senão, a última usada no aparelho; senão, o login mais recente.
+  Trocar não pede senha, porque a sessão já está aberta ali, e se falhar nada muda. Sair encerra só a conta aberta e
+  não entra em outra sozinho: ver as finanças de outra pessoa é sempre uma escolha. Preferências e dados guardados
+  no aparelho são de cada conta, o que muda a D-042: entrar com outra conta não apaga mais os da primeira, que saem
+  quando ela sai ou quando o servidor diz que não está mais logada.
 - **D-046 · O valor do ciclo no extrato é o combinado (FE-163).** O extrato e o PDF mostravam a dívida inteira no
   ciclo, e o que passava do combinado ficava fora da conta do seguinte. Agora o ciclo vale o que se espera
   receber nele (`pending_cents`), e o resto entra no próximo como saldo de meses anteriores, marcado como
@@ -705,12 +711,14 @@ Alias `@/` aponta para `src/`.
   (`features/dashboard/lib/install-invite.ts`). Os nomes dos botões do iPhone são os do
   [manual da Apple](https://support.apple.com/pt-br/guide/iphone/iphea86e5236/ios); confira a cada iOS novo.
 - **Dados sem conexão** (FE-156, D-042): no app instalado, as respostas já vistas ficam no IndexedDB por até 7 dias, uma
-  cópia por pessoa e espaço (`src/features/offline/`).
+  cópia por pessoa e espaço (`src/features/offline/`). Ao abrir, `keepOnly` tira o das contas que o servidor diz que não
+  estão mais logadas (FE-172).
   - **Consulta nova precisa de uma decisão** em `src/api/persisted.ts`: a lista é do que entra. O
     `persisted.test.ts` não compila sem a linha da chave nova. Token, senha, e-mail, agentes, membros, histórico e
     resultado de busca nunca entram.
   - Sem resposta do servidor em 3 s, ou sem rede, a sessão abre pelo aparelho e se confirma quando ele volta. Tudo é
-    apagado por `clearSaved()`, chamado em todo fim de sessão, em todo login e ao desligar a opção em Configurações.
+    apagado por `clearSaved(conta)` no fim da sessão dela, e por `clearSaved()` ao sair de todas ou desligar a opção em
+    Configurações.
   - Sem conexão, no app instalado, `useCan('editor')` é falso: os botões de mudar somem e a faixa do topo diz de
     quando são os dados. Com um formulário aberto, espera a pessoa terminar. Use `evenOffline` para o que não depende
     disso.
@@ -775,14 +783,21 @@ Alias `@/` aponta para `src/`.
   (`session-store.ts`), nunca em `localStorage`/`sessionStorage`; o refresh é o cookie `HttpOnly`
   do backend. Ao abrir, o app chama `POST /v1/auth/refresh` e `GET /v1/me`; renova 60 s antes do
   vencimento; avisa as outras abas de login e logout por `BroadcastChannel('session')` (ou pelo
-  evento `storage`, só com um carimbo de tempo). `useSession()` expõe `user`, `workspaceId`,
+  evento `storage`, só com o id da conta e um carimbo de tempo). `useSession()` expõe `user`, `workspaceId`,
   `role`, `status`, `login()` e `logout()`. Rotas logadas ficam sob `RequireAuth`
   (anônimo → `/entrar?next=…`, com `next` validado como caminho interno) e `/entrar`/`/cadastro`
   sob `RequireAnonymous`. Botões de escrita usam `<Can role="editor">` ou `useCan('editor')`.
+  **Várias contas** (FE-172, D-052): a conta da aba fica em `account-choice.ts` (só o id), e toda
+  renovação manda o `user_id` dela. `switchAccount(id)` renova e confere a outra conta antes de
+  soltar a atual. `generation` muda a cada troca: resposta ou renovação que chega atrasada é
+  descartada, e o cliente HTTP nunca repete com o token de uma conta o pedido de outra. `readPreference`
+  e `writePreference` são da conta aberta; só o que está em `DEVICE_KEYS` (`src/lib/storage.ts`) é do
+  aparelho. **Preferência nova é da pessoa** até entrar nessa lista. As mensagens entre abas levam o id:
+  sair de uma conta não mexe na aba que está em outra.
   **Sair sem conexão** (`pending-logout.ts`, FE-102): se o `logout` falha por rede, `429` ou `5xx`
-  (ou não responde em 5 s), fica a marca `gastos:pending-logout`, sem dado pessoal. Com ela o app
-  não renova a sessão ao abrir: tenta sair primeiro, e de novo no evento `online` e antes de um
-  login. Entrar apaga a marca. Todo pedido que cria sessão passa por `signInOverPending`, para uma
+  (ou não responde em 5 s), fica a marca `gastos:pending-logout`, uma por conta e só com o id. Com ela o app
+  não renova a sessão dessa conta ao abrir: tenta sair primeiro, e de novo no evento `online` e antes de um
+  login. Entrar com a mesma conta apaga a marca. Todo pedido que cria sessão passa por `signInOverPending`, para uma
   saída atrasada não apagar o cookie novo, nem entre abas (Web Locks).
   **Servidor fora do ar** (FE-103): só `401` quer dizer "sem sessão". Rede, tempo esgotado (8 s),
   `429` e `5xx` ao abrir deixam `status: 'unavailable'`, e os guardas mostram a tela de

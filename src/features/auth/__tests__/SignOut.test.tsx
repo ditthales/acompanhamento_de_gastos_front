@@ -94,7 +94,7 @@ describe('Sair (FE-012)', () => {
     expect(store.getState()).toMatchObject({ status: 'anonymous', user: null });
     expect(store.getAccessToken()).toBeNull();
     expect(userQueries(queryClient)).toHaveLength(0);
-    expect(hub.sent).toContainEqual({ type: 'logout' });
+    expect(hub.sent).toContainEqual({ type: 'logout', account: SEED.user });
   });
 
   it('falha de rede no logout ainda leva a /entrar e limpa o cache', async () => {
@@ -122,7 +122,7 @@ describe('Sair (FE-012)', () => {
     expect(userQueries(queryClient)).toHaveLength(0);
   });
 
-  it('remove as chaves do app do localStorage e deixa as de fora', async () => {
+  it('remove as preferências da pessoa e deixa as de fora: só fica anotado que ninguém está escolhido', async () => {
     writePreference('last-account', 'acc-1');
     writePreference('split-rule-by-category', { food: 'rule-1' });
     writePreference('onboarding-skipped', ['people']);
@@ -133,7 +133,8 @@ describe('Sair (FE-012)', () => {
 
     await expectSignInScreen();
     const appKeys = Object.keys(localStorage).filter((k) => k.startsWith(APP_STORAGE_PREFIX));
-    expect(appKeys).toEqual([]);
+    expect(appKeys).toEqual([`${APP_STORAGE_PREFIX}account`]);
+    expect(localStorage.getItem(`${APP_STORAGE_PREFIX}account`)).toBe('""');
     expect(localStorage.getItem('outra-coisa')).toBe('fica');
   });
 

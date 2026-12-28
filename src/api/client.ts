@@ -13,6 +13,8 @@ export interface SessionBridge {
   refresh(): Promise<void>;
   /** Apaga a sessão local (chamado quando a renovação recebe `401`). */
   clear(): void;
+  /** Muda quando a sessão começa, acaba ou troca de conta (FE-172). */
+  generation?(): number;
 }
 
 const noSession: SessionBridge = {
@@ -34,7 +36,7 @@ const networkError = () =>
   new ApiError({ status: 0, code: 'NETWORK', message: ptBR.apiErrors.codes.NETWORK });
 
 let session: SessionBridge = noSession;
-let refreshPromise: Promise<void> | null = null;
+let refreshing: { promise: Promise<void>; generation: number | undefined } | null = null;
 
 /** Registra a sessão. Devolve uma função que desfaz o registro. */
 export function registerSession(bridge: SessionBridge): () => void {
@@ -51,13 +53,15 @@ export interface RequestOptions {
   body?: unknown;
   query?: QueryParams;
   signal?: AbortSignal;
+  /** No lugar do token da sessão: confere uma conta antes de abri-la (FE-172). Não renova. */
+  token?: string;
 }
 
 export type HttpMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
 
 const AUTH_PREFIX = '/v1/auth/';
-/** Rotas que o backend recusa sem `X-Requested-With: fetch` (BE-013, BE-014). */
-const CSRF_PATHS = new Set(['/v1/auth/refresh', '/v1/auth/logout']);
+/** Rotas que o backend recusa sem `X-Requested-With: fetch` (BE-013, BE-014, BE-212). */
+const CSRF_PATHS = new Set(['/v1/auth/refresh', '/v1/auth/logout', '/v1/auth/accounts']);
 
 /** `{ a: ['x', 'y'], b: undefined, c: 1 }` → `?a=x&a=y&c=1` (listas repetem a chave). */
 export function buildQuery(query: QueryParams | undefined): string {
@@ -74,14 +78,13 @@ export function buildQuery(query: QueryParams | undefined): string {
   return text ? `?${text}` : '';
 }
 
-function buildHeaders(method: HttpMethod, path: string, hasBody: boolean): Headers {
+function buildHeaders(path: string, hasBody: boolean, token = session.getAccessToken()): Headers {
   const headers = new Headers({ Accept: 'application/json' });
   if (hasBody) headers.set('Content-Type', 'application/json');
   if (path.startsWith(AUTH_PREFIX)) {
-    if (method === 'POST' && CSRF_PATHS.has(path)) headers.set('X-Requested-With', 'fetch');
-  } else {
-    const token = session.getAccessToken();
-    if (token) headers.set('Authorization', `Bearer ${token}`);
+    if (CSRF_PATHS.has(path)) headers.set('X-Requested-With', 'fetch');
+  } else if (token) {
+    headers.set('Authorization', `Bearer ${token}`);
   }
   return headers;
 }
@@ -123,7 +126,7 @@ async function send(method: HttpMethod, path: string, options: RequestOptions): 
   try {
     return await fetch(`${config.apiUrl}${path}${buildQuery(options.query)}`, {
       method,
-      headers: buildHeaders(method, path, hasBody),
+      headers: buildHeaders(path, hasBody, options.token),
       body: hasBody ? JSON.stringify(options.body) : undefined,
       credentials: path.startsWith(AUTH_PREFIX) ? 'include' : 'same-origin',
       signal: options.signal,
@@ -145,10 +148,25 @@ async function send(method: HttpMethod, path: string, options: RequestOptions): 
 
 /** Uma renovação por vez: requisições simultâneas com `TOKEN_EXPIRED` esperam a mesma. */
 function refreshOnce(): Promise<void> {
-  refreshPromise ??= session.refresh().finally(() => {
-    refreshPromise = null;
-  });
-  return refreshPromise;
+  const generation = session.generation?.();
+  if (refreshing && refreshing.generation === generation) return refreshing.promise;
+  const own = {
+    generation,
+    promise: session.refresh().finally(() => {
+      if (refreshing === own) refreshing = null;
+    }),
+  };
+  refreshing = own;
+  return own.promise;
+}
+
+/**
+ * A conta desta aba mudou com o pedido no caminho (FE-172): repeti-lo usaria o token da outra pessoa, e a
+ * resposta cairia nas telas dela. As rotas de sessão ficam de fora, porque são elas que mudam a conta.
+ */
+function assertSameSession(generation: number | undefined, path: string, options: RequestOptions) {
+  if (path.startsWith(AUTH_PREFIX) || options.token !== undefined) return;
+  if (session.generation?.() !== generation) throw unauthenticated();
 }
 
 async function parse<T>(res: Response): Promise<T> {
@@ -160,7 +178,8 @@ async function parse<T>(res: Response): Promise<T> {
 /**
  * Chama a API e devolve a resposta `2xx`. `401 TOKEN_EXPIRED` fora de `/v1/auth/*` renova a sessão uma vez e repete a
  * requisição. Se a renovação receber `401`, limpa a sessão e lança `UNAUTHENTICATED`; se o servidor
- * não responder, lança o erro da renovação e a sessão continua (FE-103).
+ * não responder, lança o erro da renovação e a sessão continua (FE-103). Se a conta mudar no caminho, lança
+ * `UNAUTHENTICATED` sem repetir nada (FE-172).
  */
 async function request(
   method: HttpMethod,
@@ -168,22 +187,29 @@ async function request(
   options: RequestOptions,
 ): Promise<Response> {
   const token = session.getAccessToken();
+  const generation = session.generation?.();
   let res = await send(method, path, options);
 
   if (!res.ok) {
     const error = await toApiError(res);
     const canRefresh =
-      error.status === 401 && error.code === 'TOKEN_EXPIRED' && !path.startsWith(AUTH_PREFIX);
+      error.status === 401 &&
+      error.code === 'TOKEN_EXPIRED' &&
+      !path.startsWith(AUTH_PREFIX) &&
+      options.token === undefined;
     if (!canRefresh) throw error;
+    assertSameSession(generation, path, options);
 
     try {
       // Ao voltar para o app, várias consultas vencem juntas: a que responder depois da renovação só repete.
       if (session.getAccessToken() === token) await refreshOnce();
     } catch (refreshError) {
+      assertSameSession(generation, path, options);
       if (!isApiError(refreshError) || refreshError.status !== 401) throw refreshError;
       session.clear();
       throw unauthenticated(error.requestId);
     }
+    assertSameSession(generation, path, options);
     res = await send(method, path, options);
     if (!res.ok) throw await toApiError(res);
   }
@@ -197,7 +223,10 @@ export async function apiFetch<T>(
   path: string,
   options: RequestOptions = {},
 ): Promise<T> {
-  return parse<T>(await request(method, path, options));
+  const generation = session.generation?.();
+  const body = await parse<T>(await request(method, path, options));
+  assertSameSession(generation, path, options);
+  return body;
 }
 
 export interface DownloadedFile {

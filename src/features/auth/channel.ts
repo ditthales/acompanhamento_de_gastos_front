@@ -1,5 +1,11 @@
-/** Mensagens trocadas entre abas. Nunca levam token nem dado do usuário. */
-export type SessionMessage = { type: 'login' } | { type: 'logout' };
+/**
+ * Mensagens trocadas entre abas. Nunca levam token nem dado do usuário, só o id da conta (FE-172). `logout`
+ * sem `account` vale para todas.
+ */
+export interface SessionMessage {
+  type: 'login' | 'logout';
+  account?: string;
+}
 
 export interface SessionChannel {
   post(message: SessionMessage): void;
@@ -8,13 +14,16 @@ export interface SessionChannel {
 }
 
 const CHANNEL_NAME = 'session';
-/** Chave do fallback por `localStorage`: só o tipo do aviso e um carimbo de tempo. */
+/** Chave do fallback por `localStorage`: só o aviso e um carimbo de tempo. */
 export const STORAGE_KEY = 'session-event';
 
 function isSessionMessage(value: unknown): value is SessionMessage {
   if (typeof value !== 'object' || value === null) return false;
-  const type = (value as { type?: unknown }).type;
-  return type === 'login' || type === 'logout';
+  const { type, account } = value as { type?: unknown; account?: unknown };
+  return (
+    (type === 'login' || type === 'logout') &&
+    (account === undefined || typeof account === 'string')
+  );
 }
 
 function broadcastChannel(): SessionChannel {
@@ -37,7 +46,7 @@ function storageChannel(): SessionChannel {
   return {
     post(message) {
       try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify({ type: message.type, at: Date.now() }));
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...message, at: Date.now() }));
       } catch {
         // Armazenamento bloqueado (modo privado): as outras abas descobrem no próximo refresh.
       }
@@ -47,7 +56,7 @@ function storageChannel(): SessionChannel {
         if (event.key !== STORAGE_KEY || !event.newValue) return;
         try {
           const data: unknown = JSON.parse(event.newValue);
-          if (isSessionMessage(data)) listener({ type: data.type });
+          if (isSessionMessage(data)) listener({ type: data.type, account: data.account });
         } catch {
           // Valor estranho na chave: ignora.
         }
