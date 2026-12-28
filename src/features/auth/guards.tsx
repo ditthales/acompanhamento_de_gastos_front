@@ -9,6 +9,7 @@ import { NotificationSync } from '@/features/notifications/components/Notificati
 import { OutboxSync } from '@/features/transactions/components/OutboxSync';
 import { useStandalone } from '@/lib/standalone';
 import { useOffline } from '@/lib/useOffline';
+import { AccountBoundary } from './AccountBoundary';
 import { ServerDownBanner, ServerUnavailable } from './components/ServerUnavailable';
 import { safeNext, signInPath } from './next';
 import { useSession } from './session';
@@ -28,16 +29,25 @@ function SessionLoading() {
  * Servidor fora do ar não redireciona (FE-103): a URL fica, e a tela abre quando ele voltar.
  */
 export function RequireAuth() {
-  const { status, signedOutBy, serverDown } = useSession();
+  const { status, signedOutBy, serverDown, user } = useSession();
   const location = useLocation();
   if (status === 'loading') return <SessionLoading />;
   if (status === 'unavailable') return <ServerUnavailable />;
-  if (status === 'anonymous') {
-    const to =
-      signedOutBy === 'logout' ? '/entrar' : signInPath(location.pathname + location.search);
-    return <Navigate to={to} replace />;
-  }
-  return <SignedIn serverDown={serverDown ?? false} />;
+  return (
+    <AccountBoundary>
+      {status === 'anonymous' ? (
+        <Navigate
+          to={
+            signedOutBy === 'logout' ? '/entrar' : signInPath(location.pathname + location.search)
+          }
+          replace
+        />
+      ) : (
+        // Trocar de conta (FE-172) monta tudo de novo: nada do que uma tela guardou passa de uma para a outra.
+        <SignedIn key={user?.id} serverDown={serverDown ?? false} />
+      )}
+    </AccountBoundary>
+  );
 }
 
 function SignedIn({ serverDown }: { serverDown: boolean }) {
@@ -67,20 +77,30 @@ export interface AnonymousOutletContext {
    * quando a sessão mudar.
    */
   setAfterAuth(path: string | null): void;
+  /** Alguém entrou por esta tela. Só faz falta ao adicionar a conta que já estava aberta (FE-173). */
+  signedIn(): void;
 }
 
 /**
  * `/entrar` e `/cadastro`. Logado vai para o destino que a tela pediu (`setAfterAuth`), senão para
- * o `next`, senão para `/`. Os dois só valem se forem caminho interno.
+ * o `next`, senão para `/`. Os dois só valem se forem caminho interno. Com `?adicionar=1`, quem está logado
+ * fica: vai entrar com outra conta, e a de agora continua (FE-173).
  */
 export function RequireAnonymous() {
-  const { status } = useSession();
+  const { status, user } = useSession();
   const [params] = useSearchParams();
   const [afterAuth, setAfterAuth] = useState<string | null>(null);
-  const context = useMemo<AnonymousOutletContext>(() => ({ setAfterAuth }), []);
+  /** Quem estava logado quando a tela abriu. `undefined`: a sessão ainda não abriu. */
+  const [before, setBefore] = useState<string | null>();
+  if (before === undefined && status !== 'loading') setBefore(user?.id ?? null);
+  const context = useMemo<AnonymousOutletContext>(
+    () => ({ setAfterAuth, signedIn: () => setBefore(null) }),
+    [],
+  );
   if (status === 'loading') return <SessionLoading />;
   if (status === 'unavailable') return <ServerUnavailable />;
-  if (status === 'authenticated') {
+  const adding = params.get('adicionar') === '1' && before !== null && before === user?.id;
+  if (status === 'authenticated' && !adding) {
     const to = safeNext(afterAuth) ?? safeNext(params.get('next')) ?? '/';
     return <Navigate to={to} replace />;
   }

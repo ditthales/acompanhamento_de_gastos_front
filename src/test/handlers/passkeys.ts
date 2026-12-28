@@ -2,7 +2,7 @@ import { http, HttpResponse, type RequestHandler } from 'msw';
 import type { Passkey } from '@/features/passkeys/types';
 import { db, type DbPasskey } from '../db';
 import { nextId } from '../factories';
-import { authBody } from './auth';
+import { signInResponse } from './auth';
 import { apiUrl, created, errorResponse, noContent, now, userFromRequest } from './shared';
 
 const toBody = ({ id, name, created_at, last_used_at }: DbPasskey): Passkey => ({
@@ -91,7 +91,6 @@ export const passkeyHandlers: RequestHandler[] = [
     const user = db.users.find((u) => u.id === passkey?.user_id);
     if (!passkey || !user) return errorResponse(401, 'INVALID_PASSKEY');
     passkey.last_used_at = now();
-    db.auth = { signedIn: true, userId: user.id };
-    return HttpResponse.json(authBody(user));
+    return signInResponse(user);
   }),
 ];

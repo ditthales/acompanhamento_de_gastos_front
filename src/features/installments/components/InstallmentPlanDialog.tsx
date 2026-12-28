@@ -13,7 +13,8 @@ export const NEW_PLAN_DIALOG = 'parcelado';
 /** Parâmetros que levam o que já foi digitado no lançamento ("É parcelado?", FE-051). */
 export const PLAN_PREFILL_PARAMS = {
   description: 'descricao',
-  account: 'conta',
+  /** `conta` é de quem está logado (`AccountBoundary`, FE-174). */
+  account: 'onde',
   category: 'categoria',
   amount: 'valor',
   type: 'parcelas',

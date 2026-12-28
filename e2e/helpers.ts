@@ -35,6 +35,34 @@ export const button = (scope: Page | Locator, name: string | RegExp) =>
 export const field = (scope: Page | Locator, name: string | RegExp) =>
   scope.getByRole('textbox', { name, exact: true });
 
+/**
+ * Preenche e envia o cadastro, já aberto. A API aceita 10 por minuto de cada endereço, e a suíte, que sai toda
+ * do mesmo, passa disso: quando ela recusa, espera o que ela pedir e envia de novo.
+ */
+export async function signUp(page: Page, user: ReturnType<typeof newUser>) {
+  await field(page, 'Nome').fill(user.name);
+  await field(page, 'E-mail').fill(user.email);
+  await field(page, 'Senha').fill(user.password);
+  await field(page, 'Confirmar senha').fill(user.password);
+  const submit = async () => {
+    const answer = page.waitForResponse(
+      (response) =>
+        response.request().method() === 'POST' && response.url().endsWith('/v1/auth/register'),
+    );
+    await button(page, 'Criar conta').click();
+    return answer;
+  };
+  let answer = await submit();
+  // Outros testes também esperam o mesmo minuto virar: a vaga pode acabar de novo.
+  for (let turn = 0; answer.status() === 429 && turn < 2; turn += 1) {
+    const wait = (Number(answer.headers()['retry-after'] ?? 60) + 1) * 1_000;
+    base.setTimeout(base.info().timeout + wait);
+    await page.waitForTimeout(wait);
+    answer = await submit();
+  }
+  await expect(page).toHaveURL(/\/bem-vindo$/);
+}
+
 /** Menu da tela: lateral no computador; no celular, embaixo, com o resto em "Mais". */
 export async function openMenu(page: Page, item: string) {
   const link = page.getByRole('navigation').getByRole('link', { name: item, exact: true });

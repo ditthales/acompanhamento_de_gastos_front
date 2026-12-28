@@ -1,14 +1,22 @@
 import { http, HttpResponse, type RequestHandler } from 'msw';
-import type { AuthResponse, SessionUser } from '@/features/auth/types';
+import type { AuthResponse, DeviceAccounts, SessionUser } from '@/features/auth/types';
 import {
   forgotPasswordSchema,
   loginSchema,
   logoutSchema,
+  refreshSchema,
   registerSchema,
   resetPasswordSchema,
   verifyEmailSchema,
 } from '@/features/auth/schemas';
-import { db, defaultWorkspaceOf, type DbUser } from '../db';
+import {
+  accountsOnDevice,
+  db,
+  defaultWorkspaceOf,
+  endSession,
+  startSession,
+  type DbUser,
+} from '../db';
 import { makePerson, nextId } from '../factories';
 import { apiUrl, created, errorResponse, noContent, now, parseBody, tokenFor } from './shared';
 
@@ -29,17 +37,28 @@ export function authBody(user: DbUser): AuthResponse {
   };
 }
 
+/** BE-212: o navegador guarda no máximo 5 contas. Entrar de novo em uma delas não conta. */
+const MAX_ACCOUNTS = 5;
+
+/** `POST` de login: abre a sessão, ou `409` com o navegador cheio. */
+export function signInResponse(user: DbUser) {
+  const others = accountsOnDevice().filter((id) => id !== user.id);
+  if (others.length >= MAX_ACCOUNTS) return errorResponse(409, 'TOO_MANY_ACCOUNTS');
+  startSession(user.id);
+  return HttpResponse.json(authBody(user));
+}
+
 /** BE-010: depois de 5 falhas seguidas, o e-mail fica bloqueado por 15 minutos. */
 const LOGIN_MAX_FAILURES = 5;
 const LOGIN_LOCK_SECONDS = 15 * 60;
 
-/** `refresh` e `logout` exigem `X-Requested-With: fetch` (BE-013, BE-014). */
+/** `refresh`, `logout` e `accounts` exigem `X-Requested-With: fetch` (BE-013, BE-014, BE-212). */
 const missingCsrfHeader = (request: Request) =>
   request.headers.get('X-Requested-With') !== 'fetch'
     ? errorResponse(400, 'VALIDATION_ERROR', [{ issue: 'missing X-Requested-With' }])
     : null;
 
-/** Rotas de `/v1/auth` (BE-011 a BE-014). O cookie de refresh é `db.auth`. */
+/** Rotas de `/v1/auth` (BE-011 a BE-014). Os cookies de refresh são `db.auth`. */
 export const authHandlers: RequestHandler[] = [
   http.get(apiUrl('/v1/auth/registration'), () =>
     HttpResponse.json({ mode: db.registration.mode }),
@@ -64,6 +83,7 @@ export const authHandlers: RequestHandler[] = [
     if (db.users.some((u) => u.email === email)) {
       return errorResponse(409, 'EMAIL_TAKEN', [{ field: 'email', issue: 'users_email_key' }]);
     }
+    if (accountsOnDevice().length >= MAX_ACCOUNTS) return errorResponse(409, 'TOO_MANY_ACCOUNTS');
     delete invites[code];
     // bootstrap_user (BE-003): usuário, workspace pessoal, membro owner e a pessoa "eu".
     const user: DbUser = {
@@ -82,7 +102,7 @@ export const authHandlers: RequestHandler[] = [
     db.members.push({ workspace_id: ws, user_id: user.id, role: 'owner' });
     db.people.push({ ...makePerson({ name: user.display_name, is_self: true }), workspace_id: ws });
     db.emailVerifications[`confirma-${user.id}`] = user.id;
-    db.auth = { signedIn: true, userId: user.id };
+    startSession(user.id);
     return created(authBody(user), '/v1/me');
   }),
 
@@ -101,8 +121,7 @@ export const authHandlers: RequestHandler[] = [
       return errorResponse(401, 'INVALID_CREDENTIALS');
     }
     delete db.loginFailures[email];
-    db.auth = { signedIn: true, userId: user.id };
-    return HttpResponse.json(authBody(user));
+    return signInResponse(user);
   }),
 
   // O link iria por e-mail: nos mocks, o token fica em `db.passwordResets`.
@@ -124,7 +143,7 @@ export const authHandlers: RequestHandler[] = [
     user.password = body.data.new_password;
     user.email_verified_at ??= now();
     delete db.loginFailures[user.email];
-    if (db.auth.userId === user.id) db.auth.signedIn = false;
+    endSession(user.id);
     return noContent();
   }),
 
@@ -138,11 +157,15 @@ export const authHandlers: RequestHandler[] = [
     return noContent();
   }),
 
-  http.post(apiUrl('/v1/auth/refresh'), ({ request }) => {
+  http.post(apiUrl('/v1/auth/refresh'), async ({ request }) => {
     const csrf = missingCsrfHeader(request);
     if (csrf) return csrf;
-    const user = db.users.find((u) => u.id === db.auth.userId);
-    if (!db.auth.signedIn || !user) return errorResponse(401, 'INVALID_REFRESH_TOKEN');
+    const body = await parseBody(request, refreshSchema, { optional: true });
+    if ('error' in body) return body.error;
+    const signedIn = accountsOnDevice();
+    const id = body.data.user_id ?? signedIn[0];
+    const user = db.users.find((u) => u.id === id);
+    if (!user || !signedIn.includes(user.id)) return errorResponse(401, 'INVALID_REFRESH_TOKEN');
     return HttpResponse.json({
       access_token: tokenFor(user.id),
       token_type: 'Bearer',
@@ -155,7 +178,27 @@ export const authHandlers: RequestHandler[] = [
     if (csrf) return csrf;
     const body = await parseBody(request, logoutSchema, { optional: true });
     if ('error' in body) return body.error;
-    db.auth.signedIn = false;
+    const { user_id, all_sessions, all_accounts } = body.data;
+    if (all_accounts && (user_id !== undefined || all_sessions !== undefined)) {
+      return errorResponse(400, 'VALIDATION_ERROR', [
+        { field: 'all_accounts', issue: 'exclusive' },
+      ]);
+    }
+    const signedIn = accountsOnDevice();
+    const leaving = all_accounts ? signedIn : [user_id ?? signedIn[0]];
+    leaving.forEach((id) => id !== undefined && endSession(id));
     return noContent();
+  }),
+
+  http.get(apiUrl('/v1/auth/accounts'), ({ request }) => {
+    const csrf = missingCsrfHeader(request);
+    if (csrf) return csrf;
+    const data = accountsOnDevice().flatMap((id) => {
+      const user = db.users.find((u) => u.id === id);
+      if (!user) return [];
+      const { display_name, email, is_demo } = user;
+      return [{ id, display_name, email, is_demo }];
+    });
+    return HttpResponse.json({ data } satisfies DeviceAccounts);
   }),
 ];

@@ -1,7 +1,7 @@
 /**
  * Tipos da sessão gerados do `openapi.json` do backend (BE-011, BE-012, BE-013, BE-015; #43).
  */
-import type { components } from '@/api/types';
+import type { components, paths } from '@/api/types';
 
 type Schemas = components['schemas'];
 
@@ -15,6 +15,11 @@ export type AuthResponse = Schemas['AuthSession'];
 
 /** `GET /v1/auth/registration` (BE-145). */
 export type Registration = Schemas['Registration'];
+
+/** `GET /v1/auth/accounts` (BE-212): as contas com sessão neste navegador. */
+export type DeviceAccounts =
+  paths['/v1/auth/accounts']['get']['responses']['200']['content']['application/json'];
+export type DeviceAccount = DeviceAccounts['data'][number];
 
 export type MeWorkspace = Schemas['WorkspaceMembership'];
 

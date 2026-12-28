@@ -25,13 +25,19 @@ export const pushHandlers: RequestHandler[] = [
     const user = userFromRequest(request);
     if (!user) return errorResponse(401, 'UNAUTHENTICATED');
     if (!db.push.enabled) return errorResponse(409, 'PUSH_DISABLED');
-    db.push.devices[await endpointOf(request)] = user.id;
+    const endpoint = await endpointOf(request);
+    const others = (db.push.devices[endpoint] ?? []).filter((id) => id !== user.id);
+    db.push.devices[endpoint] = [...others, user.id];
     return noContent();
   }),
 
   http.delete(apiUrl('/v1/me/push/subscription'), async ({ request }) => {
-    if (!userFromRequest(request)) return errorResponse(401, 'UNAUTHENTICATED');
-    delete db.push.devices[await endpointOf(request)];
+    const user = userFromRequest(request);
+    if (!user) return errorResponse(401, 'UNAUTHENTICATED');
+    const endpoint = await endpointOf(request);
+    const others = (db.push.devices[endpoint] ?? []).filter((id) => id !== user.id);
+    if (others.length > 0) db.push.devices[endpoint] = others;
+    else delete db.push.devices[endpoint];
     return noContent();
   }),
 
@@ -39,7 +45,7 @@ export const pushHandlers: RequestHandler[] = [
     const user = userFromRequest(request);
     if (!user) return errorResponse(401, 'UNAUTHENTICATED');
     const endpoint = await endpointOf(request);
-    if (db.push.devices[endpoint] !== user.id) return notFound();
+    if (!db.push.devices[endpoint]?.includes(user.id)) return notFound();
     db.push.tests.push(endpoint);
     return noContent();
   }),

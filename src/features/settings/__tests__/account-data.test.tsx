@@ -7,6 +7,7 @@ import { createQueryClient } from '@/api/query-client';
 import { App } from '@/app/App';
 import { createSessionStore, type SessionStore } from '@/features/auth/session-store';
 import { addDays, formatDate, todayIn } from '@/lib/dates';
+import { writePreference } from '@/lib/storage';
 import { db } from '@/test/db';
 import { apiUrl, errorResponse } from '@/test/handlers';
 import { SEED, SEED_PASSWORD, SEED_WS } from '@/test/seed';
@@ -166,7 +167,7 @@ describe('Excluir a conta (FE-114)', () => {
 
   it('senha certa: despede com o prazo, limpa tudo e voltar não mostra dados', async () => {
     const { dialog, submit, hub, queryClient } = await openDialog();
-    localStorage.setItem('gastos:last-account', '"x"');
+    writePreference('split-by-category', { x: 'y' });
     // Oferece os dados antes.
     expect(within(dialog).getByRole('button', { name: 'Planilha (CSV)' })).toBeVisible();
     await submit(SEED_PASSWORD);
@@ -178,8 +179,9 @@ describe('Excluir a conta (FE-114)', () => {
     expect(store.getAccessToken()).toBeNull();
     expect(userQueries(queryClient)).toHaveLength(0);
     expect(window.location.pathname).toBe('/conta-excluida');
-    expect(Object.keys(localStorage)).toHaveLength(0);
-    expect(hub.sent).toContainEqual({ type: 'logout' });
+    // Só fica anotado que nenhuma conta está escolhida.
+    expect({ ...localStorage }).toEqual({ 'gastos:account': '""' });
+    expect(hub.sent).toContainEqual({ type: 'logout', account: SEED.user });
     expect(db.users.some((u) => u.id === SEED.user)).toBe(false);
 
     window.history.pushState(null, '', '/configuracoes');

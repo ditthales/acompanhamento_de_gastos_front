@@ -1,7 +1,7 @@
 /// <reference lib="dom" />
 import { expect, type BrowserContext, type Page } from '@playwright/test';
 import { watchCsp } from './csp';
-import { button, field, newUser, openedFromIcon, openMenu, reads, test } from './helpers';
+import { button, field, newUser, openedFromIcon, openMenu, reads, signUp, test } from './helpers';
 import { serveVersions } from './versions';
 
 /** Espera o app inteiro ficar guardado no aparelho. */
@@ -45,12 +45,7 @@ test('no app instalado, o que já foi aberto aparece sem internet (FE-156)', asy
   await openedFromIcon(context);
   const user = newUser();
   await page.goto('/cadastro');
-  await field(page, 'Nome').fill(user.name);
-  await field(page, 'E-mail').fill(user.email);
-  await field(page, 'Senha').fill(user.password);
-  await field(page, 'Confirmar senha').fill(user.password);
-  await button(page, 'Criar conta').click();
-  await expect(page).toHaveURL(/\/bem-vindo$/);
+  await signUp(page, user);
   await page.goto('/cadastros/categorias');
   await expect(page.getByText('Mercado').first()).toBeVisible();
   await installed(page);
@@ -73,11 +68,7 @@ test('lançar sem internet entra uma vez só, mesmo se a resposta se perder (FE-
   await openedFromIcon(context);
   const user = newUser();
   await page.goto('/cadastro');
-  await field(page, 'Nome').fill(user.name);
-  await field(page, 'E-mail').fill(user.email);
-  await field(page, 'Senha').fill(user.password);
-  await field(page, 'Confirmar senha').fill(user.password);
-  await button(page, 'Criar conta').click();
+  await signUp(page, user);
   for (let step = 0; step < 3; step += 1) await button(page, 'Pular este passo').click();
   await button(page, 'Criar ciclo').click();
   await expect(page.getByRole('region', { name: 'Resumo do mês' })).toBeVisible();

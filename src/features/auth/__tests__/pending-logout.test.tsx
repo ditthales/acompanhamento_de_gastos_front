@@ -6,8 +6,10 @@ import { axe } from 'vitest-axe';
 import { createQueryClient } from '@/api/query-client';
 import { App } from '@/app/App';
 import { APP_STORAGE_PREFIX } from '@/lib/storage';
-import { db } from '@/test/db';
+import { accountsOnDevice, db, startSession } from '@/test/db';
 import { apiUrl, errorResponse } from '@/test/handlers/shared';
+import { mockId } from '@/test/factories';
+import { SEED } from '@/test/seed';
 import { server } from '@/test/server';
 import { createChannelHub, spyRefresh } from '@/test/session';
 import { LOGOUT_TIMEOUT_MS } from '../pending-logout';
@@ -63,11 +65,11 @@ async function signedIn(hub?: ReturnType<typeof createChannelHub>) {
 }
 
 describe('saída pendente (FE-102)', () => {
-  it('falha de rede grava a marca, sem dado pessoal, e o app não renova ao abrir', async () => {
+  it('falha de rede grava a marca, só com o id da conta, e o app não renova ao abrir', async () => {
     const store = await signedIn();
     await store.logout();
     expect(store.getState()).toMatchObject({ status: 'anonymous', pendingLogout: true });
-    expect(localStorage.getItem(MARK)).toBe('{"all_sessions":false}');
+    expect(localStorage.getItem(MARK)).toBe(`[{"user_id":"${SEED.user}"}]`);
     store.stop();
 
     const refresh = spyRefresh();
@@ -133,8 +135,8 @@ describe('saída pendente (FE-102)', () => {
     goOnline();
     await waitFor(() => expect(localStorage.getItem(MARK)).toBeNull());
     expect(logouts().map((call) => call.body)).toEqual([
-      { all_sessions: true },
-      { all_sessions: true },
+      { user_id: SEED.user, all_sessions: true },
+      { user_id: SEED.user, all_sessions: true },
     ]);
   });
 
@@ -193,6 +195,59 @@ describe('saída pendente (FE-102)', () => {
   });
 });
 
+describe('saída pendente com várias contas (FE-172)', () => {
+  const bia = mockId('user', 2);
+
+  it('a de uma conta não impede nem atrasa a outra, e encerra só a dela', async () => {
+    startSession(bia);
+    const store = await signedIn();
+    expect(store.getState().user?.id).toBe(bia);
+    await store.switchAccount(SEED.user);
+    await store.logout();
+    expect(localStorage.getItem(MARK)).toBe(`[{"user_id":"${SEED.user}"}]`);
+
+    // A saída da Ana continua sem resposta, e a Bia entra assim mesmo.
+    answer = 'hang';
+    await store.switchAccount(bia);
+    expect(store.getState()).toMatchObject({ status: 'authenticated', user: { id: bia } });
+    store.stop();
+
+    server.resetHandlers();
+    const reopened = await signedIn();
+    expect(reopened.getState().user?.id).toBe(bia);
+    await waitFor(() => expect(localStorage.getItem(MARK)).toBeNull());
+    expect(accountsOnDevice()).toEqual([bia]);
+  });
+
+  it('quem saiu e ainda está com a saída pendente não volta sem senha', async () => {
+    startSession(bia);
+    const store = await signedIn();
+    await store.logout();
+    await expect(store.switchAccount(bia)).rejects.toMatchObject({ status: 401 });
+    expect(store.getState().status).toBe('anonymous');
+  });
+
+  it('a marca de uma versão anterior, sem dizer de quem, continua valendo', async () => {
+    localStorage.setItem(MARK, '{"all_sessions":true}');
+    const store = newStore();
+    await store.start();
+    expect(store.getState()).toMatchObject({ status: 'anonymous', pendingLogout: true });
+    expect(logouts().map((call) => call.body)).toEqual([{ all_sessions: true }]);
+  });
+
+  it('sair de todas sem resposta é lembrado e impede todas', async () => {
+    startSession(bia);
+    const store = await signedIn();
+    await store.logout({ allAccounts: true });
+    expect(localStorage.getItem(MARK)).toBe('[{"all_accounts":true}]');
+    await expect(store.switchAccount(SEED.user)).rejects.toMatchObject({ status: 401 });
+    server.resetHandlers();
+    goOnline();
+    await waitFor(() => expect(localStorage.getItem(MARK)).toBeNull());
+    expect(accountsOnDevice()).toEqual([]);
+  });
+});
+
 describe('tela de entrada com a saída pendente (FE-102)', () => {
   async function openSignIn() {
     const before = await signedIn();
@@ -206,7 +261,7 @@ describe('tela de entrada com a saída pendente (FE-102)', () => {
     // Quem entrar depois não cai na tela de quem saiu.
     expect(window.location.pathname + window.location.search).toBe('/entrar');
     const signIn = async (password: string) => {
-      await user.type(screen.getByLabelText(/^E-mail/), 'ana@exemplo.com');
+      await user.type(await screen.findByLabelText(/^E-mail/), 'ana@exemplo.com');
       await user.type(screen.getByLabelText(/^Senha/), password);
       await user.click(screen.getByRole('button', { name: 'Entrar' }));
     };

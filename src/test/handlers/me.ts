@@ -2,7 +2,7 @@ import { http, HttpResponse, type RequestHandler } from 'msw';
 import type { MeResponse } from '@/features/auth/types';
 import { deleteMeSchema, updateMeSchema } from '@/features/auth/schemas';
 import { z } from '@/lib/zod';
-import { db, defaultWorkspaceOf, workspacesOf } from '../db';
+import { db, defaultWorkspaceOf, endSession, workspacesOf } from '../db';
 import { toSessionUser } from './auth';
 import { apiUrl, errorResponse, noContent, parseBody, userFromRequest } from './shared';
 
@@ -31,7 +31,7 @@ export const meHandlers: RequestHandler[] = [
     if (body.data.password !== user.password) return errorResponse(401, 'INVALID_CREDENTIALS');
     db.users = db.users.filter((u) => u.id !== user.id);
     db.members = db.members.filter((m) => m.user_id !== user.id);
-    db.auth.signedIn = false;
+    endSession(user.id);
     return noContent();
   }),
 

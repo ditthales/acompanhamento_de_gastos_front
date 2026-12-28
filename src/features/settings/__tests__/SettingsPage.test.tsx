@@ -328,9 +328,9 @@ describe('Sair de todos os dispositivos (FE-013)', () => {
     expect(await screen.findByRole('heading', { name: 'Entrar' })).toBeVisible();
     await waitFor(() => expect(window.location.pathname).toBe('/entrar'));
     expect(window.location.search).toBe('');
-    expect(body).toEqual({ all_sessions: true });
+    expect(body).toEqual({ user_id: SEED.user, all_sessions: true });
     expect(userQueries(queryClient)).toHaveLength(0);
-    expect(hub.sent).toContainEqual({ type: 'logout' });
+    expect(hub.sent).toContainEqual({ type: 'logout', account: SEED.user });
   });
 
   it('cancelar não sai', async () => {

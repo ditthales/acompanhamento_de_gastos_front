@@ -7,6 +7,7 @@ import {
   useSyncExternalStore,
   type ReactNode,
 } from 'react';
+import { forgetTrail } from '@/lib/history-trail';
 import {
   sessionStore,
   type LogoutOptions,
@@ -19,6 +20,8 @@ export interface SessionContextValue extends SessionState {
   login(res: AuthResponse): Promise<void>;
   logout(options?: LogoutOptions): Promise<void>;
   updateUser(user: SessionUser): void;
+  /** Abre outra conta com sessão neste navegador, sem senha (FE-172). Se falhar, nada muda. */
+  switchAccount: (userId: string) => Promise<void>;
   /** Abre outro espaço nesta aba. As telas vão por `/trocar-espaco` (FE-140). */
   switchWorkspace: (workspace: MeWorkspace) => void;
   /** Busca de novo os espaços e o papel no aberto (FE-140). */
@@ -33,7 +36,7 @@ const SessionContext = createContext<SessionContextValue | null>(null);
 
 /**
  * Liga o store de sessão ao React: faz o boot ao montar, limpa todo o cache do TanStack Query
- * quando a sessão acaba e expõe `user`, `workspaceId`, `role`, `status`, `login()`, `logout()`,
+ * quando a sessão acaba ou troca de conta e expõe `user`, `workspaceId`, `role`, `status`, `login()`, `logout()`,
  * `updateUser()` e `retry()`.
  */
 export function SessionProvider({
@@ -51,7 +54,14 @@ export function SessionProvider({
     return () => store.stop();
   }, [store]);
 
-  useEffect(() => store.onSignedOut(() => queryClient.clear()), [store, queryClient]);
+  useEffect(
+    () =>
+      store.onSignedOut(() => {
+        queryClient.clear();
+        forgetTrail();
+      }),
+    [store, queryClient],
+  );
 
   // O servidor voltou: o que está na tela pode ter falhado (FE-103) ou vir do aparelho (FE-156).
   useEffect(
@@ -67,6 +77,7 @@ export function SessionProvider({
       login: store.login,
       logout: store.logout,
       updateUser: store.updateUser,
+      switchAccount: store.switchAccount,
       switchWorkspace: store.switchWorkspace,
       reloadWorkspaces: store.reloadWorkspaces,
       forget: store.forget,

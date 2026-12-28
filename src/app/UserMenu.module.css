@@ -1,0 +1,36 @@
+/* A inicial tem 36px; o toque pega 44px sem empurrar o que está em volta. */
+.target {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin: -4px;
+  border-radius: 50%;
+}
+
+.dropdown {
+  max-width: calc(100vw - 16px);
+  max-height: 80dvh;
+  overflow-y: auto;
+}
+
+.account {
+  min-height: 52px;
+
+  & :global(.mantine-Menu-itemLabel) {
+    min-width: 0;
+  }
+}
+
+.single {
+  padding: 6px 12px 8px;
+}
+
+.item {
+  min-height: 44px;
+}
+
+.limit {
+  padding: 8px 12px;
+}
