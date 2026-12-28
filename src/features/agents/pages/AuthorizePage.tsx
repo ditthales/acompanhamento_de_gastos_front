@@ -1,8 +1,9 @@
 import { Alert, Anchor, Button, Center, Loader, Text } from '@mantine/core';
-import { Link, useSearchParams } from 'react-router';
+import { Link, useLocation, useSearchParams } from 'react-router';
 import { errorMessage, isApiError } from '@/api/errors';
 import { AuthFrame } from '@/features/auth/components/AuthFrame';
 import { useSession } from '@/features/auth/session';
+import { addAccountPath } from '@/features/auth/switch-account';
 import { DemoNotice } from '@/features/demo/DemoNotice';
 import { useIsDemo } from '@/features/demo/use-is-demo';
 import { t } from '@/i18n/pt-BR';
@@ -181,9 +182,13 @@ function Details({ request }: { request: OAuthRequest }) {
 /** Quem tem mais de uma conta confere em qual delas está antes de responder. */
 function SignedInAs() {
   const { user } = useSession();
+  const { pathname, search } = useLocation();
   return (
     <Text size="sm" c="dimmed" ta="center">
-      {t('agents.consent.signedInAs', { email: user?.email ?? '' })}
+      {t('agents.consent.signedInAs', { email: user?.email ?? '' })}{' '}
+      <Anchor component={Link} to={addAccountPath('/entrar', pathname + search)} inherit>
+        {t('accountsHere.useOther')}
+      </Anchor>
     </Text>
   );
 }

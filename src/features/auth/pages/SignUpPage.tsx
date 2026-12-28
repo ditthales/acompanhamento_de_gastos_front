@@ -8,6 +8,8 @@ import { AuthFrame, AuthLink } from '../components/AuthFrame';
 import { SignUpForm } from '../components/SignUpForm';
 import { useRegistrationMode } from '../hooks/useRegistrationMode';
 import { inviteSchema, readInvite, type InviteValues } from '../schemas';
+import { useSession } from '../session';
+import { addAccountPath, firstName } from '../switch-account';
 
 /**
  * `/cadastro` (FE-010, FE-111): o modo do cadastro (BE-145) decide o que aparece. O link do convite
@@ -15,6 +17,7 @@ import { inviteSchema, readInvite, type InviteValues } from '../schemas';
  */
 export function SignUpPage() {
   const registration = useRegistrationMode();
+  const { user } = useSession();
   const [code, setCode] = useHashSecret('convite');
   // Depois de uma recusa, o formulário fica: a releitura do modo não pode levar embora o que foi digitado.
   const [refused, setRefused] = useState(false);
@@ -47,6 +50,7 @@ export function SignUpPage() {
     <AuthFrame title={t('auth.signUpTitle')} subtitle={t('auth.signUp.subtitle')}>
       <SignUpForm
         inviteCode={code}
+        signInTo={user ? addAccountPath() : undefined}
         onRefused={() => {
           setRefused(true);
           void registration.refetch();
@@ -58,7 +62,17 @@ export function SignUpPage() {
 }
 
 function SignInLink() {
-  return <AuthLink to="/entrar">{t('auth.signUp.hasAccount')}</AuthLink>;
+  const { user } = useSession();
+  return (
+    <>
+      <AuthLink to={user ? addAccountPath() : '/entrar'}>{t('auth.signUp.hasAccount')}</AuthLink>
+      {user && (
+        <AuthLink to="/">
+          {t('accountsHere.backTo', { name: firstName(user.display_name) })}
+        </AuthLink>
+      )}
+    </>
+  );
 }
 
 function InviteForm({ onCode }: { onCode: (code: string) => void }) {

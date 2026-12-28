@@ -794,6 +794,11 @@ Alias `@/` aponta para `src/`.
   e `writePreference` são da conta aberta; só o que está em `DEVICE_KEYS` (`src/lib/storage.ts`) é do
   aparelho. **Preferência nova é da pessoa** até entrar nessa lista. As mensagens entre abas levam o id:
   sair de uma conta não mexe na aba que está em outra.
+  **Trocar de conta** (FE-173): menu da inicial (`UserMenu`), com a lista de `useDeviceAccounts()`. A troca passa por
+  `/trocar-conta/:userId?next=` (`SwitchAccountPage`), fora do `Layout` e dos guardas; use `useOpenAccount()`, que
+  pergunta antes de perder um formulário. `/entrar` começa por "Continuar como" quando há contas logadas, e
+  `/entrar?adicionar=1` (`addAccountPath()`) abre com uma conta aberta, sem encerrá-la. `next` só passa de uma conta
+  para outra se servir a qualquer uma (`portableNext`): convite e pedido de agente.
   **Sair sem conexão** (`pending-logout.ts`, FE-102): se o `logout` falha por rede, `429` ou `5xx`
   (ou não responde em 5 s), fica a marca `gastos:pending-logout`, uma por conta e só com o id. Com ela o app
   não renova a sessão dessa conta ao abrir: tenta sair primeiro, e de novo no evento `online` e antes de um

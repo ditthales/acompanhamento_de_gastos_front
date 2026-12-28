@@ -68,7 +68,7 @@ describe('Autorizar um agente (FE-123)', () => {
     expect(main).toHaveTextContent('Não altera nada.');
     expect(main).toHaveTextContent('ficar 30 dias sem uso');
     expect(main).toHaveTextContent('um programa neste aparelho');
-    expect(main).toHaveTextContent('Você entrou como ana@exemplo.com.');
+    expect(main).toHaveTextContent('Você entrou como ana@exemplo.com. Usar outra conta');
     // Sem o menu do app, e nenhuma das respostas vem focada.
     expect(screen.queryByRole('navigation')).not.toBeInTheDocument();
     expect(await approve()).not.toHaveFocus();
@@ -108,6 +108,26 @@ describe('Autorizar um agente (FE-123)', () => {
     await screen.findByRole('heading', { name: 'Autorizado' });
     expect(bodies).toHaveLength(1);
     expect(leaveApp).toHaveBeenCalledOnce();
+  });
+
+  it('"Usar outra conta" oferece as que já estão no aparelho e volta para o pedido', async () => {
+    seedOAuthRequest(db);
+    const bia = db.users.find((u) => u.display_name === 'Bia')!;
+    db.auth.others = [bia.id];
+    const { user } = renderAuthorize();
+    await user.click(await screen.findByRole('link', { name: 'Usar outra conta' }, SLOW));
+    const list = await screen.findByRole('list', { name: 'Continuar como' });
+    expect(screen.getByRole('link', { name: 'Voltar para Ana' })).toHaveAttribute(
+      'href',
+      `/autorizar?request=${REQUEST}`,
+    );
+    await user.click(within(list).getByRole('link', { name: /Bia/ }));
+    await waitFor(() =>
+      expect(window.location.pathname + window.location.search).toBe(
+        `/autorizar?request=${REQUEST}`,
+      ),
+    );
+    expect(await screen.findByText(/Você entrou como bia@exemplo.com/)).toBeVisible();
   });
 
   it('sem login, passa pela entrada e volta para o pedido', async () => {

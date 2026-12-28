@@ -106,8 +106,10 @@ export type ResetFormValues = z.infer<typeof resetFormSchema>;
 /** Aviso que outra tela manda para `/entrar` pelo estado da navegação. */
 export interface SignInNotice {
   notice?: 'password-reset';
-  /** E-mail já preenchido: o do convite (FE-142). */
+  /** E-mail já preenchido: o do convite (FE-142) ou o da conta que precisa entrar de novo (FE-173). */
   email?: string;
+  /** A sessão desta pessoa acabou (FE-173). Vazio: não se sabe o nome. */
+  again?: string;
 }
 
 /** `PATCH /v1/me` (BE-016). Tudo opcional; as duas senhas vêm juntas. E-mail não muda por aqui. */
@@ -131,7 +133,7 @@ export const deleteMeSchema = z.object({
 });
 export type DeleteMeBody = z.infer<typeof deleteMeSchema>;
 
-/** `POST /v1/auth/logout` (BE-014): corpo opcional. */
+/** `POST /v1/auth/refresh` (BE-013) e `POST /v1/auth/logout` (BE-014): corpos opcionais. */
 export const refreshSchema = z.strictObject({ user_id: z.uuid().optional() });
 export const logoutSchema = z.strictObject({
   user_id: z.uuid().optional(),

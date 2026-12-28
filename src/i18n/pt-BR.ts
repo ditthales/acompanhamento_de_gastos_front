@@ -26,8 +26,39 @@ export const ptBR = {
   /** Menu do usuário no cabeçalho (FE-012). */
   userMenu: {
     label: 'Conta de {name}',
+    labelSwitch: 'Conta de {name}. Trocar de conta',
     settings: 'Configurações',
     signOut: 'Sair',
+    signOutOf: 'Sair de {name}',
+  },
+  /** Mais de uma conta neste aparelho (FE-173). */
+  accountsHere: {
+    title: 'Contas neste aparelho',
+    add: 'Adicionar outra conta',
+    limit: 'São {count} contas, o máximo neste aparelho. Saia de uma para entrar com outra.',
+    failed: 'A conta de {name} não abriu. {reason}',
+    signOutAll: {
+      action: 'Sair de todas as contas',
+      title: 'Sair de todas as contas?',
+      message:
+        'As {count} contas saem deste aparelho. Para voltar, é preciso entrar de novo em cada uma.',
+      confirm: 'Sair de todas',
+    },
+    unsaved: {
+      title: 'Trocar de conta sem salvar?',
+      message: 'O que você preencheu nesta tela ainda não foi salvo e se perde na troca.',
+      confirm: 'Trocar sem salvar',
+      cancel: 'Continuar aqui',
+    },
+    /** Em `/entrar`. */
+    continueAs: 'Continuar como',
+    orOther: 'ou entre com outra conta',
+    addTitle: 'Adicionar conta',
+    addSubtitle: 'A conta de {name} continua aberta neste aparelho.',
+    useOther: 'Usar outra conta',
+    backTo: 'Voltar para {name}',
+    again: 'Entre de novo como {name}. A sessão dessa conta acabou.',
+    againUnnamed: 'Entre de novo. A sessão dessa conta acabou.',
   },
   /** Mais de um espaço (FE-140). */
   workspaces: {
@@ -287,8 +318,10 @@ export const ptBR = {
     donePerson: 'Pronto. Aqui está a sua parte.',
     mismatch: {
       title: 'Este convite é para outro e-mail',
-      body: 'Você entrou como {current}, e o convite é para {email}. Para aceitar, saia e entre com esse e-mail.',
-      signOut: 'Sair desta conta',
+      body: 'Você entrou como {current}, e o convite é para {email}. Para aceitar, abra a conta desse e-mail. A sua continua logada neste aparelho.',
+      switch: 'Abrir a conta de {name}',
+      signIn: 'Entrar com esse e-mail',
+      signUp: 'Criar conta com esse e-mail',
     },
     invalid: {
       title: 'Este convite não vale mais',
@@ -3303,6 +3336,7 @@ export const ptBR = {
   /** Mensagens dos erros da API (FE-002). `errorMessage()` procura o `issue`, depois o `code`. */
   apiErrors: {
     codes: {
+      TOO_MANY_ACCOUNTS: 'Este aparelho já tem 5 contas. Saia de uma para entrar com outra.',
       INVALID_TOKEN: 'Este link não vale mais. Peça outro.',
       WORKSPACE_NOT_FOUND: 'Você não tem mais acesso a este espaço.',
       WORKSPACE_ARCHIVED: 'Este espaço está arquivado. Restaure para mudar algo nele.',
@@ -3373,8 +3407,6 @@ export const ptBR = {
       DUPLICATE_CODE: 'Já existe um item com esse código.',
       REFERENCE_MONTH_TAKEN: 'Já existe um ciclo para esse mês.',
       EMAIL_TAKEN: 'Este e-mail já tem conta.',
-      TOO_MANY_ACCOUNTS:
-        'Este aparelho já está com 5 contas, o máximo. Saia de uma delas para entrar com outra.',
     },
     supportCode: 'Código: {requestId}',
   },

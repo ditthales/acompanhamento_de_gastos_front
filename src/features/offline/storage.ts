@@ -106,6 +106,23 @@ export async function clearSaved(userId?: string): Promise<void> {
   await attempt((db) => clear(db));
 }
 
+/** As contas que dá para abrir sem conexão (FE-173), pelo nome. O e-mail não fica guardado. */
+export async function savedAccounts(): Promise<Pick<SessionUser, SavedAccountField>[]> {
+  if (!isSavingEnabled()) return [];
+  const all = (await attempt((db) => keys<string>(db))) ?? [];
+  const ids = all.filter((key) => key === sessionKey(ownerOf(key))).map(ownerOf);
+  const sessions = await Promise.all(ids.map(readSession));
+  return sessions
+    .filter((session) => session !== undefined)
+    .map(({ user: { id, display_name, email, is_demo } }) => ({
+      id,
+      display_name,
+      email,
+      is_demo,
+    }));
+}
+type SavedAccountField = 'id' | 'display_name' | 'email' | 'is_demo';
+
 /** Há algo guardado de outra conta que não esta? */
 export async function hasSavedOfOthers(userId: string): Promise<boolean> {
   const all = (await attempt((db) => keys<string>(db))) ?? [];

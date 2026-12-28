@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { axe } from 'vitest-axe';
 import { App } from '@/app/App';
 import { createSessionStore, type SessionStore } from '@/features/auth/session-store';
-import { db, type DbInvitation } from '@/test/db';
+import { accountsOnDevice, db, type DbInvitation } from '@/test/db';
 import { mockId } from '@/test/factories';
 import { apiUrl } from '@/test/handlers';
 import { SEED, SEED_WS, SHARED_WS } from '@/test/seed';
@@ -173,19 +173,52 @@ describe('/convite (FE-142)', () => {
     expect(accepts.calls).toBe(1);
   });
 
-  it('logado com outro e-mail: explica, sai e segue com o convite', async () => {
+  it('logado com outro e-mail: cria a conta do convite, e a aberta continua logada', async () => {
     signIn(SEED.user);
     invite('caio@exemplo.com');
     const accepts = countAccepts();
-    const { user } = renderAt(LINK);
+    const { user, store } = renderAt(LINK);
 
     expect(await heading('Este convite é para outro e-mail')).toBeVisible();
     expect(screen.getByText(/Você entrou como ana@exemplo.com/)).toBeVisible();
-    await user.click(await button('Sair desta conta'));
+    await user.click(await button('Criar conta com esse e-mail'));
 
     expect(await heading('Crie sua conta para aceitar')).toBeVisible();
     expect(accepts.calls).toBe(0);
     await waitFor(() => expect(stored()).toContain(TOKEN));
+
+    await fillSignUp(user);
+    await user.click(await button('Criar conta'));
+    await waitFor(() => expect(store.getState().workspaceId).toBe(SEED_WS));
+    expect(store.getState().user?.email).toBe('caio@exemplo.com');
+    expect(accountsOnDevice()).toContain(SEED.user);
+  });
+
+  it('logado com outro e-mail, e o do convite já tem conta: entra com ela e aceita', async () => {
+    signIn(SEED.user);
+    invite('caio@exemplo.com');
+    const caio = account('caio@exemplo.com');
+    const { user, store } = renderAt(LINK);
+    await user.click(await screen.findByRole('link', { name: 'Entrar com esse e-mail' }));
+
+    expect(await heading('Usar outra conta')).toBeVisible();
+    expect(screen.getByLabelText(/^E-mail/)).toHaveValue('caio@exemplo.com');
+    await user.type(screen.getByLabelText(/^Senha/), PASSWORD);
+    await user.click(await button('Entrar'));
+    await waitFor(() => expect(store.getState().workspaceId).toBe(SEED_WS));
+    expect(store.getState().user?.id).toBe(caio);
+    expect(accountsOnDevice()).toEqual([caio, SEED.user]);
+  });
+
+  it('a conta do convite já está neste aparelho: troca para ela e aceita', async () => {
+    const caio = account('caio@exemplo.com');
+    signIn(SEED.user);
+    db.auth.others = [caio];
+    invite('caio@exemplo.com');
+    const { user, store } = renderAt(LINK);
+    await user.click(await screen.findByRole('link', { name: 'Abrir a conta de Caio' }));
+    await waitFor(() => expect(store.getState().user?.id).toBe(caio));
+    await waitFor(() => expect(store.getState().workspaceId).toBe(SEED_WS));
   });
 
   it('acesso só ao que deve: vai para "O que devo", sem virar membro', async () => {

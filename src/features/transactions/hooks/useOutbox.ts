@@ -2,6 +2,9 @@ import { useMemo, useSyncExternalStore } from 'react';
 import { useSession } from '@/features/auth/session';
 import { getItems, subscribe, type OutboxItem } from '../lib/outbox';
 
+/** A fila de todas as contas deste aparelho. Só para avisar quem sai de todas (FE-173). */
+export const useAllOutbox = () => useSyncExternalStore(subscribe, getItems);
+
 /** Tudo o que a pessoa ainda não conseguiu enviar, de todos os espaços dela. */
 export function useMyOutbox(): OutboxItem[] {
   const userId = useSession().user?.id;

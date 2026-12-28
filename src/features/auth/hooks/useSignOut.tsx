@@ -1,8 +1,8 @@
 import { Alert, Button, Group, Modal, Stack, Text } from '@mantine/core';
 import { useState, type ReactNode } from 'react';
 import { useSendNow } from '@/features/transactions/components/OutboxSync';
-import { useMyOutbox } from '@/features/transactions/hooks/useOutbox';
-import { discardAllOf } from '@/features/transactions/lib/outbox';
+import { useAllOutbox } from '@/features/transactions/hooks/useOutbox';
+import { discardAllOf, type OutboxItem } from '@/features/transactions/lib/outbox';
 import { t } from '@/i18n/pt-BR';
 import { useSession } from '../session';
 import type { LogoutOptions } from '../session-store';
@@ -16,19 +16,25 @@ export function useSignOut(): {
   dialog: ReactNode;
 } {
   const session = useSession();
-  const waiting = useMyOutbox().length;
+  const outbox = useAllOutbox();
   const sendNow = useSendNow();
   const [asking, setAsking] = useState<LogoutOptions | null>(null);
   const [busy, setBusy] = useState<'sending' | 'leaving' | null>(null);
   const [failed, setFailed] = useState(false);
 
+  const isMine = (item: OutboxItem) => item.user_id === session.user?.id;
+  /** Sair de todas as contas (FE-173) leva a fila de todas. */
+  const waitingFor = ({ allAccounts }: LogoutOptions) =>
+    allAccounts ? outbox : outbox.filter(isMine);
+
   const leave = async (options: LogoutOptions) => {
     setBusy('leaving');
-    if (session.user) await discardAllOf(session.user.id);
+    const owners = new Set(waitingFor(options).map((item) => item.user_id));
+    for (const owner of owners) await discardAllOf(owner);
     await session.logout(options);
   };
   const signOut = async (options: LogoutOptions = {}) => {
-    if (waiting === 0) return session.logout(options);
+    if (waitingFor(options).length === 0) return session.logout(options);
     setFailed(false);
     setAsking(options);
   };
@@ -40,6 +46,9 @@ export function useSignOut(): {
     setFailed(true);
   };
 
+  const waiting = waitingFor(asking ?? {}).length;
+  // Daqui só dá para enviar os da conta aberta.
+  const canSend = waitingFor(asking ?? {}).every(isMine);
   const dialog = (
     <Modal
       opened={asking !== null}
@@ -77,13 +86,15 @@ export function useSignOut(): {
           >
             {t('outbox.signOut.leave')}
           </Button>
-          <Button
-            loading={busy === 'sending'}
-            disabled={busy === 'leaving'}
-            onClick={() => void send()}
-          >
-            {t('outbox.sendNow')}
-          </Button>
+          {canSend && (
+            <Button
+              loading={busy === 'sending'}
+              disabled={busy === 'leaving'}
+              onClick={() => void send()}
+            >
+              {t('outbox.sendNow')}
+            </Button>
+          )}
         </Group>
       </Stack>
     </Modal>

@@ -17,3 +17,12 @@ export function safeNext(next: string | null | undefined): string | null {
 export function signInPath(next: string): string {
   return next === '/' ? '/entrar' : `/entrar?next=${encodeURIComponent(next)}`;
 }
+
+/**
+ * O `next` que serve a qualquer conta: aceitar um convite ou responder a um agente. O resto é de quem estava
+ * na tela, e outra conta começa do início (FE-173).
+ */
+export function portableNext(next: string | null | undefined): string {
+  const safe = safeNext(next);
+  return safe && /^\/(convite|autorizar)([/?#]|$)/.test(safe) ? safe : '/';
+}

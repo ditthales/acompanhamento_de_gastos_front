@@ -9,7 +9,7 @@ const KEY = 'historico-do-app';
 
 /** Daqui para trás é outra sessão, outra conta ou outro espaço: não se volta para lá. */
 const FRESH_START =
-  /^\/(entrar|cadastro|esqueci-a-senha|redefinir-senha|confirmar-email|convite|conta-excluida|bem-vindo|autorizar|trocar-espaco)(\/|$)/;
+  /^\/(entrar|cadastro|esqueci-a-senha|redefinir-senha|confirmar-email|convite|conta-excluida|bem-vindo|autorizar|trocar-espaco|trocar-conta)(\/|$)/;
 
 type Trail = (string | null)[];
 
@@ -36,6 +36,16 @@ function record(href: string) {
     sessionStorage.setItem(KEY, JSON.stringify(trail));
   } catch {
     // Sem espaço ou bloqueado: "voltar" leva à tela mãe.
+  }
+}
+
+/** A conta desta aba saiu ou deu lugar a outra (FE-173): "voltar" não leva às telas dela. */
+export function forgetTrail(): void {
+  try {
+    const trail = read().map((href, i) => (i < currentIndex() ? null : href));
+    sessionStorage.setItem(KEY, JSON.stringify(trail));
+  } catch {
+    // Bloqueado: também não há de onde voltar.
   }
 }
 
