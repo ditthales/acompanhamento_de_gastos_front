@@ -2,6 +2,7 @@ import { http, HttpResponse, type RequestHandler } from 'msw';
 import {
   createPrepaidCardSchema,
   createPrepaidMovementSchema,
+  putPrepaidShareSchema,
   putPrepaidBalanceSchema,
   updatePrepaidCardSchema,
   updatePrepaidMovementSchema,
@@ -9,6 +10,7 @@ import {
 import type {
   PrepaidCard,
   PrepaidCardList,
+  PrepaidCardShare,
   PrepaidMovementList,
   PrepaidMovementResult,
 } from '@/features/prepaid/types';
@@ -93,6 +95,21 @@ const nameTaken = (ws: string, name: string, except?: string) =>
 
 const duplicateName = () =>
   errorResponse(409, 'DUPLICATE_NAME', [{ field: 'name', issue: 'duplicate' }]);
+
+/** As pessoas ligadas a uma conta, por nome, com o que cada uma vê do cartão (BE-205). */
+const sharesOf = (ws: string, cardId: string): PrepaidCardShare[] =>
+  db.people
+    .filter((p) => p.workspace_id === ws && db.personLinks.some((l) => l.person_id === p.id))
+    .sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'))
+    .map(({ id, name }) => {
+      const share = db.prepaidShares.find((s) => s.card_id === cardId && s.person_id === id);
+      return {
+        person_id: id,
+        name,
+        shared: share !== undefined,
+        show_movements: share?.show_movements ?? false,
+      };
+    });
 
 const futureDate = () => businessRule('future_date', { field: 'occurred_on' });
 
@@ -305,5 +322,41 @@ export const prepaidHandlers: RequestHandler[] = [
     if (found instanceof Response) return found;
     db.prepaidMovements = db.prepaidMovements.filter((m) => m !== found.row);
     return HttpResponse.json(prepaidView(found.card, todayIn(auth.user.timezone)));
+  }),
+
+  http.get(wsUrl('/prepaid-cards/:id/shares'), ({ request, params }) => {
+    const auth = access(request, params.ws, 'owner');
+    if ('error' in auth) return auth.error;
+    const card = cardsOf(auth.ws).find((c) => c.id === params.id);
+    return card ? HttpResponse.json({ items: sharesOf(auth.ws, card.id) }) : notFound();
+  }),
+
+  http.put(wsUrl('/prepaid-cards/:id/shares/:personId'), async ({ request, params }) => {
+    const auth = access(request, params.ws, 'owner');
+    if ('error' in auth) return auth.error;
+    const parsed = await parseBody(request, putPrepaidShareSchema);
+    if ('error' in parsed) return parsed.error;
+    const card = activeCard(auth.ws, params.id);
+    if (card instanceof Response) return card;
+    const person = db.people.find((p) => p.workspace_id === auth.ws && p.id === params.personId);
+    if (!person) return notFound();
+    if (!db.personLinks.some((l) => l.person_id === person.id)) {
+      return businessRule('person_not_linked', { field: 'personId' });
+    }
+    db.prepaidShares = [
+      ...db.prepaidShares.filter((s) => s.card_id !== card.id || s.person_id !== person.id),
+      { card_id: card.id, person_id: person.id, ...parsed.data },
+    ];
+    return HttpResponse.json(sharesOf(auth.ws, card.id).find((s) => s.person_id === person.id));
+  }),
+
+  http.delete(wsUrl('/prepaid-cards/:id/shares/:personId'), ({ request, params }) => {
+    const auth = access(request, params.ws, 'owner');
+    if ('error' in auth) return auth.error;
+    if (!cardsOf(auth.ws).some((c) => c.id === params.id)) return notFound();
+    db.prepaidShares = db.prepaidShares.filter(
+      (s) => s.card_id !== params.id || s.person_id !== params.personId,
+    );
+    return noContent();
   }),
 ];

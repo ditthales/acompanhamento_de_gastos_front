@@ -123,3 +123,7 @@ export const prepaidMovementFormSchema = (today: string) =>
     description: z.string().trim().max(200, t('validation.description200')),
   });
 export type PrepaidMovementFormValues = z.infer<ReturnType<typeof prepaidMovementFormSchema>>;
+
+/** Corpo de `PUT {ws}/prepaid-cards/{id}/shares/{personId}` (BE-205). */
+export const putPrepaidShareSchema = z.strictObject({ show_movements: z.boolean() });
+export type PutPrepaidShareBody = z.infer<typeof putPrepaidShareSchema>;

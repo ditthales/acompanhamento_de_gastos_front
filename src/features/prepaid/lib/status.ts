@@ -53,3 +53,17 @@ export function prepaidStatus(
     text: t('prepaid.status.checked', { date: dayMonth(card.last_checked_on) }),
   };
 }
+
+/**
+ * A mesma linha para quem só vê o cartão em "O que devo" (FE-167): sem o valor da recarga, que é do dono, e
+ * sem pedir que confira, porque ela não tem como.
+ */
+export function sharedPrepaidStatus(
+  card: Pick<PrepaidCard, 'balance_cents' | 'overdue_topup_on' | 'next_topup_on' | 'per_day_cents'>,
+): string | null {
+  if (card.overdue_topup_on) {
+    return t('prepaid.status.overdueShared', { date: dayMonth(card.overdue_topup_on) });
+  }
+  if (card.balance_cents < 0) return t('prepaid.status.negativeShared');
+  return prepaidStatus({ ...card, topup_cents: null, last_checked_on: null })?.text ?? null;
+}

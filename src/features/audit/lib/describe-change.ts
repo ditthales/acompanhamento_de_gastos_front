@@ -407,14 +407,11 @@ const WORDING: Record<
       headline: kind === 'Adjustment' ? (cents ? formatMoney(cents) : null) : money(cents),
     };
   },
-  prepaid_card_shares: ({ action }) => ({
-    phrase:
-      action === 'INSERT'
-        ? 'prepaidShared'
-        : action === 'DELETE'
-          ? 'prepaidUnshared'
-          : 'prepaidShareEdited',
-  }),
+  prepaid_card_shares({ action }, row) {
+    if (action === 'INSERT') return { phrase: 'prepaidShared' };
+    if (action === 'DELETE') return { phrase: 'prepaidUnshared' };
+    return { phrase: row.show_movements ? 'prepaidMovementsShown' : 'prepaidMovementsHidden' };
+  },
   // Quem entra aceitou o próprio convite; quem sai, saiu ou foi tirado pelo dono (BE-181).
   workspace_members({ action, item }, _row, actorId) {
     if (action === 'INSERT') return { phrase: 'memberJoined', said: ['name'] };

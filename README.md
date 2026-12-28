@@ -414,6 +414,12 @@ Alias `@/` aponta para `src/`.
   (`usePrepaidMovement`); só os lançamentos são buscados de novo. Reenviar o mesmo `id` depois de uma
   resposta perdida corrige o que já foi gravado, sem duplicar. Apagar um ajuste pede confirmação, porque a
   API só cria ajuste com a data de hoje. Arquivado, `viewer` e sem conexão: só leitura.
+- **Quem vê um pré-pago** (FE-167, D-049 do backend): na página do cartão, só o dono do espaço liga e desliga
+  o acesso de cada pessoa ligada a uma conta (`CardSharing`, `useChangeShare`): o saldo e, à parte, os
+  lançamentos. A chave muda na hora e volta se a API recusar. `keys.prepaidShares` fica fora do aparelho,
+  como a dos membros. Do outro lado, `SharedPrepaidCards` mostra os cartões em "O que devo", também no app
+  reduzido, entre o total e os ciclos e fora da dívida: sem ações, sem o valor da recarga
+  (`sharedPrepaidStatus`). Sem cartão nenhum, o bloco não existe; um `404` conta como nenhum.
 - **Pessoas** (`/pessoas`, FE-022): a lista lê `GET {ws}/people?include_archived=true`
   (`keys.peopleAll`, abaixo de `keys.people`), "Você" primeiro e sem "Arquivar". O saldo total
   de cada pessoa vem pronto em `balance_cents` (positivo "Te deve", negativo "Você deve", zero

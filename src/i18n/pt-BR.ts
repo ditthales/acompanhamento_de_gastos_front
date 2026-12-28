@@ -240,6 +240,12 @@ export const ptBR = {
       owes_me: '{owner} te deve',
       settled: 'Tudo em dia',
     },
+    /** Pré-pagos que a dona da conta mostra (FE-167). */
+    prepaid: {
+      title: 'Cartões compartilhados com você',
+      description: 'Só para acompanhar. Não faz parte do que você deve.',
+      loadError: 'Não foi possível carregar os cartões compartilhados com você.',
+    },
     emptyCycles: {
       title: 'Nada dividido ainda',
       body: 'Quando {owner} lançar algo com a sua parte, aparece aqui.',
@@ -628,9 +634,10 @@ export const ptBR = {
       prepaidAdjustment: 'conferiu o saldo do pré-pago {name}',
       prepaidAdjustmentEdited: 'mudou um ajuste de saldo do pré-pago {name}',
       prepaidAdjustmentDeleted: 'excluiu um ajuste de saldo do pré-pago {name}',
-      prepaidShared: 'deixou {person} ver o pré-pago {name}',
-      prepaidUnshared: 'tirou de {person} o acesso ao pré-pago {name}',
-      prepaidShareEdited: 'mudou o que {person} vê do pré-pago {name}',
+      prepaidShared: 'passou a mostrar o pré-pago {name} para {person}',
+      prepaidUnshared: 'deixou de mostrar o pré-pago {name} para {person}',
+      prepaidMovementsShown: 'passou a mostrar os lançamentos do pré-pago {name} para {person}',
+      prepaidMovementsHidden: 'deixou de mostrar os lançamentos do pré-pago {name} para {person}',
       memberJoined: 'entrou no espaço',
       memberRoleEdited: 'mudou o acesso de {name}',
       memberLeft: 'saiu do espaço',
@@ -2037,6 +2044,9 @@ export const ptBR = {
     status: {
       overdue: 'Recarga de {amount} prevista para {date}',
       negative: 'Confira o saldo: pode faltar uma recarga',
+      /** Para quem só vê o cartão, em "O que devo" (FE-167). */
+      overdueShared: 'Recarga prevista para {date}',
+      negativeShared: 'Saldo negativo',
       perDay: '{amount} por dia até {date}',
       next: 'Próxima recarga em {date}',
       checked: 'Conferido em {date}',
@@ -2069,6 +2079,23 @@ export const ptBR = {
       topupOn: '{amount}, todo dia {day}',
       noTopup: 'Não cadastrada',
       overdueHint: 'Se já caiu, registre a recarga ou confira o saldo com o que o cartão mostra.',
+    },
+    /** "Quem vê", na página do cartão, só para o dono (FE-167). */
+    sharing: {
+      title: 'Quem vê',
+      nobody: 'Só quem é membro deste espaço vê este cartão.',
+      balance: 'Ver o saldo',
+      balanceFor: 'Ver o saldo de {card}: {name}',
+      movements: 'Mostrar os lançamentos',
+      movementsFor: 'Mostrar os lançamentos de {card}: {name}',
+      movementsHint: 'Ela vê onde e quanto você gastou.',
+      inviteHint: 'Para mostrar a outra pessoa,',
+      invite: 'convide-a primeiro',
+      loadError: 'Não foi possível carregar quem vê o cartão.',
+      shown: '{name} agora vê o saldo de {card}.',
+      hidden: '{name} não vê mais {card}.',
+      movementsShown: '{name} agora vê os lançamentos de {card}.',
+      movementsHidden: '{name} não vê mais os lançamentos de {card}.',
     },
     kinds: {
       opening: 'Saldo inicial',
