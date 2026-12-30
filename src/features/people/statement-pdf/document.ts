@@ -116,8 +116,8 @@ function toCycle(
   const words = {
     received: paid,
     paid,
-    myShare: (total: string, date: string) =>
-      t('people.statement.pdf.shareOfOther', { total, name: person, date }),
+    myShare: (total: string) => t('people.statement.pdf.shareOfOther', { total, name: person }),
+    paidInFull: t('people.statement.ledger.paidInFull', { name: person }),
   };
   const side = (payer: string, payee: string, items: LedgerItem[]) =>
     toSection(

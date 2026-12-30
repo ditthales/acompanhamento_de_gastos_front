@@ -5369,6 +5369,10 @@
                       "type": "null"
                     }
                   ]
+                },
+                "is_recurring": {
+                  "type": "boolean",
+                  "description": "Se veio de um recorrente. `false` em pagamento e em saldo que veio ou passou."
                 }
               },
               "required": [
@@ -5378,7 +5382,8 @@
                 "amount_cents",
                 "is_paid",
                 "installment_number",
-                "installments_count"
+                "installments_count",
+                "is_recurring"
               ],
               "additionalProperties": false
             }
@@ -5420,7 +5425,8 @@
                 "amount_cents": 110000,
                 "is_paid": false,
                 "installment_number": 3,
-                "installments_count": 12
+                "installments_count": 12,
+                "is_recurring": false
               }
             ]
           }
@@ -9980,6 +9986,10 @@
                         }
                       ],
                       "description": "Total de parcelas do plano, para mostrar `3 de 12`."
+                    },
+                    "is_recurring": {
+                      "type": "boolean",
+                      "description": "Se o lançamento veio de um recorrente."
                     }
                   },
                   "required": [
@@ -9989,7 +9999,8 @@
                     "amount_cents",
                     "share_cents",
                     "installment_number",
-                    "installments_count"
+                    "installments_count",
+                    "is_recurring"
                   ]
                 },
                 "description": "As partes dela nos lançamentos (não excluídos) do ciclo que eu paguei, por data."
@@ -10093,6 +10104,10 @@
                         }
                       ],
                       "description": "Total de parcelas do plano, para mostrar `4 de 10`."
+                    },
+                    "is_recurring": {
+                      "type": "boolean",
+                      "description": "Se o lançamento veio de um recorrente."
                     }
                   },
                   "required": [
@@ -10103,7 +10118,8 @@
                     "amount_cents",
                     "is_settled",
                     "installment_number",
-                    "installments_count"
+                    "installments_count",
+                    "is_recurring"
                   ]
                 },
                 "description": "Receitas do ciclo que ela me paga (`counterparty_person_id`), por data. Com `shares`, somam `owed_cents`."
@@ -10161,6 +10177,10 @@
                         }
                       ],
                       "description": "Total de parcelas do plano, para mostrar `4 de 10`."
+                    },
+                    "is_recurring": {
+                      "type": "boolean",
+                      "description": "Se o lançamento veio de um recorrente."
                     }
                   },
                   "required": [
@@ -10171,7 +10191,8 @@
                     "amount_cents",
                     "is_settled",
                     "installment_number",
-                    "installments_count"
+                    "installments_count",
+                    "is_recurring"
                   ]
                 },
                 "description": "Despesas fora do cartão que eu pago a ela, por data, pelo valor inteiro."
@@ -10281,7 +10302,8 @@
                   "amount_cents": 24000,
                   "share_cents": 9600,
                   "installment_number": null,
-                  "installments_count": null
+                  "installments_count": null,
+                  "is_recurring": false
                 }
               ],
               "settlements": [],
@@ -17045,6 +17067,10 @@
                       "type": "null"
                     }
                   ]
+                },
+                "is_recurring": {
+                  "type": "boolean",
+                  "description": "Se veio de um recorrente. `false` em pagamento e em saldo que veio ou passou."
                 }
               },
               "required": [
@@ -17054,7 +17080,8 @@
                 "amount_cents",
                 "is_paid",
                 "installment_number",
-                "installments_count"
+                "installments_count",
+                "is_recurring"
               ],
               "additionalProperties": false
             }
@@ -17096,7 +17123,8 @@
                 "amount_cents": 110000,
                 "is_paid": false,
                 "installment_number": 3,
-                "installments_count": 12
+                "installments_count": 12,
+                "is_recurring": false
               }
             ]
           }
@@ -21723,6 +21751,10 @@
                         }
                       ],
                       "description": "Total de parcelas do plano, para mostrar `3 de 12`."
+                    },
+                    "is_recurring": {
+                      "type": "boolean",
+                      "description": "Se o lançamento veio de um recorrente."
                     }
                   },
                   "required": [
@@ -21732,7 +21764,8 @@
                     "amount_cents",
                     "share_cents",
                     "installment_number",
-                    "installments_count"
+                    "installments_count",
+                    "is_recurring"
                   ],
                   "additionalProperties": false
                 },
@@ -21838,6 +21871,10 @@
                         }
                       ],
                       "description": "Total de parcelas do plano, para mostrar `4 de 10`."
+                    },
+                    "is_recurring": {
+                      "type": "boolean",
+                      "description": "Se o lançamento veio de um recorrente."
                     }
                   },
                   "required": [
@@ -21848,7 +21885,8 @@
                     "amount_cents",
                     "is_settled",
                     "installment_number",
-                    "installments_count"
+                    "installments_count",
+                    "is_recurring"
                   ],
                   "additionalProperties": false
                 },
@@ -21907,6 +21945,10 @@
                         }
                       ],
                       "description": "Total de parcelas do plano, para mostrar `4 de 10`."
+                    },
+                    "is_recurring": {
+                      "type": "boolean",
+                      "description": "Se o lançamento veio de um recorrente."
                     }
                   },
                   "required": [
@@ -21917,7 +21959,8 @@
                     "amount_cents",
                     "is_settled",
                     "installment_number",
-                    "installments_count"
+                    "installments_count",
+                    "is_recurring"
                   ],
                   "additionalProperties": false
                 },
@@ -22032,7 +22075,8 @@
                   "amount_cents": 24000,
                   "share_cents": 9600,
                   "installment_number": null,
-                  "installments_count": null
+                  "installments_count": null,
+                  "is_recurring": false
                 }
               ],
               "settlements": [],

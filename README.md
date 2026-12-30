@@ -216,6 +216,10 @@ Alias `@/` aponta para `src/`.
   previsão até o ciclo fechar. O total no topo continua sendo a dívida inteira: o combinado adia, não perdoa.
   No ciclo fechado vale o saldo real, porque lá nada fica para depois, e o combinado antigo esconderia um resto
   que não foi transferido. O painel não muda.
+- **D-053 · O extrato não mostra vencimento, e prestações e recorrentes vêm primeiro (FE-175).** Vale para o extrato, o
+  PDF e "O que devo". O que se repete todo mês fica junto no topo, e o resto, por data. Prestação e recorrente não
+  mostram data nenhuma: a deles é o vencimento ou o início do ciclo, posta pelo sistema. Parte igual ao valor inteiro
+  não diz "Parte de". A data de um acerto continua, porque é quando o pagamento aconteceu.
 - **De quem são os números (FE-143).** "Eu" é uma pessoa só por espaço, quem o criou. Os outros membros veem
   um aviso, uma vez, dizendo de quem são "você" e "minha parte" (`PointOfViewNote`).
 - **Componentes base** (`src/components/`, FE-006), um arquivo por componente:

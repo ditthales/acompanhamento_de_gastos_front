@@ -41,13 +41,19 @@ const header = ({ person, workspace }: Linked) => ({
 function itemsOf({ person, workspace }: Linked, cycleId: string): DebtItem[] {
   const ws = workspace.id;
   const label = (id: string) => db.cycles.find((c) => c.id === id)?.label ?? '';
-  const none = { is_paid: false, installment_number: null, installments_count: null };
+  const none = {
+    is_paid: false,
+    installment_number: null,
+    installments_count: null,
+    is_recurring: false,
+  };
   const of = (t: Transaction) => ({
     occurred_on: t.occurred_on,
     description: t.description,
     is_paid: false,
     installment_number: t.installment_number,
     installments_count: t.installments_count,
+    is_recurring: t.recurring_template_id !== null,
   });
   const inCycle = inWorkspace(db.transactions, ws).filter((t) => t.cycle_id === cycleId);
   const carryovers = db.carryovers.filter(

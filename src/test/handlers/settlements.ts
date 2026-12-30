@@ -120,6 +120,7 @@ export const settlementHandlers: RequestHandler[] = [
             is_settled: t.settled_at !== null || settledByPerson(auth.ws, t),
             installment_number: t.installment_number,
             installments_count: t.installments_count,
+            is_recurring: t.recurring_template_id !== null,
           }))
           .sort((a, b) => a.occurred_on.localeCompare(b.occurred_on));
       body.detail = {
@@ -137,6 +138,7 @@ export const settlementHandlers: RequestHandler[] = [
                 share_cents: s.amount_cents,
                 installment_number: t.installment_number,
                 installments_count: t.installments_count,
+                is_recurring: t.recurring_template_id !== null,
               })),
           )
           .sort((a, b) => a.occurred_on.localeCompare(b.occurred_on)),

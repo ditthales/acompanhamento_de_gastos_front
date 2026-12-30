@@ -98,6 +98,7 @@ const item = (extra: Partial<NonNullable<DebtDetail['items']>[number]>) => ({
   is_paid: false,
   installment_number: null,
   installments_count: null,
+  is_recurring: false,
   ...extra,
 });
 
@@ -155,6 +156,31 @@ describe('/o-que-devo (FE-143)', () => {
     const list = await screen.findByRole('list', { name: 'Ana paga a você' });
     expect(within(list).getByRole('listitem')).toHaveTextContent(`Jantar`);
     expect(within(list).getByRole('listitem')).toHaveTextContent(formatMoney(3000));
+  });
+
+  it('prestações e recorrentes no topo e sem data (FE-175)', async () => {
+    guest();
+    answer({
+      cycles: [cycle(12, { owed_cents: 4000 })],
+      items: [
+        item({ description: 'Mercado' }),
+        item({ kind: 'charge', description: 'Aluguel', is_recurring: true }),
+        item({ kind: 'charge', description: 'Internet', is_recurring: true, is_paid: true }),
+        item({ description: 'Geladeira', installment_number: 3, installments_count: 12 }),
+      ],
+    });
+    renderAt('/o-que-devo');
+    const list = await screen.findByRole('list', { name: 'Você paga a Ana' });
+    const rows = within(list)
+      .getAllByRole('listitem')
+      .map((li) => li.textContent.replace(/\s+/g, ' '));
+    const amount = formatMoney(1000).replace(/\s/g, ' ');
+    expect(rows).toEqual([
+      `Aluguel ${amount}`,
+      `Internet Já pago ${amount}`,
+      `Geladeira 3 de 12 Sua parte ${amount}`,
+      `Mercado Sua parte, 10/12 ${amount}`,
+    ]);
   });
 
   it('ciclo com o que veio de antes, parcela, pagamento e o que passou para o próximo', async () => {

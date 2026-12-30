@@ -15798,7 +15798,8 @@ export interface components {
      *           "amount_cents": 110000,
      *           "is_paid": false,
      *           "installment_number": 3,
-     *           "installments_count": 12
+     *           "installments_count": 12,
+     *           "is_recurring": false
      *         }
      *       ]
      *     }
@@ -15867,6 +15868,8 @@ export interface components {
         /** @description Número da parcela; `null` quando não é prestação. */
         installment_number: number | null;
         installments_count: number | null;
+        /** @description Se veio de um recorrente. `false` em pagamento e em saldo que veio ou passou. */
+        is_recurring: boolean;
       }[];
     };
     /**
@@ -17790,7 +17793,8 @@ export interface components {
      *             "amount_cents": 24000,
      *             "share_cents": 9600,
      *             "installment_number": null,
-     *             "installments_count": null
+     *             "installments_count": null,
+     *             "is_recurring": false
      *           }
      *         ],
      *         "settlements": [],
@@ -17863,6 +17867,8 @@ export interface components {
           installment_number: number | null;
           /** @description Total de parcelas do plano, para mostrar `3 de 12`. */
           installments_count: number | null;
+          /** @description Se o lançamento veio de um recorrente. */
+          is_recurring: boolean;
         }[];
         /** @description Os acertos dela no ciclo, do mais recente para o mais antigo. */
         settlements: components['schemas']['SettlementInput'][];
@@ -17891,6 +17897,8 @@ export interface components {
           installment_number: number | null;
           /** @description Total de parcelas do plano, para mostrar `4 de 10`. */
           installments_count: number | null;
+          /** @description Se o lançamento veio de um recorrente. */
+          is_recurring: boolean;
         }[];
         /** @description Despesas fora do cartão que eu pago a ela, por data, pelo valor inteiro. */
         expenses: {
@@ -17906,6 +17914,8 @@ export interface components {
           installment_number: number | null;
           /** @description Total de parcelas do plano, para mostrar `4 de 10`. */
           installments_count: number | null;
+          /** @description Se o lançamento veio de um recorrente. */
+          is_recurring: boolean;
         }[];
         /** @description Transferências de saldo do ciclo: primeiro as que chegaram, por mês, e depois a que saiu. Somam `carried_in_cents` e `carried_out_cents`. */
         carryovers: {
@@ -21150,7 +21160,8 @@ export interface components {
      *           "amount_cents": 110000,
      *           "is_paid": false,
      *           "installment_number": 3,
-     *           "installments_count": 12
+     *           "installments_count": 12,
+     *           "is_recurring": false
      *         }
      *       ]
      *     }
@@ -21219,6 +21230,8 @@ export interface components {
         /** @description Número da parcela; `null` quando não é prestação. */
         installment_number: number | null;
         installments_count: number | null;
+        /** @description Se veio de um recorrente. `false` em pagamento e em saldo que veio ou passou. */
+        is_recurring: boolean;
       }[];
     };
     /**
@@ -23145,7 +23158,8 @@ export interface components {
      *             "amount_cents": 24000,
      *             "share_cents": 9600,
      *             "installment_number": null,
-     *             "installments_count": null
+     *             "installments_count": null,
+     *             "is_recurring": false
      *           }
      *         ],
      *         "settlements": [],
@@ -23218,6 +23232,8 @@ export interface components {
           installment_number: number | null;
           /** @description Total de parcelas do plano, para mostrar `3 de 12`. */
           installments_count: number | null;
+          /** @description Se o lançamento veio de um recorrente. */
+          is_recurring: boolean;
         }[];
         /** @description Os acertos dela no ciclo, do mais recente para o mais antigo. */
         settlements: components['schemas']['Settlement'][];
@@ -23246,6 +23262,8 @@ export interface components {
           installment_number: number | null;
           /** @description Total de parcelas do plano, para mostrar `4 de 10`. */
           installments_count: number | null;
+          /** @description Se o lançamento veio de um recorrente. */
+          is_recurring: boolean;
         }[];
         /** @description Despesas fora do cartão que eu pago a ela, por data, pelo valor inteiro. */
         expenses: {
@@ -23261,6 +23279,8 @@ export interface components {
           installment_number: number | null;
           /** @description Total de parcelas do plano, para mostrar `4 de 10`. */
           installments_count: number | null;
+          /** @description Se o lançamento veio de um recorrente. */
+          is_recurring: boolean;
         }[];
         /** @description Transferências de saldo do ciclo: primeiro as que chegaram, por mês, e depois a que saiu. Somam `carried_in_cents` e `carried_out_cents`. */
         carryovers: {
