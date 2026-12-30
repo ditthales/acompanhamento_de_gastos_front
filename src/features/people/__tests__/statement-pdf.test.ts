@@ -52,17 +52,19 @@ const share = (description: string, cents: number, installment?: [number, number
   share_cents: cents,
   installment_number: installment?.[0] ?? null,
   installments_count: installment?.[1] ?? null,
+  is_recurring: false,
 });
 
 const expense = (description: string, cents: number, settled = false) => ({
   transaction_id: description,
   description,
   occurred_on: '2026-12-10',
-  due_date: '2026-12-10',
+  due_date: '2026-12-15',
   amount_cents: cents,
   is_settled: settled,
   installment_number: null,
   installments_count: null,
+  is_recurring: false,
 });
 
 function build(
@@ -132,12 +134,8 @@ describe('conteúdo do extrato em PDF (FE-137)', () => {
             title: 'Mãe paga a Ana',
             continued: 'Mãe paga a Ana (continuação)',
             rows: [
+              { label: 'Geladeira, 3 de 12', note: 'Parte de R$ 300,00', amount: 'R$ 150,00' },
               { label: 'Mercado', note: 'Parte de R$ 100,00, 05/12', amount: 'R$ 50,00' },
-              {
-                label: 'Geladeira, 3 de 12',
-                note: 'Parte de R$ 300,00, 05/12',
-                amount: 'R$ 150,00',
-              },
             ],
             total: 'R$ 200,00',
           },
@@ -172,6 +170,54 @@ describe('conteúdo do extrato em PDF (FE-137)', () => {
     ]);
   });
 
+  it('prestações e recorrentes no topo e sem data; o que é inteiro não é "parte" (FE-175)', () => {
+    const whole = (description: string, cents: number) => ({
+      ...share(description, cents),
+      amount_cents: cents,
+    });
+    const paidByHer = (description: string, mine: number) => ({
+      transaction_id: description,
+      description,
+      occurred_on: '2026-12-09',
+      amount_cents: 2000,
+      my_amount_cents: mine,
+    });
+    const document = plain(
+      build(
+        [cycle({ owed_cents: 7000, i_owe_cents: 6000, balance_cents: 1000 })],
+        [
+          detail({
+            shares: [
+              whole('Farmácia', 1000),
+              { ...whole('Internet', 2000), occurred_on: '2026-12-20', is_recurring: true },
+              { ...share('Celular', 4000, [2, 10]), occurred_on: '2026-12-22' },
+            ],
+            paid_by_person: [paidByHer('Padaria', 2000), paidByHer('Feira', 1000)],
+            expenses: [
+              { ...expense('Aluguel', 2000), occurred_on: '2026-12-11', is_recurring: true },
+              { ...expense('Diarista', 1000, true), is_recurring: true },
+            ],
+          }),
+        ],
+      ),
+    );
+    const notes = document.cycles[0]!.sections.map((s) => s.rows.map((r) => [r.label, r.note]));
+    expect(notes).toEqual([
+      [
+        ['Internet', undefined],
+        ['Celular, 2 de 10', 'Parte de R$ 80,00'],
+        ['Farmácia', '05/12'],
+      ],
+      [
+        ['Diarista', 'Pago'],
+        ['Aluguel', undefined],
+        ['Padaria', 'Pago por Mãe, 09/12'],
+        ['Feira', 'Parte de R$ 20,00 que Mãe pagou, 09/12'],
+      ],
+    ]);
+    expect(JSON.stringify(document)).not.toMatch(/vence/i);
+  });
+
   it('eu devo: a conta parte do que eu pago e chega ao valor positivo da frase', () => {
     const document = plain(
       build(
@@ -193,7 +239,7 @@ describe('conteúdo do extrato em PDF (FE-137)', () => {
       { label: 'Mãe paga a Ana', amount: '-R$ 10,00' },
       { label: 'Ana já pagou', amount: '-R$ 20,00' },
     ]);
-    expect(first!.sections[1]!.rows[0]!.note).toBe('Vence 10/12');
+    expect(first!.sections[1]!.rows[0]!.note).toBe('10/12');
     expect(first!.sections[2]!.rows[0]).toMatchObject({
       label: 'Ana pagou a Mãe',
       amount: 'R$ 20,00',

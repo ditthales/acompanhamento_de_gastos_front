@@ -477,9 +477,9 @@ describe('Extrato: receitas e despesas com a pessoa (FE-127)', () => {
 
     const theyPay = await screen.findByRole('list', { name: 'Parceira te paga' });
     expect(within(theyPay).getByRole('link', { name: 'Jantar aniversário' })).toBeVisible();
-    expect(text(theyPay)).toContain(`Reembolso Vence 20/12 ${money(30000)}`);
+    expect(text(theyPay)).toContain(`Reembolso 12/12 ${money(30000)}`);
     const iPay = screen.getByRole('list', { name: 'Você paga a Parceira' });
-    expect(text(iPay)).toBe(`Diarista Vence 20/12 ${money(12000)}`);
+    expect(text(iPay)).toBe(`Diarista 12/12 ${money(12000)}`);
     expect(screen.getByRole('heading', { name: 'Resumo com Parceira' })).toBeVisible();
     expect(summaryLines()).toEqual([
       `Parceira te paga ${money(39600)}`,
@@ -487,6 +487,39 @@ describe('Extrato: receitas e despesas com a pessoa (FE-127)', () => {
       `Parceira te deve ${money(27600)}`,
     ]);
     expect(await axe(container)).toHaveNoViolations();
+  });
+
+  it('prestações e recorrentes no topo e sem data; "Parte de" só quando não é tudo dela (FE-175)', async () => {
+    const add = (n: number, extra: Partial<(typeof db.transactions)[number]>) => {
+      entry(n, 'expense', `Item ${n}`, 10000);
+      Object.assign(db.transactions.at(-1)!, {
+        counterparty_person_id: null,
+        shares: [{ person_id: partner, person_name: 'Parceira', amount_cents: 10000 }],
+        ...extra,
+      });
+    };
+    db.transactions.length = 0;
+    add(90, { occurred_on: '2026-12-06' });
+    add(91, {
+      occurred_on: '2026-12-07',
+      shares: [{ person_id: partner, person_name: 'Parceira', amount_cents: 4000 }],
+    });
+    add(92, { occurred_on: '2026-12-20', recurring_template_id: mockId('recurring', 1) });
+    add(93, {
+      occurred_on: '2026-12-18',
+      installment_number: 3,
+      installments_count: 12,
+      shares: [{ person_id: partner, person_name: 'Parceira', amount_cents: 5000 }],
+    });
+    const { user } = await openStatement();
+    await user.click(await cycleButton('^dez-26-jan-27'));
+    const list = await screen.findByRole('list', { name: 'Parceira te paga' });
+    expect(within(list).getAllByRole('listitem').map(text)).toEqual([
+      `Item 93 parcela 3 de 12 Parte de ${money(10000)} ${money(5000)}`,
+      `Item 92 ${money(10000)}`,
+      `Item 90 06/12 ${money(10000)}`,
+      `Item 91 Parte de ${money(10000)}, 07/12 ${money(4000)}`,
+    ]);
   });
 
   it('acertar o saldo quita a receita, que aparece como recebida', async () => {

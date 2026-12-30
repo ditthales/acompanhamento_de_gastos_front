@@ -15,15 +15,14 @@ import {
   type LinkedCycles,
 } from '@/features/people/balance';
 import classes from '@/features/people/components/CycleBalance.module.css';
+import { isFixed, originText } from '@/features/people/ledger';
 import { t } from '@/i18n/pt-BR';
-import { formatDate, type CycleBadgeKind } from '@/lib/dates';
+import { type CycleBadgeKind } from '@/lib/dates';
 import { formatMoney } from '@/lib/money';
 import { useDebtItems } from '../hooks/useDebts';
 import { ownerView } from '../lib/owner-view';
 import type { DebtCycle, DebtItem } from '../types';
 import { debtDirection } from './DebtPhrase';
-
-const shortDate = (date: string | null) => (date ? formatDate(date).slice(0, 5) : '');
 
 export interface DebtCycleRowProps {
   personId: string;
@@ -151,7 +150,11 @@ function DebtCycleDetail({
       </Stack>
     );
   }
-  const of = (...kinds: DebtItem['kind'][]) => query.data.filter((i) => kinds.includes(i.kind));
+  // Prestações e recorrentes primeiro, como no extrato (D-053); em cada grupo, a ordem da API, por data.
+  const of = (...kinds: DebtItem['kind'][]) =>
+    query.data
+      .filter((i) => kinds.includes(i.kind))
+      .sort((a, b) => Number(isFixed(b)) - Number(isFixed(a)));
   const iPay = of('share', 'charge');
   const theyPay = of('paid_by_me', 'credit');
   const payments = of('payment');
@@ -187,14 +190,16 @@ function DebtCycleDetail({
   );
 }
 
-/** A linha abaixo da descrição: de onde vem o valor e quando. */
-function origin(item: DebtItem): string {
-  const date = shortDate(item.occurred_on);
-  if (item.kind === 'payment') return date;
-  if (item.is_paid) return t('debts.items.paidOn', { date });
-  if (item.kind === 'share') return t('debts.items.share', { date });
-  if (item.kind === 'paid_by_me') return t('debts.items.paidByMe', { date });
-  return date;
+/** A linha abaixo da descrição: de onde vem o valor e quando, como no extrato. */
+function origin(item: DebtItem): string | undefined {
+  const what = () => {
+    if (item.kind === 'payment') return null;
+    if (item.is_paid) return t('debts.items.paid');
+    if (item.kind === 'share') return t('debts.items.share');
+    if (item.kind === 'paid_by_me') return t('debts.items.paidByMe');
+    return null;
+  };
+  return originText(what(), item.occurred_on, isFixed(item));
 }
 
 function Items({
@@ -222,26 +227,31 @@ function Items({
         {title}
       </Title>
       <ul className={classes.items} aria-labelledby={titleId}>
-        {items.map((item, index) => (
-          // Os itens não têm id: a API não o mostra. A lista só muda inteira.
-          <li key={index}>
-            <span className={classes.item}>
-              {item.kind === 'payment'
-                ? t(item.amount_cents < 0 ? 'debts.items.iPaid' : 'debts.items.theyPaid', { owner })
-                : item.description}{' '}
-              {item.installment_number !== null && item.installments_count !== null && (
-                <span className={classes.installment}>
-                  {t('debts.items.installment', {
-                    number: item.installment_number,
-                    total: item.installments_count,
-                  })}
-                </span>
-              )}{' '}
-              <span className={classes.origin}>{origin(item)}</span>
-            </span>{' '}
-            <MoneyText cents={sign(item) * item.amount_cents} />
-          </li>
-        ))}
+        {items.map((item, index) => {
+          const note = origin(item);
+          return (
+            // Os itens não têm id: a API não o mostra. A lista só muda inteira.
+            <li key={index}>
+              <span className={classes.item}>
+                {item.kind === 'payment'
+                  ? t(item.amount_cents < 0 ? 'debts.items.iPaid' : 'debts.items.theyPaid', {
+                      owner,
+                    })
+                  : item.description}{' '}
+                {item.installment_number !== null && item.installments_count !== null && (
+                  <span className={classes.installment}>
+                    {t('debts.items.installment', {
+                      number: item.installment_number,
+                      total: item.installments_count,
+                    })}
+                  </span>
+                )}{' '}
+                {note && <span className={classes.origin}>{note}</span>}
+              </span>{' '}
+              <MoneyText cents={sign(item) * item.amount_cents} />
+            </li>
+          );
+        })}
       </ul>
       {total !== undefined && (
         <p className={classes.sideTotal}>
