@@ -49,17 +49,62 @@ const text = (value: string) => value.replace(/\s/g, ' ');
 describe('goalForecast e sortGoals', () => {
   it('monta a frase com os campos da API, com 1 mês no singular', () => {
     expect(
-      text(goalForecast({ remaining_cents: 900000, months_left: 18, expected_date: '2028-06-01' })),
+      text(
+        goalForecast({
+          monthly_contribution_cents: 0,
+          remaining_cents: 900000,
+          months_left: 18,
+          expected_date: '2028-06-01',
+        }),
+      ),
     ).toBe('Faltam R$ 9.000,00 · 18 meses · jun/28');
     expect(
-      text(goalForecast({ remaining_cents: 1000, months_left: 1, expected_date: '2027-01-01' })),
+      text(
+        goalForecast({
+          monthly_contribution_cents: 0,
+          remaining_cents: 1000,
+          months_left: 1,
+          expected_date: '2027-01-01',
+        }),
+      ),
     ).toBe('Faltam R$ 10,00 · 1 mês · jan/27');
     expect(
-      text(goalForecast({ remaining_cents: 1000, months_left: null, expected_date: null })),
+      text(
+        goalForecast({
+          monthly_contribution_cents: 0,
+          remaining_cents: 1000,
+          months_left: null,
+          expected_date: null,
+        }),
+      ),
     ).toBe('Faltam R$ 10,00 · Sem aporte mensal definido');
-    expect(goalForecast({ remaining_cents: 0, months_left: 0, expected_date: null })).toBe(
-      'Alvo atingido',
-    );
+    expect(
+      goalForecast({
+        monthly_contribution_cents: 0,
+        remaining_cents: 0,
+        months_left: 0,
+        expected_date: null,
+      }),
+    ).toBe('Alvo atingido');
+  });
+
+  it('sem alvo: diz isso e o aporte por mês, e fica antes das atingidas (BE-215)', () => {
+    seedGoals(db);
+    const free = goalView({
+      ...row(EMERGENCY),
+      name: 'Livre',
+      target_cents: null,
+      monthly_contribution_cents: 30000,
+    });
+    expect(text(goalForecast(free))).toBe('Sem alvo · R$ 300,00 por mês');
+    expect(goalForecast({ ...free, monthly_contribution_cents: 0 })).toBe('Sem alvo');
+    expect(sortGoals([...db.goals.map(goalView), free]).map((g) => g.name)).toEqual([
+      'Reserva de emergência',
+      'Viagem',
+      'Livre',
+      'Notebook',
+      'Bicicleta',
+    ]);
   });
 
   it('alvo mais próximo primeiro, depois sem previsão, atingidas e arquivadas', () => {
@@ -180,5 +225,20 @@ describe('GoalsPage (FE-092)', () => {
       'aria-current',
       'page',
     );
+  });
+});
+
+describe('Reserva sem alvo na lista (FE-176)', () => {
+  it('mostra só o saldo, sem "de" nem barra, e soma no total', async () => {
+    seedGoals(db);
+    Object.assign(row(TRIP), { target_cents: null, monthly_contribution_cents: 30000 });
+    const { container } = await renderGoals();
+    const card = (await cards()).find((c) => c.textContent?.includes('Viagem'))!;
+    expect(card).toHaveTextContent('R$ 1.200,00');
+    expect(card).toHaveTextContent('Sem alvo · R$ 300,00 por mês');
+    expect(card).not.toHaveTextContent('R$ 1.200,00 de');
+    expect(within(card).queryByRole('meter')).not.toBeInTheDocument();
+    expect(screen.getByTestId('goals-total')).toHaveTextContent('R$ 6.200,00');
+    expect((await axe(container)).violations).toEqual([]);
   });
 });

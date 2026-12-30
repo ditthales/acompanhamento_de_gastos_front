@@ -2,6 +2,7 @@ import { http, HttpResponse, type RequestHandler } from 'msw';
 import {
   createGoalMovementSchema,
   createGoalSchema,
+  putGoalBalanceSchema,
   putGoalPlanSchema,
   updateGoalSchema,
 } from '@/features/goals/schemas';
@@ -38,15 +39,16 @@ import {
 export function goalView(goal: DbGoal): Goal {
   const { workspace_id, ...row } = goal;
   const balance_cents = goalBalance(goal);
-  const remaining_cents = Math.max(row.target_cents - balance_cents, 0);
+  const remaining_cents =
+    row.target_cents === null ? null : Math.max(row.target_cents - balance_cents, 0);
   const month = currentReferenceMonth(workspace_id);
-  let months_left: number | null = 0;
-  if (remaining_cents > 0) {
+  let months_left: number | null = remaining_cents === null ? null : 0;
+  if (remaining_cents) {
     const monthly = row.monthly_contribution_cents;
     months_left = monthly > 0 ? Math.ceil(remaining_cents / monthly) : null;
   }
   let suggested: number | null = null;
-  if (row.target_date) {
+  if (row.target_date && remaining_cents !== null) {
     const months = monthsBetween(month, row.target_date);
     if (remaining_cents === 0) suggested = 0;
     else if (months >= 0) suggested = Math.ceil(remaining_cents / Math.max(months, 1));
@@ -98,10 +100,10 @@ export const goalHandlers: RequestHandler[] = [
       workspace_id: auth.ws,
       id: body.id ?? crypto.randomUUID(),
       name: body.name,
-      target_cents: body.target_cents,
+      target_cents: body.target_cents ?? null,
       initial_balance_cents: body.initial_balance_cents ?? 0,
       monthly_contribution_cents: body.monthly_contribution_cents ?? 0,
-      target_date: body.target_date ?? null,
+      target_date: body.target_cents ? (body.target_date ?? null) : null,
       color: body.color ?? null,
       notes: body.notes ?? null,
       archived_at: null,
@@ -131,6 +133,7 @@ export const goalHandlers: RequestHandler[] = [
       ...changes,
       archived_at: archived === false ? null : row.archived_at,
     };
+    if (next.target_cents === null) next.target_date = null;
     if (!next.archived_at && nameTaken(auth.ws, next.name, row.id)) return duplicateName();
     if (goalView(next).balance_cents < 0) {
       return businessRule('insufficient_goal_balance', {
@@ -211,6 +214,7 @@ export const goalHandlers: RequestHandler[] = [
     const movement = {
       id: body.id ?? crypto.randomUUID(),
       goal_id: goal.id,
+      kind: 'transfer' as const,
       cycle_id: cycle.id,
       amount_cents,
       occurred_on,
@@ -220,6 +224,32 @@ export const goalHandlers: RequestHandler[] = [
     db.goalMovements.push({ ...movement, workspace_id: auth.ws });
     const response: CreatedGoalMovement = { movement, goal: goalView(goal) };
     return created(response, `/v1/workspaces/${auth.ws}/goal-movements/${movement.id}`);
+  }),
+
+  /** Ajuste do saldo, fora de qualquer ciclo (BE-215). */
+  http.put(wsUrl('/goals/:id/balance'), async ({ request, params }) => {
+    const auth = access(request, params.ws, 'editor');
+    if ('error' in auth) return auth.error;
+    const parsed = await parseBody(request, putGoalBalanceSchema);
+    if ('error' in parsed) return parsed.error;
+    const goal = goalsOf(auth.ws).find((g) => g.id === params.id);
+    if (!goal) return notFound();
+    if (goal.archived_at) return businessRule('archived_reference', { field: 'goal_id' });
+    const amount_cents = parsed.data.balance_cents - goalBalance(goal);
+    if (amount_cents !== 0) {
+      db.goalMovements.push({
+        workspace_id: auth.ws,
+        id: crypto.randomUUID(),
+        goal_id: goal.id,
+        kind: 'adjustment',
+        cycle_id: null,
+        amount_cents,
+        occurred_on: todayIn(auth.user.timezone),
+        notes: null,
+        created_at: now(),
+      });
+    }
+    return HttpResponse.json(goalView(goal));
   }),
 
   /** O planejado só daquele ciclo (BE-126). */

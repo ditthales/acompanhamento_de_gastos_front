@@ -10764,7 +10764,7 @@ export interface paths {
     put?: never;
     /**
      * Criar reserva
-     * @description Cria uma reserva com alvo, saldo inicial e aporte mensal. Por padrão (`apply_to_open_cycles`), o aporte já entra no checklist dos ciclos não fechados, sem passar do que falta para o alvo. Nome repetido entre as ativas dá `409 DUPLICATE_NAME`. Devolve `201` com o cabeçalho `Location`.
+     * @description Cria uma reserva com saldo inicial, aporte mensal e, se houver, um alvo. Por padrão (`apply_to_open_cycles`), o aporte já entra no checklist dos ciclos não fechados, sem passar do que falta para o alvo. Nome repetido entre as ativas dá `409 DUPLICATE_NAME`. Devolve `201` com o cabeçalho `Location`.
      */
     post: {
       parameters: {
@@ -11109,7 +11109,7 @@ export interface paths {
       cookie?: never;
     };
     /**
-     * Listar aportes e retiradas
+     * Listar aportes, retiradas e ajustes
      * @description O histórico da reserva, do mais recente para o mais antigo (`occurred_on`, depois `created_at`). Paginado por `cursor` (o `next_cursor` da página anterior; `null` na última); cursor inválido dá `400`.
      */
     get: {
@@ -11277,6 +11277,115 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/v1/workspaces/{workspaceId}/goals/{id}/balance': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /**
+     * Ajustar o saldo
+     * @description Informa quanto há na reserva agora, por exemplo depois de um rendimento. A diferença para o saldo calculado vira um movimento `adjustment` com a data de hoje. Ele não pertence a nenhum ciclo: não muda o checklist, o resumo nem o aporte do mês. Sem diferença, nada é gravado. Reserva arquivada dá `422 archived_reference`.
+     */
+    put: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          workspaceId: string;
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['PutGoalBalanceInput'];
+        };
+      };
+      responses: {
+        /** @description Default Response */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['Goal'];
+          };
+        };
+        /** @description Default Response */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        422: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        429: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/v1/workspaces/{workspaceId}/goal-movements/{id}': {
     parameters: {
       query?: never;
@@ -11288,8 +11397,8 @@ export interface paths {
     put?: never;
     post?: never;
     /**
-     * Apagar aporte ou retirada
-     * @description Apaga de vez um movimento lançado errado, também de reserva arquivada; o saldo volta ao que era. Apagar um aporte que deixaria o saldo negativo dá `422 insufficient_goal_balance`, com o saldo em `balance_cents`. Ciclo fechado dá `409 CYCLE_CLOSED`.
+     * Apagar aporte, retirada ou ajuste
+     * @description Apaga de vez um movimento lançado errado, também de reserva arquivada; o saldo volta ao que era. Apagar o que deixaria o saldo negativo dá `422 insufficient_goal_balance`, com o saldo em `balance_cents`. Ciclo fechado dá `409 CYCLE_CLOSED`; o ajuste não tem ciclo e pode sempre ser apagado.
      */
     delete: {
       parameters: {
@@ -16052,8 +16161,8 @@ export interface components {
       /** Format: uuid */
       id: string;
       name: string;
-      /** @description Alvo da reserva. */
-      target_cents: number;
+      /** @description Alvo da reserva. `null`: sem alvo. */
+      target_cents: number | null;
       /** @description Quanto já havia antes de usar o app. */
       initial_balance_cents: number;
       /** @description Aporte de cada ciclo; 0 = sem aporte fixo. */
@@ -16062,13 +16171,13 @@ export interface components {
       target_date: string | null;
       color: string | null;
       notes: string | null;
-      /** @description Saldo: inicial + aportes − retiradas. */
+      /** @description Saldo: inicial + aportes − retiradas ± ajustes. */
       balance_cents: number;
-      /** @description Quanto falta para o alvo; nunca menor que 0. */
-      remaining_cents: number;
-      /** @description Meses até o alvo com o aporte atual. 0: já chegou. `null`: sem aporte mensal. */
+      /** @description Quanto falta para o alvo; nunca menor que 0. `null`: sem alvo. */
+      remaining_cents: number | null;
+      /** @description Meses até o alvo com o aporte atual. 0: já chegou. `null`: sem alvo ou sem aporte mensal. */
       months_left: number | null;
-      /** @description Mês (dia 1) em que chega ao alvo com o aporte atual, contado do ciclo aberto (ou do mês corrente). `null` se já chegou ou se não há aporte mensal. */
+      /** @description Mês (dia 1) em que chega ao alvo com o aporte atual, contado do ciclo aberto (ou do mês corrente). `null` se já chegou ou se não há alvo ou aporte mensal. */
       expected_date: string | null;
       /** @description Com `target_date`, quanto aportar por mês para chegar a tempo. 0: já chegou. `null`: sem prazo ou prazo vencido. */
       suggested_contribution_cents: number | null;
@@ -16109,6 +16218,10 @@ export interface components {
      *       "initial_balance_cents": 100000,
      *       "monthly_contribution_cents": 50000
      *     }
+     * @example {
+     *       "name": "Investimentos",
+     *       "monthly_contribution_cents": 30000
+     *     }
      */
     CreateGoalInput: {
       /**
@@ -16118,8 +16231,11 @@ export interface components {
       id?: string;
       /** @description Nome, 1 a 80 caracteres, único entre as ativas (`409 DUPLICATE_NAME`). */
       name: string;
-      /** @description Alvo, maior que 0. */
-      target_cents: number;
+      /**
+       * @description Alvo, maior que 0. `null`: sem alvo, e então `target_date` fica `null`.
+       * @default null
+       */
+      target_cents: number | null;
       /**
        * @description Quanto já há guardado. Padrão 0.
        * @default 0
@@ -16130,7 +16246,7 @@ export interface components {
        * @default 0
        */
       monthly_contribution_cents: number;
-      /** @description Até quando chegar ao alvo. */
+      /** @description Até quando chegar ao alvo. Sem alvo, é ignorada. */
       target_date?: string | null;
       color?: string | null;
       notes?: string | null;
@@ -16156,13 +16272,13 @@ export interface components {
     UpdateGoalInput: {
       /** @description Nome, 1 a 80 caracteres, único entre as ativas (`409 DUPLICATE_NAME`). */
       name?: string;
-      /** @description Alvo, maior que 0. */
-      target_cents?: number;
+      /** @description Alvo, maior que 0. `null`: sem alvo, e então `target_date` fica `null`. */
+      target_cents?: number | null;
       /** @description Quanto já havia guardado. Mudar recalcula o saldo. */
       initial_balance_cents?: number;
       /** @description Aporte de cada ciclo. */
       monthly_contribution_cents?: number;
-      /** @description Até quando chegar ao alvo. */
+      /** @description Até quando chegar ao alvo. Sem alvo, é ignorada. */
       target_date?: string | null;
       color?: string | null;
       notes?: string | null;
@@ -16182,6 +16298,7 @@ export interface components {
      * @example {
      *       "id": "92000000-0000-4000-8000-000000000001",
      *       "goal_id": "91000000-0000-4000-8000-000000000001",
+     *       "kind": "transfer",
      *       "cycle_id": "e4000000-0000-4000-8000-000000000001",
      *       "amount_cents": -70000,
      *       "occurred_on": "2026-12-06",
@@ -16194,9 +16311,14 @@ export interface components {
       id: string;
       /** Format: uuid */
       goal_id: string;
-      /** Format: uuid */
-      cycle_id: string;
-      /** @description Positivo: aporte. Negativo: retirada. */
+      /**
+       * @description `transfer`: aporte ou retirada, que conta no ciclo. `adjustment`: o que mudou dentro da reserva, como um rendimento.
+       * @enum {string}
+       */
+      kind: 'transfer' | 'adjustment';
+      /** @description Ciclo em que conta. `null` no ajuste. */
+      cycle_id: string | null;
+      /** @description Positivo: entrou na reserva. Negativo: saiu. */
       amount_cents: number;
       occurred_on: string;
       notes: string | null;
@@ -16237,11 +16359,22 @@ export interface components {
       notes?: string | null;
     };
     /**
+     * @description Ajusta o saldo da reserva.
+     * @example {
+     *       "balance_cents": 104250
+     *     }
+     */
+    PutGoalBalanceInput: {
+      /** @description Quanto há na reserva agora. */
+      balance_cents: number;
+    };
+    /**
      * @description O movimento criado e a reserva atualizada.
      * @example {
      *       "movement": {
      *         "id": "92000000-0000-4000-8000-000000000001",
      *         "goal_id": "91000000-0000-4000-8000-000000000001",
+     *         "kind": "transfer",
      *         "cycle_id": "e4000000-0000-4000-8000-000000000001",
      *         "amount_cents": -70000,
      *         "occurred_on": "2026-12-06",
@@ -16271,12 +16404,13 @@ export interface components {
       goal: components['schemas']['GoalInput'];
     };
     /**
-     * @description Uma página dos aportes e retiradas da reserva.
+     * @description Uma página dos aportes, retiradas e ajustes da reserva.
      * @example {
      *       "items": [
      *         {
      *           "id": "92000000-0000-4000-8000-000000000001",
      *           "goal_id": "91000000-0000-4000-8000-000000000001",
+     *           "kind": "transfer",
      *           "cycle_id": "e4000000-0000-4000-8000-000000000001",
      *           "amount_cents": -70000,
      *           "occurred_on": "2026-12-06",
@@ -21414,8 +21548,8 @@ export interface components {
       /** Format: uuid */
       id: string;
       name: string;
-      /** @description Alvo da reserva. */
-      target_cents: number;
+      /** @description Alvo da reserva. `null`: sem alvo. */
+      target_cents: number | null;
       /** @description Quanto já havia antes de usar o app. */
       initial_balance_cents: number;
       /** @description Aporte de cada ciclo; 0 = sem aporte fixo. */
@@ -21424,13 +21558,13 @@ export interface components {
       target_date: string | null;
       color: string | null;
       notes: string | null;
-      /** @description Saldo: inicial + aportes − retiradas. */
+      /** @description Saldo: inicial + aportes − retiradas ± ajustes. */
       balance_cents: number;
-      /** @description Quanto falta para o alvo; nunca menor que 0. */
-      remaining_cents: number;
-      /** @description Meses até o alvo com o aporte atual. 0: já chegou. `null`: sem aporte mensal. */
+      /** @description Quanto falta para o alvo; nunca menor que 0. `null`: sem alvo. */
+      remaining_cents: number | null;
+      /** @description Meses até o alvo com o aporte atual. 0: já chegou. `null`: sem alvo ou sem aporte mensal. */
       months_left: number | null;
-      /** @description Mês (dia 1) em que chega ao alvo com o aporte atual, contado do ciclo aberto (ou do mês corrente). `null` se já chegou ou se não há aporte mensal. */
+      /** @description Mês (dia 1) em que chega ao alvo com o aporte atual, contado do ciclo aberto (ou do mês corrente). `null` se já chegou ou se não há alvo ou aporte mensal. */
       expected_date: string | null;
       /** @description Com `target_date`, quanto aportar por mês para chegar a tempo. 0: já chegou. `null`: sem prazo ou prazo vencido. */
       suggested_contribution_cents: number | null;
@@ -21471,6 +21605,10 @@ export interface components {
      *       "initial_balance_cents": 100000,
      *       "monthly_contribution_cents": 50000
      *     }
+     * @example {
+     *       "name": "Investimentos",
+     *       "monthly_contribution_cents": 30000
+     *     }
      */
     CreateGoal: {
       /**
@@ -21480,8 +21618,11 @@ export interface components {
       id?: string;
       /** @description Nome, 1 a 80 caracteres, único entre as ativas (`409 DUPLICATE_NAME`). */
       name: string;
-      /** @description Alvo, maior que 0. */
-      target_cents: number;
+      /**
+       * @description Alvo, maior que 0. `null`: sem alvo, e então `target_date` fica `null`.
+       * @default null
+       */
+      target_cents: number | null;
       /**
        * @description Quanto já há guardado. Padrão 0.
        * @default 0
@@ -21492,7 +21633,7 @@ export interface components {
        * @default 0
        */
       monthly_contribution_cents: number;
-      /** @description Até quando chegar ao alvo. */
+      /** @description Até quando chegar ao alvo. Sem alvo, é ignorada. */
       target_date?: string | null;
       color?: string | null;
       notes?: string | null;
@@ -21518,13 +21659,13 @@ export interface components {
     UpdateGoal: {
       /** @description Nome, 1 a 80 caracteres, único entre as ativas (`409 DUPLICATE_NAME`). */
       name?: string;
-      /** @description Alvo, maior que 0. */
-      target_cents?: number;
+      /** @description Alvo, maior que 0. `null`: sem alvo, e então `target_date` fica `null`. */
+      target_cents?: number | null;
       /** @description Quanto já havia guardado. Mudar recalcula o saldo. */
       initial_balance_cents?: number;
       /** @description Aporte de cada ciclo. */
       monthly_contribution_cents?: number;
-      /** @description Até quando chegar ao alvo. */
+      /** @description Até quando chegar ao alvo. Sem alvo, é ignorada. */
       target_date?: string | null;
       color?: string | null;
       notes?: string | null;
@@ -21544,6 +21685,7 @@ export interface components {
      * @example {
      *       "id": "92000000-0000-4000-8000-000000000001",
      *       "goal_id": "91000000-0000-4000-8000-000000000001",
+     *       "kind": "transfer",
      *       "cycle_id": "e4000000-0000-4000-8000-000000000001",
      *       "amount_cents": -70000,
      *       "occurred_on": "2026-12-06",
@@ -21556,9 +21698,14 @@ export interface components {
       id: string;
       /** Format: uuid */
       goal_id: string;
-      /** Format: uuid */
-      cycle_id: string;
-      /** @description Positivo: aporte. Negativo: retirada. */
+      /**
+       * @description `transfer`: aporte ou retirada, que conta no ciclo. `adjustment`: o que mudou dentro da reserva, como um rendimento.
+       * @enum {string}
+       */
+      kind: 'transfer' | 'adjustment';
+      /** @description Ciclo em que conta. `null` no ajuste. */
+      cycle_id: string | null;
+      /** @description Positivo: entrou na reserva. Negativo: saiu. */
       amount_cents: number;
       occurred_on: string;
       notes: string | null;
@@ -21599,11 +21746,22 @@ export interface components {
       notes?: string | null;
     };
     /**
+     * @description Ajusta o saldo da reserva.
+     * @example {
+     *       "balance_cents": 104250
+     *     }
+     */
+    PutGoalBalance: {
+      /** @description Quanto há na reserva agora. */
+      balance_cents: number;
+    };
+    /**
      * @description O movimento criado e a reserva atualizada.
      * @example {
      *       "movement": {
      *         "id": "92000000-0000-4000-8000-000000000001",
      *         "goal_id": "91000000-0000-4000-8000-000000000001",
+     *         "kind": "transfer",
      *         "cycle_id": "e4000000-0000-4000-8000-000000000001",
      *         "amount_cents": -70000,
      *         "occurred_on": "2026-12-06",
@@ -21633,12 +21791,13 @@ export interface components {
       goal: components['schemas']['Goal'];
     };
     /**
-     * @description Uma página dos aportes e retiradas da reserva.
+     * @description Uma página dos aportes, retiradas e ajustes da reserva.
      * @example {
      *       "items": [
      *         {
      *           "id": "92000000-0000-4000-8000-000000000001",
      *           "goal_id": "91000000-0000-4000-8000-000000000001",
+     *           "kind": "transfer",
      *           "cycle_id": "e4000000-0000-4000-8000-000000000001",
      *           "amount_cents": -70000,
      *           "occurred_on": "2026-12-06",

@@ -5904,10 +5904,17 @@
             "type": "string"
           },
           "target_cents": {
-            "type": "integer",
-            "minimum": -9007199254740991,
-            "maximum": 9007199254740991,
-            "description": "Alvo da reserva."
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Alvo da reserva. `null`: sem alvo."
           },
           "initial_balance_cents": {
             "type": "integer",
@@ -5935,13 +5942,20 @@
             "type": "integer",
             "minimum": -9007199254740991,
             "maximum": 9007199254740991,
-            "description": "Saldo: inicial + aportes − retiradas."
+            "description": "Saldo: inicial + aportes − retiradas ± ajustes."
           },
           "remaining_cents": {
-            "type": "integer",
-            "minimum": -9007199254740991,
-            "maximum": 9007199254740991,
-            "description": "Quanto falta para o alvo; nunca menor que 0."
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Quanto falta para o alvo; nunca menor que 0. `null`: sem alvo."
           },
           "months_left": {
             "anyOf": [
@@ -5954,10 +5968,10 @@
                 "type": "null"
               }
             ],
-            "description": "Meses até o alvo com o aporte atual. 0: já chegou. `null`: sem aporte mensal."
+            "description": "Meses até o alvo com o aporte atual. 0: já chegou. `null`: sem alvo ou sem aporte mensal."
           },
           "expected_date": {
-            "description": "Mês (dia 1) em que chega ao alvo com o aporte atual, contado do ciclo aberto (ou do mês corrente). `null` se já chegou ou se não há aporte mensal.",
+            "description": "Mês (dia 1) em que chega ao alvo com o aporte atual, contado do ciclo aberto (ou do mês corrente). `null` se já chegou ou se não há alvo ou aporte mensal.",
             "type": ["string", "null"]
           },
           "suggested_contribution_cents": {
@@ -6074,10 +6088,18 @@
             "description": "Nome, 1 a 80 caracteres, único entre as ativas (`409 DUPLICATE_NAME`)."
           },
           "target_cents": {
-            "type": "integer",
-            "exclusiveMinimum": 0,
-            "maximum": 9007199254740991,
-            "description": "Alvo, maior que 0."
+            "default": null,
+            "anyOf": [
+              {
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Alvo, maior que 0. `null`: sem alvo, e então `target_date` fica `null`."
           },
           "initial_balance_cents": {
             "default": 0,
@@ -6094,7 +6116,7 @@
             "description": "Aporte de cada ciclo. Padrão 0."
           },
           "target_date": {
-            "description": "Até quando chegar ao alvo.",
+            "description": "Até quando chegar ao alvo. Sem alvo, é ignorada.",
             "type": ["string", "null"]
           },
           "color": {
@@ -6125,7 +6147,7 @@
             "type": "boolean"
           }
         },
-        "required": ["name", "target_cents"],
+        "required": ["name"],
         "additionalProperties": false,
         "description": "Cria uma reserva.",
         "examples": [
@@ -6134,6 +6156,10 @@
             "target_cents": 1000000,
             "initial_balance_cents": 100000,
             "monthly_contribution_cents": 50000
+          },
+          {
+            "name": "Investimentos",
+            "monthly_contribution_cents": 30000
           }
         ]
       },
@@ -6147,10 +6173,17 @@
             "description": "Nome, 1 a 80 caracteres, único entre as ativas (`409 DUPLICATE_NAME`)."
           },
           "target_cents": {
-            "type": "integer",
-            "exclusiveMinimum": 0,
-            "maximum": 9007199254740991,
-            "description": "Alvo, maior que 0."
+            "anyOf": [
+              {
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Alvo, maior que 0. `null`: sem alvo, e então `target_date` fica `null`."
           },
           "initial_balance_cents": {
             "description": "Quanto já havia guardado. Mudar recalcula o saldo.",
@@ -6165,7 +6198,7 @@
             "maximum": 9007199254740991
           },
           "target_date": {
-            "description": "Até quando chegar ao alvo.",
+            "description": "Até quando chegar ao alvo. Sem alvo, é ignorada.",
             "type": ["string", "null"]
           },
           "color": {
@@ -6229,16 +6262,29 @@
             "format": "uuid",
             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
-          "cycle_id": {
+          "kind": {
             "type": "string",
-            "format": "uuid",
-            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            "enum": ["transfer", "adjustment"],
+            "description": "`transfer`: aporte ou retirada, que conta no ciclo. `adjustment`: o que mudou dentro da reserva, como um rendimento."
+          },
+          "cycle_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Ciclo em que conta. `null` no ajuste."
           },
           "amount_cents": {
             "type": "integer",
             "minimum": -9007199254740991,
             "maximum": 9007199254740991,
-            "description": "Positivo: aporte. Negativo: retirada."
+            "description": "Positivo: entrou na reserva. Negativo: saiu."
           },
           "occurred_on": {
             "type": "string"
@@ -6255,6 +6301,7 @@
         "required": [
           "id",
           "goal_id",
+          "kind",
           "cycle_id",
           "amount_cents",
           "occurred_on",
@@ -6266,6 +6313,7 @@
           {
             "id": "92000000-0000-4000-8000-000000000001",
             "goal_id": "91000000-0000-4000-8000-000000000001",
+            "kind": "transfer",
             "cycle_id": "e4000000-0000-4000-8000-000000000001",
             "amount_cents": -70000,
             "occurred_on": "2026-12-06",
@@ -6329,6 +6377,25 @@
           }
         ]
       },
+      "PutGoalBalanceInput": {
+        "type": "object",
+        "properties": {
+          "balance_cents": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "description": "Quanto há na reserva agora."
+          }
+        },
+        "required": ["balance_cents"],
+        "additionalProperties": false,
+        "description": "Ajusta o saldo da reserva.",
+        "examples": [
+          {
+            "balance_cents": 104250
+          }
+        ]
+      },
       "CreateGoalMovementResultInput": {
         "type": "object",
         "properties": {
@@ -6346,6 +6413,7 @@
             "movement": {
               "id": "92000000-0000-4000-8000-000000000001",
               "goal_id": "91000000-0000-4000-8000-000000000001",
+              "kind": "transfer",
               "cycle_id": "e4000000-0000-4000-8000-000000000001",
               "amount_cents": -70000,
               "occurred_on": "2026-12-06",
@@ -6387,13 +6455,14 @@
           }
         },
         "required": ["items", "next_cursor"],
-        "description": "Uma página dos aportes e retiradas da reserva.",
+        "description": "Uma página dos aportes, retiradas e ajustes da reserva.",
         "examples": [
           {
             "items": [
               {
                 "id": "92000000-0000-4000-8000-000000000001",
                 "goal_id": "91000000-0000-4000-8000-000000000001",
+                "kind": "transfer",
                 "cycle_id": "e4000000-0000-4000-8000-000000000001",
                 "amount_cents": -70000,
                 "occurred_on": "2026-12-06",
@@ -17603,10 +17672,17 @@
             "type": "string"
           },
           "target_cents": {
-            "type": "integer",
-            "minimum": -9007199254740991,
-            "maximum": 9007199254740991,
-            "description": "Alvo da reserva."
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Alvo da reserva. `null`: sem alvo."
           },
           "initial_balance_cents": {
             "type": "integer",
@@ -17634,13 +17710,20 @@
             "type": "integer",
             "minimum": -9007199254740991,
             "maximum": 9007199254740991,
-            "description": "Saldo: inicial + aportes − retiradas."
+            "description": "Saldo: inicial + aportes − retiradas ± ajustes."
           },
           "remaining_cents": {
-            "type": "integer",
-            "minimum": -9007199254740991,
-            "maximum": 9007199254740991,
-            "description": "Quanto falta para o alvo; nunca menor que 0."
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Quanto falta para o alvo; nunca menor que 0. `null`: sem alvo."
           },
           "months_left": {
             "anyOf": [
@@ -17653,10 +17736,10 @@
                 "type": "null"
               }
             ],
-            "description": "Meses até o alvo com o aporte atual. 0: já chegou. `null`: sem aporte mensal."
+            "description": "Meses até o alvo com o aporte atual. 0: já chegou. `null`: sem alvo ou sem aporte mensal."
           },
           "expected_date": {
-            "description": "Mês (dia 1) em que chega ao alvo com o aporte atual, contado do ciclo aberto (ou do mês corrente). `null` se já chegou ou se não há aporte mensal.",
+            "description": "Mês (dia 1) em que chega ao alvo com o aporte atual, contado do ciclo aberto (ou do mês corrente). `null` se já chegou ou se não há alvo ou aporte mensal.",
             "type": ["string", "null"]
           },
           "suggested_contribution_cents": {
@@ -17775,10 +17858,18 @@
             "description": "Nome, 1 a 80 caracteres, único entre as ativas (`409 DUPLICATE_NAME`)."
           },
           "target_cents": {
-            "type": "integer",
-            "exclusiveMinimum": 0,
-            "maximum": 9007199254740991,
-            "description": "Alvo, maior que 0."
+            "default": null,
+            "anyOf": [
+              {
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Alvo, maior que 0. `null`: sem alvo, e então `target_date` fica `null`."
           },
           "initial_balance_cents": {
             "default": 0,
@@ -17795,7 +17886,7 @@
             "description": "Aporte de cada ciclo. Padrão 0."
           },
           "target_date": {
-            "description": "Até quando chegar ao alvo.",
+            "description": "Até quando chegar ao alvo. Sem alvo, é ignorada.",
             "type": ["string", "null"]
           },
           "color": {
@@ -17841,6 +17932,10 @@
             "target_cents": 1000000,
             "initial_balance_cents": 100000,
             "monthly_contribution_cents": 50000
+          },
+          {
+            "name": "Investimentos",
+            "monthly_contribution_cents": 30000
           }
         ]
       },
@@ -17854,10 +17949,17 @@
             "description": "Nome, 1 a 80 caracteres, único entre as ativas (`409 DUPLICATE_NAME`)."
           },
           "target_cents": {
-            "type": "integer",
-            "exclusiveMinimum": 0,
-            "maximum": 9007199254740991,
-            "description": "Alvo, maior que 0."
+            "anyOf": [
+              {
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Alvo, maior que 0. `null`: sem alvo, e então `target_date` fica `null`."
           },
           "initial_balance_cents": {
             "description": "Quanto já havia guardado. Mudar recalcula o saldo.",
@@ -17872,7 +17974,7 @@
             "maximum": 9007199254740991
           },
           "target_date": {
-            "description": "Até quando chegar ao alvo.",
+            "description": "Até quando chegar ao alvo. Sem alvo, é ignorada.",
             "type": ["string", "null"]
           },
           "color": {
@@ -17937,16 +18039,29 @@
             "format": "uuid",
             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
-          "cycle_id": {
+          "kind": {
             "type": "string",
-            "format": "uuid",
-            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            "enum": ["transfer", "adjustment"],
+            "description": "`transfer`: aporte ou retirada, que conta no ciclo. `adjustment`: o que mudou dentro da reserva, como um rendimento."
+          },
+          "cycle_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Ciclo em que conta. `null` no ajuste."
           },
           "amount_cents": {
             "type": "integer",
             "minimum": -9007199254740991,
             "maximum": 9007199254740991,
-            "description": "Positivo: aporte. Negativo: retirada."
+            "description": "Positivo: entrou na reserva. Negativo: saiu."
           },
           "occurred_on": {
             "type": "string"
@@ -17963,6 +18078,7 @@
         "required": [
           "id",
           "goal_id",
+          "kind",
           "cycle_id",
           "amount_cents",
           "occurred_on",
@@ -17975,6 +18091,7 @@
           {
             "id": "92000000-0000-4000-8000-000000000001",
             "goal_id": "91000000-0000-4000-8000-000000000001",
+            "kind": "transfer",
             "cycle_id": "e4000000-0000-4000-8000-000000000001",
             "amount_cents": -70000,
             "occurred_on": "2026-12-06",
@@ -18038,6 +18155,25 @@
           }
         ]
       },
+      "PutGoalBalance": {
+        "type": "object",
+        "properties": {
+          "balance_cents": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "description": "Quanto há na reserva agora."
+          }
+        },
+        "required": ["balance_cents"],
+        "additionalProperties": false,
+        "description": "Ajusta o saldo da reserva.",
+        "examples": [
+          {
+            "balance_cents": 104250
+          }
+        ]
+      },
       "CreateGoalMovementResult": {
         "type": "object",
         "properties": {
@@ -18056,6 +18192,7 @@
             "movement": {
               "id": "92000000-0000-4000-8000-000000000001",
               "goal_id": "91000000-0000-4000-8000-000000000001",
+              "kind": "transfer",
               "cycle_id": "e4000000-0000-4000-8000-000000000001",
               "amount_cents": -70000,
               "occurred_on": "2026-12-06",
@@ -18098,13 +18235,14 @@
         },
         "required": ["items", "next_cursor"],
         "additionalProperties": false,
-        "description": "Uma página dos aportes e retiradas da reserva.",
+        "description": "Uma página dos aportes, retiradas e ajustes da reserva.",
         "examples": [
           {
             "items": [
               {
                 "id": "92000000-0000-4000-8000-000000000001",
                 "goal_id": "91000000-0000-4000-8000-000000000001",
+                "kind": "transfer",
                 "cycle_id": "e4000000-0000-4000-8000-000000000001",
                 "amount_cents": -70000,
                 "occurred_on": "2026-12-06",
@@ -35821,7 +35959,7 @@
       "post": {
         "summary": "Criar reserva",
         "tags": ["goals"],
-        "description": "Cria uma reserva com alvo, saldo inicial e aporte mensal. Por padrão (`apply_to_open_cycles`), o aporte já entra no checklist dos ciclos não fechados, sem passar do que falta para o alvo. Nome repetido entre as ativas dá `409 DUPLICATE_NAME`. Devolve `201` com o cabeçalho `Location`.",
+        "description": "Cria uma reserva com saldo inicial, aporte mensal e, se houver, um alvo. Por padrão (`apply_to_open_cycles`), o aporte já entra no checklist dos ciclos não fechados, sem passar do que falta para o alvo. Nome repetido entre as ativas dá `409 DUPLICATE_NAME`. Devolve `201` com o cabeçalho `Location`.",
         "requestBody": {
           "required": true,
           "content": {
@@ -36212,7 +36350,7 @@
     },
     "/v1/workspaces/{workspaceId}/goals/{id}/movements": {
       "get": {
-        "summary": "Listar aportes e retiradas",
+        "summary": "Listar aportes, retiradas e ajustes",
         "tags": ["goals"],
         "description": "O histórico da reserva, do mais recente para o mais antigo (`occurred_on`, depois `created_at`). Paginado por `cursor` (o `next_cursor` da página anterior; `null` na última); cursor inválido dá `400`.",
         "parameters": [
@@ -36431,11 +36569,132 @@
         }
       }
     },
+    "/v1/workspaces/{workspaceId}/goals/{id}/balance": {
+      "put": {
+        "summary": "Ajustar o saldo",
+        "tags": ["goals"],
+        "description": "Informa quanto há na reserva agora, por exemplo depois de um rendimento. A diferença para o saldo calculado vira um movimento `adjustment` com a data de hoje. Ele não pertence a nenhum ciclo: não muda o checklist, o resumo nem o aporte do mês. Sem diferença, nada é gravado. Reserva arquivada dá `422 archived_reference`.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PutGoalBalanceInput"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "workspaceId",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Goal"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/workspaces/{workspaceId}/goal-movements/{id}": {
       "delete": {
-        "summary": "Apagar aporte ou retirada",
+        "summary": "Apagar aporte, retirada ou ajuste",
         "tags": ["goals"],
-        "description": "Apaga de vez um movimento lançado errado, também de reserva arquivada; o saldo volta ao que era. Apagar um aporte que deixaria o saldo negativo dá `422 insufficient_goal_balance`, com o saldo em `balance_cents`. Ciclo fechado dá `409 CYCLE_CLOSED`.",
+        "description": "Apaga de vez um movimento lançado errado, também de reserva arquivada; o saldo volta ao que era. Apagar o que deixaria o saldo negativo dá `422 insufficient_goal_balance`, com o saldo em `balance_cents`. Ciclo fechado dá `409 CYCLE_CLOSED`; o ajuste não tem ciclo e pode sempre ser apagado.",
         "parameters": [
           {
             "schema": {
