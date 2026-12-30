@@ -264,7 +264,6 @@ describe('conteúdo do PDF do ciclo (FE-177)', () => {
         'Eu pago a Bruno',
         'Item | Valor',
         'Farmácia | 40,00 // Minha parte, de R$ 80,00, 16/12',
-        '= Total | 40,00',
         'Acertos',
         'Data | Quem pagou | Valor',
         '09/12/26 | Bruno me pagou | 30,00 // Conta corrente · Pix',

@@ -847,7 +847,8 @@ function person(context: Context, row: CycleData['people'][number]): Group {
               ],
               notes: notes(item.origin),
             })),
-            [[t('cycles.pdf.total'), cell(sum(list, (item) => item.cents))]],
+            // Com um item só, o total o repetiria.
+            list.length > 1 ? [[t('cycles.pdf.total'), cell(sum(list, (item) => item.cents))]] : [],
             title,
           ),
         ];
