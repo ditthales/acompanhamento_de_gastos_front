@@ -378,6 +378,13 @@ const WORDING: Record<
   },
   goal_movements({ action }, row) {
     if (action === 'UPDATE') return { phrase: 'movementEdited' };
+    if (row.kind === 'adjustment') {
+      return {
+        phrase: action === 'INSERT' ? 'goalAdjusted' : 'goalAdjustmentDeleted',
+        said: ['amount_cents'],
+        headline: formatMoney(Number(row.amount_cents), { sign: 'always' }),
+      };
+    }
     const deposit = Number(row.amount_cents) > 0;
     const phrase =
       action === 'INSERT'

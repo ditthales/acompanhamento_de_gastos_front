@@ -70,12 +70,11 @@ export function MovementForm({
         ...(cycleId ? { cycle_id: cycleId } : {}),
         notes: values.notes || null,
       });
-      toast.success(
-        `${t(withdrawal ? 'goals.movement.withdrawn' : 'goals.movement.deposited', {
-          amount: formatMoney(Math.abs(movement.amount_cents)),
-          name: goal.name,
-        })} ${goalForecast(updated)}.`,
-      );
+      const done = t(withdrawal ? 'goals.movement.withdrawn' : 'goals.movement.deposited', {
+        amount: formatMoney(Math.abs(movement.amount_cents)),
+        name: goal.name,
+      });
+      toast.success(updated.target_cents === null ? done : `${done} ${goalForecast(updated)}.`);
       onClose();
     } catch (error) {
       if (applyFieldErrors<keyof MovementFormValues>(error, setKnownError, movementErrors) === 0) {

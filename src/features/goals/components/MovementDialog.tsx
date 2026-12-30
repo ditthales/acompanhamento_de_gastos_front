@@ -9,15 +9,26 @@ import { useChecklist } from '@/features/dashboard/hooks/useChecklist';
 import { t } from '@/i18n/pt-BR';
 import { todayIn } from '@/lib/dates';
 import { useGoal } from '../api';
-import { MOVEMENT_DIALOG, withoutGoalDialog } from '../lib/links';
-import type { MovementKind } from '../schemas';
+import {
+  MOVEMENT_DIALOG,
+  movementAction,
+  withoutGoalDialog,
+  type MovementAction,
+} from '../lib/links';
+import { AdjustBalanceForm } from './AdjustBalanceForm';
 import { MovementForm } from './MovementForm';
+
+const TITLES = {
+  deposit: 'goals.movement.depositTitle',
+  withdrawal: 'goals.movement.withdrawalTitle',
+  adjustment: 'goals.adjust.title',
+} as const;
 
 /** Montado no `Layout`: a página da reserva e o checklist abrem o mesmo diálogo pela URL. */
 export function MovementDialog() {
   const [params, setParams] = useSearchParams();
   const goalId = params.get('dialog') === MOVEMENT_DIALOG ? params.get('goal') : null;
-  const kind: MovementKind = params.get('tipo') === 'retirada' ? 'withdrawal' : 'deposit';
+  const kind = movementAction(params);
   const small = useMediaQuery('(max-width: 40em)');
   const goal = useGoal(goalId).data;
   const close = () => setParams(withoutGoalDialog, { replace: true });
@@ -26,16 +37,7 @@ export function MovementDialog() {
     <Modal
       opened={goalId !== null}
       onClose={close}
-      title={
-        goal
-          ? t(
-              kind === 'withdrawal'
-                ? 'goals.movement.withdrawalTitle'
-                : 'goals.movement.depositTitle',
-              { name: goal.name },
-            )
-          : t('goals.title')
-      }
+      title={goal ? t(TITLES[kind], { name: goal.name }) : t('goals.title')}
       fullScreen={small}
       closeButtonProps={{ 'aria-label': t('actions.close') }}
     >
@@ -63,7 +65,7 @@ function Content({
   onClose,
 }: {
   goalId: string;
-  kind: MovementKind;
+  kind: MovementAction;
   cycleId: string | null;
   onClose: () => void;
 }) {
@@ -98,6 +100,8 @@ function Content({
       </Stack>
     );
   }
+
+  if (kind === 'adjustment') return <AdjustBalanceForm goal={goal.data} onClose={onClose} />;
 
   const planned = checklist.data?.expenses.find(
     (i) => i.item_kind === 'goal_contribution' && i.item_id === goalId,

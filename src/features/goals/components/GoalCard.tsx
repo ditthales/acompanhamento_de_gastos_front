@@ -43,9 +43,11 @@ export function GoalCard({ goal, canEdit, onArchive, onRestore }: GoalCardProps)
         </span>
         <span className={classes.amounts}>
           <strong>{formatMoney(goal.balance_cents)}</strong>{' '}
-          <span className={classes.target}>
-            {t('goals.ofTarget', { target: formatMoney(goal.target_cents) })}
-          </span>
+          {goal.target_cents !== null && (
+            <span className={classes.target}>
+              {t('goals.ofTarget', { target: formatMoney(goal.target_cents) })}
+            </span>
+          )}
         </span>
       </div>
 

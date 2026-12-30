@@ -7,7 +7,12 @@ const HEX = /^#[0-9a-fA-F]{6}$/;
 
 const fields = {
   name: z.string().trim().min(1, t('validation.goalName')).max(80, t('validation.goalName')),
-  target_cents: z.number(t('validation.goalTarget')).int().positive(t('validation.goalTarget')),
+  /** Sem alvo: `null` (BE-215). */
+  target_cents: z
+    .number(t('validation.goalTarget'))
+    .int()
+    .positive(t('validation.goalTarget'))
+    .nullable(),
   initial_balance_cents: z.number().int().nonnegative(),
   monthly_contribution_cents: z.number().int().nonnegative(),
   target_date: z.iso.date().nullable().optional(),
@@ -19,6 +24,7 @@ const fields = {
 export const createGoalSchema = z.strictObject({
   id: z.uuid().optional(),
   ...fields,
+  target_cents: fields.target_cents.optional(),
   initial_balance_cents: fields.initial_balance_cents.optional(),
   monthly_contribution_cents: fields.monthly_contribution_cents.optional(),
   apply_to_open_cycles: z.boolean().optional(),
@@ -35,12 +41,7 @@ export type UpdateGoalBody = z.infer<typeof updateGoalSchema>;
 /** Formulário da reserva (FE-093). Data, cor e notas vazias são `''`; vão como `null`. */
 export const goalFormSchema = z.object({
   name: fields.name,
-  target_cents: z
-    .number(t('validation.goalTarget'))
-    .int()
-    .positive(t('validation.goalTarget'))
-    .nullable()
-    .refine((v) => v !== null, t('validation.goalTarget')),
+  target_cents: fields.target_cents,
   monthly_contribution_cents: z.number().int().nonnegative().nullable(),
   initial_balance_cents: z.number().int().nonnegative().nullable(),
   target_date: z.union([z.literal(''), z.iso.date(t('validation.goalDate'))]),
@@ -67,14 +68,14 @@ export function goalFormDefaults(goal?: Goal | null): GoalFormValues {
   };
 }
 
-/** Formulário → campos da API. Aporte e saldo inicial vazios valem zero. */
+/** Formulário → campos da API. Aporte e saldo inicial vazios valem zero; sem alvo, não há data. */
 export function toGoalFields(v: GoalFormData) {
   return {
     name: v.name,
     target_cents: v.target_cents,
     monthly_contribution_cents: v.monthly_contribution_cents ?? 0,
     initial_balance_cents: v.initial_balance_cents ?? 0,
-    target_date: v.target_date || null,
+    target_date: v.target_cents === null ? null : v.target_date || null,
     color: v.color ? v.color.toUpperCase() : null,
     notes: v.notes || null,
   } satisfies CreateGoalBody;
@@ -88,7 +89,7 @@ const PLAN_FIELDS = [
 ] as const satisfies readonly (keyof GoalFormValues)[];
 
 export const changesPlan = (goal: Goal, v: Pick<GoalFormValues, (typeof PLAN_FIELDS)[number]>) =>
-  PLAN_FIELDS.some((key) => (v[key] ?? 0) !== goal[key]);
+  PLAN_FIELDS.some((key) => (v[key] ?? 0) !== (goal[key] ?? 0));
 
 /**
  * Corpo do `PATCH`: só o que mudou, e `apply_to_open_cycles` quando a mudança mexe no planejado.
@@ -127,6 +128,11 @@ export type CreateGoalMovementBody = z.infer<typeof createGoalMovementSchema>;
 
 /** Corpo de `PUT {ws}/cycles/{id}/goals/{goalId}/plan` (BE-126). */
 export const putGoalPlanSchema = z.strictObject({ planned_cents: z.number().int().nonnegative() });
+
+/** Corpo de `PUT {ws}/goals/{id}/balance` (BE-215). */
+export const putGoalBalanceSchema = z.strictObject({
+  balance_cents: z.number().int().nonnegative(),
+});
 
 export type MovementKind = 'deposit' | 'withdrawal';
 

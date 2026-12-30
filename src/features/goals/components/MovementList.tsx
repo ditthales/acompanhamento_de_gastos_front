@@ -1,5 +1,5 @@
 import { ActionIcon, Button, Skeleton, Stack, Text, Title } from '@mantine/core';
-import { IconArrowDownLeft, IconArrowUpRight, IconTrash } from '@tabler/icons-react';
+import { IconArrowDownLeft, IconArrowUpRight, IconPlusMinus, IconTrash } from '@tabler/icons-react';
 import { useId, useState } from 'react';
 import { errorMessage, type ErrorMessageOverrides } from '@/api/errors';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
@@ -17,11 +17,36 @@ const deleteErrors: ErrorMessageOverrides = {
   issues: { insufficient_goal_balance: t('goals.errors.insufficient_goal_balance') },
 };
 
-const isDeposit = (m: GoalMovement) => m.amount_cents > 0;
+const KINDS = {
+  deposit: {
+    icon: IconArrowDownLeft,
+    label: 'goals.movements.deposit',
+    deleteTitle: 'goals.movements.deleteDepositTitle',
+    deleted: 'goals.movements.deletedDeposit',
+  },
+  withdrawal: {
+    icon: IconArrowUpRight,
+    label: 'goals.movements.withdrawal',
+    deleteTitle: 'goals.movements.deleteWithdrawalTitle',
+    deleted: 'goals.movements.deletedWithdrawal',
+  },
+  adjustment: {
+    icon: IconPlusMinus,
+    label: 'goals.movements.adjustment',
+    deleteTitle: 'goals.movements.deleteAdjustmentTitle',
+    deleted: 'goals.movements.deletedAdjustment',
+  },
+} as const;
+
+const kindOf = (m: GoalMovement) => {
+  if (m.kind === 'adjustment') return KINDS.adjustment;
+  return m.amount_cents > 0 ? KINDS.deposit : KINDS.withdrawal;
+};
 
 /**
  * O que entrou e saiu da reserva (FE-093), do mais novo para o mais antigo. Excluir só aparece em
- * ciclo que ainda aceita escrita; um ciclo fora dos 24 recentes conta como fechado.
+ * ciclo que ainda aceita escrita; um ciclo fora dos 24 recentes conta como fechado. O ajuste não tem
+ * ciclo e pode sempre sair.
  */
 export function MovementList({ goalId }: { goalId: string }) {
   const query = useGoalMovements(goalId);
@@ -34,14 +59,7 @@ export function MovementList({ goalId }: { goalId: string }) {
 
   const onDelete = (movement: GoalMovement) =>
     remove.mutate(movement.id, {
-      onSuccess: () =>
-        toast.success(
-          t(
-            isDeposit(movement)
-              ? 'goals.movements.deletedDeposit'
-              : 'goals.movements.deletedWithdrawal',
-          ),
-        ),
+      onSuccess: () => toast.success(t(kindOf(movement).deleted)),
       onError: (error) => toast.error(errorMessage(error, deleteErrors)),
       onSettled: () => setDeleting(null),
     });
@@ -56,25 +74,28 @@ export function MovementList({ goalId }: { goalId: string }) {
       ) : (
         <ul className={classes.list} aria-labelledby={titleId}>
           {query.data.map((movement) => {
-            const deposit = isDeposit(movement);
             const cycle = cycleOf(movement);
-            const kind = t(deposit ? 'goals.movements.deposit' : 'goals.movements.withdrawal');
-            const Direction = deposit ? IconArrowDownLeft : IconArrowUpRight;
+            const { icon: Icon, label } = kindOf(movement);
+            const kind = t(label);
+            const removable = cycle ? cycle.status !== 'closed' : movement.kind === 'adjustment';
             const date = formatDate(movement.occurred_on);
             return (
               <li key={movement.id} className={classes.item}>
                 <span className={classes.kind}>
-                  <Direction size={18} stroke={1.6} aria-hidden="true" />
+                  <Icon size={18} stroke={1.6} aria-hidden="true" />
                   {kind}
                 </span>
                 <span className={classes.when}>
                   {[date, cycle?.label].filter(Boolean).join(' · ')}
                 </span>
-                <span className={classes.amount} data-deposit={deposit || undefined}>
+                <span
+                  className={classes.amount}
+                  data-deposit={movement.amount_cents > 0 || undefined}
+                >
                   {formatMoney(movement.amount_cents, { sign: 'always' })}
                 </span>
                 <span className={classes.action}>
-                  {canEdit && cycle && cycle.status !== 'closed' && (
+                  {canEdit && removable && (
                     <ActionIcon
                       variant="subtle"
                       color="gray"
@@ -129,17 +150,18 @@ export function MovementList({ goalId }: { goalId: string }) {
       )}
       <ConfirmDialog
         opened={deleting !== null}
-        title={t(
-          deleting && !isDeposit(deleting)
-            ? 'goals.movements.deleteWithdrawalTitle'
-            : 'goals.movements.deleteDepositTitle',
-        )}
+        title={t((deleting ? kindOf(deleting) : KINDS.deposit).deleteTitle)}
         message={
           deleting
-            ? t('goals.movements.deleteBody', {
-                amount: formatMoney(Math.abs(deleting.amount_cents)),
-                date: formatDate(deleting.occurred_on),
-              })
+            ? t(
+                deleting.cycle_id
+                  ? 'goals.movements.deleteBody'
+                  : 'goals.movements.deleteAdjustmentBody',
+                {
+                  amount: formatMoney(Math.abs(deleting.amount_cents)),
+                  date: formatDate(deleting.occurred_on),
+                },
+              )
             : ''
         }
         confirmLabel={t('goals.movements.deleteConfirm')}

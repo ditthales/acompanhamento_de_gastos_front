@@ -46,7 +46,7 @@ const MORE_FIELDS = ['initial_balance_cents', 'target_date', 'color', 'notes'] a
 
 /**
  * Formulário da reserva (FE-093). Nome, alvo e aporte à vista; o resto em "Mais opções", que já abre
- * se a reserva usa algum deles. Criar manda `POST`; editar, `PATCH` só com o que mudou.
+ * se a reserva usa algum deles. Sem alvo, a data desejada some. Criar manda `POST`; editar, `PATCH` só com o que mudou.
  */
 export function GoalForm({ goal: current, onDone }: { goal: Goal | null; onDone: () => void }) {
   // Como estava ao abrir (FE-152): se mudar em outro aparelho, só vai no salvar o que se mexeu aqui.
@@ -81,11 +81,14 @@ export function GoalForm({ goal: current, onDone }: { goal: Goal | null; onDone:
 
   // O que os movimentos já somaram ao saldo inicial continua valendo com um saldo inicial novo.
   const moved = goal ? goal.balance_cents - goal.initial_balance_cents : 0;
-  const suggestion = suggestContribution(
-    openCycle?.reference_month ?? todayIn(user?.timezone),
-    targetDate,
-    (target ?? 0) - (initial ?? 0) - moved,
-  );
+  const suggestion =
+    target === null
+      ? null
+      : suggestContribution(
+          openCycle?.reference_month ?? todayIn(user?.timezone),
+          targetDate,
+          target - (initial ?? 0) - moved,
+        );
   const canApply =
     goal !== null &&
     changesPlan(goal, {
@@ -150,7 +153,6 @@ export function GoalForm({ goal: current, onDone }: { goal: Goal | null; onDone:
             <MoneyInput
               label={t('goals.form.target')}
               description={t('goals.form.targetHint')}
-              required
               compactPreview
               value={field.value}
               onChange={field.onChange}
@@ -203,43 +205,45 @@ export function GoalForm({ goal: current, onDone }: { goal: Goal | null; onDone:
           </Button>
           <Collapse expanded={moreOpen}>
             <Stack gap="md" pt="sm">
-              <Stack gap={4}>
-                <TextInput
-                  type="date"
-                  label={t('goals.form.targetDate')}
-                  error={errors.target_date?.message}
-                  {...register('target_date')}
-                />
-                <div role="status">
-                  {suggestion?.kind === 'past' && (
-                    <Text size="sm" c="dimmed">
-                      {t('goals.form.past')}
-                    </Text>
+              {target !== null && (
+                <Stack gap={4}>
+                  <TextInput
+                    type="date"
+                    label={t('goals.form.targetDate')}
+                    error={errors.target_date?.message}
+                    {...register('target_date')}
+                  />
+                  <div role="status">
+                    {suggestion?.kind === 'past' && (
+                      <Text size="sm" c="dimmed">
+                        {t('goals.form.past')}
+                      </Text>
+                    )}
+                    {suggestion?.kind === 'monthly' && (
+                      <Text size="sm">
+                        {t('goals.form.suggestion', {
+                          month: formatMonth(targetDate),
+                          amount: formatMoney(suggestion.cents),
+                        })}
+                      </Text>
+                    )}
+                  </div>
+                  {suggestion?.kind === 'monthly' && suggestion.cents !== monthly && (
+                    <Button
+                      variant="light"
+                      size="compact-sm"
+                      style={{ alignSelf: 'flex-start' }}
+                      onClick={() =>
+                        setValue('monthly_contribution_cents', suggestion.cents, {
+                          shouldDirty: true,
+                        })
+                      }
+                    >
+                      {t('goals.form.useSuggestion')}
+                    </Button>
                   )}
-                  {suggestion?.kind === 'monthly' && (
-                    <Text size="sm">
-                      {t('goals.form.suggestion', {
-                        month: formatMonth(targetDate),
-                        amount: formatMoney(suggestion.cents),
-                      })}
-                    </Text>
-                  )}
-                </div>
-                {suggestion?.kind === 'monthly' && suggestion.cents !== monthly && (
-                  <Button
-                    variant="light"
-                    size="compact-sm"
-                    style={{ alignSelf: 'flex-start' }}
-                    onClick={() =>
-                      setValue('monthly_contribution_cents', suggestion.cents, {
-                        shouldDirty: true,
-                      })
-                    }
-                  >
-                    {t('goals.form.useSuggestion')}
-                  </Button>
-                )}
-              </Stack>
+                </Stack>
+              )}
               <Controller
                 control={control}
                 name="initial_balance_cents"

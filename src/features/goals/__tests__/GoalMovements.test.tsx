@@ -316,3 +316,70 @@ describe('Reservas no ciclo (FE-094)', () => {
     expect(await screen.findByText(/parcelas\. 1 aporte previsto\. 2 saldos/)).toBeVisible();
   });
 });
+
+describe('Ajustar saldo (FE-176)', () => {
+  const openAdjust = async () => {
+    const utils = renderAt(`/reservas/${EMERGENCY}`);
+    await utils.user.click(await screen.findByRole('button', { name: 'Ajustar saldo' }));
+    const dialog = await screen.findByRole('dialog', {
+      name: 'Ajustar o saldo de Reserva de emergência',
+    });
+    const field = await within(dialog).findByRole('textbox', {
+      name: 'Quanto há na reserva agora',
+    });
+    const save = () => utils.user.click(within(dialog).getByRole('button', { name: 'Salvar' }));
+    return { ...utils, dialog, field, save };
+  };
+
+  it('mostra a diferença, grava o saldo e põe o ajuste no histórico, sem mexer no ciclo', async () => {
+    const before = cycleSummary(SEED_WS, OPEN);
+    const { user, dialog, field, save } = await openAdjust();
+    await user.type(field, '1042,50');
+    expect(within(dialog).getByRole('status')).toHaveTextContent(
+      'R$ 42,50 a mais do que está aqui',
+    );
+    expect((await axe(within(dialog).getByRole('form'))).violations).toEqual([]);
+    await save();
+    expect(await screen.findByText('Saldo de Reserva de emergência: R$ 1.042,50.')).toBeVisible();
+    expect(writes).toEqual([
+      { method: 'PUT', path: `/goals/${EMERGENCY}/balance`, body: { balance_cents: 104250 } },
+    ]);
+    expect(screen.getByTestId('goal-balance')).toHaveTextContent('R$ 1.042,50');
+    expect(cycleSummary(SEED_WS, OPEN)).toEqual(before);
+
+    const remove = await screen.findByRole('button', { name: /^Excluir ajuste de/ });
+    const [newest] = within(screen.getByRole('list', { name: 'Histórico' })).getAllByRole(
+      'listitem',
+    );
+    expect(newest).toHaveTextContent('+R$ 42,50');
+    await user.click(remove);
+    const confirm = await screen.findByRole('dialog', { name: 'Excluir este ajuste?' });
+    await user.click(within(confirm).getByRole('button', { name: 'Excluir' }));
+    expect(await screen.findByText('Ajuste excluído.')).toBeVisible();
+    expect(screen.getByTestId('goal-balance')).toHaveTextContent('R$ 1.000,00');
+  });
+
+  it('para menos e sem diferença; vazio não é enviado', async () => {
+    const { user, dialog, field, save } = await openAdjust();
+    await save();
+    expect(await within(dialog).findByText('Informe quanto há na reserva.')).toBeVisible();
+    expect(writes).toEqual([]);
+    await user.type(field, '990');
+    expect(within(dialog).getByRole('status')).toHaveTextContent('R$ 10,00 a menos');
+    await user.clear(field);
+    await user.type(field, '1000');
+    expect(within(dialog).getByRole('status')).toHaveTextContent('O saldo já é esse');
+  });
+
+  it('retirar de uma reserva sem alvo não fala de alvo', async () => {
+    goal(EMERGENCY).target_cents = null;
+    const { user, dialog, amount } = await openDialog(
+      `/reservas/${EMERGENCY}?dialog=reserva&goal=${EMERGENCY}&tipo=retirada`,
+      'Retirar de Reserva de emergência',
+    );
+    await user.type(amount, '100');
+    expect(within(dialog).getByRole('status')).toBeEmptyDOMElement();
+    await user.click(within(dialog).getByRole('button', { name: 'Retirar' }));
+    expect(await screen.findByText('R$ 100,00 retirados de Reserva de emergência.')).toBeVisible();
+  });
+});
