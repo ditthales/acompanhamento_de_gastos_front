@@ -11489,6 +11489,84 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/v1/workspaces/{workspaceId}/cycles/{id}/goals': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Reservas do ciclo
+     * @description As reservas do ponto de vista de um ciclo: saldo no começo, aportes, retiradas e ajustes com cada movimento, e saldo no fim. O aporte conta pelo ciclo a que pertence; o ajuste, que não tem ciclo, pela data. Num ciclo não fechado, `expected_closing_cents` soma o que ainda falta aportar. Ciclo que não existe no workspace dá `404 NOT_FOUND`.
+     */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          workspaceId: string;
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Default Response */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['CycleGoals'];
+          };
+        };
+        /** @description Default Response */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        429: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/v1/workspaces/{workspaceId}/cycles/{id}/goals/{goalId}/plan': {
     parameters: {
       query?: never;
@@ -16458,6 +16536,73 @@ export interface components {
       deposited_cents: number;
       /** @description O que falta do planejado. Já aportado: 0. */
       pending_cents: number;
+    };
+    /**
+     * @description As reservas vistas por um ciclo: como começaram, o que mudou e como terminaram.
+     * @example {
+     *       "items": [
+     *         {
+     *           "goal_id": "91000000-0000-4000-8000-000000000001",
+     *           "name": "Viagem",
+     *           "color": "#3D85C6",
+     *           "archived_at": null,
+     *           "target_cents": 1000000,
+     *           "target_date": "2027-07-01",
+     *           "opening_cents": 300000,
+     *           "planned_cents": 50000,
+     *           "pending_cents": 50000,
+     *           "deposited_cents": 0,
+     *           "withdrawn_cents": 70000,
+     *           "adjusted_cents": 0,
+     *           "closing_cents": 230000,
+     *           "expected_closing_cents": 280000,
+     *           "movements": [
+     *             {
+     *               "id": "92000000-0000-4000-8000-000000000001",
+     *               "goal_id": "91000000-0000-4000-8000-000000000001",
+     *               "kind": "transfer",
+     *               "cycle_id": "e4000000-0000-4000-8000-000000000001",
+     *               "amount_cents": -70000,
+     *               "occurred_on": "2026-12-06",
+     *               "notes": "Conserto do carro",
+     *               "created_at": "2026-12-06T15:00:00Z"
+     *             }
+     *           ]
+     *         }
+     *       ]
+     *     }
+     */
+    CycleGoalsInput: {
+      /** @description Por nome. As que têm planejado ou movimento no ciclo, arquivadas ou não, e as não arquivadas criadas até o fim dele. */
+      items: {
+        /** Format: uuid */
+        goal_id: string;
+        name: string;
+        color: string | null;
+        archived_at: string | null;
+        /** @description O alvo de hoje, e não o que havia no ciclo. `null`: sem alvo. */
+        target_cents: number | null;
+        /** @description A data desejada de hoje, se houver. */
+        target_date: string | null;
+        /** @description Saldo no começo do ciclo: inicial + aportes e retiradas dos ciclos anteriores + ajustes antes de `start_date`. */
+        opening_cents: number;
+        /** @description Aporte planejado para o ciclo. */
+        planned_cents: number;
+        /** @description O que falta aportar do planejado. Ciclo fechado: 0. */
+        pending_cents: number;
+        /** @description Quanto foi aportado no ciclo. */
+        deposited_cents: number;
+        /** @description Quanto foi retirado no ciclo, sem sinal. */
+        withdrawn_cents: number;
+        /** @description Soma dos ajustes do saldo com data no período do ciclo. Negativo: diminuiu. */
+        adjusted_cents: number;
+        /** @description `opening + deposited − withdrawn + adjusted`: só o que aconteceu. */
+        closing_cents: number;
+        /** @description `closing_cents` + o que falta aportar neste ciclo e nos não fechados anteriores. */
+        expected_closing_cents: number;
+        /** @description Aportes e retiradas do ciclo e ajustes do período, do mais antigo para o mais novo. */
+        movements: components['schemas']['GoalMovementInput'][];
+      }[];
     };
     /** @description Parte de outra pessoa no lançamento. */
     ShareInput: {
@@ -21845,6 +21990,73 @@ export interface components {
       deposited_cents: number;
       /** @description O que falta do planejado. Já aportado: 0. */
       pending_cents: number;
+    };
+    /**
+     * @description As reservas vistas por um ciclo: como começaram, o que mudou e como terminaram.
+     * @example {
+     *       "items": [
+     *         {
+     *           "goal_id": "91000000-0000-4000-8000-000000000001",
+     *           "name": "Viagem",
+     *           "color": "#3D85C6",
+     *           "archived_at": null,
+     *           "target_cents": 1000000,
+     *           "target_date": "2027-07-01",
+     *           "opening_cents": 300000,
+     *           "planned_cents": 50000,
+     *           "pending_cents": 50000,
+     *           "deposited_cents": 0,
+     *           "withdrawn_cents": 70000,
+     *           "adjusted_cents": 0,
+     *           "closing_cents": 230000,
+     *           "expected_closing_cents": 280000,
+     *           "movements": [
+     *             {
+     *               "id": "92000000-0000-4000-8000-000000000001",
+     *               "goal_id": "91000000-0000-4000-8000-000000000001",
+     *               "kind": "transfer",
+     *               "cycle_id": "e4000000-0000-4000-8000-000000000001",
+     *               "amount_cents": -70000,
+     *               "occurred_on": "2026-12-06",
+     *               "notes": "Conserto do carro",
+     *               "created_at": "2026-12-06T15:00:00Z"
+     *             }
+     *           ]
+     *         }
+     *       ]
+     *     }
+     */
+    CycleGoals: {
+      /** @description Por nome. As que têm planejado ou movimento no ciclo, arquivadas ou não, e as não arquivadas criadas até o fim dele. */
+      items: {
+        /** Format: uuid */
+        goal_id: string;
+        name: string;
+        color: string | null;
+        archived_at: string | null;
+        /** @description O alvo de hoje, e não o que havia no ciclo. `null`: sem alvo. */
+        target_cents: number | null;
+        /** @description A data desejada de hoje, se houver. */
+        target_date: string | null;
+        /** @description Saldo no começo do ciclo: inicial + aportes e retiradas dos ciclos anteriores + ajustes antes de `start_date`. */
+        opening_cents: number;
+        /** @description Aporte planejado para o ciclo. */
+        planned_cents: number;
+        /** @description O que falta aportar do planejado. Ciclo fechado: 0. */
+        pending_cents: number;
+        /** @description Quanto foi aportado no ciclo. */
+        deposited_cents: number;
+        /** @description Quanto foi retirado no ciclo, sem sinal. */
+        withdrawn_cents: number;
+        /** @description Soma dos ajustes do saldo com data no período do ciclo. Negativo: diminuiu. */
+        adjusted_cents: number;
+        /** @description `opening + deposited − withdrawn + adjusted`: só o que aconteceu. */
+        closing_cents: number;
+        /** @description `closing_cents` + o que falta aportar neste ciclo e nos não fechados anteriores. */
+        expected_closing_cents: number;
+        /** @description Aportes e retiradas do ciclo e ajustes do período, do mais antigo para o mais novo. */
+        movements: components['schemas']['GoalMovement'][];
+      }[];
     };
     /** @description Parte de outra pessoa no lançamento. */
     Share: {

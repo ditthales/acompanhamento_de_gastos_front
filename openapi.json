@@ -6537,6 +6537,168 @@
           }
         ]
       },
+      "CycleGoalsInput": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "goal_id": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "color": {
+                  "type": ["string", "null"]
+                },
+                "archived_at": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "target_cents": {
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "O alvo de hoje, e não o que havia no ciclo. `null`: sem alvo."
+                },
+                "target_date": {
+                  "description": "A data desejada de hoje, se houver.",
+                  "type": ["string", "null"]
+                },
+                "opening_cents": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991,
+                  "description": "Saldo no começo do ciclo: inicial + aportes e retiradas dos ciclos anteriores + ajustes antes de `start_date`."
+                },
+                "planned_cents": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991,
+                  "description": "Aporte planejado para o ciclo."
+                },
+                "pending_cents": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991,
+                  "description": "O que falta aportar do planejado. Ciclo fechado: 0."
+                },
+                "deposited_cents": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991,
+                  "description": "Quanto foi aportado no ciclo."
+                },
+                "withdrawn_cents": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991,
+                  "description": "Quanto foi retirado no ciclo, sem sinal."
+                },
+                "adjusted_cents": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991,
+                  "description": "Soma dos ajustes do saldo com data no período do ciclo. Negativo: diminuiu."
+                },
+                "closing_cents": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991,
+                  "description": "`opening + deposited − withdrawn + adjusted`: só o que aconteceu."
+                },
+                "expected_closing_cents": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991,
+                  "description": "`closing_cents` + o que falta aportar neste ciclo e nos não fechados anteriores."
+                },
+                "movements": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/GoalMovementInput"
+                  },
+                  "description": "Aportes e retiradas do ciclo e ajustes do período, do mais antigo para o mais novo."
+                }
+              },
+              "required": [
+                "goal_id",
+                "name",
+                "color",
+                "archived_at",
+                "target_cents",
+                "target_date",
+                "opening_cents",
+                "planned_cents",
+                "pending_cents",
+                "deposited_cents",
+                "withdrawn_cents",
+                "adjusted_cents",
+                "closing_cents",
+                "expected_closing_cents",
+                "movements"
+              ]
+            },
+            "description": "Por nome. As que têm planejado ou movimento no ciclo, arquivadas ou não, e as não arquivadas criadas até o fim dele."
+          }
+        },
+        "required": ["items"],
+        "description": "As reservas vistas por um ciclo: como começaram, o que mudou e como terminaram.",
+        "examples": [
+          {
+            "items": [
+              {
+                "goal_id": "91000000-0000-4000-8000-000000000001",
+                "name": "Viagem",
+                "color": "#3D85C6",
+                "archived_at": null,
+                "target_cents": 1000000,
+                "target_date": "2027-07-01",
+                "opening_cents": 300000,
+                "planned_cents": 50000,
+                "pending_cents": 50000,
+                "deposited_cents": 0,
+                "withdrawn_cents": 70000,
+                "adjusted_cents": 0,
+                "closing_cents": 230000,
+                "expected_closing_cents": 280000,
+                "movements": [
+                  {
+                    "id": "92000000-0000-4000-8000-000000000001",
+                    "goal_id": "91000000-0000-4000-8000-000000000001",
+                    "kind": "transfer",
+                    "cycle_id": "e4000000-0000-4000-8000-000000000001",
+                    "amount_cents": -70000,
+                    "occurred_on": "2026-12-06",
+                    "notes": "Conserto do carro",
+                    "created_at": "2026-12-06T15:00:00Z"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
       "ShareInput": {
         "type": "object",
         "properties": {
@@ -18315,6 +18477,170 @@
             "planned_cents": 30000,
             "deposited_cents": 10000,
             "pending_cents": 20000
+          }
+        ]
+      },
+      "CycleGoals": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "goal_id": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "color": {
+                  "type": ["string", "null"]
+                },
+                "archived_at": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "target_cents": {
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "O alvo de hoje, e não o que havia no ciclo. `null`: sem alvo."
+                },
+                "target_date": {
+                  "description": "A data desejada de hoje, se houver.",
+                  "type": ["string", "null"]
+                },
+                "opening_cents": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991,
+                  "description": "Saldo no começo do ciclo: inicial + aportes e retiradas dos ciclos anteriores + ajustes antes de `start_date`."
+                },
+                "planned_cents": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991,
+                  "description": "Aporte planejado para o ciclo."
+                },
+                "pending_cents": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991,
+                  "description": "O que falta aportar do planejado. Ciclo fechado: 0."
+                },
+                "deposited_cents": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991,
+                  "description": "Quanto foi aportado no ciclo."
+                },
+                "withdrawn_cents": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991,
+                  "description": "Quanto foi retirado no ciclo, sem sinal."
+                },
+                "adjusted_cents": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991,
+                  "description": "Soma dos ajustes do saldo com data no período do ciclo. Negativo: diminuiu."
+                },
+                "closing_cents": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991,
+                  "description": "`opening + deposited − withdrawn + adjusted`: só o que aconteceu."
+                },
+                "expected_closing_cents": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991,
+                  "description": "`closing_cents` + o que falta aportar neste ciclo e nos não fechados anteriores."
+                },
+                "movements": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/GoalMovement"
+                  },
+                  "description": "Aportes e retiradas do ciclo e ajustes do período, do mais antigo para o mais novo."
+                }
+              },
+              "required": [
+                "goal_id",
+                "name",
+                "color",
+                "archived_at",
+                "target_cents",
+                "target_date",
+                "opening_cents",
+                "planned_cents",
+                "pending_cents",
+                "deposited_cents",
+                "withdrawn_cents",
+                "adjusted_cents",
+                "closing_cents",
+                "expected_closing_cents",
+                "movements"
+              ],
+              "additionalProperties": false
+            },
+            "description": "Por nome. As que têm planejado ou movimento no ciclo, arquivadas ou não, e as não arquivadas criadas até o fim dele."
+          }
+        },
+        "required": ["items"],
+        "additionalProperties": false,
+        "description": "As reservas vistas por um ciclo: como começaram, o que mudou e como terminaram.",
+        "examples": [
+          {
+            "items": [
+              {
+                "goal_id": "91000000-0000-4000-8000-000000000001",
+                "name": "Viagem",
+                "color": "#3D85C6",
+                "archived_at": null,
+                "target_cents": 1000000,
+                "target_date": "2027-07-01",
+                "opening_cents": 300000,
+                "planned_cents": 50000,
+                "pending_cents": 50000,
+                "deposited_cents": 0,
+                "withdrawn_cents": 70000,
+                "adjusted_cents": 0,
+                "closing_cents": 230000,
+                "expected_closing_cents": 280000,
+                "movements": [
+                  {
+                    "id": "92000000-0000-4000-8000-000000000001",
+                    "goal_id": "91000000-0000-4000-8000-000000000001",
+                    "kind": "transfer",
+                    "cycle_id": "e4000000-0000-4000-8000-000000000001",
+                    "amount_cents": -70000,
+                    "occurred_on": "2026-12-06",
+                    "notes": "Conserto do carro",
+                    "created_at": "2026-12-06T15:00:00Z"
+                  }
+                ]
+              }
+            ]
           }
         ]
       },
@@ -36772,6 +37098,87 @@
             }
           },
           "422": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/workspaces/{workspaceId}/cycles/{id}/goals": {
+      "get": {
+        "summary": "Reservas do ciclo",
+        "tags": ["goals"],
+        "description": "As reservas do ponto de vista de um ciclo: saldo no começo, aportes, retiradas e ajustes com cada movimento, e saldo no fim. O aporte conta pelo ciclo a que pertence; o ajuste, que não tem ciclo, pela data. Num ciclo não fechado, `expected_closing_cents` soma o que ainda falta aportar. Ciclo que não existe no workspace dá `404 NOT_FOUND`.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "workspaceId",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CycleGoals"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
             "description": "Default Response",
             "content": {
               "application/json": {

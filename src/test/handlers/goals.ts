@@ -1,4 +1,6 @@
 import { http, HttpResponse, type RequestHandler } from 'msw';
+import type { CycleGoals } from '@/features/cycles/cycle-pdf/fetch';
+import type { Cycle } from '@/features/cycles/types';
 import {
   createGoalMovementSchema,
   createGoalSchema,
@@ -72,6 +74,59 @@ const nameTaken = (ws: string, name: string, except?: string) =>
 
 const duplicateName = () =>
   errorResponse(409, 'DUPLICATE_NAME', [{ field: 'name', issue: 'duplicate' }]);
+
+/** As reservas de um ciclo (BE-216), como o backend: com planejado ou movimento nele, ou ativas. */
+function cycleGoals(ws: string, cycle: Cycle): CycleGoals {
+  const sum = (items: { amount_cents: number }[]) =>
+    items.reduce((total, m) => total + m.amount_cents, 0);
+  const before = db.cycles.filter(
+    (c) => c.workspace_id === ws && c.reference_month < cycle.reference_month,
+  );
+  const items = goalsOf(ws)
+    .map((goal) => {
+      const all = db.goalMovements.filter((m) => m.goal_id === goal.id);
+      const movements = all
+        .filter((m) =>
+          m.cycle_id
+            ? m.cycle_id === cycle.id
+            : cycle.start_date <= m.occurred_on && m.occurred_on <= cycle.end_date,
+        )
+        .sort((a, b) => a.occurred_on.localeCompare(b.occurred_on));
+      const opening_cents =
+        goal.initial_balance_cents +
+        sum(
+          all.filter((m) =>
+            m.cycle_id ? before.some((c) => c.id === m.cycle_id) : m.occurred_on < cycle.start_date,
+          ),
+        );
+      const pendingIn = (c: Cycle) => {
+        const { planned_cents, deposited_cents } = goalCycleTotals(goal.id, c.id);
+        return c.status === 'closed' ? 0 : Math.max(planned_cents - deposited_cents, 0);
+      };
+      const closing_cents = opening_cents + sum(movements);
+      return {
+        goal_id: goal.id,
+        name: goal.name,
+        color: goal.color,
+        archived_at: goal.archived_at,
+        target_cents: goal.target_cents,
+        target_date: goal.target_date,
+        opening_cents,
+        ...goalCycleTotals(goal.id, cycle.id),
+        pending_cents: pendingIn(cycle),
+        adjusted_cents: sum(movements.filter((m) => m.kind === 'adjustment')),
+        closing_cents,
+        expected_closing_cents: [...before, cycle].reduce(
+          (total, c) => total + pendingIn(c),
+          closing_cents,
+        ),
+        movements: movements.map(unscoped),
+      };
+    })
+    .filter((g) => !g.archived_at || g.planned_cents > 0 || g.movements.length > 0)
+    .sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
+  return { items };
+}
 
 /** Reservas (BE-124). */
 export const goalHandlers: RequestHandler[] = [
@@ -250,6 +305,13 @@ export const goalHandlers: RequestHandler[] = [
       });
     }
     return HttpResponse.json(goalView(goal));
+  }),
+
+  http.get(wsUrl('/cycles/:id/goals'), ({ request, params }) => {
+    const auth = access(request, params.ws);
+    if ('error' in auth) return auth.error;
+    const cycle = db.cycles.find((c) => c.workspace_id === auth.ws && c.id === params.id);
+    return cycle ? HttpResponse.json(cycleGoals(auth.ws, cycle)) : notFound();
   }),
 
   /** O planejado só daquele ciclo (BE-126). */

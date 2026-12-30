@@ -223,6 +223,14 @@ Alias `@/` aponta para `src/`.
 - **D-054 e D-055 · Reserva sem alvo e ajuste do saldo (FE-176).** As regras são do backend (BE-215). Aqui: sem alvo, a
   reserva mostra só o saldo, sem barra nem previsão, e a data desejada some do formulário. "Ajustar saldo" pede
   quanto há agora, e não quanto rendeu, porque é esse número que o banco mostra.
+- **D-056 · O ciclo inteiro em PDF, para guardar em papel (FE-177).** Serve para ciclo fechado, atual, planejado e
+  reaberto, e a situação vai no topo, em todas as páginas e no nome do arquivo. É para quem usa o app, e não para a
+  outra pessoa: ao contrário do extrato (D-027, D-053), mostra vencimentos, contas, observações e quem deve a quem.
+  Tudo o que é do ciclo entra, e uma seção sem dados diz que não há nada, para ninguém achar que faltou folha.
+  Pré-pagos ficam fora, porque não são do ciclo (D-048 do backend). `cycle-pdf/fetch.ts` busca direto na API, sem o
+  cache da tela, e confere as somas: se alguém mexeu no ciclo no meio, busca de novo, e na segunda vez desiste. Papel
+  errado ou incompleto é pior que nenhum. `cycle-pdf/document.ts` decide o que o papel diz, com poucos blocos
+  genéricos, sem saber de desenho. Visto por outro membro do espaço, "eu" vira o nome do dono dos números.
 - **De quem são os números (FE-143).** "Eu" é uma pessoa só por espaço, quem o criou. Os outros membros veem
   um aviso, uma vez, dizendo de quem são "você" e "minha parte" (`PointOfViewNote`).
 - **Componentes base** (`src/components/`, FE-006), um arquivo por componente:
