@@ -29,7 +29,8 @@ import classes from './CycleBalance.module.css';
 const screenWords = (name: string): LedgerWords => ({
   received: t('people.statement.ledger.received'),
   paid: t('people.statement.ledger.paid'),
-  myShare: (total, date) => t('people.statement.ledger.paidByPerson', { total, name, date }),
+  myShare: (total) => t('people.statement.ledger.paidByPerson', { total, name }),
+  paidInFull: t('people.statement.ledger.paidInFull', { name }),
 });
 
 interface LedgerSideProps {
@@ -65,7 +66,7 @@ function LedgerSide({ title, empty, items, transactionHref }: LedgerSideProps) {
                       {item.installment}
                     </span>
                   )}{' '}
-                  <span className={classes.origin}>{item.origin}</span>
+                  {item.origin && <span className={classes.origin}>{item.origin}</span>}
                 </span>{' '}
                 <MoneyText cents={item.cents} />
               </li>
