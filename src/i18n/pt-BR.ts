@@ -2228,6 +2228,28 @@ export const ptBR = {
       continuedGroup: '{title}: {group} (continuação)',
       footer: '{app}, {workspace}. Emitido em {issued}.',
       changed: 'Os dados mudaram enquanto o PDF era gerado. Tente de novo.',
+      action: 'PDF do ciclo',
+      dialog: {
+        about: {
+          closed: 'O PDF sai com os valores finais do ciclo.',
+          current:
+            'O ciclo ainda está em andamento. O PDF sai marcado como parcial, com os valores de hoje.',
+          planned:
+            'Este ciclo é uma previsão. O PDF sai marcado como planejado, e os valores podem mudar.',
+          reopened:
+            'Este ciclo foi reaberto. O PDF sai marcado como parcial, com os valores de hoje.',
+        },
+        paper: 'Folha A4, em retrato, com margem para furar.',
+        waitingOne: '1 lançamento ainda não foi enviado e não entra no PDF.',
+        waiting: '{count} lançamentos ainda não foram enviados e não entram no PDF.',
+        preparing: 'Preparando o PDF…',
+        ready: 'O PDF está pronto.',
+        download: 'Baixar PDF',
+        share: 'Compartilhar PDF',
+        tapAgain: 'O aparelho não abriu a folha de compartilhar. Toque de novo no botão.',
+        error: 'Não foi possível gerar o PDF.',
+        offline: 'Sem conexão. O PDF precisa buscar os dados atualizados.',
+      },
       status: {
         current: 'CICLO ATUAL',
         planned: 'CICLO PLANEJADO',

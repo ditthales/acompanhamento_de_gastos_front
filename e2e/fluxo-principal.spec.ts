@@ -210,6 +210,14 @@ test('do cadastro ao ciclo seguinte, com a API de verdade', async ({ page, conte
         await page.getByRole('button', { name: 'Baixar PDF', exact: true }).click();
         expect((await pdf).suggestedFilename()).toMatch(/^extrato-mae-\d{4}-\d{2}-\d{2}\.pdf$/);
       }
+      // O do ciclo inteiro também, com as buscas de verdade (FE-179).
+      if (path === cyclePath) {
+        await page.getByRole('button', { name: 'PDF do ciclo' }).click();
+        const pdf = page.waitForEvent('download');
+        await page.getByRole('button', { name: 'Baixar PDF', exact: true }).click();
+        expect((await pdf).suggestedFilename()).toMatch(/^ciclo-.+-atual-\d{4}-\d{2}-\d{2}\.pdf$/);
+        await expect(page.getByRole('dialog')).toHaveCount(0);
+      }
     }
   });
 
