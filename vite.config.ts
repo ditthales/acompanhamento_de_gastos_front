@@ -4,8 +4,12 @@ import { msw } from 'msw/vite';
 import { defineConfig, loadEnv, type Plugin } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 
-/** O que só serve ao PDF do extrato (FE-137), perto de 1 MB: o `sw.ts` guarda no primeiro uso. */
-const PDF_FILES = ['render', 'html2canvas', 'index.es', 'purify.es'].map(
+/**
+ * O que só serve aos PDFs do extrato (FE-137) e do ciclo (FE-178), mais de 1 MB: o `sw.ts` guarda no
+ * primeiro uso. `render` é o desenho de cada um e `page`, a base em comum (`lib/pdf/page.ts`), com a fonte.
+ * Ao mexer neles, confira no build se os nomes continuam estes.
+ */
+const PDF_FILES = ['render', 'page', 'html2canvas', 'index.es', 'purify.es'].map(
   (name) => `assets/${name}-*`,
 );
 

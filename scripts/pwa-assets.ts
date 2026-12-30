@@ -61,6 +61,12 @@ const symbol = icon
   .replace('viewBox="0 0 512 512"', 'viewBox="60 60 392 392"');
 if (/<rect width="512"/.test(symbol)) throw new Error('o icon.svg mudou de estrutura');
 
+/** O mesmo desenho em verde sobre branco, para a folha do ciclo em PDF (FE-178), que não tem fundo. */
+const printed = badge
+  .replace('fill="none" stroke="#fff"', 'fill="none" stroke="#075e45"')
+  .replace(/fill="#fff">(?=<path)/, 'fill="#075e45">')
+  .replace('viewBox="0 0 512 512"', 'viewBox="14 24 464 464"');
+
 /** Os atalhos do ícone, no Android (FE-155): os desenhos do menu, no verde do app. */
 const SHORTCUTS = {
   lancamento: IconPlus,
@@ -125,6 +131,7 @@ await render(browser, 'icons/maskable-512.png', [512, 512, 1], sized(maskable, 5
 await render(browser, 'icons/apple-touch-icon-180.png', [180, 180, 1], sized(square, 180));
 await render(browser, 'icons/badge-96.png', [96, 96, 1], sized(badge, 96));
 await render(browser, '../src/assets/simbolo-pdf.png', [240, 240, 1], sized(symbol, 240));
+await render(browser, '../src/assets/simbolo-pdf-verde.png', [240, 240, 1], sized(printed, 240));
 for (const [name, glyph] of Object.entries(SHORTCUTS)) {
   await render(browser, `icons/atalho-${name}-96.png`, [96, 96, 1], shortcut(glyph));
 }

@@ -2,6 +2,7 @@ import type { PersonBalances } from '@/features/settlements/types';
 import { t } from '@/i18n/pt-BR';
 import { formatDate } from '@/lib/dates';
 import { formatMoney } from '@/lib/money';
+import { clean, slug } from '@/lib/pdf/text';
 import {
   absMoney,
   agreementText,
@@ -70,14 +71,6 @@ export interface StatementInput {
   today: string;
   /** Só este ciclo. */
   cycleId?: string;
-}
-
-/** O que a fonte do PDF desenha: letras latinas e pontuação. Emoji viraria um quadrado vazio. */
-const NOT_DRAWABLE = /[^\u0020-\u007e\u00a0-\u024f\u1e00-\u1eff\u2013\u2014\u2018-\u201d\u2026]/gu;
-
-function clean(text: string, fallback: string): string {
-  const drawable = text.normalize('NFC').replace(/\s+/g, ' ').replace(NOT_DRAWABLE, '');
-  return drawable.replace(/ {2,}/g, ' ').trim() || fallback;
 }
 
 /** Quem deve a quem, pelo sinal do saldo. */
@@ -235,13 +228,6 @@ export function statementDocument(input: StatementInput): StatementDocument {
 
 /** `extrato-mae-dez-26-jan-27-2026-12-25.pdf`: só letras, números e hífens. */
 export function statementFilename(document: { name: string; cycle?: string; today: string }) {
-  const slug = (text: string) =>
-    text
-      .normalize('NFD')
-      .replace(/\p{M}/gu, '')
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, '-')
-      .replace(/^-+|-+$/g, '');
   const parts = [document.name, document.cycle ?? '', document.today].map(slug).filter(Boolean);
   return `${[t('people.statement.pdf.filename'), ...parts].join('-')}.pdf`;
 }

@@ -26,7 +26,7 @@ registerRoute(
   }),
 );
 
-// Os arquivos do PDF do extrato, grandes e pouco usados: ficam guardados no primeiro uso. O nome tem hash,
+// Os arquivos dos PDFs do extrato e do ciclo, grandes e pouco usados: ficam guardados no primeiro uso. O nome tem hash,
 // então o que está guardado nunca fica velho.
 registerRoute(
   ({ url, sameOrigin }) => sameOrigin && url.pathname.startsWith('/assets/'),

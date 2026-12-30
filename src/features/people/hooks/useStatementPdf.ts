@@ -1,11 +1,10 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useSession } from '@/features/auth/session';
 import { todayIn } from '@/lib/dates';
+import { PDF_TYPE } from '@/lib/pdf/type';
 import { statementDocument, statementFilename } from '../statement-pdf/document';
 import { usePeopleList } from './usePeople';
 import { personBalancesQuery, personCycleDetailQuery } from './usePersonBalances';
-
-export const PDF_TYPE = 'application/pdf';
 
 export interface StatementPdfOptions {
   /** Entram também os ciclos zerados, como na tela. */

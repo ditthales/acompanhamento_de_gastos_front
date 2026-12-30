@@ -19,6 +19,7 @@ import {
   IconPencil,
   IconPlayerPlay,
   IconPlus,
+  IconPrinter,
   IconTrash,
 } from '@tabler/icons-react';
 import { useMemo, useState } from 'react';
@@ -33,6 +34,7 @@ import { t, type MessageKey } from '@/i18n/pt-BR';
 import { cycleBadge, formatDate, type CycleBadgeKind } from '@/lib/dates';
 import { useCycle, useCycleList } from '../api';
 import { CycleBalance } from '../components/CycleBalance';
+import { CyclePdfDialog } from '../components/CyclePdfDialog';
 import {
   CycleStatusDialog,
   type CycleStatusAction,
@@ -61,8 +63,9 @@ const STATUS_ACTION: Record<
 
 /**
  * `/ciclos` (FE-030): todas as "abas", do mais novo para o mais antigo, com período, selo, saldo
- * projetado (consultado só quando a linha aparece) e as ações: "Abrir painel" e, para `editor`, o
- * menu com Editar, a ação de status (FE-032) e, no planejado, Excluir (FE-139). "Novo ciclo" abre o diálogo de FE-031 pela URL.
+ * projetado (consultado só quando a linha aparece) e as ações: "Abrir painel" e o menu com "PDF do
+ * ciclo" (FE-179) e, para `editor`, Editar, a ação de status (FE-032) e, no planejado, Excluir (FE-139).
+ * "Novo ciclo" abre o diálogo de FE-031 pela URL.
  */
 export function CyclesPage() {
   const list = useCycleList();
@@ -72,10 +75,14 @@ export function CyclesPage() {
   const [outside, setOutside] = useState<UpdatedCycle | null>(null);
   const [statusRequest, setStatusRequest] = useState<CycleStatusRequest | null>(null);
   const [deleting, setDeleting] = useState<Cycle | null>(null);
+  // O ciclo continua aqui depois de fechar, para o diálogo não esvaziar enquanto some.
+  const [printing, setPrinting] = useState<{ cycle: Cycle; opened: boolean } | null>(null);
   const [, setParams] = useSearchParams();
   const openNew = () => setParams({ dialog: NEW_CYCLE_DIALOG });
 
   const cycles = useMemo(() => list.data ?? [], [list.data]);
+  // Montado antes de abrir: é assim que o foco volta para o menu na primeira vez.
+  const printed = printing?.cycle ?? cycles[0];
   const openId = workspace.data?.open_cycle_id ?? null;
   const openInList = cycles.find((c) => c.status === 'open');
   // O ciclo atual pode estar além das páginas carregadas: busca só para comparar o mês.
@@ -133,15 +140,15 @@ export function CyclesPage() {
           >
             {t('cycles.list.open')}
           </Button>
-          {canEdit && (
-            <RowMenu
-              cycle={c}
-              kind={cycleBadge(c, openCycle)}
-              onEdit={setEditing}
-              onStatus={setStatusRequest}
-              onDelete={setDeleting}
-            />
-          )}
+          <RowMenu
+            cycle={c}
+            kind={cycleBadge(c, openCycle)}
+            canEdit={canEdit}
+            onPrint={(cycle) => setPrinting({ cycle, opened: true })}
+            onEdit={setEditing}
+            onStatus={setStatusRequest}
+            onDelete={setDeleting}
+          />
         </Group>
       ),
     },
@@ -255,21 +262,33 @@ export function CyclesPage() {
 
       <EditCycleDialog cycle={editing} onClose={() => setEditing(null)} onSaved={onSaved} />
       <CycleStatusDialog request={statusRequest} onClose={() => setStatusRequest(null)} />
+      {printed && (
+        <CyclePdfDialog
+          opened={printing?.opened ?? false}
+          cycle={printed}
+          kind={cycleBadge(printed, openCycle)}
+          onClose={() => setPrinting({ cycle: printed, opened: false })}
+        />
+      )}
       {deleting && <DeleteCycleDialog cycle={deleting} onClose={() => setDeleting(null)} />}
     </Stack>
   );
 }
 
-/** Menu da linha (só `editor`): Editar, a ação de status do selo e, no planejado, Excluir. */
+/** Menu da linha: o PDF, para todos; para `editor`, também Editar, a ação de status do selo e, no planejado, Excluir. */
 function RowMenu({
   cycle,
   kind,
+  canEdit,
+  onPrint,
   onEdit,
   onStatus,
   onDelete,
 }: {
   cycle: Cycle;
   kind: CycleBadgeKind;
+  canEdit: boolean;
+  onPrint: (cycle: Cycle) => void;
   onEdit: (cycle: Cycle) => void;
   onStatus: (request: CycleStatusRequest) => void;
   onDelete: (cycle: Cycle) => void;
@@ -287,19 +306,29 @@ function RowMenu({
         </ActionIcon>
       </Menu.Target>
       <Menu.Dropdown>
+        {canEdit && (
+          <>
+            <Menu.Item
+              leftSection={<IconPencil size={16} aria-hidden="true" />}
+              onClick={() => onEdit(cycle)}
+            >
+              {t('cycles.list.edit')}
+            </Menu.Item>
+            <Menu.Item
+              leftSection={<status.icon size={16} aria-hidden="true" />}
+              onClick={() => onStatus({ action: status.action, cycle })}
+            >
+              {t(status.label)}
+            </Menu.Item>
+          </>
+        )}
         <Menu.Item
-          leftSection={<IconPencil size={16} aria-hidden="true" />}
-          onClick={() => onEdit(cycle)}
+          leftSection={<IconPrinter size={16} aria-hidden="true" />}
+          onClick={() => onPrint(cycle)}
         >
-          {t('cycles.list.edit')}
+          {t('cycles.pdf.action')}
         </Menu.Item>
-        <Menu.Item
-          leftSection={<status.icon size={16} aria-hidden="true" />}
-          onClick={() => onStatus({ action: status.action, cycle })}
-        >
-          {t(status.label)}
-        </Menu.Item>
-        {cycle.status === 'planned' && (
+        {canEdit && cycle.status === 'planned' && (
           <Menu.Item
             color="red"
             leftSection={<IconTrash size={16} aria-hidden="true" />}

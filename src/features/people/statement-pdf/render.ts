@@ -1,16 +1,13 @@
-import regular from '@expo-google-fonts/hanken-grotesk/400Regular/HankenGrotesk_400Regular.ttf?inline';
-import semibold from '@expo-google-fonts/hanken-grotesk/600SemiBold/HankenGrotesk_600SemiBold.ttf?inline';
-import { jsPDF } from 'jspdf';
 import logo from '@/assets/simbolo-pdf.png?inline';
 import { t } from '@/i18n/pt-BR';
+import { lineHeight, PdfPage, type TextStyle } from '@/lib/pdf/page';
 import type { StatementCycle, StatementDocument, StatementRow, StatementSection } from './document';
 
 /**
  * Desenho do extrato em PDF (FE-137). Só entra por `import()`: a biblioteca e a fonte pesam mais que a
  * tela inteira. Página A5, uma coluna: aberto no celular, o texto fica perto do tamanho do app; impresso,
- * cabe em A4. A fonte vai embutida, com algarismos da mesma largura, para os centavos se alinharem.
+ * cabe em A4.
  */
-const FONT = 'HankenGrotesk';
 const INK = '#12312a';
 const MUTED = '#586b65';
 const LINE = '#d3dfda';
@@ -23,14 +20,6 @@ const FOOTER = 40;
 const PANEL_PADDING = 14;
 const AMOUNT_GAP = 16;
 const LOGO = 30;
-/** Altura da linha em relação ao corpo. */
-const LEADING = 1.32;
-
-interface TextStyle {
-  size: number;
-  bold?: boolean;
-  color?: string;
-}
 
 const BODY: TextStyle = { size: 10.5, color: INK };
 const STRONG: TextStyle = { ...BODY, bold: true };
@@ -38,26 +27,9 @@ const NOTE: TextStyle = { size: 9, color: MUTED };
 const SECTION: TextStyle = { size: 11.5, bold: true, color: INK };
 const CYCLE: TextStyle = { size: 17, bold: true, color: GREEN };
 
-const base64 = (dataUrl: string) => dataUrl.slice(dataUrl.indexOf(',') + 1);
-const lineHeight = (style: TextStyle) => style.size * LEADING;
-
-class StatementRenderer {
-  private readonly pdf = new jsPDF({ unit: 'pt', format: 'a5', compress: true });
-  private readonly width = this.pdf.internal.pageSize.getWidth();
-  private readonly bottom = this.pdf.internal.pageSize.getHeight() - FOOTER;
-  private readonly right = this.width - MARGIN;
-  private y = MARGIN;
-
+class StatementRenderer extends PdfPage {
   constructor(private readonly content: StatementDocument) {
-    for (const [weight, data] of [
-      ['normal', regular],
-      ['bold', semibold],
-    ] as const) {
-      this.pdf.addFileToVFS(`${FONT}-${weight}.ttf`, base64(data));
-      this.pdf.addFont(`${FONT}-${weight}.ttf`, FONT, weight);
-    }
-    this.pdf.setProperties({ title: content.title, creator: t('app.name') });
-    this.pdf.setLanguage('pt-BR');
+    super({ format: 'a5', side: MARGIN, top: MARGIN, foot: FOOTER, title: content.title });
   }
 
   render(): Blob {
@@ -66,56 +38,6 @@ class StatementRenderer {
     this.content.cycles.forEach((cycle) => this.cycle(cycle));
     this.footers();
     return this.pdf.output('blob');
-  }
-
-  private use({ size, bold, color = INK }: TextStyle) {
-    this.pdf.setFont(FONT, bold ? 'bold' : 'normal');
-    this.pdf.setFontSize(size);
-    this.pdf.setTextColor(color);
-  }
-
-  private wrap(text: string, style: TextStyle, width: number): string[] {
-    this.use(style);
-    return this.pdf.splitTextToSize(text, width) as string[];
-  }
-
-  private widthOf(text: string, style: TextStyle): number {
-    this.use(style);
-    return this.pdf.getTextWidth(text);
-  }
-
-  /** Escreve as linhas a partir do topo `y` e devolve a altura usada. */
-  private write(
-    lines: string | string[],
-    style: TextStyle,
-    x: number,
-    y: number,
-    align: 'left' | 'right' = 'left',
-  ): number {
-    this.use(style);
-    const all = Array.isArray(lines) ? lines : [lines];
-    all.forEach((line, index) => {
-      this.pdf.text(line, x, y + style.size + index * lineHeight(style), { align });
-    });
-    return all.length * lineHeight(style);
-  }
-
-  private rule(y: number, color = LINE, weight = 0.6) {
-    this.pdf.setDrawColor(color);
-    this.pdf.setLineWidth(weight);
-    this.pdf.line(MARGIN, y, this.right, y);
-  }
-
-  private newPage() {
-    this.pdf.addPage();
-    this.y = MARGIN;
-  }
-
-  /** Passa para a página seguinte se `height` não couber. Devolve se passou. */
-  private reserve(height: number): boolean {
-    if (this.y + height <= this.bottom || this.y === MARGIN) return false;
-    this.newPage();
-    return true;
   }
 
   /** A resposta do extrato, sangrando a página: quem deve a quem, e quanto. */
@@ -180,7 +102,7 @@ class StatementRenderer {
     this.y += this.write(t('people.statement.pdf.overview'), SECTION, MARGIN, this.y) + 6;
     for (const row of this.content.overview) {
       this.reserve(this.rowHeight(row, BODY) + 13);
-      this.rule(this.y);
+      this.rule(this.y, LINE);
       this.y += 6;
       this.row(row, BODY);
       this.y += 7;
@@ -222,7 +144,7 @@ class StatementRenderer {
         const continued = this.wrap(section.continued, SECTION, this.right - MARGIN);
         this.y += this.write(continued, SECTION, MARGIN, this.y) + 6;
       }
-      this.rule(this.y);
+      this.rule(this.y, LINE);
       this.y += 6;
       this.row(row, BODY);
       this.y += 7;
@@ -271,17 +193,15 @@ class StatementRenderer {
   }
 
   private footers() {
-    const pages = this.pdf.getNumberOfPages();
-    if (pages === 1) return;
-    const y = this.pdf.internal.pageSize.getHeight() - 26;
+    if (this.pdf.getNumberOfPages() === 1) return;
+    const y = this.height - 26;
     const style: TextStyle = { size: 8, color: MUTED };
-    for (let page = 1; page <= pages; page += 1) {
-      this.pdf.setPage(page);
+    this.eachPage((page, pages) => {
       const number = t('people.statement.pdf.page', { page, pages });
       const width = this.right - MARGIN - this.widthOf(number, style) - AMOUNT_GAP;
       this.write(this.wrap(this.content.title, style, width)[0] ?? '', style, MARGIN, y);
       this.write(number, style, this.right, y, 'right');
-    }
+    });
   }
 }
 
