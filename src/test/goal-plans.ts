@@ -3,13 +3,15 @@ import { db, type DbGoal } from './db';
 
 /** O planejado das reservas por ciclo (BE-123, BE-126), sobre o banco dos mocks. */
 
-/** Saldo inicial + aportes − retiradas. */
+/** Saldo inicial + aportes − retiradas ± ajustes. */
 export const goalBalance = (goal: DbGoal) =>
   db.goalMovements
     .filter((m) => m.goal_id === goal.id)
     .reduce((sum, m) => sum + m.amount_cents, goal.initial_balance_cents);
 
-const remainingOf = (goal: DbGoal) => Math.max(goal.target_cents - goalBalance(goal), 0);
+/** Sem alvo, nada limita o aporte. */
+const remainingOf = (goal: DbGoal) =>
+  goal.target_cents === null ? Infinity : Math.max(goal.target_cents - goalBalance(goal), 0);
 
 const openCycles = (ws: string) =>
   db.cycles

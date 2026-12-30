@@ -22,12 +22,21 @@ export function withoutGoalDialog(current: URLSearchParams): URLSearchParams {
   return next;
 }
 
-/** `?dialog=reserva&goal=…&tipo=retirada` abre "Aportar" ou "Retirar" de qualquer tela (FE-094). */
+/** `?dialog=reserva&goal=…&tipo=retirada` abre "Aportar", "Retirar" ou "Ajustar saldo" de qualquer tela. */
 export const MOVEMENT_DIALOG = 'reserva';
+
+export type MovementAction = MovementKind | 'adjustment';
+
+const TYPES = { deposit: 'aporte', withdrawal: 'retirada', adjustment: 'ajuste' } as const;
+
+/** O `tipo` da URL; qualquer outro valor é aporte. */
+export const movementAction = (params: URLSearchParams): MovementAction =>
+  (Object.keys(TYPES) as MovementAction[]).find((key) => TYPES[key] === params.get('tipo')) ??
+  'deposit';
 
 export interface MovementTarget {
   goalId: string;
-  kind: MovementKind;
+  kind: MovementAction;
   /** Ciclo em que o movimento conta. Sem ele, o que contém a data. */
   cycleId?: string;
 }
@@ -39,7 +48,7 @@ export function movementDialogParams(
   const next = withoutGoalDialog(current);
   next.set('dialog', MOVEMENT_DIALOG);
   next.set('goal', goalId);
-  next.set('tipo', kind === 'withdrawal' ? 'retirada' : 'aporte');
+  next.set('tipo', TYPES[kind]);
   if (cycleId) next.set('cycle', cycleId);
   return next;
 }

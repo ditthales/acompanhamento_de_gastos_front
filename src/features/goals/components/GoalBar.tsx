@@ -4,9 +4,10 @@ import { goalForecast, goalState } from '../lib/forecast';
 import type { Goal } from '../types';
 import classes from './Goals.module.css';
 
-/** Saldo contra o alvo. A leitura acessível é `role="meter"`, com os valores por extenso. */
+/** Saldo contra o alvo; sem alvo, nada a comparar. A leitura acessível é `role="meter"`, com os valores por extenso. */
 export function GoalBar({ goal }: { goal: Goal }) {
   const { balance_cents: balance, target_cents: target } = goal;
+  if (target === null) return null;
   return (
     <div
       className={classes.track}

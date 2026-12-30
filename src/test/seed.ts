@@ -541,6 +541,7 @@ export function seedGoals(db: Db): void {
     workspace_id: SEED_WS,
     id: mockId('goalMovement', n),
     goal_id: mockId('goal', goal),
+    kind: 'transfer' as const,
     cycle_id,
     amount_cents,
     occurred_on,

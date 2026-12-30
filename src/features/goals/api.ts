@@ -37,7 +37,7 @@ export function useGoal(id: string | null | undefined) {
 
 const MOVEMENTS_PAGE = 20;
 
-/** Aportes e retiradas da reserva, do mais novo para o mais antigo, em páginas (BE-125). */
+/** Aportes, retiradas e ajustes da reserva, do mais novo para o mais antigo, em páginas (BE-125). */
 export function useGoalMovements(goalId: string) {
   const { workspaceId: ws } = useSession();
   return useInfiniteQuery({
@@ -92,6 +92,19 @@ export function useArchiveGoal() {
   return useMutation({
     mutationFn: (id: string) => api.delete<void>(`${wsPath(ws!)}/goals/${encodeURIComponent(id)}`),
     onSuccess: () => invalidateGoals(qc, ws!),
+  });
+}
+
+/** `PUT {ws}/goals/{id}/balance` (BE-215): a diferença para o saldo vira um ajuste, fora do ciclo. */
+export function useAdjustGoalBalance(goalId: string) {
+  const { workspaceId: ws } = useSession();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (balance_cents: number) =>
+      api.put<Goal>(`${wsPath(ws!)}/goals/${encodeURIComponent(goalId)}/balance`, {
+        balance_cents,
+      }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: keys.goals(ws!) }),
   });
 }
 

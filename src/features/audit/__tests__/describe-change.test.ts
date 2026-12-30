@@ -207,6 +207,20 @@ const insert: Case[] = [
   ['goal_movements', goal, null, { amount_cents: 700 }, 'aportou na reserva Viagem | R$ 7,00'],
   ['goal_movements', goal, null, { amount_cents: -700 }, 'retirou da reserva Viagem | R$ 7,00'],
   [
+    'goal_movements',
+    goal,
+    null,
+    { kind: 'adjustment', amount_cents: 700 },
+    'ajustou o saldo da reserva Viagem | +R$ 7,00',
+  ],
+  [
+    'goal_movements',
+    goal,
+    { kind: 'adjustment', amount_cents: -700 },
+    null,
+    'excluiu um ajuste da reserva Viagem | -R$ 7,00',
+  ],
+  [
     'transaction_shares',
     { person_id, description: 'Feira' },
     null,

@@ -4,6 +4,7 @@ import {
   IconArrowUpRight,
   IconCircleCheck,
   IconPencil,
+  IconPlusMinus,
   IconSearch,
 } from '@tabler/icons-react';
 import { useParams, useSearchParams } from 'react-router';
@@ -21,8 +22,7 @@ import classes from '../components/Goals.module.css';
 import { MovementList } from '../components/MovementList';
 import { useGoalArchive } from '../hooks/useGoalArchive';
 import { goalForecast, goalState } from '../lib/forecast';
-import { goalFormParams, movementDialogParams } from '../lib/links';
-import type { MovementKind } from '../schemas';
+import { goalFormParams, movementDialogParams, type MovementAction } from '../lib/links';
 import type { Goal } from '../types';
 
 /** Aporte mensal, saldo inicial e a data desejada, com o aporte que a API sugere para ela. */
@@ -104,7 +104,7 @@ export function GoalPage() {
 
   const archived = goal.archived_at !== null;
   const state = goalState(goal);
-  const openMovement = (kind: MovementKind) =>
+  const openMovement = (kind: MovementAction) =>
     setParams((current) => movementDialogParams(current, { goalId: goal.id, kind }));
   return (
     <Stack gap="xl" maw={760}>
@@ -152,16 +152,20 @@ export function GoalPage() {
           <dt>{t('goals.detail.balance')}</dt>
           <dd>
             {formatMoney(goal.balance_cents)}{' '}
-            <span className={classes.target}>
-              {t('goals.ofTarget', { target: formatMoney(goal.target_cents) })}
-            </span>
+            {goal.target_cents !== null && (
+              <span className={classes.target}>
+                {t('goals.ofTarget', { target: formatMoney(goal.target_cents) })}
+              </span>
+            )}
           </dd>
         </dl>
         <GoalBar goal={goal} />
-        <span className={classes.forecast} data-state={state}>
-          {state === 'reached' && <IconCircleCheck size={18} aria-hidden="true" />}
-          {archived ? t('goals.archivedNote') : goalForecast(goal)}
-        </span>
+        {(archived || state !== 'open') && (
+          <span className={classes.forecast} data-state={state}>
+            {state === 'reached' && <IconCircleCheck size={18} aria-hidden="true" />}
+            {archived ? t('goals.archivedNote') : goalForecast(goal)}
+          </span>
+        )}
         <Facts goal={goal} />
         {canEdit && !archived && (
           <Group gap="xs">
@@ -178,6 +182,13 @@ export function GoalPage() {
               onClick={() => openMovement('withdrawal')}
             >
               {t('goals.movement.withdraw')}
+            </Button>
+            <Button
+              variant="default"
+              leftSection={<IconPlusMinus size={18} aria-hidden="true" />}
+              onClick={() => openMovement('adjustment')}
+            >
+              {t('goals.adjust.action')}
             </Button>
           </Group>
         )}

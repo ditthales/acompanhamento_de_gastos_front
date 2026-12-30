@@ -220,6 +220,9 @@ Alias `@/` aponta para `src/`.
   PDF e "O que devo". O que se repete todo mês fica junto no topo, e o resto, por data. Prestação e recorrente não
   mostram data nenhuma: a deles é o vencimento ou o início do ciclo, posta pelo sistema. Parte igual ao valor inteiro
   não diz "Parte de". A data de um acerto continua, porque é quando o pagamento aconteceu.
+- **D-054 e D-055 · Reserva sem alvo e ajuste do saldo (FE-176).** As regras são do backend (BE-215). Aqui: sem alvo, a
+  reserva mostra só o saldo, sem barra nem previsão, e a data desejada some do formulário. "Ajustar saldo" pede
+  quanto há agora, e não quanto rendeu, porque é esse número que o banco mostra.
 - **De quem são os números (FE-143).** "Eu" é uma pessoa só por espaço, quem o criou. Os outros membros veem
   um aviso, uma vez, dizendo de quem são "você" e "minha parte" (`PointOfViewNote`).
 - **Componentes base** (`src/components/`, FE-006), um arquivo por componente:
@@ -390,7 +393,7 @@ Alias `@/` aponta para `src/`.
 - **Reservas** (`/reservas`, FE-092, `features/goals/`): lê `GET {ws}/goals?include_archived=true`
   (`useGoals`, `keys.goals`) e mostra saldo, alvo, barra e a frase de `goalForecast` ("Faltam
   R$ 9.000,00 · 18 meses · jun/28"), só com os campos da API. A ordem é da tela (`sortGoals`): alvo
-  mais próximo primeiro, depois as sem aporte mensal, as atingidas e as arquivadas. "Total guardado"
+  mais próximo primeiro, depois as sem aporte mensal, as sem alvo, as atingidas e as arquivadas. "Total guardado"
   soma as ativas. Arquivar aparece na lista só para quem chegou ao alvo. Criar e "Definir aporte" abrem
   o formulário pela URL (`?dialog=nova-reserva` e `?dialog=editar-reserva&goal=…`). No celular, o item
   do menu fica em "Mais". Toda escrita invalida `keys.goals` e os ciclos, por causa do planejado.
@@ -408,6 +411,9 @@ Alias `@/` aponta para `src/`.
   as reservas têm linha própria (`GoalChecklistItem`): a caixa manda `fulfill_plan`, muda na hora e
   "Desfazer" exclui o aporte criado; "Não guardar neste ciclo" zera o planejado só daquele ciclo. Já
   feito, a caixa fica desabilitada e o nome leva ao histórico.
+- **Ajustar saldo** (FE-176, `AdjustBalanceForm`, `tipo=ajuste` no mesmo diálogo): `PUT …/goals/{id}/balance`. O
+  ajuste aparece no histórico sem ciclo, pode ser excluído mesmo com tudo fechado e não invalida os ciclos,
+  porque não muda nada neles.
 - **Pré-pagos** (`/pre-pagos`, FE-165, `features/prepaid/`): saldo de vales e outros cartões com recarga,
   só para acompanhar. Lê `GET {ws}/prepaid-cards?include_archived=true` (`usePrepaidCards`,
   `keys.prepaidCards`) e mostra o saldo e uma linha só embaixo, escolhida por `prepaidStatus`: recarga

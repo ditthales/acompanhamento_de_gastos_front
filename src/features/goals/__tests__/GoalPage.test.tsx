@@ -92,7 +92,6 @@ describe('GoalForm (FE-093)', () => {
     );
     await save();
     expect(await within(form).findByText('Informe um nome de até 80 caracteres.')).toBeVisible();
-    expect(within(form).getByText('Informe um alvo maior que zero.')).toBeVisible();
     await user.type(field('Nome'), 'Casa');
     await user.type(field('Alvo'), '0');
     await save();
@@ -262,6 +261,7 @@ describe('GoalPage (FE-093)', () => {
       workspace_id: SEED_WS,
       id: mockId('goalMovement', 100 + i),
       goal_id: EMERGENCY,
+      kind: 'transfer' as const,
       cycle_id: SEED.cycles.open,
       amount_cents: 1000 + i,
       occurred_on: '2026-12-10',
@@ -311,5 +311,62 @@ describe('GoalPage (FE-093)', () => {
     const main = screen.getByRole('main');
     expect(within(main).queryByRole('button')).not.toBeInTheDocument();
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+});
+
+describe('Reserva sem alvo (FE-176)', () => {
+  it('cria sem alvo; a data desejada só aparece com um', async () => {
+    const { user, form, field, save } = await openForm(
+      '/reservas?dialog=nova-reserva',
+      'Nova reserva',
+    );
+    await user.type(field('Nome'), 'Investimentos');
+    await user.click(within(form).getByRole('button', { name: 'Mais opções' }));
+    expect(within(form).queryByLabelText('Quero chegar até')).not.toBeInTheDocument();
+    await user.type(field('Alvo'), '10');
+    expect(within(form).getByLabelText('Quero chegar até')).toBeInTheDocument();
+    await user.clear(field('Alvo'));
+    await save();
+    expect(await screen.findByText('Investimentos criada.')).toBeVisible();
+    expect(writes).toMatchObject([
+      { method: 'POST', body: { name: 'Investimentos', target_cents: null, target_date: null } },
+    ]);
+  });
+
+  it('tirar o alvo apaga a data e muda a página', async () => {
+    row(EMERGENCY).target_date = '2027-12-01';
+    const { user, field, save } = await openForm(
+      `/reservas/${EMERGENCY}?dialog=editar-reserva&goal=${EMERGENCY}`,
+      'Editar Reserva de emergência',
+    );
+    await user.clear(field('Alvo'));
+    await save();
+    await waitFor(() =>
+      expect(writes).toEqual([
+        expect.objectContaining({
+          body: { target_cents: null, target_date: null, apply_to_open_cycles: true },
+        }),
+      ]),
+    );
+    await waitFor(() =>
+      expect(screen.getByTestId('goal-balance')).toHaveTextContent(/R\$\s1\.000,00$/),
+    );
+    expect(screen.queryByRole('meter')).not.toBeInTheDocument();
+    expect(screen.queryByText(/Faltam/)).not.toBeInTheDocument();
+  });
+
+  it('mudar só o nome de uma sem alvo não oferece mexer nos ciclos', async () => {
+    row(EMERGENCY).target_cents = null;
+    const { user, form, field, save } = await openForm(
+      `/reservas?dialog=editar-reserva&goal=${EMERGENCY}`,
+      'Editar Reserva de emergência',
+    );
+    await user.type(field('Nome'), ' 2');
+    expect(within(form).queryByRole('checkbox', { name: /Mudar também/ })).not.toBeInTheDocument();
+    await save();
+    await waitFor(() =>
+      expect(writes).toMatchObject([{ body: { name: 'Reserva de emergência 2' } }]),
+    );
+    expect(writes[0]!.body).toEqual({ name: 'Reserva de emergência 2' });
   });
 });

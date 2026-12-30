@@ -108,7 +108,7 @@ export type DbGoal = Scoped<
   >
 >;
 
-/** Aporte (+) ou retirada (−) de uma reserva (BE-125). */
+/** Aporte, retirada ou ajuste de uma reserva (BE-125, BE-215). */
 export type DbGoalMovement = Scoped<GoalMovement>;
 
 /** Aporte planejado da reserva num ciclo (`goal_cycle_plans`, BE-123). */
