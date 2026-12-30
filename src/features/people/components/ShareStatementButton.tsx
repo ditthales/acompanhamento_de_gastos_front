@@ -5,8 +5,9 @@ import { errorMessage } from '@/api/errors';
 import { toast } from '@/components/Toast';
 import type { PersonBalances } from '@/features/settlements/types';
 import { t } from '@/i18n/pt-BR';
+import { PDF_TYPE } from '@/lib/pdf/type';
 import { canShareFiles, deliverFile } from '@/lib/share-file';
-import { PDF_TYPE, useStatementPdf } from '../hooks/useStatementPdf';
+import { useStatementPdf } from '../hooks/useStatementPdf';
 
 export interface ShareStatementButtonProps {
   person: PersonBalances['person'];

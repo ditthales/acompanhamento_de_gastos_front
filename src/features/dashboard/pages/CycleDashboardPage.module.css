@@ -1,0 +1,22 @@
+/* O nome do ciclo manda: no celular ele tem a linha inteira, e o PDF fica ao lado do período. */
+.header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 2px var(--mantine-spacing-md);
+}
+
+.name {
+  grid-column: 1 / -1;
+  overflow-wrap: anywhere;
+}
+
+@media (min-width: 48em) {
+  .name {
+    grid-column: 1;
+  }
+
+  .pdf {
+    grid-area: 1 / 2 / span 2;
+  }
+}

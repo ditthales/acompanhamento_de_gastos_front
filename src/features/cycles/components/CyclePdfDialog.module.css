@@ -1,0 +1,43 @@
+/*
+ * A folha que vai sair, em miniatura (FE-179): em pé, com os furos do lado e o quadro do alto com o mesmo
+ * contorno do papel (grosso no fechado, simples no parcial, tracejado no planejado).
+ */
+.body {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--mantine-spacing-lg);
+  align-items: start;
+  /* O contorno da folha é sombra, e o corpo do diálogo a cortaria. */
+  padding-top: 2px;
+}
+
+.sheet {
+  width: 84px;
+  height: auto;
+  border-radius: 2px;
+  background: var(--mantine-color-white);
+  box-shadow:
+    0 0 0 1px var(--mantine-color-default-border),
+    0 6px 14px rgb(0 0 0 / 14%);
+}
+
+.hole {
+  fill: var(--mantine-color-body);
+  stroke: var(--mantine-color-gray-5);
+  stroke-width: 0.75;
+}
+
+.line {
+  stroke: var(--mantine-color-gray-4);
+  stroke-width: 2;
+}
+
+.status {
+  fill: none;
+  stroke: var(--mantine-color-dark-7);
+}
+
+.cycle {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}

@@ -237,6 +237,11 @@ Alias `@/` aponta para `src/`.
   páginas. `lib/pdf/page.ts` é a base que o extrato da pessoa (A5) também usa, com a fonte e a biblioteca;
   `lib/pdf/table.ts` mede as colunas. Esses arquivos ficam fora do que o app guarda ao instalar pelo nome que têm no
   build (`PDF_FILES`, no `vite.config.ts`): ao criar outro PDF ou renomear um deles, confira o build.
+- **"PDF do ciclo" (FE-179).** No painel do ciclo e no menu de cada linha de `/ciclos` (para `viewer`, a única opção do
+  menu). `CyclePdfDialog` diz o que vai sair conforme o selo e avisa dos lançamentos que ainda esperam envio. O
+  arquivo é preparado ao abrir (`useCyclePdf`), porque a folha de compartilhar do iPhone só abre logo depois de um
+  toque. Fechar cancela as buscas; abrir de novo prepara outro, com a hora certa. Nada disso passa pelo cache do
+  TanStack Query, que fica guardado no aparelho.
 - **De quem são os números (FE-143).** "Eu" é uma pessoa só por espaço, quem o criou. Os outros membros veem
   um aviso, uma vez, dizendo de quem são "você" e "minha parte" (`PointOfViewNote`).
 - **Componentes base** (`src/components/`, FE-006), um arquivo por componente:

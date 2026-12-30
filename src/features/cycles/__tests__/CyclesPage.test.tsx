@@ -97,9 +97,9 @@ describe('Lista de ciclos (FE-030)', () => {
   it('cada status mostra só suas ações', async () => {
     const { user } = await renderCycles();
     const expected: Record<string, string[]> = {
-      'jan-fev-27': ['Tornar atual', 'Excluir ciclo'],
-      'dez-26-jan-27': ['Fechar ciclo'],
-      'nov-dez-26': ['Reabrir'],
+      'jan-fev-27': ['Tornar atual', 'PDF do ciclo', 'Excluir ciclo'],
+      'dez-26-jan-27': ['Fechar ciclo', 'PDF do ciclo'],
+      'nov-dez-26': ['Reabrir', 'PDF do ciclo'],
     };
     for (const [label, actions] of Object.entries(expected)) {
       expect(
@@ -128,7 +128,7 @@ describe('Lista de ciclos (FE-030)', () => {
     expect(screen.queryByRole('menuitem', { name: 'Tornar atual' })).not.toBeInTheDocument();
   });
 
-  it('viewer não vê o menu de ações nem "Novo ciclo"', async () => {
+  it('viewer só tem "PDF do ciclo" no menu e não vê "Novo ciclo"', async () => {
     db.members.find((m) => m.workspace_id === SEED_WS && m.user_id === SEED.user)!.role = 'viewer';
     server.use(
       http.get(apiUrl('/v1/me'), () =>
@@ -139,11 +139,21 @@ describe('Lista de ciclos (FE-030)', () => {
         }),
       ),
     );
-    await renderCycles();
+    const { user } = await renderCycles();
     expect(
       within(row('dez-26-jan-27')).getByRole('link', { name: /Abrir o painel/ }),
     ).toBeVisible();
-    expect(screen.queryByRole('button', { name: /^Mais ações/ })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Mais ações de nov-dez-26' }));
+    const items = await screen.findAllByRole('menuitem');
+    expect(items.map((i) => i.textContent)).toEqual(['PDF do ciclo']);
+    await user.click(items[0]!);
+    const dialog = await screen.findByRole('dialog', { name: 'PDF do ciclo' });
+    expect(within(dialog).getByText('nov-dez-26')).toBeVisible();
+    expect(within(dialog).getByText('Fechado')).toBeVisible();
+    await user.keyboard('{Escape}');
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Mais ações de nov-dez-26' })).toHaveFocus(),
+    );
     expect(screen.queryByRole('button', { name: 'Novo ciclo' })).not.toBeInTheDocument();
   });
 
