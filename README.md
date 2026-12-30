@@ -231,6 +231,12 @@ Alias `@/` aponta para `src/`.
   cache da tela, e confere as somas: se alguém mexeu no ciclo no meio, busca de novo, e na segunda vez desiste. Papel
   errado ou incompleto é pior que nenhum. `cycle-pdf/document.ts` decide o que o papel diz, com poucos blocos
   genéricos, sem saber de desenho. Visto por outro membro do espaço, "eu" vira o nome do dono dos números.
+- **A folha do ciclo em PDF (FE-178).** `cycle-pdf/render.ts` desenha em A4 retrato, com 20 mm dos dois lados para os
+  furos da pasta e 15 mm em cima e embaixo. Tudo se lê em preto e branco e sem fundo cheio. O contorno do quadro da
+  situação (grosso no fechado, simples no atual e no reaberto, tracejado no planejado) se repete no alto de todas as
+  páginas. `lib/pdf/page.ts` é a base que o extrato da pessoa (A5) também usa, com a fonte e a biblioteca;
+  `lib/pdf/table.ts` mede as colunas. Esses arquivos ficam fora do que o app guarda ao instalar pelo nome que têm no
+  build (`PDF_FILES`, no `vite.config.ts`): ao criar outro PDF ou renomear um deles, confira o build.
 - **De quem são os números (FE-143).** "Eu" é uma pessoa só por espaço, quem o criou. Os outros membros veem
   um aviso, uma vez, dizendo de quem são "você" e "minha parte" (`PointOfViewNote`).
 - **Componentes base** (`src/components/`, FE-006), um arquivo por componente:

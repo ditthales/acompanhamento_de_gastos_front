@@ -2223,6 +2223,10 @@ export const ptBR = {
       filename: 'ciclo',
       period: '{start} a {end}',
       unnamed: 'Sem nome',
+      section: '{number}. {title}',
+      continued: '{title} (continuação)',
+      continuedGroup: '{title}: {group} (continuação)',
+      footer: '{app}, {workspace}. Emitido em {issued}.',
       changed: 'Os dados mudaram enquanto o PDF era gerado. Tente de novo.',
       status: {
         current: 'CICLO ATUAL',
