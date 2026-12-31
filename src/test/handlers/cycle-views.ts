@@ -165,7 +165,8 @@ export function checklistItems(ws: string, cycleId: string): ChecklistItem[] {
     .items.filter((b) => b.reserved_cents > 0)
     .map((b) => ({
       item_kind: 'budget',
-      item_id: b.category_id,
+      item_id: b.category_id ?? cycleId,
+      category_id: b.category_id,
       label: b.name,
       type: 'expense',
       due_date: null,

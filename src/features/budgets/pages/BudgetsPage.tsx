@@ -8,7 +8,7 @@ import {
   Text,
   Title,
 } from '@mantine/core';
-import { IconAlertTriangle, IconGauge, IconInfoCircle } from '@tabler/icons-react';
+import { IconAlertTriangle, IconGauge, IconInfoCircle, IconWallet } from '@tabler/icons-react';
 import { useMemo, useState, type CSSProperties, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router';
 import { errorMessage } from '@/api/errors';
@@ -24,9 +24,10 @@ import { t } from '@/i18n/pt-BR';
 import { colorOrNeutral } from '@/lib/color';
 import { formatMoney } from '@/lib/money';
 import { useBudgets } from '../api';
-import { BudgetRow } from '../components/BudgetRow';
+import { BudgetRow, type BudgetRowProps } from '../components/BudgetRow';
 import classes from '../components/Budgets.module.css';
 import { useCategorySpending } from '../hooks/useCategorySpending';
+import { useGeneralSpending } from '../hooks/useGeneralSpending';
 import {
   budgetBranches,
   familyLimits,
@@ -34,11 +35,23 @@ import {
   type FamilyLimits,
   type Limits,
 } from '../lib/rows';
+import { GENERAL_BUDGET } from '../types';
 
 const SUGGESTIONS = 4;
 const NO_LIMITS: Limits = new Map();
 
-/** `/cadastros/orcamentos` (FE-090): quanto gastar por categoria, em todos os ciclos ou num só. */
+/** O orçamento geral como uma linha da tela. */
+const GENERAL_ROW = {
+  id: GENERAL_BUDGET,
+  name: t('budgets.general.name'),
+  path: t('budgets.general.name'),
+  depth: 0,
+  code: null,
+  color: null,
+  archived_at: null,
+} as const;
+
+/** `/cadastros/orcamentos` (FE-090): quanto gastar no geral (FE-180) e por categoria, em todos os ciclos ou num só. */
 export function BudgetsPage() {
   const { cycleId, cycle } = useSelectedCycle();
   const workspace = useWorkspace();
@@ -57,6 +70,7 @@ function Budgets({ cycle }: { cycle: CycleDetail | null }) {
   const defaults = useBudgets(null);
   const exceptions = useBudgets(cycle?.id);
   const spending = useCategorySpending(cycle?.id ?? '', cycle !== null);
+  const generalSpent = useGeneralSpending(cycle?.id ?? '', cycle !== null).data ?? null;
 
   const [showAll, setShowAll] = useState(false);
   // Linhas pedidas ou mexidas nesta visita: ficam na tela mesmo sem limite.
@@ -116,21 +130,30 @@ function Budgets({ cycle }: { cycle: CycleDetail | null }) {
     setAdded(({ token }) => ({ id, token: token + 1 }));
   };
 
-  const row = (category: CategoryNode) => (
+  const row = (
+    category: BudgetRowProps['category'],
+    spentCents: number | null,
+    icon?: ReactNode,
+  ) => (
     <BudgetRow
       category={category}
+      icon={icon}
       cycleId={onlyCycle ? cycle.id : null}
       cycleLabel={cycle?.label ?? ''}
       closed={closed}
       defaultCents={fallback.get(category.id) ?? null}
       cycleCents={cycleLimits.get(category.id) ?? null}
-      spentCents={cycle && spending.spentOf(category)}
+      spentCents={spentCents}
       canEdit={editable}
       focusToken={category.id === added.id ? added.token : 0}
       onCommit={() => keep(category.id)}
     />
   );
 
+  const categoryRow = (category: CategoryNode) =>
+    row(category, cycle && spending.spentOf(category));
+
+  const hasGeneral = limited.has(GENERAL_BUDGET);
   const suggestions = cycle && editable ? spending.top(SUGGESTIONS) : [];
 
   return (
@@ -153,11 +176,31 @@ function Budgets({ cycle }: { cycle: CycleDetail | null }) {
         </Stack>
       )}
 
-      {branches.length === 0 ? (
+      {(hasGeneral || editable) && (
+        <section className={classes.tree} aria-label={t('budgets.general.name')}>
+          {row(
+            GENERAL_ROW,
+            generalSpent,
+            <IconWallet size={18} stroke={1.75} aria-hidden="true" />,
+          )}
+          <p className={classes.warning}>
+            <IconInfoCircle size={16} aria-hidden="true" />
+            <span>{t('budgets.general.hint')}</span>
+          </p>
+        </section>
+      )}
+
+      {branches.length === 0 && closed && hasGeneral ? null : branches.length === 0 ? (
         <Stack gap="md">
           <EmptyState
             icon={<IconGauge size={30} stroke={1.5} />}
-            title={t(closed ? 'budgets.empty.closedTitle' : 'budgets.empty.title')}
+            title={t(
+              closed
+                ? 'budgets.empty.closedTitle'
+                : hasGeneral
+                  ? 'budgets.empty.categoriesTitle'
+                  : 'budgets.empty.title',
+            )}
             description={t(
               closed
                 ? 'budgets.empty.closedBody'
@@ -201,14 +244,14 @@ function Budgets({ cycle }: { cycle: CycleDetail | null }) {
               className={classes.branch}
               style={{ '--parent-color': colorOrNeutral(node.color) } as CSSProperties}
             >
-              {row(node)}
+              {categoryRow(node)}
               {children.length > 0 && (
                 <ul
                   className={classes.children}
                   aria-label={t('budgets.subcategoriesOf', { name: node.name })}
                 >
                   {children.map((child) => (
-                    <li key={child.id}>{row(child)}</li>
+                    <li key={child.id}>{categoryRow(child)}</li>
                   ))}
                 </ul>
               )}

@@ -49,6 +49,9 @@ export const keys = {
     ['ws', ws, 'cycles', id, 'close-preview', statementId, date] as const,
   /** Gasto contra limite no ciclo (BE-122). Abaixo de `cycle`: o `invalidateCycle` já alcança. */
   cycleBudgets: (ws: string, id: string) => ['ws', ws, 'cycles', id, 'budgets'] as const,
+  /** O gasto do orçamento geral (BE-217). Abaixo de `cycleBudgets`: muda junto com ele. */
+  generalSpending: (ws: string, id: string) =>
+    ['ws', ws, 'cycles', id, 'budgets', 'general-spending'] as const,
   /**
    * O que vence, de todos os ciclos não fechados (BE-202). O `invalidateCycle` alcança pela posição do nome,
    * porque pagar em um ciclo muda a conta inteira.

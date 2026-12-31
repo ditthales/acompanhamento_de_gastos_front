@@ -77,7 +77,7 @@ export interface DbAgreement {
 /** Limite de gasto de uma categoria, padrão (`cycle_id` nulo) ou de um ciclo (BE-120). */
 export interface DbBudget {
   workspace_id: string;
-  category_id: string;
+  category_id: string | null;
   cycle_id: string | null;
   amount_cents: number;
 }
@@ -85,7 +85,7 @@ export interface DbBudget {
 /** Orçamento fechado num ciclo (BE-167). */
 export interface DbBudgetClosure {
   workspace_id: string;
-  category_id: string;
+  category_id: string | null;
   cycle_id: string;
 }
 

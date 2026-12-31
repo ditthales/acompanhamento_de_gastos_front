@@ -335,6 +335,12 @@ Alias `@/` aponta para `src/`.
   (`BudgetChecklistItem`), porque não se paga. `useCloseBudget` fecha e reabre só naquele ciclo, pelo
   checklist ou pela lista de orçamentos. Na pizza, a reserva é uma fatia pontilhada fora do total. Por
   isso `invalidateBudgets` refaz também resumo, checklist e gráficos de todos os ciclos.
+- **Orçamento geral** (FE-180, D-057 do backend): um limite sem categoria, "Gastos gerais", para os gastos do
+  ciclo que não têm orçamento próprio, fora recorrentes e parcelas. Nas respostas é `category_id: null`; nos
+  endereços da API e nas linhas da tela, `GENERAL_BUDGET` (`general`) no lugar do id (`budgetId`). Em Cadastros
+  fica antes das categorias, mesmo sem limite, com o gasto do total de `GET …/transactions?budget=general`
+  (`useGeneralSpending`). No painel e no checklist, abre os lançamentos com esse filtro e em "Só meu", para o
+  total da lista ser o gasto do orçamento. Mudar o limite de uma categoria refaz essa lista também.
 - **Contas por pessoa** (FE-127, D-020 do backend): receita com "Quem paga" e despesa fora do cartão com
   "Para quem" (`counterparty_person_id`) entram na conta da pessoa no ciclo, e não soltas no checklist.
   Na lista de lançamentos a linha diz "De Pai" ou "Para Pai". Quitado por um acerto

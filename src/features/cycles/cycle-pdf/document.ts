@@ -973,7 +973,9 @@ function budgets({ data, say }: Context): Section {
   if (items.length === 0) return { title, groups: only(text(t('cycles.pdf.empty.budgets'))) };
   const limited = new Set(items.map((b) => b.category_id));
   const order = categoryTree(data.categories).map((c) => c.id);
-  const place = (id: string) => {
+  // O geral não tem categoria e vem primeiro.
+  const place = (id: string | null) => {
+    if (id === null) return -1;
     const index = order.indexOf(id);
     return index === -1 ? order.length : index;
   };
@@ -992,6 +994,7 @@ function budgets({ data, say }: Context): Section {
           percent(b.percent),
         ],
         notes: notes(
+          b.category_id === null && t('cycles.pdf.budgets.general'),
           b.status !== 'ok' && t(`cycles.pdf.budgets.${b.status}`),
           b.is_override && t('cycles.pdf.budgets.override'),
           b.is_closed && t('cycles.pdf.budgets.closed'),

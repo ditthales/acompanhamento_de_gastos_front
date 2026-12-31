@@ -115,7 +115,8 @@ describe('Orçamentos (FE-090)', () => {
     const { user } = await renderBudgets();
     const input = await field('Mercado');
     expect(input).toHaveValue('500,00');
-    expect(screen.getByText(/^Gastou/)).toHaveTextContent('Gastou R$ 452,30');
+    const categories = screen.getByRole('list', { name: 'Orçamentos' });
+    expect(within(categories).getByText(/^Gastou/)).toHaveTextContent('Gastou R$ 452,30');
 
     await user.clear(input);
     await user.type(input, '4*125,50');

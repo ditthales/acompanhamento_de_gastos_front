@@ -3,10 +3,11 @@ import { IconTargetArrow } from '@tabler/icons-react';
 import { Link } from 'react-router';
 import type { ChecklistItem } from '@/features/cycles/types';
 import classes from '@/features/dashboard/components/Checklist.module.css';
-import { transactionsHref } from '@/features/dashboard/hooks/useCategoryTotals';
+import { budgetHref } from '@/features/dashboard/hooks/useCategoryTotals';
 import { t } from '@/i18n/pt-BR';
 import { formatMoney } from '@/lib/money';
 import { useCloseBudget } from '../hooks/useCloseBudget';
+import { budgetId } from '../types';
 
 export type BudgetChecklistEntry = Extract<ChecklistItem, { item_kind: 'budget' }>;
 
@@ -36,7 +37,7 @@ export function BudgetChecklistItem({
       <span className={classes.body}>
         <Anchor
           component={Link}
-          to={transactionsHref(cycleId, { category_id: item.item_id })}
+          to={budgetHref(cycleId, item.category_id)}
           className={classes.name}
           c="inherit"
         >
@@ -58,7 +59,9 @@ export function BudgetChecklistItem({
             className={classes.budgetClose}
             disabled={isPending}
             aria-label={t('dashboard.budgets.closeLabel', { name: item.label })}
-            onClick={() => setClosed({ categoryId: item.item_id, name: item.label, closed: true })}
+            onClick={() =>
+              setClosed({ categoryId: budgetId(item.category_id), name: item.label, closed: true })
+            }
           >
             {t('dashboard.budgets.checklistClose')}
           </UnstyledButton>

@@ -430,6 +430,9 @@ const WORDING: Record<
 
 /** De onde vem o nome do item, nas tabelas que só têm ids. */
 function subjectOf({ table, item }: AuditChange, context: Context): string {
+  if ((table === 'budgets' || table === 'budget_closures') && item.category_id === null) {
+    return t('budgets.general.name');
+  }
   // A frase fala do cartão; a descrição do gasto fica nos detalhes.
   if (table === 'prepaid_movements' && isText(item.name)) return item.name;
   if (isText(item.description)) return item.description;

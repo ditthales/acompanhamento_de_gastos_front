@@ -7,6 +7,7 @@ import {
   seedMembers,
   seedOAuthRequest,
   seedBudgets,
+  seedGeneralBudget,
   seedCarriedDebt,
   seedGoals,
   seedHistory,
@@ -15,6 +16,7 @@ import {
 
 seedCarriedDebt(db);
 seedBudgets(db);
+seedGeneralBudget(db);
 seedGoals(db);
 seedPrepaid(db);
 seedHistory(db);

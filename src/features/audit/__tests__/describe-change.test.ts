@@ -582,6 +582,13 @@ const remove: Case[] = [
     'reabriu o orçamento de Mercado em dez-26',
   ],
   [
+    'budgets',
+    { category_id: null, cycle_id: null },
+    { amount_cents: 80000 },
+    null,
+    'tirou o orçamento de Gastos gerais | R$ 800,00',
+  ],
+  [
     'goals',
     { name: 'Viagem' },
     { target_cents: 500000 },
