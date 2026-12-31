@@ -700,7 +700,7 @@
             "type": "string",
             "format": "uuid",
             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
-            "description": "O item alterado. Nas tabelas sem `id` próprio, o item a que a linha pertence: o lançamento, o parcelamento ou o recorrente nas partes, a pessoa no combinado, a categoria no orçamento encerrado, a reserva no aporte, o usuário nos membros e o cartão no compartilhamento."
+            "description": "O item alterado. Nas tabelas sem `id` próprio, o item a que a linha pertence: o lançamento, o parcelamento ou o recorrente nas partes, a pessoa no combinado, a reserva no aporte, o usuário nos membros e o cartão no compartilhamento."
           },
           "action": {
             "type": "string",
@@ -1098,7 +1098,7 @@
         },
         "required": ["amount_cents"],
         "additionalProperties": false,
-        "description": "Limite de gasto de uma categoria, padrão ou de um ciclo.",
+        "description": "Limite de gasto de uma categoria ou geral, padrão ou de um ciclo.",
         "examples": [
           {
             "amount_cents": 60000
@@ -1113,9 +1113,17 @@
         "type": "object",
         "properties": {
           "category_id": {
-            "type": "string",
-            "format": "uuid",
-            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "`null` é o orçamento geral."
           },
           "cycle_id": {
             "anyOf": [
@@ -1138,7 +1146,7 @@
           }
         },
         "required": ["category_id", "cycle_id", "amount_cents"],
-        "description": "Limite de gasto de uma categoria.",
+        "description": "Limite de gasto de uma categoria, ou o geral.",
         "examples": [
           {
             "category_id": "d3000000-0000-4000-8000-000000000006",
@@ -1156,9 +1164,17 @@
               "type": "object",
               "properties": {
                 "category_id": {
-                  "type": "string",
-                  "format": "uuid",
-                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "`null` é o orçamento geral."
                 },
                 "cycle_id": {
                   "anyOf": [
@@ -1181,7 +1197,7 @@
                 },
                 "name": {
                   "type": "string",
-                  "description": "Nome da categoria."
+                  "description": "Nome da categoria. O orçamento geral vem como \"Gastos gerais\"."
                 },
                 "code": {
                   "description": "Código curto da categoria.",
@@ -1215,7 +1231,7 @@
                 "parent_id"
               ]
             },
-            "description": "Na ordem das categorias: `sort_order` e depois nome."
+            "description": "O geral e depois as categorias, na ordem delas: `sort_order` e nome."
           }
         },
         "required": ["items"],
@@ -1245,13 +1261,21 @@
               "type": "object",
               "properties": {
                 "category_id": {
-                  "type": "string",
-                  "format": "uuid",
-                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "`null` é o orçamento geral."
                 },
                 "name": {
                   "type": "string",
-                  "description": "Nome da categoria."
+                  "description": "Nome da categoria. O orçamento geral vem como \"Gastos gerais\"."
                 },
                 "code": {
                   "description": "Código curto da categoria.",
@@ -1367,7 +1391,7 @@
           }
         },
         "required": ["items", "totals"],
-        "description": "Gasto contra limite de cada categoria com orçamento no ciclo.",
+        "description": "Gasto contra limite de cada orçamento do ciclo.",
         "examples": [
           {
             "items": [
@@ -3281,7 +3305,7 @@
             "type": "string",
             "format": "uuid",
             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
-            "description": "Id da categoria (`categories.id`)."
+            "description": "Id da categoria (`categories.id`); no orçamento geral, o do ciclo."
           },
           "label": {
             "type": "string",
@@ -3312,6 +3336,19 @@
             "type": "boolean",
             "description": "Já marcado como pago (a coluna `pg` da planilha)."
           },
+          "category_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "`null` é o orçamento geral."
+          },
           "limit_cents": {
             "type": "integer",
             "minimum": -9007199254740991,
@@ -3334,6 +3371,7 @@
           "amount_cents",
           "pending_cents",
           "is_settled",
+          "category_id",
           "limit_cents",
           "spent_cents"
         ],
@@ -12538,7 +12576,7 @@
             "type": "string",
             "format": "uuid",
             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
-            "description": "O item alterado. Nas tabelas sem `id` próprio, o item a que a linha pertence: o lançamento, o parcelamento ou o recorrente nas partes, a pessoa no combinado, a categoria no orçamento encerrado, a reserva no aporte, o usuário nos membros e o cartão no compartilhamento."
+            "description": "O item alterado. Nas tabelas sem `id` próprio, o item a que a linha pertence: o lançamento, o parcelamento ou o recorrente nas partes, a pessoa no combinado, a reserva no aporte, o usuário nos membros e o cartão no compartilhamento."
           },
           "action": {
             "type": "string",
@@ -12947,7 +12985,7 @@
         },
         "required": ["amount_cents", "cycle_id"],
         "additionalProperties": false,
-        "description": "Limite de gasto de uma categoria, padrão ou de um ciclo.",
+        "description": "Limite de gasto de uma categoria ou geral, padrão ou de um ciclo.",
         "examples": [
           {
             "amount_cents": 60000
@@ -12962,9 +13000,17 @@
         "type": "object",
         "properties": {
           "category_id": {
-            "type": "string",
-            "format": "uuid",
-            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "`null` é o orçamento geral."
           },
           "cycle_id": {
             "anyOf": [
@@ -12988,7 +13034,7 @@
         },
         "required": ["category_id", "cycle_id", "amount_cents"],
         "additionalProperties": false,
-        "description": "Limite de gasto de uma categoria.",
+        "description": "Limite de gasto de uma categoria, ou o geral.",
         "examples": [
           {
             "category_id": "d3000000-0000-4000-8000-000000000006",
@@ -13006,9 +13052,17 @@
               "type": "object",
               "properties": {
                 "category_id": {
-                  "type": "string",
-                  "format": "uuid",
-                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "`null` é o orçamento geral."
                 },
                 "cycle_id": {
                   "anyOf": [
@@ -13031,7 +13085,7 @@
                 },
                 "name": {
                   "type": "string",
-                  "description": "Nome da categoria."
+                  "description": "Nome da categoria. O orçamento geral vem como \"Gastos gerais\"."
                 },
                 "code": {
                   "description": "Código curto da categoria.",
@@ -13066,7 +13120,7 @@
               ],
               "additionalProperties": false
             },
-            "description": "Na ordem das categorias: `sort_order` e depois nome."
+            "description": "O geral e depois as categorias, na ordem delas: `sort_order` e nome."
           }
         },
         "required": ["items"],
@@ -13097,13 +13151,21 @@
               "type": "object",
               "properties": {
                 "category_id": {
-                  "type": "string",
-                  "format": "uuid",
-                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "`null` é o orçamento geral."
                 },
                 "name": {
                   "type": "string",
-                  "description": "Nome da categoria."
+                  "description": "Nome da categoria. O orçamento geral vem como \"Gastos gerais\"."
                 },
                 "code": {
                   "description": "Código curto da categoria.",
@@ -13222,7 +13284,7 @@
         },
         "required": ["items", "totals"],
         "additionalProperties": false,
-        "description": "Gasto contra limite de cada categoria com orçamento no ciclo.",
+        "description": "Gasto contra limite de cada orçamento do ciclo.",
         "examples": [
           {
             "items": [
@@ -15186,7 +15248,7 @@
             "type": "string",
             "format": "uuid",
             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
-            "description": "Id da categoria (`categories.id`)."
+            "description": "Id da categoria (`categories.id`); no orçamento geral, o do ciclo."
           },
           "label": {
             "type": "string",
@@ -15217,6 +15279,19 @@
             "type": "boolean",
             "description": "Já marcado como pago (a coluna `pg` da planilha)."
           },
+          "category_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "`null` é o orçamento geral."
+          },
           "limit_cents": {
             "type": "integer",
             "minimum": -9007199254740991,
@@ -15239,6 +15314,7 @@
           "amount_cents",
           "pending_cents",
           "is_settled",
+          "category_id",
           "limit_cents",
           "spent_cents"
         ],
@@ -29152,7 +29228,7 @@
       "get": {
         "summary": "Listar orçamentos",
         "tags": ["budgets"],
-        "description": "Limites de gasto por categoria. Sem parâmetro, os limites padrão, que valem em todos os ciclos. Com `cycle_id`, só os limites próprios daquele ciclo, que vencem o padrão nele; lista vazia se não há nenhum.",
+        "description": "Limites de gasto por categoria e o do orçamento geral. Sem parâmetro, os limites padrão, que valem em todos os ciclos. Com `cycle_id`, só os limites próprios daquele ciclo, que vencem o padrão nele; lista vazia se não há nenhum.",
         "parameters": [
           {
             "schema": {
@@ -29232,9 +29308,9 @@
     },
     "/v1/workspaces/{workspaceId}/budgets/{categoryId}": {
       "put": {
-        "summary": "Definir o orçamento de uma categoria",
+        "summary": "Definir o orçamento de uma categoria ou o geral",
         "tags": ["budgets"],
-        "description": "Cria ou troca o limite de gasto da categoria: o padrão ou, com `cycle_id`, o de um ciclo só. O limite da categoria principal conta também as subcategorias; o da subcategoria conta só ela. Não bloqueia lançamento. Nas despesas do ciclo conta o maior entre o limite e o gasto, até o orçamento ser fechado nele. Mudar o padrão não altera ciclos já fechados: ao fechar, o ciclo guarda os limites que valiam. Categoria só de receita dá `422 category_scope_mismatch`; arquivada, `422 archived_reference`; ciclo que não existe, `422 INVALID_REFERENCE`; ciclo fechado, `409 CYCLE_CLOSED`.",
+        "description": "Cria ou troca o limite de gasto da categoria: o padrão ou, com `cycle_id`, o de um ciclo só. O limite da categoria principal conta também as subcategorias; o da subcategoria conta só ela. Com `general` no lugar do id, é o orçamento geral: conta a minha parte das despesas do ciclo que não são de recorrente nem parcela e cuja categoria, ou a principal dela, não tem limite no ciclo. Não bloqueia lançamento. Nas despesas do ciclo conta o maior entre o limite e o gasto, até o orçamento ser fechado nele. Mudar o padrão não altera ciclos já fechados: ao fechar, o ciclo guarda os limites que valiam. Categoria só de receita dá `422 category_scope_mismatch`; arquivada, `422 archived_reference`; ciclo que não existe, `422 INVALID_REFERENCE`; ciclo fechado, `409 CYCLE_CLOSED`.",
         "requestBody": {
           "required": true,
           "content": {
@@ -29258,13 +29334,22 @@
           },
           {
             "schema": {
-              "type": "string",
-              "format": "uuid",
-              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                },
+                {
+                  "type": "string",
+                  "enum": ["general"]
+                }
+              ]
             },
             "in": "path",
             "name": "categoryId",
-            "required": true
+            "required": true,
+            "description": "Id da categoria, ou `general` para o orçamento geral."
           }
         ],
         "responses": {
@@ -29351,7 +29436,7 @@
         }
       },
       "delete": {
-        "summary": "Remover o orçamento de uma categoria",
+        "summary": "Remover o orçamento de uma categoria ou o geral",
         "tags": ["budgets"],
         "description": "Remove o limite padrão ou, com `cycle_id`, o daquele ciclo, que volta a usar o padrão. `204` mesmo se não havia limite. Ciclo que não existe dá `422 INVALID_REFERENCE`; fechado, `409 CYCLE_CLOSED`.",
         "parameters": [
@@ -29378,13 +29463,22 @@
           },
           {
             "schema": {
-              "type": "string",
-              "format": "uuid",
-              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                },
+                {
+                  "type": "string",
+                  "enum": ["general"]
+                }
+              ]
             },
             "in": "path",
             "name": "categoryId",
-            "required": true
+            "required": true,
+            "description": "Id da categoria, ou `general` para o orçamento geral."
           }
         ],
         "responses": {
@@ -29468,7 +29562,7 @@
       "get": {
         "summary": "Orçamentos do ciclo",
         "tags": ["budgets"],
-        "description": "Para cada categoria com limite, quanto foi gasto no ciclo e quanto resta. O gasto é a **minha parte**, a mesma de `category-totals?share=mine`; o limite da categoria principal soma as subcategorias. Pai e filha podem ter limite ao mesmo tempo, e aí só o pai entra em `totals`. Sem limites, `items` vem vazio e os totais, 0. Ciclo fechado só mostra os limites guardados nele ao fechar: limite padrão criado depois não entra. O que falta gastar de cada um (`reserved_cents`) entra nas despesas do ciclo, até o orçamento ser fechado. Ciclo que não existe no workspace dá `404 NOT_FOUND`.",
+        "description": "Para cada categoria com limite e para o orçamento geral (`category_id: null`), quanto foi gasto no ciclo e quanto resta. O gasto é a **minha parte**, a mesma de `category-totals?share=mine`; o limite da categoria principal soma as subcategorias. Pai e filha podem ter limite ao mesmo tempo, e aí só o pai entra em `totals`. O geral não repete gasto de outro orçamento. Sem limites, `items` vem vazio e os totais, 0. Ciclo fechado só mostra os limites guardados nele ao fechar: limite padrão criado depois não entra. O que falta gastar de cada um (`reserved_cents`) entra nas despesas do ciclo, até o orçamento ser fechado. Ciclo que não existe no workspace dá `404 NOT_FOUND`.",
         "parameters": [
           {
             "schema": {
@@ -29549,7 +29643,7 @@
       "post": {
         "summary": "Fechar um orçamento no ciclo",
         "tags": ["budgets"],
-        "description": "A partir daqui só o gasto real da categoria entra nas despesas deste ciclo, e o que sobrou do limite deixa de ser reservado. Os outros ciclos não mudam. Já fechado: nada muda. Devolve os orçamentos do ciclo. Ciclo que não existe ou categoria sem limite nele dá `404 NOT_FOUND`; ciclo fechado, `409 CYCLE_CLOSED`.",
+        "description": "A partir daqui só o gasto real do orçamento entra nas despesas deste ciclo, e o que sobrou do limite deixa de ser reservado. Os outros ciclos não mudam. Já fechado: nada muda. Devolve os orçamentos do ciclo. Ciclo que não existe ou categoria sem limite nele dá `404 NOT_FOUND`; ciclo fechado, `409 CYCLE_CLOSED`.",
         "parameters": [
           {
             "schema": {
@@ -29573,13 +29667,22 @@
           },
           {
             "schema": {
-              "type": "string",
-              "format": "uuid",
-              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                },
+                {
+                  "type": "string",
+                  "enum": ["general"]
+                }
+              ]
             },
             "in": "path",
             "name": "categoryId",
-            "required": true
+            "required": true,
+            "description": "Id da categoria, ou `general` para o orçamento geral."
           }
         ],
         "responses": {
@@ -29684,13 +29787,22 @@
           },
           {
             "schema": {
-              "type": "string",
-              "format": "uuid",
-              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                },
+                {
+                  "type": "string",
+                  "enum": ["general"]
+                }
+              ]
             },
             "in": "path",
             "name": "categoryId",
-            "required": true
+            "required": true,
+            "description": "Id da categoria, ou `general` para o orçamento geral."
           }
         ],
         "responses": {
@@ -33237,6 +33349,16 @@
             "name": "installments",
             "required": false,
             "description": "`only`: só parcelas. `exclude`: sem parcelas."
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": ["general"]
+            },
+            "in": "query",
+            "name": "budget",
+            "required": false,
+            "description": "`general`: só os gastos que contam no orçamento geral do ciclo de cada um, com ou sem limite definido. Ficam de fora recorrentes, parcelas e o que tem outro orçamento."
           },
           {
             "schema": {

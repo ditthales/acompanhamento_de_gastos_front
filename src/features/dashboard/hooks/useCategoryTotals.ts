@@ -38,3 +38,9 @@ export const shownCents = (item: CategoryTotal, share: Share) =>
 /** Filtro da lista de lançamentos (BE-070): o id da categoria, ou `none` para "Sem categoria". */
 export const transactionsHref = (cycleId: string, item: Pick<CategoryTotal, 'category_id'>) =>
   `/ciclos/${encodeURIComponent(cycleId)}/lancamentos?category_id=${encodeURIComponent(item.category_id ?? 'none')}`;
+
+/** Os lançamentos de um orçamento. O geral abre em "Só meu", para o total da lista ser o gasto dele. */
+export const budgetHref = (cycleId: string, categoryId: string | null) =>
+  categoryId === null
+    ? `/ciclos/${encodeURIComponent(cycleId)}/lancamentos?budget=general&share=mine`
+    : transactionsHref(cycleId, { category_id: categoryId });

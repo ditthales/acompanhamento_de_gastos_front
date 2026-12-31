@@ -493,6 +493,29 @@ export function seedBudgets(db: Db): void {
   ];
 }
 
+/** O orçamento geral (FE-180), junto dos de categoria, e dois gastos que contam nele. Só no navegador. */
+export function seedGeneralBudget(db: Db): void {
+  db.budgets.push({
+    workspace_id: SEED_WS,
+    category_id: null,
+    cycle_id: null,
+    amount_cents: 80000,
+  });
+  const spend = (n: number, description: string, amount_cents: number, occurred_on: string) =>
+    db.transactions.push({
+      ...makeTransaction({
+        id: mockId('transaction', n),
+        category_id: null,
+        description,
+        amount_cents,
+        occurred_on,
+      }),
+      workspace_id: SEED_WS,
+    });
+  spend(280, 'Farmácia', 8640, '2026-12-14');
+  spend(281, 'Presente do Bruno', 12000, '2026-12-18');
+}
+
 /**
  * Reservas (M8): uma a caminho com um aporte, uma sem aporte mensal, uma com o alvo atingido e uma
  * arquivada. Fica fora do `seed`; no navegador, entra junto com ele.

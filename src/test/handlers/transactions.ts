@@ -13,6 +13,7 @@ import { db, inWorkspace, unscoped, type Scoped } from '../db';
 import { makeTransaction } from '../factories';
 import { settledByPerson } from '../person-balances';
 import { effectiveSettled } from './cycle-views';
+import { inGeneralBudget } from './budgets';
 import {
   access,
   businessRule,
@@ -122,6 +123,7 @@ function matches(t: Transaction, q: URLSearchParams, ws: string): boolean {
   const installments = q.get('installments');
   if (installments === 'only' && !t.installment_plan_id) return false;
   if (installments === 'exclude' && t.installment_plan_id) return false;
+  if (q.get('budget') === 'general' && !inGeneralBudget(ws, t)) return false;
   const text = q.get('q');
   if (text && !fold(t.description).includes(fold(text))) return false;
   const from = q.get('from');
