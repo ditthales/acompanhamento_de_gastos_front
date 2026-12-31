@@ -27,6 +27,16 @@ export function useBudgets(cycleId: string | null | undefined) {
 /** O que mostra a reserva dos orçamentos num ciclo (BE-167). */
 const RESERVED_VIEWS: unknown[] = ['budgets', 'summary', 'checklist', 'category-totals'];
 
+const isBudgetList = ({ queryKey }: { queryKey: readonly unknown[] }) => {
+  const filters = queryKey[3];
+  return (
+    typeof filters === 'object' &&
+    filters !== null &&
+    'budget' in filters &&
+    filters.budget !== null
+  );
+};
+
 /**
  * Os limites cadastrados e, em todos os ciclos, o que depende deles: o padrão vale em todos, e o que
  * falta gastar entra nas despesas.
@@ -38,10 +48,12 @@ export const invalidateBudgets = (qc: QueryClient, ws: string) =>
       queryKey: keys.cycles(ws),
       predicate: ({ queryKey }) => RESERVED_VIEWS.includes(queryKey[4]),
     }),
+    // Dar limite a uma categoria tira os gastos dela da lista do orçamento geral, e tirar devolve.
+    qc.invalidateQueries({ queryKey: ['ws', ws, 'transactions'], predicate: isBudgetList }),
   ]);
 
 /**
- * Grava o limite de uma categoria: `PUT` cria ou troca, `null` apaga (`DELETE`). As gravações da
+ * Grava o limite de uma categoria, ou o geral (`GENERAL_BUDGET`): `PUT` cria ou troca, `null` apaga (`DELETE`). As gravações da
  * mesma categoria vão uma de cada vez, na ordem em que foram feitas, e só a última refaz as listas:
  * assim a resposta de um valor antigo não aparece por cima do novo.
  */

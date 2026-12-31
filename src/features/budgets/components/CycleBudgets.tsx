@@ -5,12 +5,12 @@ import { Link } from 'react-router';
 import { errorMessage } from '@/api/errors';
 import { CategoryChip } from '@/components/CategoryChip';
 import { useCan } from '@/features/auth/guards';
-import { transactionsHref } from '@/features/dashboard/hooks/useCategoryTotals';
+import { budgetHref } from '@/features/dashboard/hooks/useCategoryTotals';
 import { t } from '@/i18n/pt-BR';
 import { formatMoney } from '@/lib/money';
 import { useCloseBudget } from '../hooks/useCloseBudget';
 import { useCycleBudgets } from '../hooks/useCycleBudgets';
-import type { CycleBudget } from '../types';
+import { budgetId, type CycleBudget } from '../types';
 import { BudgetBar, remainingText, usageText } from './BudgetBar';
 import classes from './CycleBudgets.module.css';
 
@@ -51,7 +51,7 @@ export function CycleBudgets({ cycleId, readOnly }: { cycleId: string; readOnly:
         <ul className={classes.list} id="budgets-list" aria-labelledby="budgets-title">
           {(expanded ? all : all.slice(0, PREVIEW)).map((budget) => (
             <BudgetItem
-              key={budget.category_id}
+              key={budgetId(budget.category_id)}
               cycleId={cycleId}
               budget={budget}
               canClose={canEdit}
@@ -123,7 +123,7 @@ function BudgetItem({
   return (
     <li className={classes.item} data-status={budget.status} data-closed={closed || undefined}>
       <Link
-        to={transactionsHref(cycleId, budget)}
+        to={budgetHref(cycleId, budget.category_id)}
         className={classes.link}
         title={t('dashboard.categories.open', { name: budget.name })}
       >
@@ -145,7 +145,11 @@ function BudgetItem({
             name: budget.name,
           })}
           onClick={() =>
-            setClosed({ categoryId: budget.category_id, name: budget.name, closed: !closed })
+            setClosed({
+              categoryId: budgetId(budget.category_id),
+              name: budget.name,
+              closed: !closed,
+            })
           }
         >
           {t(closed ? 'dashboard.budgets.reopen' : 'dashboard.budgets.close')}

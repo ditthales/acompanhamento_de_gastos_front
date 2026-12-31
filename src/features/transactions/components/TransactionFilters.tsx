@@ -1,5 +1,5 @@
 import { Button, Group, MultiSelect, Select, Switch } from '@mantine/core';
-import { IconAdjustmentsHorizontal } from '@tabler/icons-react';
+import { IconAdjustmentsHorizontal, IconX } from '@tabler/icons-react';
 import { useMemo, useState } from 'react';
 import type { Account } from '@/features/accounts/types';
 import { useCategories } from '@/features/categories/api';
@@ -87,6 +87,19 @@ export function TransactionFilters({
           ? t('transactions.filters.toggleCount', { count: active })
           : t('transactions.filters.toggle')}
       </Button>
+      {/* Só se chega aqui pelo orçamento geral (FE-180), então fica à vista também no celular. */}
+      {filters.budget && (
+        <Button
+          variant="light"
+          size="compact-md"
+          className={classes.budgetFilter}
+          rightSection={<IconX size={14} aria-hidden="true" />}
+          aria-label={t('transactions.filters.removeGeneralBudget')}
+          onClick={() => onChange('budget', null)}
+        >
+          {t('transactions.filters.generalBudget')}
+        </Button>
+      )}
       <MultiSelect
         className={classes.collapsible}
         aria-label={t('transactions.filters.accounts')}

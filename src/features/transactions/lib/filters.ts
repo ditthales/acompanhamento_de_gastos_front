@@ -10,6 +10,8 @@ export interface TransactionFilters {
   type: TransactionType | null;
   person_id: string | null;
   installments: 'only' | 'exclude' | null;
+  /** Só os gastos que contam no orçamento geral (BE-217). */
+  budget: 'general' | null;
   pending_only: boolean;
   q: string;
   /** Período da compra (`YYYY-MM-DD`), só na busca do histórico (FE-120). */
@@ -21,6 +23,7 @@ export type TransactionView = 'conta' | 'lista';
 
 const TYPES = ['expense', 'income'] as const;
 const INSTALLMENTS = ['only', 'exclude'] as const;
+const BUDGETS = ['general'] as const;
 
 const oneOf = <T extends string>(values: readonly T[], value: string | null): T | null =>
   values.includes(value as T) ? (value as T) : null;
@@ -32,6 +35,7 @@ export function readFilters(params: URLSearchParams): TransactionFilters {
     type: oneOf(TYPES, params.get('type')),
     person_id: params.get('person_id') || null,
     installments: oneOf(INSTALLMENTS, params.get('installments')),
+    budget: oneOf(BUDGETS, params.get('budget')),
     pending_only: params.get('pending_only') === 'true',
     q: params.get('q')?.trim() ?? '',
   };
@@ -40,11 +44,12 @@ export function readFilters(params: URLSearchParams): TransactionFilters {
 const ISO_DAY = /^(19|20)\d{2}-\d{2}-\d{2}$/;
 const day = (value: string | null) => (value && ISO_DAY.test(value) ? value : null);
 
-/** Os filtros de `/busca` (FE-120): os da lista, com período e sem parcelas nem pendentes. */
+/** Os filtros de `/busca` (FE-120): os da lista, com período e sem parcelas, orçamento nem pendentes. */
 export function readSearchFilters(params: URLSearchParams): TransactionFilters {
   return {
     ...readFilters(params),
     installments: null,
+    budget: null,
     pending_only: false,
     from: day(params.get('from')),
     to: day(params.get('to')),
@@ -95,6 +100,7 @@ const FILTER_KEYS = [
   'type',
   'person_id',
   'installments',
+  'budget',
   'pending_only',
   'q',
   'from',
@@ -109,6 +115,7 @@ export const activeCount = (f: TransactionFilters) =>
     f.type !== null,
     f.person_id !== null,
     f.installments !== null,
+    f.budget !== null,
     f.pending_only,
     Boolean(f.from),
     Boolean(f.to),
@@ -127,6 +134,7 @@ export function toQuery(f: TransactionFilters) {
     ...(f.type ? { type: f.type } : {}),
     ...(f.person_id ? { person_id: f.person_id } : {}),
     ...(f.installments ? { installments: f.installments } : {}),
+    ...(f.budget ? { budget: f.budget } : {}),
     ...(f.pending_only ? { pending_only: true } : {}),
     ...(f.q ? { q: f.q } : {}),
     ...(f.from ? { from: f.from } : {}),

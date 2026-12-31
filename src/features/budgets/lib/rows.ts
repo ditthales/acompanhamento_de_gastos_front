@@ -1,12 +1,12 @@
 import { categoryTree, inScope, type CategoryNode } from '@/features/categories/tree';
 import type { Category } from '@/features/categories/types';
-import type { BudgetItem } from '../types';
+import { budgetId, type BudgetItem } from '../types';
 
-/** Limites por categoria, para achar o de cada linha. */
+/** Limites por categoria (o geral em `GENERAL_BUDGET`), para achar o de cada linha. */
 export type Limits = ReadonlyMap<string, number>;
 
 export const toLimits = (items: BudgetItem[]): Limits =>
-  new Map(items.map((b) => [b.category_id, b.amount_cents]));
+  new Map(items.map((b) => [budgetId(b.category_id), b.amount_cents]));
 
 export interface BudgetBranch {
   node: CategoryNode;

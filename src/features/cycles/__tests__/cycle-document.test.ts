@@ -4,7 +4,7 @@ import { db } from '@/test/db';
 import { makeCycle, mockId } from '@/test/factories';
 import { seedFullCycle } from '@/test/full-cycle';
 import { MOCK_ACCESS_TOKEN } from '@/test/handlers';
-import { SEED, SEED_WS, SHARED_WS } from '@/test/seed';
+import { SEED, SEED_WS, SHARED_WS, seedGeneralBudget } from '@/test/seed';
 import { cycleDocument, cycleFilename, type CycleDocumentInput } from '../cycle-pdf/document';
 import { fetchCycle } from '../cycle-pdf/fetch';
 import { documentText, sectionText } from './cycle-pdf-text';
@@ -285,6 +285,17 @@ describe('conteúdo do PDF do ciclo (FE-177)', () => {
       ].join('\n'),
     );
     expect(text).toContain('Saldo de ciclos anteriores: Mãe me deve R$ 426,50');
+  });
+
+  it('o orçamento geral vem antes das categorias e diz o que entra nele (FE-180)', async () => {
+    seedFullCycle();
+    seedGeneralBudget(db);
+    const lines = (await section('Orçamentos')).split('\n');
+    expect(lines[2]).toBe(
+      'Gastos gerais | 800,00 | 276,40 | 523,60 | 34,6% // ' +
+        'Gastos do ciclo sem orçamento próprio, fora recorrentes e parcelas · Reservado R$ 523,60',
+    );
+    expect(lines[3]).toMatch(/^Mercado/);
   });
 
   it('orçamentos: na ordem das categorias, com a subcategoria abaixo da principal', async () => {

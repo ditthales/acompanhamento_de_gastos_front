@@ -4955,7 +4955,7 @@ export interface paths {
     };
     /**
      * Listar orçamentos
-     * @description Limites de gasto por categoria. Sem parâmetro, os limites padrão, que valem em todos os ciclos. Com `cycle_id`, só os limites próprios daquele ciclo, que vencem o padrão nele; lista vazia se não há nenhum.
+     * @description Limites de gasto por categoria e o do orçamento geral. Sem parâmetro, os limites padrão, que valem em todos os ciclos. Com `cycle_id`, só os limites próprios daquele ciclo, que vencem o padrão nele; lista vazia se não há nenhum.
      */
     get: {
       parameters: {
@@ -5035,8 +5035,8 @@ export interface paths {
     };
     get?: never;
     /**
-     * Definir o orçamento de uma categoria
-     * @description Cria ou troca o limite de gasto da categoria: o padrão ou, com `cycle_id`, o de um ciclo só. O limite da categoria principal conta também as subcategorias; o da subcategoria conta só ela. Não bloqueia lançamento. Nas despesas do ciclo conta o maior entre o limite e o gasto, até o orçamento ser fechado nele. Mudar o padrão não altera ciclos já fechados: ao fechar, o ciclo guarda os limites que valiam. Categoria só de receita dá `422 category_scope_mismatch`; arquivada, `422 archived_reference`; ciclo que não existe, `422 INVALID_REFERENCE`; ciclo fechado, `409 CYCLE_CLOSED`.
+     * Definir o orçamento de uma categoria ou o geral
+     * @description Cria ou troca o limite de gasto da categoria: o padrão ou, com `cycle_id`, o de um ciclo só. O limite da categoria principal conta também as subcategorias; o da subcategoria conta só ela. Com `general` no lugar do id, é o orçamento geral: conta a minha parte das despesas do ciclo que não são de recorrente nem parcela e cuja categoria, ou a principal dela, não tem limite no ciclo. Não bloqueia lançamento. Nas despesas do ciclo conta o maior entre o limite e o gasto, até o orçamento ser fechado nele. Mudar o padrão não altera ciclos já fechados: ao fechar, o ciclo guarda os limites que valiam. Categoria só de receita dá `422 category_scope_mismatch`; arquivada, `422 archived_reference`; ciclo que não existe, `422 INVALID_REFERENCE`; ciclo fechado, `409 CYCLE_CLOSED`.
      */
     put: {
       parameters: {
@@ -5044,7 +5044,8 @@ export interface paths {
         header?: never;
         path: {
           workspaceId: string;
-          categoryId: string;
+          /** @description Id da categoria, ou `general` para o orçamento geral. */
+          categoryId: string | 'general';
         };
         cookie?: never;
       };
@@ -5130,7 +5131,7 @@ export interface paths {
     };
     post?: never;
     /**
-     * Remover o orçamento de uma categoria
+     * Remover o orçamento de uma categoria ou o geral
      * @description Remove o limite padrão ou, com `cycle_id`, o daquele ciclo, que volta a usar o padrão. `204` mesmo se não havia limite. Ciclo que não existe dá `422 INVALID_REFERENCE`; fechado, `409 CYCLE_CLOSED`.
      */
     delete: {
@@ -5142,7 +5143,8 @@ export interface paths {
         header?: never;
         path: {
           workspaceId: string;
-          categoryId: string;
+          /** @description Id da categoria, ou `general` para o orçamento geral. */
+          categoryId: string | 'general';
         };
         cookie?: never;
       };
@@ -5234,7 +5236,7 @@ export interface paths {
     };
     /**
      * Orçamentos do ciclo
-     * @description Para cada categoria com limite, quanto foi gasto no ciclo e quanto resta. O gasto é a **minha parte**, a mesma de `category-totals?share=mine`; o limite da categoria principal soma as subcategorias. Pai e filha podem ter limite ao mesmo tempo, e aí só o pai entra em `totals`. Sem limites, `items` vem vazio e os totais, 0. Ciclo fechado só mostra os limites guardados nele ao fechar: limite padrão criado depois não entra. O que falta gastar de cada um (`reserved_cents`) entra nas despesas do ciclo, até o orçamento ser fechado. Ciclo que não existe no workspace dá `404 NOT_FOUND`.
+     * @description Para cada categoria com limite e para o orçamento geral (`category_id: null`), quanto foi gasto no ciclo e quanto resta. O gasto é a **minha parte**, a mesma de `category-totals?share=mine`; o limite da categoria principal soma as subcategorias. Pai e filha podem ter limite ao mesmo tempo, e aí só o pai entra em `totals`. O geral não repete gasto de outro orçamento. Sem limites, `items` vem vazio e os totais, 0. Ciclo fechado só mostra os limites guardados nele ao fechar: limite padrão criado depois não entra. O que falta gastar de cada um (`reserved_cents`) entra nas despesas do ciclo, até o orçamento ser fechado. Ciclo que não existe no workspace dá `404 NOT_FOUND`.
      */
     get: {
       parameters: {
@@ -5314,7 +5316,7 @@ export interface paths {
     put?: never;
     /**
      * Fechar um orçamento no ciclo
-     * @description A partir daqui só o gasto real da categoria entra nas despesas deste ciclo, e o que sobrou do limite deixa de ser reservado. Os outros ciclos não mudam. Já fechado: nada muda. Devolve os orçamentos do ciclo. Ciclo que não existe ou categoria sem limite nele dá `404 NOT_FOUND`; ciclo fechado, `409 CYCLE_CLOSED`.
+     * @description A partir daqui só o gasto real do orçamento entra nas despesas deste ciclo, e o que sobrou do limite deixa de ser reservado. Os outros ciclos não mudam. Já fechado: nada muda. Devolve os orçamentos do ciclo. Ciclo que não existe ou categoria sem limite nele dá `404 NOT_FOUND`; ciclo fechado, `409 CYCLE_CLOSED`.
      */
     post: {
       parameters: {
@@ -5323,7 +5325,8 @@ export interface paths {
         path: {
           workspaceId: string;
           id: string;
-          categoryId: string;
+          /** @description Id da categoria, ou `general` para o orçamento geral. */
+          categoryId: string | 'general';
         };
         cookie?: never;
       };
@@ -5420,7 +5423,8 @@ export interface paths {
         path: {
           workspaceId: string;
           id: string;
-          categoryId: string;
+          /** @description Id da categoria, ou `general` para o orçamento geral. */
+          categoryId: string | 'general';
         };
         cookie?: never;
       };
@@ -8484,6 +8488,8 @@ export interface paths {
           person_id?: string;
           /** @description `only`: só parcelas. `exclude`: sem parcelas. */
           installments?: 'only' | 'exclude';
+          /** @description `general`: só os gastos que contam no orçamento geral do ciclo de cada um, com ou sem limite definido. Ficam de fora recorrentes, parcelas e o que tem outro orçamento. */
+          budget?: 'general';
           /** @description `true`: só os não pagos (`is_settled = false`). */
           pending_only?: 'true' | 'false';
           /** @description Busca na descrição, sem diferenciar maiúsculas nem acentos. */
@@ -13803,7 +13809,7 @@ export interface components {
         | 'prepaid_card_shares';
       /**
        * Format: uuid
-       * @description O item alterado. Nas tabelas sem `id` próprio, o item a que a linha pertence: o lançamento, o parcelamento ou o recorrente nas partes, a pessoa no combinado, a categoria no orçamento encerrado, a reserva no aporte, o usuário nos membros e o cartão no compartilhamento.
+       * @description O item alterado. Nas tabelas sem `id` próprio, o item a que a linha pertence: o lançamento, o parcelamento ou o recorrente nas partes, a pessoa no combinado, a reserva no aporte, o usuário nos membros e o cartão no compartilhamento.
        */
       row_id: string;
       /** @enum {string} */
@@ -13990,7 +13996,7 @@ export interface components {
       expires_in: number;
     };
     /**
-     * @description Limite de gasto de uma categoria, padrão ou de um ciclo.
+     * @description Limite de gasto de uma categoria ou geral, padrão ou de um ciclo.
      * @example {
      *       "amount_cents": 60000
      *     }
@@ -14009,7 +14015,7 @@ export interface components {
       cycle_id: string | null;
     };
     /**
-     * @description Limite de gasto de uma categoria.
+     * @description Limite de gasto de uma categoria, ou o geral.
      * @example {
      *       "category_id": "d3000000-0000-4000-8000-000000000006",
      *       "cycle_id": null,
@@ -14017,8 +14023,8 @@ export interface components {
      *     }
      */
     BudgetInput: {
-      /** Format: uuid */
-      category_id: string;
+      /** @description `null` é o orçamento geral. */
+      category_id: string | null;
       /** @description Ciclo em que o limite vale; `null` é o padrão. */
       cycle_id: string | null;
       /** @description Limite de gasto por ciclo, em centavos. */
@@ -14041,15 +14047,15 @@ export interface components {
      *     }
      */
     BudgetListInput: {
-      /** @description Na ordem das categorias: `sort_order` e depois nome. */
+      /** @description O geral e depois as categorias, na ordem delas: `sort_order` e nome. */
       items: {
-        /** Format: uuid */
-        category_id: string;
+        /** @description `null` é o orçamento geral. */
+        category_id: string | null;
         /** @description Ciclo em que o limite vale; `null` é o padrão. */
         cycle_id: string | null;
         /** @description Limite de gasto por ciclo, em centavos. */
         amount_cents: number;
-        /** @description Nome da categoria. */
+        /** @description Nome da categoria. O orçamento geral vem como "Gastos gerais". */
         name: string;
         /** @description Código curto da categoria. */
         code: string | null;
@@ -14060,7 +14066,7 @@ export interface components {
       }[];
     };
     /**
-     * @description Gasto contra limite de cada categoria com orçamento no ciclo.
+     * @description Gasto contra limite de cada orçamento do ciclo.
      * @example {
      *       "items": [
      *         {
@@ -14090,9 +14096,9 @@ export interface components {
     CycleBudgetsInput: {
       /** @description `over`, depois `near`, depois `ok`; em cada um, maior `percent` primeiro. */
       items: {
-        /** Format: uuid */
-        category_id: string;
-        /** @description Nome da categoria. */
+        /** @description `null` é o orçamento geral. */
+        category_id: string | null;
+        /** @description Nome da categoria. O orçamento geral vem como "Gastos gerais". */
         name: string;
         /** @description Código curto da categoria. */
         code: string | null;
@@ -15013,7 +15019,7 @@ export interface components {
       item_kind: 'budget';
       /**
        * Format: uuid
-       * @description Id da categoria (`categories.id`).
+       * @description Id da categoria (`categories.id`); no orçamento geral, o do ciclo.
        */
       item_id: string;
       /** @description Nome do cartão, da pessoa, da reserva ou da categoria, ou descrição do lançamento. */
@@ -15031,6 +15037,8 @@ export interface components {
       pending_cents: number;
       /** @description Já marcado como pago (a coluna `pg` da planilha). */
       is_settled: boolean;
+      /** @description `null` é o orçamento geral. */
+      category_id: string | null;
       /** @description Limite que vale no ciclo. */
       limit_cents: number;
       /** @description A minha parte do que já foi gasto. Já está nos outros itens. */
@@ -19227,7 +19235,7 @@ export interface components {
         | 'prepaid_card_shares';
       /**
        * Format: uuid
-       * @description O item alterado. Nas tabelas sem `id` próprio, o item a que a linha pertence: o lançamento, o parcelamento ou o recorrente nas partes, a pessoa no combinado, a categoria no orçamento encerrado, a reserva no aporte, o usuário nos membros e o cartão no compartilhamento.
+       * @description O item alterado. Nas tabelas sem `id` próprio, o item a que a linha pertence: o lançamento, o parcelamento ou o recorrente nas partes, a pessoa no combinado, a reserva no aporte, o usuário nos membros e o cartão no compartilhamento.
        */
       row_id: string;
       /** @enum {string} */
@@ -19414,7 +19422,7 @@ export interface components {
       expires_in: number;
     };
     /**
-     * @description Limite de gasto de uma categoria, padrão ou de um ciclo.
+     * @description Limite de gasto de uma categoria ou geral, padrão ou de um ciclo.
      * @example {
      *       "amount_cents": 60000
      *     }
@@ -19433,7 +19441,7 @@ export interface components {
       cycle_id: string | null;
     };
     /**
-     * @description Limite de gasto de uma categoria.
+     * @description Limite de gasto de uma categoria, ou o geral.
      * @example {
      *       "category_id": "d3000000-0000-4000-8000-000000000006",
      *       "cycle_id": null,
@@ -19441,8 +19449,8 @@ export interface components {
      *     }
      */
     Budget: {
-      /** Format: uuid */
-      category_id: string;
+      /** @description `null` é o orçamento geral. */
+      category_id: string | null;
       /** @description Ciclo em que o limite vale; `null` é o padrão. */
       cycle_id: string | null;
       /** @description Limite de gasto por ciclo, em centavos. */
@@ -19465,15 +19473,15 @@ export interface components {
      *     }
      */
     BudgetList: {
-      /** @description Na ordem das categorias: `sort_order` e depois nome. */
+      /** @description O geral e depois as categorias, na ordem delas: `sort_order` e nome. */
       items: {
-        /** Format: uuid */
-        category_id: string;
+        /** @description `null` é o orçamento geral. */
+        category_id: string | null;
         /** @description Ciclo em que o limite vale; `null` é o padrão. */
         cycle_id: string | null;
         /** @description Limite de gasto por ciclo, em centavos. */
         amount_cents: number;
-        /** @description Nome da categoria. */
+        /** @description Nome da categoria. O orçamento geral vem como "Gastos gerais". */
         name: string;
         /** @description Código curto da categoria. */
         code: string | null;
@@ -19484,7 +19492,7 @@ export interface components {
       }[];
     };
     /**
-     * @description Gasto contra limite de cada categoria com orçamento no ciclo.
+     * @description Gasto contra limite de cada orçamento do ciclo.
      * @example {
      *       "items": [
      *         {
@@ -19514,9 +19522,9 @@ export interface components {
     CycleBudgets: {
       /** @description `over`, depois `near`, depois `ok`; em cada um, maior `percent` primeiro. */
       items: {
-        /** Format: uuid */
-        category_id: string;
-        /** @description Nome da categoria. */
+        /** @description `null` é o orçamento geral. */
+        category_id: string | null;
+        /** @description Nome da categoria. O orçamento geral vem como "Gastos gerais". */
         name: string;
         /** @description Código curto da categoria. */
         code: string | null;
@@ -20467,7 +20475,7 @@ export interface components {
       item_kind: 'budget';
       /**
        * Format: uuid
-       * @description Id da categoria (`categories.id`).
+       * @description Id da categoria (`categories.id`); no orçamento geral, o do ciclo.
        */
       item_id: string;
       /** @description Nome do cartão, da pessoa, da reserva ou da categoria, ou descrição do lançamento. */
@@ -20485,6 +20493,8 @@ export interface components {
       pending_cents: number;
       /** @description Já marcado como pago (a coluna `pg` da planilha). */
       is_settled: boolean;
+      /** @description `null` é o orçamento geral. */
+      category_id: string | null;
       /** @description Limite que vale no ciclo. */
       limit_cents: number;
       /** @description A minha parte do que já foi gasto. Já está nos outros itens. */

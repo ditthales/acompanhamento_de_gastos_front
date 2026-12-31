@@ -1,4 +1,5 @@
 import { Anchor, Text } from '@mantine/core';
+import type { ReactNode } from 'react';
 import { errorMessage } from '@/api/errors';
 import { toast } from '@/components/Toast';
 import type { CategoryNode } from '@/features/categories/tree';
@@ -10,7 +11,10 @@ import { BudgetInput } from './BudgetInput';
 import classes from './Budgets.module.css';
 
 export interface BudgetRowProps {
-  category: CategoryNode;
+  /** A categoria ou, no orçamento geral, os mesmos campos com `GENERAL_BUDGET` no `id`. */
+  category: Pick<CategoryNode, 'id' | 'name' | 'path' | 'depth' | 'code' | 'color' | 'archived_at'>;
+  /** No lugar do código da categoria. */
+  icon?: ReactNode;
   /** Ciclo do limite editado, ou `null` para o que vale em todos. */
   cycleId: string | null;
   /** Nome do ciclo selecionado, para dizer de quando é a exceção. */
@@ -27,9 +31,10 @@ export interface BudgetRowProps {
   onCommit: () => void;
 }
 
-/** Uma categoria: código, nome, gasto do ciclo e o campo do limite. */
+/** Uma categoria, ou o geral: código, nome, gasto do ciclo e o campo do limite. */
 export function BudgetRow({
   category,
+  icon,
   cycleId,
   cycleLabel,
   closed,
@@ -55,7 +60,7 @@ export function BudgetRow({
         style={{ backgroundColor: color, color: readableTextColor(color) }}
         aria-hidden={category.code ? undefined : true}
       >
-        {category.code ?? ''}
+        {icon ?? category.code ?? ''}
       </span>
       <div className={classes.body}>
         <Text fw={child ? 500 : 600} truncate>

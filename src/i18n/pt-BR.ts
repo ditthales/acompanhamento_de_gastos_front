@@ -982,7 +982,7 @@ export const ptBR = {
   budgets: {
     title: 'Orçamentos',
     description:
-      'Quanto você quer gastar por categoria em cada ciclo. O limite entra inteiro nas despesas do ciclo; se o gasto passar dele, conta o gasto.',
+      'Quanto você quer gastar em cada ciclo, no geral e por categoria. O limite entra inteiro nas despesas do ciclo; se o gasto passar dele, conta o gasto.',
     readOnly: 'Você pode ver os orçamentos, mas não editar.',
     scope: 'O limite vale para',
     everyCycle: 'Todos os ciclos',
@@ -1009,8 +1009,14 @@ export const ptBR = {
       'O limite de {name} já conta as subcategorias, e cada limite é conferido separadamente.',
     exceeds: 'Os das subcategorias somam {children}, mais que os {parent} de {name}.',
     loadError: 'Não foi possível carregar os orçamentos.',
+    /** O orçamento sem categoria (FE-180, D-057 do backend). */
+    general: {
+      name: 'Gastos gerais',
+      hint: 'Soma os gastos do ciclo que não têm orçamento próprio. Recorrentes e parcelas não entram.',
+    },
     empty: {
       title: 'Nenhum limite ainda',
+      categoriesTitle: 'Nenhuma categoria com limite',
       closedTitle: 'Este ciclo fechou sem limites',
       closedBody: 'Os limites que valem agora estão em "Todos os ciclos".',
       body: 'Escolha uma categoria e diga quanto quer gastar nela por ciclo. O valor já entra nas despesas do ciclo, e o painel avisa quando o gasto chegar perto.',
@@ -2445,6 +2451,7 @@ export const ptBR = {
         over: 'Passou do limite',
         near: 'Perto do limite',
         override: 'Limite só deste ciclo',
+        general: 'Gastos do ciclo sem orçamento próprio, fora recorrentes e parcelas',
         closed: 'Orçamento fechado',
         reserved: 'Reservado {value}',
         spentHint: 'O gasto é só a parte de {self}.',
@@ -2743,9 +2750,10 @@ export const ptBR = {
       totals: 'No total, {spent} de {limit}, só a sua parte.',
       showAll: 'Ver todos os {count}',
       showLess: 'Ver menos',
-      empty: 'Nenhuma categoria tem limite de gasto.',
+      empty: 'Nenhum limite de gasto definido.',
       define: 'Definir limites',
       overToast: '{name} passou do limite em {value}.',
+      overGeneralToast: 'Os gastos gerais passaram do limite em {value}.',
       reserved: 'Ainda reservado nas despesas: {value}.',
       closed: 'fechado',
       close: 'Fechar',
@@ -3112,6 +3120,8 @@ export const ptBR = {
       installments: 'Parcelas',
       onlyInstallments: 'Só parcelas',
       excludeInstallments: 'Sem parcelas',
+      generalBudget: 'Só o que conta em Gastos gerais',
+      removeGeneralBudget: 'Só o que conta em Gastos gerais: tirar este filtro',
       pendingOnly: 'Só pendentes',
       noCategory: 'Sem categoria',
       clear: 'Limpar filtros',
