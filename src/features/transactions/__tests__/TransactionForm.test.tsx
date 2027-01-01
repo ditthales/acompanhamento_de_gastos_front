@@ -139,16 +139,64 @@ describe('Novo lançamento (FE-051)', () => {
     });
   });
 
-  it('conta cartão esconde "Já pago"; conta corrente avisa que será marcado como pago', async () => {
+  it('conta cartão esconde "Já pago"; conta corrente avisa que será salvo como não pago', async () => {
     const { user, dialog } = await openForm();
     await user.click(within(dialog).getByRole('button', { name: 'Mais opções' }));
     await chooseAccount(user, dialog, 'Conta corrente');
     expect(within(dialog).getByRole('checkbox', { name: 'Já pago' })).toBeInTheDocument();
-    expect(within(dialog).getByText('Será marcado como pago.')).toBeInTheDocument();
+    expect(within(dialog).getByText('Será salvo como não pago.')).toBeInTheDocument();
 
     await chooseAccount(user, dialog, 'Inter');
     expect(within(dialog).queryByRole('checkbox', { name: 'Já pago' })).not.toBeInTheDocument();
-    expect(within(dialog).queryByText('Será marcado como pago.')).not.toBeInTheDocument();
+    expect(within(dialog).queryByText('Será salvo como não pago.')).not.toBeInTheDocument();
+  });
+
+  describe('começa como não pago (FE-187)', () => {
+    it.each([
+      ['Despesa', 'Já pago', 'Será salvo como não pago.'],
+      ['Receita', 'Já recebido', 'Será salvo como não recebido.'],
+    ])('%s sem vencimento envia settled false', async (type, checkbox, hint) => {
+      const bodies = spyCreate();
+      const { user, dialog } = await openForm();
+      await user.click(within(dialog).getByRole('radio', { name: type }));
+      await user.click(within(dialog).getByRole('button', { name: 'Mais opções' }));
+      expect(within(dialog).getByRole('checkbox', { name: checkbox })).not.toBeChecked();
+      expect(within(dialog).getByText(hint)).toBeInTheDocument();
+      await user.type(field(dialog, 'Descrição'), 'Pix');
+      await user.type(field(dialog, 'Valor'), '10');
+      await user.click(within(dialog).getByRole('button', { name: 'Salvar' }));
+
+      await waitFor(() => expect(bodies).toHaveLength(1));
+      expect(bodies[0]!.settled).toBe(false);
+    });
+
+    it('"Já pago" vale só para aquele lançamento, não para o próximo', async () => {
+      const bodies = spyCreate();
+      const { user, dialog } = await openForm();
+      await user.click(within(dialog).getByRole('button', { name: 'Mais opções' }));
+      await user.click(within(dialog).getByRole('checkbox', { name: 'Já pago' }));
+      expect(within(dialog).queryByText('Será salvo como não pago.')).not.toBeInTheDocument();
+      await user.type(field(dialog, 'Descrição'), 'Pix');
+      await user.type(field(dialog, 'Valor'), '10');
+      await user.click(within(dialog).getByRole('button', { name: 'Salvar e lançar outro' }));
+
+      await waitFor(() => expect(bodies).toHaveLength(1));
+      expect(bodies[0]!.settled).toBe(true);
+      await waitFor(() => expect(field(dialog, 'Descrição')).toHaveValue(''));
+      expect(within(dialog).getByRole('checkbox', { name: 'Já pago' })).not.toBeChecked();
+    });
+
+    it('no cartão, não envia settled', async () => {
+      const bodies = spyCreate();
+      const { user, dialog } = await openForm();
+      await chooseAccount(user, dialog, 'Inter');
+      await user.type(field(dialog, 'Descrição'), 'Mercado');
+      await user.type(field(dialog, 'Valor'), '10');
+      await user.click(within(dialog).getByRole('button', { name: 'Salvar' }));
+
+      await waitFor(() => expect(bodies).toHaveLength(1));
+      expect(bodies[0]).not.toHaveProperty('settled');
+    });
   });
 
   it('cartão com a fatura já fechada avisa que a compra não muda o total (FE-162)', async () => {
