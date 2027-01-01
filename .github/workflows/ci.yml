@@ -31,9 +31,14 @@ jobs:
     outputs:
       proof: ${{ steps.name.outputs.proof }}
       proven: ${{ steps.find.outputs.proven }}
+      tests: ${{ steps.affected.outputs.tests }}
+      shards: ${{ steps.affected.outputs.shards }}
     steps:
-      # Num PR, é o resultado do merge com a base: o mesmo conteúdo que os testes veem.
+      # Num PR, é o resultado do merge com a base: o mesmo conteúdo que os testes veem. O commit anterior,
+      # HEAD^1, é a base.
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
       - id: name
         run: echo "proof=ci-full-$(git rev-parse 'HEAD^{tree}')" >>"$GITHUB_OUTPUT"
       - name: Procurar a prova deste conteúdo
@@ -42,6 +47,21 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           FORCE: ${{ inputs.force || false }}
+
+      # Só o PR para a dev testa menos. O da dev para a main testa tudo, e sem ele nada chega à produção.
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - name: Escolher o que testar
+        id: affected
+        run: |
+          files=
+          if [[ $GITHUB_EVENT_NAME == pull_request && $GITHUB_BASE_REF == dev ]]; then
+            files=$(git diff --name-only --no-renames HEAD^1 HEAD)
+          fi
+          result=$(node scripts/ci/affected.ts <<<"$files")
+          tee -a "$GITHUB_OUTPUT" <<<"$result"
 
   # Os testes rodam ao mesmo tempo, em outras máquinas (FE-183).
   quality:
@@ -74,7 +94,7 @@ jobs:
       - name: Build sem a API simulada
         run: test ! -e dist/mockServiceWorker.js
 
-  # Três partes que, somadas, são o `npm test` inteiro. Uma que falha não cancela as outras.
+  # Três partes, ou uma quando são poucos arquivos (FE-185). Uma que falha não cancela as outras.
   test:
     needs: check
     if: needs.check.outputs.proven != 'true'
@@ -83,7 +103,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3]
+        shard: ${{ fromJSON(needs.check.outputs.shards) }}
 
     steps:
       - uses: actions/checkout@v4
@@ -94,11 +114,16 @@ jobs:
           cache: npm
 
       - run: npm ci
-      - run: npm test -- --run --shard=${{ matrix.shard }}/3
+      # Sem filtros, todos os testes.
+      - run: npm test -- --run --shard="$SHARD" $TESTS
+        env:
+          SHARD: ${{ matrix.shard }}/${{ strategy.job-total }}
+          TESTS: ${{ needs.check.outputs.tests }}
 
-  # Só quando tudo passou: se um job falhou, foi cancelado ou foi pulado, este também é pulado.
+  # Só quando a suíte inteira passou: se um job falhou, foi cancelado ou foi pulado, este também é pulado.
   proof:
     needs: [check, quality, test]
+    if: needs.check.outputs.tests == ''
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
