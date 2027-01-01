@@ -1,8 +1,8 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { globSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { affected } from '../ci/affected.ts';
+import { affected, E2E_SPECS } from '../ci/affected.ts';
 
 /** Um app pequeno, com um caso de cada tipo de import. */
 const FILES: Record<string, string> = {
@@ -157,5 +157,64 @@ describe('no app de verdade', () => {
     const { tests, shards } = affected(['src/features/auth/session.tsx']);
     expect(tests!.length).toBeGreaterThan(20);
     expect(shards).toEqual([1, 2, 3]);
+  });
+});
+
+describe('E2E só do que mudou (FE-186)', () => {
+  const MAIN = 'fluxo-principal';
+  const INSTALLED = [MAIN, 'instalar', 'notificacao', 'sem-conexao'];
+  const e2e = (...files: string[]) =>
+    affected(files, root).e2e?.map((spec) => spec.slice('e2e/'.length, -'.spec.ts'.length));
+
+  it.each<[string, string[]]>([
+    ['README.md', []],
+    ['src/features/budgets/__tests__/Budgets.test.tsx', []],
+    ['src/test/db.ts', []],
+    ['vitest.config.ts', []],
+    ['src/features/budgets/api.ts', [MAIN]],
+    ['src/components/Toast.tsx', [MAIN]],
+    ['src/i18n/pt-BR/budgets.ts', [MAIN]],
+    ['src/api/types.ts', [MAIN]],
+    ['src/features/auth/session.tsx', ['chave-de-acesso', MAIN, 'varias-contas']],
+    ['src/i18n/pt-BR/passkeys.ts', ['chave-de-acesso', MAIN, 'varias-contas']],
+    ['src/features/settings/pages/SettingsPage.tsx', ['chave-de-acesso', MAIN, 'varias-contas']],
+    ['src/features/notifications/lib/push.ts', [MAIN, 'notificacao']],
+    ['src/lib/push-message.ts', [MAIN, 'notificacao']],
+    ['src/features/offline/storage.ts', [MAIN, 'sem-conexao']],
+    ['src/features/transactions/lib/outbox.ts', [MAIN, 'sem-conexao']],
+    ['src/sw.ts', INSTALLED],
+    ['public/manifest.webmanifest', INSTALLED],
+    ['src/features/dashboard/components/InstallInvite.tsx', INSTALLED],
+    // Parcelamento (installments) não é instalação.
+    ['src/features/installments/lib/plan.ts', [MAIN]],
+  ])('%s', (file, specs) => {
+    expect(e2e('README.md', file)).toEqual(specs);
+  });
+
+  it.each([
+    'src/app/app-update.ts',
+    'src/api/client.ts',
+    'src/main.tsx',
+    'src/i18n/pt-BR.ts',
+    'src/i18n/pt-BR/common.ts',
+    'e2e/helpers.ts',
+    'package.json',
+    'vite.config.ts',
+    'index.html',
+    'playwright.config.ts',
+    '.github/workflows/e2e.yml',
+    'scripts/ci/affected.ts',
+    'novo.toml',
+  ])('%s: todos', (file) => {
+    expect(affected(['src/features/budgets/api.ts', file], root).e2e).toBeNull();
+  });
+
+  it('sem a lista do que mudou: todos', () => {
+    expect(affected([], root).e2e).toBeNull();
+  });
+
+  it('todo arquivo do E2E tem lugar na tabela, e a tabela não cita um que não existe', () => {
+    const listed = new Set(['e2e/fluxo-principal.spec.ts', ...E2E_SPECS.flatMap((e) => e.specs)]);
+    expect([...listed].sort()).toEqual(globSync('e2e/*.spec.ts').sort());
   });
 });
