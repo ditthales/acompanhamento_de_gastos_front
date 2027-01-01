@@ -154,7 +154,7 @@ src/
   features/<área>/{components,hooks,pages,__tests__}
   components/     # componentes base (MoneyInput, CategoryChip…)
   lib/            # money.ts, dates.ts, expression.ts
-  i18n/pt-BR.ts   # todos os textos da interface, lidos com t('chave')
+  i18n/           # todos os textos da interface, um arquivo por módulo, lidos com t('chave')
   test/           # setup do Vitest, handlers do MSW, fábricas de dados
 ```
 
@@ -826,8 +826,10 @@ Alias `@/` aponta para `src/`.
   `src/app/prevent-zoom.ts` (pinça no Safari). Quem precisa ampliar usa o zoom do sistema. No
   computador nada muda. No celular, os avisos (`Toaster`) ficam acima da barra de navegação, para
   não bloquear o menu.
-- **Textos** só em `src/i18n/pt-BR.ts`, com o helper `t('chave')` tipado (chave errada não
-  compila). `t(chave, { nome })` troca os `{nome}` do texto. Sem biblioteca de i18n no MVP.
+- **Textos** só em `src/i18n/`, com o helper `t('chave')` tipado (chave errada não compila).
+  `t(chave, { nome })` troca os `{nome}` do texto. Sem biblioteca de i18n no MVP. Os de uma tela ficam em
+  `pt-BR/<módulo>.ts`, com o nome da pasta em `src/features/`; o que é de todos, em `pt-BR/common.ts`
+  (FE-184). Módulo novo entra também no `pt-BR.ts`, que só junta os arquivos.
 - **`fetch` direto é proibido** fora de `src/api/` (regra `no-restricted-globals` do ESLint):
   toda chamada passa pelo cliente HTTP (FE-002).
 - **Cliente HTTP** (`src/api/client.ts`): `api.get/post/patch/put/delete`. Manda o Bearer da
@@ -888,7 +890,7 @@ Alias `@/` aponta para `src/`.
 - **Erros** (`src/api/errors.ts`): toda falha vira `ApiError { status, code, message, details,
 requestId, retryAfter }`. `errorMessage(e)` traduz pelo `details[0].issue`, depois pelo
   `code`, depois usa o `message` do servidor; `applyFieldErrors(e, setError)` liga os erros por
-  campo ao formulário. As tabelas de mensagens ficam em `apiErrors` no `pt-BR.ts`.
+  campo ao formulário. As tabelas de mensagens ficam em `apiErrors` em `pt-BR/common.ts`.
 - **Cache** (`src/api/keys.ts`): toda chave do workspace começa por `['ws', ws]`.
   `invalidateCycle(qc, ws, cycleId)` invalida tudo do ciclo, as listas de lançamentos e, nos
   outros ciclos, resumo, checklist, faturas e saldos por pessoa, porque a dívida e o resto da
