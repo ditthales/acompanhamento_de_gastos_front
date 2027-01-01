@@ -160,7 +160,8 @@ describe('Novo lançamento (FE-051)', () => {
       const { user, dialog } = await openForm();
       await user.click(within(dialog).getByRole('radio', { name: type }));
       await user.click(within(dialog).getByRole('button', { name: 'Mais opções' }));
-      expect(within(dialog).getByRole('checkbox', { name: checkbox })).not.toBeChecked();
+      // A seção abre com animação: espera a caixa aparecer.
+      expect(await within(dialog).findByRole('checkbox', { name: checkbox })).not.toBeChecked();
       expect(within(dialog).getByText(hint)).toBeInTheDocument();
       await user.type(field(dialog, 'Descrição'), 'Pix');
       await user.type(field(dialog, 'Valor'), '10');
@@ -174,7 +175,7 @@ describe('Novo lançamento (FE-051)', () => {
       const bodies = spyCreate();
       const { user, dialog } = await openForm();
       await user.click(within(dialog).getByRole('button', { name: 'Mais opções' }));
-      await user.click(within(dialog).getByRole('checkbox', { name: 'Já pago' }));
+      await user.click(await within(dialog).findByRole('checkbox', { name: 'Já pago' }));
       expect(within(dialog).queryByText('Será salvo como não pago.')).not.toBeInTheDocument();
       await user.type(field(dialog, 'Descrição'), 'Pix');
       await user.type(field(dialog, 'Valor'), '10');
