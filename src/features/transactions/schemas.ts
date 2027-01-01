@@ -72,7 +72,7 @@ export const transactionFormSchema = z.object({
   refund: z.boolean(),
   cycle_id: z.string().min(1, t('transactions.form.cycleRequired')),
   due_date: z.union([isoDate, z.literal('')]),
-  /** `null`: o servidor decide (sem vencimento nasce pago; com vencimento, pendente). */
+  /** Novo: começa não pago (D-060). `null`, só na edição: não mexe no pagamento. */
   settled: z.boolean().nullable(),
   /** Quem me paga a receita ou recebe a despesa (FE-127). No cartão, quem recebe é a fatura. */
   counterparty_person_id: z.string().nullable(),
@@ -105,7 +105,8 @@ export function toCreateTransactionBody(
     amount_cents: !income && values.refund ? -amount : (values.amount_cents ?? 0),
     cycle_id: values.cycle_id,
     ...(values.due_date ? { due_date: values.due_date } : {}),
-    ...(!isCard && !payer && values.settled !== null ? { settled: values.settled } : {}),
+    // Sempre por extenso: sem ele, o servidor grava como pago o que não tem vencimento (D-060).
+    ...(!isCard && !payer ? { settled: values.settled ?? false } : {}),
     ...(!isCard && !payer && values.counterparty_person_id
       ? { counterparty_person_id: values.counterparty_person_id }
       : {}),
@@ -144,7 +145,7 @@ export function formValuesFromBody(body: CreateTransactionBody): TransactionForm
     refund: body.amount_cents < 0,
     cycle_id: body.cycle_id ?? '',
     due_date: body.due_date ?? '',
-    settled: body.settled ?? null,
+    settled: body.settled ?? false,
     counterparty_person_id: body.counterparty_person_id ?? null,
     paid_by_person_id: body.paid_by_person_id ?? null,
     notes: body.notes ?? '',

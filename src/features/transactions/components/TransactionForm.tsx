@@ -190,7 +190,7 @@ export function TransactionForm({
         refund: false,
         cycle_id: defaultCycleId ?? '',
         due_date: '',
-        settled: null,
+        settled: false,
         counterparty_person_id: prefill?.counterparty_person_id ?? null,
         paid_by_person_id: null,
         notes: prefill?.notes ?? '',
@@ -198,22 +198,19 @@ export function TransactionForm({
   });
   const { control, register, setValue, setError, setFocus, reset, formState } = form;
   const errors = formState.errors;
-  const [type, date, chosenAccountId, amount, refund, dueDate, settled, cycleId, paidBy] = useWatch(
-    {
-      control,
-      name: [
-        'type',
-        'occurred_on',
-        'account_id',
-        'amount_cents',
-        'refund',
-        'due_date',
-        'settled',
-        'cycle_id',
-        'paid_by_person_id',
-      ],
-    },
-  );
+  const [type, date, chosenAccountId, amount, refund, settled, cycleId, paidBy] = useWatch({
+    control,
+    name: [
+      'type',
+      'occurred_on',
+      'account_id',
+      'amount_cents',
+      'refund',
+      'settled',
+      'cycle_id',
+      'paid_by_person_id',
+    ],
+  });
 
   const [split, setSplit] = useState<SplitState>(initialSplit);
   const [splitOpen, setSplitOpen] = useState(initialSplit.mode !== 'mine');
@@ -469,7 +466,7 @@ export function TransactionForm({
         amount_cents: null,
         refund: false,
         due_date: '',
-        settled: null,
+        settled: false,
         counterparty_person_id: null,
         paid_by_person_id: null,
         notes: '',
@@ -652,9 +649,9 @@ export function TransactionForm({
             thirdParties(split, ruleOf(split), payer.id).length === 0 && (
               <DebtSentence name={payer.name} myCents={amount === null ? null : myCents} />
             )}
-          {!editing && !payer && !isCard && !dueDate && settled === null && (
+          {!editing && !payer && !isCard && !settled && (
             <Text size="sm" c="dimmed">
-              {t('transactions.form.autoSettled')}
+              {t(isIncome ? 'transactions.form.unsettledIncome' : 'transactions.form.unsettled')}
             </Text>
           )}
 
@@ -752,7 +749,7 @@ export function TransactionForm({
                     label={t(
                       isIncome ? 'transactions.form.settledIncome' : 'transactions.form.settled',
                     )}
-                    checked={settled ?? (tx ? tx.is_settled : !dueDate)}
+                    checked={settled ?? tx?.is_settled ?? false}
                     onChange={(event) => setValue('settled', event.currentTarget.checked)}
                   />
                 )}
