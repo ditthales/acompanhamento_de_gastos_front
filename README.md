@@ -98,6 +98,12 @@ backend, com certificado de teste), e `E2E_BASE_URL` aponta para ele. Assim o te
 rotas, sessão e a Content-Security-Policy em todas as telas. Quando falha, guarda vídeo, imagem e os
 logs da API e do proxy por 7 dias.
 
+No PR para a `dev`, roda o que a mudança alcança (FE-186): numa tela comum, só o `fluxo-principal`, nos dois
+tamanhos; em login, notificação, uso sem internet ou instalação, também o teste daquele assunto; só em
+documentação ou testes, nada. Em `src/app/`, `src/api/`, `e2e/`, dependências ou configuração, tudo. A tabela é
+a `E2E_SPECS`, em `scripts/ci/affected.ts`, e um teste cobra que todo arquivo de `e2e/` esteja nela. O PR da
+`dev` para a `main` roda todos.
+
 Se o mesmo app já passou com o mesmo backend nos últimos 7 dias, o e2e é pulado, e o CI também (D-059). Para testar
 assim mesmo: Actions > E2E (ou CI) > Run workflow, com `force` marcado.
 

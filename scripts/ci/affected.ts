@@ -1,11 +1,12 @@
 /**
- * Quais testes um PR para a `dev` precisa rodar, pelos arquivos que ele muda (FE-185, D-059). Nos outros
+ * Quais testes um PR para a `dev` precisa rodar, pelos arquivos que ele muda (FE-185, FE-186, D-059). Nos outros
  * casos, o CI roda tudo. Roda direto no Node, antes do `npm ci`: nada de pacotes aqui.
  *
  * Uso: git diff --name-only --no-renames HEAD^1 HEAD | node scripts/ci/affected.ts
  * Saída, no formato do `$GITHUB_OUTPUT`:
  *   tests=<filtros para o Vitest, separados por espaço; vazio = todos>
  *   shards=<partes em que o CI divide os testes, como [1,2,3]>
+ *   e2e=all|none|<arquivos do Playwright, separados por espaço>
  */
 import { appendFileSync, existsSync, globSync, readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -83,6 +84,50 @@ const HANDLER_MODULES: Record<string, string[]> = {
   workspaces: ['workspace'],
 };
 
+/** Percorre todas as telas contra a API de verdade: roda em qualquer mudança no app. */
+const E2E_MAIN = 'e2e/fluxo-principal.spec.ts';
+
+/** O que mais roda no E2E quando muda cada parte. Todo arquivo `e2e/*.spec.ts` precisa estar aqui. */
+export const E2E_SPECS: readonly { when: RegExp; specs: readonly string[] }[] = [
+  // As chaves de acesso e as contas do aparelho também aparecem em Configurações.
+  {
+    when: /^src\/(features|i18n\/pt-BR)\/(auth|passkeys|settings)[/.]/,
+    specs: ['e2e/chave-de-acesso.spec.ts', 'e2e/varias-contas.spec.ts'],
+  },
+  {
+    when: /^src\/((features|i18n\/pt-BR)\/notifications[/.]|lib\/(push-message|app-badge)\.ts$)/,
+    specs: ['e2e/notificacao.spec.ts'],
+  },
+  // O app instalado e sem internet, com os lançamentos à espera do envio.
+  {
+    when: /^src\/(features\/(offline|transactions)\/|i18n\/pt-BR\/transactions\.ts$)/,
+    specs: ['e2e/sem-conexao.spec.ts'],
+  },
+  {
+    when: /^(src\/sw\.ts$|public\/|src\/lib\/(install|standalone|storage)\.ts$|src\/features\/\w+\/(\w+\/)?install(?!ment))/i,
+    specs: ['e2e/instalar.spec.ts', 'e2e/notificacao.spec.ts', 'e2e/sem-conexao.spec.ts'],
+  },
+];
+
+/** Não entram no app publicado: nada a conferir de ponta a ponta. */
+const NO_E2E: Patterns = [
+  /\.md$/,
+  /\/__tests__\//,
+  TEST_FILE,
+  /^src\/test\//,
+  /^scripts\/[^/]+\.ts$/,
+  /^(vitest\.config\.ts|eslint\.config\.js|openapi\.json)$/,
+  /^\.(env\.example|gitignore|prettierignore|prettierrc)$/,
+];
+
+/** Mudança numa tela. Qualquer outro arquivo, como `src/app/` ou uma dependência, roda o E2E inteiro. */
+const SCREENS: Patterns = [
+  /^src\/(assets|components|features|lib)\//,
+  /^src\/i18n\/pt-BR\/(?!common\.ts$)/,
+  /^src\/(sw|api\/types)\.ts$/,
+  /^public\//,
+];
+
 /** Até aqui, uma máquina dá conta. É a parte de cada uma quando a suíte inteira se divide em três. */
 const FILES_PER_SHARD = 45;
 
@@ -90,6 +135,8 @@ export interface Affected {
   /** Filtros para o Vitest. `null`: todos os testes. */
   tests: string[] | null;
   shards: number[];
+  /** Arquivos do Playwright. `null`: todos. Lista vazia: nenhum. */
+  e2e: string[] | null;
   /** Por que cada parte roda, para o resumo da execução. */
   reasons: string[];
 }
@@ -144,8 +191,20 @@ function textUsers(file: string, root: string): string[] {
   );
 }
 
+function affectedE2e(files: readonly string[]): Affected['e2e'] {
+  const shipped = files.filter((f) => !matches(f, NO_E2E));
+  if (files.length === 0 || shipped.some((f) => !matches(f, SCREENS))) return null;
+  if (shipped.length === 0) return [];
+  const extra = E2E_SPECS.filter(({ when }) => shipped.some((f) => when.test(f)));
+  return [...new Set([E2E_MAIN, ...extra.flatMap(({ specs }) => specs)])].sort();
+}
+
 export function affected(files: readonly string[], root = ROOT): Affected {
-  const all = (reason: string): Affected => ({
+  return { ...affectedTests(files, root), e2e: affectedE2e(files) };
+}
+
+function affectedTests(files: readonly string[], root: string): Omit<Affected, 'e2e'> {
+  const all = (reason: string): Omit<Affected, 'e2e'> => ({
     tests: null,
     shards: [1, 2, 3],
     reasons: [`Todos os testes: ${reason}.`],
@@ -229,12 +288,15 @@ export function affected(files: readonly string[], root = ROOT): Affected {
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const { tests, shards, reasons } = affected(readFileSync(0, 'utf8').split('\n').filter(Boolean));
-  console.log(`tests=${tests?.join(' ') ?? ''}\nshards=${JSON.stringify(shards)}`);
+  const { tests, shards, e2e, reasons } = affected(
+    readFileSync(0, 'utf8').split('\n').filter(Boolean),
+  );
+  const specs = e2e === null ? 'all' : e2e.join(' ') || 'none';
+  console.log(`tests=${tests?.join(' ') ?? ''}\nshards=${JSON.stringify(shards)}\ne2e=${specs}`);
   if (process.env.GITHUB_STEP_SUMMARY) {
     appendFileSync(
       process.env.GITHUB_STEP_SUMMARY,
-      `\n### O que testar\n\n${reasons.map((line) => `- ${line}\n`).join('')}`,
+      `\n### O que testar\n\n${[...reasons, `E2E: \`${specs}\`.`].map((line) => `- ${line}\n`).join('')}`,
     );
   }
 }
