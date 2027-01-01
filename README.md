@@ -56,19 +56,20 @@ mensagem lista todos os problemas.
 
 ## Scripts
 
-| Script               | O que faz                                                             |
-| -------------------- | --------------------------------------------------------------------- |
-| `npm run dev`        | Servidor de desenvolvimento                                           |
-| `npm run build`      | Typecheck + build de produção em `dist/`                              |
-| `npm run preview`    | Serve o `dist/`                                                       |
-| `npm run lint`       | ESLint + Prettier                                                     |
-| `npm run format`     | Formata tudo com Prettier                                             |
-| `npm run typecheck`  | `tsc -b --noEmit`                                                     |
-| `npm test`           | Vitest (`npm test -- --run` roda uma vez, como no CI)                 |
-| `npm run test:watch` | Vitest em modo watch                                                  |
-| `npm run e2e`        | Teste de ponta a ponta contra a API real (ver abaixo)                 |
-| `npm run pwa:assets` | Refaz as imagens do app instalado (ver "App na tela inicial")         |
-| `npm run api:types`  | Gera `src/api/types.ts` a partir do `openapi.json` (não editar à mão) |
+| Script                  | O que faz                                                             |
+| ----------------------- | --------------------------------------------------------------------- |
+| `npm run dev`           | Servidor de desenvolvimento                                           |
+| `npm run build`         | Typecheck + build de produção em `dist/`                              |
+| `npm run preview`       | Serve o `dist/`                                                       |
+| `npm run lint`          | ESLint + Prettier                                                     |
+| `npm run format`        | Formata tudo com Prettier                                             |
+| `npm run typecheck`     | `tsc -b --noEmit`                                                     |
+| `npm test`              | Vitest (`npm test -- --run` roda uma vez, como no CI)                 |
+| `npm run test:affected` | Só os testes do que mudou em relação à `origin/dev`, como no CI       |
+| `npm run test:watch`    | Vitest em modo watch                                                  |
+| `npm run e2e`           | Teste de ponta a ponta contra a API real (ver abaixo)                 |
+| `npm run pwa:assets`    | Refaz as imagens do app instalado (ver "App na tela inicial")         |
+| `npm run api:types`     | Gera `src/api/types.ts` a partir do `openapi.json` (não editar à mão) |
 
 ## Teste de ponta a ponta
 
@@ -246,6 +247,12 @@ Alias `@/` aponta para `src/`.
 - **O CI em partes (FE-183).** Lint, tipos e build rodam num job (`quality`), e os testes, em três máquinas ao mesmo
   tempo (`test`, com `vitest --shard`). O CI só fica verde com todos verdes. Um arquivo de teste não se divide entre as
   máquinas: se um passar de uns 30 segundos, divida o arquivo ou troque a espera de tempo real.
+- **Testes por módulo (FE-185, parte da D-059).** No PR para a `dev`, rodam os testes dos módulos alterados, os dos
+  módulos que usam um arquivo alterado e, sempre, os de `src/app/__tests__`, que abrem o app inteiro. Lint, tipos e
+  build são sempre inteiros. Mudança em `src/app/`, em `pt-BR/common.ts`, na base dos testes (`src/test/`, menos
+  `handlers/`), nas dependências, na configuração ou num arquivo que a regra não conhece roda tudo. O PR da `dev` para a
+  `main` roda tudo. Regra em `scripts/ci/affected.ts`, e o resumo da execução diz o que rodou e por quê. Arquivo novo em
+  `src/test/handlers/` com nome diferente do módulo entra em `HANDLER_MODULES`.
 - **A folha do ciclo em PDF (FE-178).** `cycle-pdf/render.ts` desenha em A4 retrato, com 20 mm dos dois lados para os
   furos da pasta e 15 mm em cima e embaixo. Tudo se lê em preto e branco e sem fundo cheio. O contorno do quadro da
   situação (grosso no fechado, simples no atual e no reaberto, tracejado no planejado) se repete no alto de todas as
