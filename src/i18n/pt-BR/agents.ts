@@ -1,0 +1,120 @@
+export const agents = {
+  /** `/configuracoes/agentes` (FE-122). */
+  agents: {
+    title: 'Agentes de IA',
+    back: 'Configurações',
+    intro:
+      'Um agente conectado lê este espaço e responde perguntas sobre ele. Ele não cria, muda nem apaga nada.',
+    privacy: 'O que o agente consulta vai para a empresa que faz o agente.',
+    viewer:
+      'Seu acesso a este espaço é só de leitura. Para conectar um agente, peça ao dono do espaço para mudar o seu papel.',
+    settingsDescription: 'Deixe um agente, como o Claude, ler este espaço e responder perguntas.',
+    settingsLink: 'Ver agentes conectados',
+    list: {
+      title: 'Com acesso',
+      empty: 'Nenhum agente tem acesso a este espaço.',
+      loadError: 'Não foi possível carregar os agentes.',
+      token: 'Token',
+      oauth: 'Login do aplicativo',
+      created: 'Criado em {date}',
+      by: 'De {name}',
+    },
+    expiry: {
+      on: 'Vence em {date}',
+      today: 'Vence hoje',
+      tomorrow: 'Vence amanhã',
+      inDays: 'Vence em {count} dias',
+      past: 'Venceu em {date}',
+      unlessUsed: 'se não for usado',
+    },
+    lastUse: {
+      never: 'Nunca usado',
+      today: 'Usado hoje',
+      yesterday: 'Usado ontem',
+      on: 'Usado em {date}',
+    },
+    revoke: {
+      action: 'Revogar',
+      label: 'Revogar {name}',
+      title: 'Revogar {name}?',
+      message:
+        'O agente para de ler este espaço já na próxima consulta. Para usar de novo, é preciso conectar outra vez.',
+      done: 'Acesso de {name} revogado.',
+    },
+    connect: {
+      title: 'Conectar o Claude',
+      address: 'Endereço deste espaço',
+      open: 'Abra os {link} e escolha adicionar um conector personalizado ("Add custom connector").',
+      openLink: 'conectores do Claude',
+      paste:
+        'Cole o endereço acima e adicione. Se ele perguntar como entrar, deixe a opção que já vem marcada.',
+      authorize: 'Clique em conectar. O Tudo Acertado abre e pergunta se você autoriza.',
+    },
+    token: {
+      title: 'Usar um token',
+      hint: 'Para agentes que não fazem login e pedem um token.',
+      action: 'Criar token',
+      dialogTitle: 'Criar token',
+      name: 'Nome',
+      namePlaceholder: 'Ex.: Claude Code do notebook',
+      nameHint: 'Para você reconhecer na lista.',
+      validity: 'Vale por',
+      days: '{count} dias',
+      year: '1 ano',
+      submit: 'Criar token',
+      readyTitle: 'Token criado',
+      once: 'Copie agora: o token não aparece de novo.',
+      value: 'Token',
+      address: 'Endereço do servidor',
+      usage:
+        'O agente manda o token no cabeçalho "Authorization: Bearer". Quem tiver o token lê este espaço: não mande por mensagem nem deixe em arquivo compartilhado.',
+      done: 'Fechar',
+      leaveTitle: 'Fechar sem copiar?',
+      leaveMessage:
+        'O token não aparece de novo. Se fechar agora, revogue este na lista e crie outro.',
+      leave: 'Fechar sem copiar',
+      stay: 'Voltar',
+      limit: 'Você já tem 10 acessos ativos neste espaço. Revogue um para criar outro.',
+    },
+    /** `/autorizar` (FE-123). */
+    consent: {
+      title: 'Autorizar um agente?',
+      unverified:
+        'Diz se chamar "{name}". O nome foi escolhido por ele; confira se o endereço acima é o que você espera.',
+      space: 'Espaço',
+      can: 'O que pode',
+      canRead: 'Ler tudo neste espaço, como lançamentos, saldos e pessoas. Não altera nada.',
+      canWrite: 'Ler e alterar tudo neste espaço, como lançamentos, saldos e pessoas.',
+      howLong: 'Por quanto tempo',
+      idle: 'Até você revogar, ou até ficar {count} dias sem uso.',
+      returnsTo: 'Você volta para',
+      thisDevice: 'um programa neste aparelho',
+      caution: 'Só autorize se foi você que começou esta conexão agora.',
+      approve: 'Autorizar',
+      refuse: 'Recusar',
+      signedInAs: 'Você entrou como {email}.',
+      approved: 'Autorizado',
+      refused: 'Recusado',
+      leaving: 'Voltando para o aplicativo…',
+      goneTitle: 'Este pedido não vale mais',
+      gone: 'Ele venceu, já foi respondido ou o link está incompleto. Volte ao aplicativo e conecte de novo.',
+      home: 'Abrir o Tudo Acertado',
+      blockedTitle: 'Você não pode autorizar este acesso',
+      noAccess:
+        'O pedido é para um espaço de que você não faz parte. Confira o endereço que você colou no aplicativo e a conta em que entrou.',
+      viewer:
+        'Seu acesso a este espaço é só de leitura. Quem pode autorizar é o dono ou quem edita o espaço.',
+      refuseAndReturn: 'Recusar e voltar ao aplicativo',
+      errorTitle: 'Não foi possível abrir o pedido',
+      unsafeTitle: 'O endereço de volta não é seguro',
+      unsafe:
+        'O aplicativo pediu para voltar a um endereço diferente do informado, e o Tudo Acertado não abriu. Se ele aparecer na lista de agentes, revogue.',
+    },
+    copy: {
+      action: 'Copiar',
+      label: 'Copiar {name}',
+      done: 'Copiado',
+      failed: 'O navegador não deixou copiar. O texto está selecionado: copie por ele.',
+    },
+  },
+} as const;
