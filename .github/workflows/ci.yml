@@ -43,11 +43,12 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           FORCE: ${{ inputs.force || false }}
 
-  test:
+  # Os testes rodam ao mesmo tempo, em outras máquinas (FE-183).
+  quality:
     needs: check
     if: needs.check.outputs.proven != 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 10
 
     steps:
       - uses: actions/checkout@v4
@@ -67,16 +68,37 @@ jobs:
           npm run api:types
           git diff --exit-code -- src/api/types.ts
 
-      - run: npm test -- --run
       - run: npm run build
         env:
           VITE_API_URL: https://api.exemplo.com
       - name: Build sem a API simulada
         run: test ! -e dist/mockServiceWorker.js
 
+  # Três partes que, somadas, são o `npm test` inteiro. Uma que falha não cancela as outras.
+  test:
+    needs: check
+    if: needs.check.outputs.proven != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - run: npm ci
+      - run: npm test -- --run --shard=${{ matrix.shard }}/3
+
   # Só quando tudo passou: se um job falhou, foi cancelado ou foi pulado, este também é pulado.
   proof:
-    needs: [check, test]
+    needs: [check, quality, test]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

@@ -243,6 +243,9 @@ Alias `@/` aponta para `src/`.
   Git faz de todos os arquivos. Com prova, os testes são pulados e o CI termina verde, o que libera o deploy. A prova do
   e2e leva também o tree do backend. Arquivo diferente, falha na consulta ou prova de um fork fazem rodar tudo. Código:
   `scripts/ci/find-proof.sh`. É a mesma regra do backend (BE-218).
+- **O CI em partes (FE-183).** Lint, tipos e build rodam num job (`quality`), e os testes, em três máquinas ao mesmo
+  tempo (`test`, com `vitest --shard`). O CI só fica verde com todos verdes. Um arquivo de teste não se divide entre as
+  máquinas: se um passar de uns 30 segundos, divida o arquivo ou troque a espera de tempo real.
 - **A folha do ciclo em PDF (FE-178).** `cycle-pdf/render.ts` desenha em A4 retrato, com 20 mm dos dois lados para os
   furos da pasta e 15 mm em cima e embaixo. Tudo se lê em preto e branco e sem fundo cheio. O contorno do quadro da
   situação (grosso no fechado, simples no atual e no reaberto, tracejado no planejado) se repete no alto de todas as
