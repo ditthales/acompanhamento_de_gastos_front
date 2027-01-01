@@ -97,6 +97,9 @@ backend, com certificado de teste), e `E2E_BASE_URL` aponta para ele. Assim o te
 rotas, sessão e a Content-Security-Policy em todas as telas. Quando falha, guarda vídeo, imagem e os
 logs da API e do proxy por 7 dias.
 
+Se o mesmo app já passou com o mesmo backend nos últimos 7 dias, o e2e é pulado, e o CI também (D-059). Para testar
+assim mesmo: Actions > E2E (ou CI) > Run workflow, com `force` marcado.
+
 ## Produção
 
 O app fica em `https://app.tudoacertado.com.br`, no mesmo servidor da API (FE-110). Cada merge na
@@ -235,6 +238,11 @@ Alias `@/` aponta para `src/`.
   letra gigante, e isso constrange quem recebe. Agora abre com um cumprimento, e o total vem depois, em tamanho de
   texto. "Deve" não aparece em lugar nenhum: a direção é sempre "De Mãe para Ana", nos dois sentidos. Muda a forma
   de falar da D-027; o que entra no arquivo é o mesmo. As telas do app e o PDF do ciclo (D-056) não mudam.
+- **D-059 · O mesmo conteúdo não é testado duas vezes (FE-182).** O CI rodava igual no PR para a `dev`, no PR para a
+  `main` e antes do deploy. Quando tudo passa, ele guarda por 7 dias a prova `ci-full-<tree>`; o tree é o resumo que o
+  Git faz de todos os arquivos. Com prova, os testes são pulados e o CI termina verde, o que libera o deploy. A prova do
+  e2e leva também o tree do backend. Arquivo diferente, falha na consulta ou prova de um fork fazem rodar tudo. Código:
+  `scripts/ci/find-proof.sh`. É a mesma regra do backend (BE-218).
 - **A folha do ciclo em PDF (FE-178).** `cycle-pdf/render.ts` desenha em A4 retrato, com 20 mm dos dois lados para os
   furos da pasta e 15 mm em cima e embaixo. Tudo se lê em preto e branco e sem fundo cheio. O contorno do quadro da
   situação (grosso no fechado, simples no atual e no reaberto, tracejado no planejado) se repete no alto de todas as

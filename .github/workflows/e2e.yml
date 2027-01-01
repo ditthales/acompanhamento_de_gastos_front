@@ -1,31 +1,70 @@
 name: E2E
 
 # Teste de ponta a ponta (FE-105): o build do app contra a API e o banco de verdade, atrás do proxy com a
-# configuração de produção (FE-110).
+# configuração de produção (FE-110). O mesmo app com o mesmo backend não é testado duas vezes (FE-182).
 on:
   pull_request:
     branches: [dev, main]
+  workflow_dispatch:
+    inputs:
+      force:
+        description: Testar tudo, mesmo que este conteúdo já tenha passado
+        type: boolean
+        default: true
 
 concurrency:
-  group: e2e-${{ github.ref }}
+  group: e2e-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 
 permissions:
   contents: read
 
 jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      backend: ${{ steps.name.outputs.backend }}
+      proof: ${{ steps.name.outputs.proof }}
+      proven: ${{ steps.find.outputs.proven }}
+    steps:
+      - uses: actions/checkout@v4
+      # O PR do marco (para a main) roda contra a main do backend; os outros, contra a dev.
+      - uses: actions/checkout@v4
+        with:
+          repository: ditthales/acompanhamento_de_gastos_back
+          ref: ${{ (github.base_ref || github.ref_name) == 'main' && 'main' || 'dev' }}
+          path: backend
+          persist-credentials: false
+      # A prova leva o conteúdo dos dois: com outro backend, testa de novo.
+      - id: name
+        run: |
+          echo "backend=$(git -C backend rev-parse HEAD)" >>"$GITHUB_OUTPUT"
+          echo "proof=e2e-full-$(git rev-parse 'HEAD^{tree}')-$(git -C backend rev-parse 'HEAD^{tree}')" >>"$GITHUB_OUTPUT"
+      - name: Procurar a prova deste conteúdo
+        id: find
+        run: scripts/ci/find-proof.sh '${{ steps.name.outputs.proof }}'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FORCE: ${{ inputs.force || false }}
+
   e2e:
+    needs: check
+    if: needs.check.outputs.proven != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
 
     steps:
       - uses: actions/checkout@v4
 
-      # O PR do marco (para a main) roda contra a main do backend; os outros, contra a dev.
+      # O mesmo commit que dá nome à prova, mesmo que a branch ande no meio.
       - uses: actions/checkout@v4
         with:
           repository: ditthales/acompanhamento_de_gastos_back
-          ref: ${{ github.base_ref == 'main' && 'main' || 'dev' }}
+          ref: ${{ needs.check.outputs.backend }}
           path: backend
           persist-credentials: false
 
@@ -110,3 +149,19 @@ jobs:
             proxy.log
           retention-days: 7
           if-no-files-found: ignore
+
+  # Só quando tudo passou: se um job falhou, foi cancelado ou foi pulado, este também é pulado.
+  proof:
+    needs: [check, e2e]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: echo "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" >proof.txt
+      # Artefato, e não cache: o cache de um PR não aparece em outro PR nem na main.
+      # Vale 7 dias, porque a máquina do GitHub e as imagens mudam.
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ needs.check.outputs.proof }}
+          path: proof.txt
+          retention-days: 7
+          overwrite: true
