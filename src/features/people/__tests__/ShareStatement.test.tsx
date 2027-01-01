@@ -49,8 +49,9 @@ describe('Extrato em PDF (FE-137)', () => {
     expect(blob.type).toBe('application/pdf');
     expect(blob.size).toBeGreaterThan(5000);
     expect(name).toMatch(/^extrato-parceira-\d{4}-\d{2}-\d{2}\.pdf$/);
-    expect(drawn().headline).toBe('Parceira deve a Ana');
-    expect(plain(drawn().amount)).toBe('R$ 682,10');
+    expect(drawn().greeting).toBe('Oi, Parceira!');
+    expect(drawn().balance!.note).toBe('De Parceira para Ana');
+    expect(plain(drawn().balance!.amount)).toBe('R$ 682,10');
     expect(drawn().cycles.map((c) => c.label)).toEqual(['dez-26-jan-27', 'nov-dez-26']);
     expect(await axe(container)).toHaveNoViolations();
   });
@@ -60,7 +61,7 @@ describe('Extrato em PDF (FE-137)', () => {
     await user.click(await screen.findByRole('button', { name: 'Baixar PDF deste ciclo' }));
     await waitFor(() => expect(saveFile).toHaveBeenCalledOnce());
     expect(vi.mocked(saveFile).mock.calls[0]![1]).toMatch(/^extrato-parceira-nov-dez-26-/);
-    expect(plain(drawn().amount)).toBe('R$ 586,10');
+    expect(plain(drawn().balance!.amount)).toBe('R$ 586,10');
     expect(drawn().cycles).toHaveLength(1);
   });
 

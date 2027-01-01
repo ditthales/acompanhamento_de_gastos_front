@@ -19,18 +19,22 @@ import { iPayItems, sumItems, theyPayItems, type LedgerDetail, type LedgerItem }
 
 /**
  * O conteúdo do extrato em PDF (FE-137), sem nada de desenho. Quem lê é a outra pessoa (D-027): os
- * dois lados vão pelo nome, e as notas dos acertos e os nomes das contas ficam de fora.
+ * dois lados vão pelo nome, e as notas dos acertos e os nomes das contas ficam de fora. É um resumo entre
+ * pessoas próximas, não uma cobrança (D-058): diz "de Mãe para Ana", e nunca quem deve.
  */
 export interface StatementDocument {
   /** Título do arquivo e rodapé das páginas. */
   title: string;
   issued: string;
-  /** "Mãe deve a Ana", ou "Ana e Mãe estão em dia" (aí sem valor). */
-  headline: string;
-  amount: string | null;
-  /** O ciclo, quando o extrato é de um só. */
-  scope: string | null;
-  /** Quanto conta em cada ciclo, quando há mais de um lugar para o valor em destaque, que é a soma. */
+  /** "Oi, Mãe!" */
+  greeting: string;
+  /** De que contas se trata e, se for o caso, que está tudo em dia. */
+  intro: string;
+  /** O total, com a direção na nota; nulo quando está tudo em dia. */
+  balance: StatementRow | null;
+  /** O extrato é de um ciclo só, que a introdução já diz qual é. */
+  singleCycle: boolean;
+  /** Quanto conta em cada ciclo, quando há mais de um lugar para o total, que é a soma. */
   overview: StatementRow[];
   cycles: StatementCycle[];
 }
@@ -73,12 +77,12 @@ export interface StatementInput {
   cycleId?: string;
 }
 
-/** Quem deve a quem, pelo sinal do saldo. */
-function owes(cents: number, person: string, self: string): string {
+/** De quem para quem vai o valor, pelo sinal do saldo. */
+function fromTo(cents: number, person: string, self: string): string {
   const direction = balanceDirection(cents);
-  if (direction === 'settled') return t('people.statement.pdf.settled', { a: person, b: self });
-  const [debtor, creditor] = direction === 'owes_me' ? [person, self] : [self, person];
-  return t('people.statement.pdf.owes', { debtor, creditor });
+  if (direction === 'settled') return t('people.statement.pdf.settledCycle');
+  const [payer, payee] = direction === 'owes_me' ? [person, self] : [self, person];
+  return t('people.statement.pdf.fromTo', { payer, payee });
 }
 
 function toSection(title: string, continued: string, items: LedgerItem[]): StatementSection | null {
@@ -114,8 +118,8 @@ function toCycle(
   };
   const side = (payer: string, payee: string, items: LedgerItem[]) =>
     toSection(
-      t('people.statement.pdf.pays', { payer, payee }),
-      t('people.statement.pdf.paysContinued', { payer, payee }),
+      t('people.statement.pdf.fromTo', { payer, payee }),
+      t('people.statement.pdf.fromToContinued', { payer, payee }),
       items,
     );
 
@@ -135,13 +139,13 @@ function toCycle(
       }
     : null;
 
-  // A conta parte de quem deve, para o resultado sair positivo como na frase.
+  // A conta parte de quem tem a acertar, para o resultado sair positivo.
   const amount = cycleAmount(cycle);
   const agreement = cycleAgreement(cycle);
   const sign = amount < 0 ? -1 : 1;
   const names: Partial<Record<BalanceLineKind, string>> = {
-    owed: t('people.statement.pdf.pays', { payer: person, payee: self }),
-    iOwe: t('people.statement.pdf.pays', { payer: self, payee: person }),
+    owed: t('people.statement.pdf.fromTo', { payer: person, payee: self }),
+    iOwe: t('people.statement.pdf.fromTo', { payer: self, payee: person }),
     settled: t('people.statement.pdf.hasPaid', { payer: person }),
     paidByMe: t('people.statement.pdf.hasPaid', { payer: self }),
   };
@@ -174,13 +178,21 @@ function toCycle(
           : t('people.agreement.missing', { amount: formatMoney(agreement.missing) }),
       amount: agreementText(agreement),
     },
-    result: { label: owes(amount, person, self), amount: absMoney(amount) },
+    result:
+      amount === 0
+        ? { label: t('people.statement.pdf.settledCycle'), amount: absMoney(0) }
+        : {
+            label: t('people.statement.pdf.cycleResult'),
+            note: fromTo(amount, person, self),
+            amount: absMoney(amount),
+          },
   };
 }
 
 export function statementDocument(input: StatementInput): StatementDocument {
   const { balances, details, today, cycleId } = input;
-  const person = clean(balances.person.name, t('people.statement.pdf.personFallback'));
+  const name = clean(balances.person.name, '');
+  const person = name || t('people.statement.pdf.personFallback');
   const self = clean(input.selfName, t('people.you'));
   const cycles = balances.cycles.filter((c) => cycleId === undefined || c.cycle_id === cycleId);
   const only = cycleId === undefined ? undefined : cycles[0];
@@ -188,10 +200,7 @@ export function statementDocument(input: StatementInput): StatementDocument {
   const cents = only ? cycleAmount(only) : balances.total_balance_cents;
   const rows = cycles.map((c) => ({
     label: c.label,
-    note:
-      cycleAmount(c) === 0
-        ? t('people.statement.pdf.settledCycle')
-        : owes(cycleAmount(c), person, self),
+    note: fromTo(cycleAmount(c), person, self),
     amount: absMoney(cycleAmount(c)),
   }));
   // O que passa do combinado no último ciclo ainda não tem para onde ir.
@@ -206,12 +215,26 @@ export function statementDocument(input: StatementInput): StatementDocument {
     });
   }
 
+  const intro = only
+    ? t('people.statement.pdf.introCycle', { name: self, cycle: only.label })
+    : t('people.statement.pdf.intro', { name: self });
+
   return {
     title: t('people.statement.pdf.title', { a: person, b: self }),
     issued: t('people.statement.pdf.issued', { date: formatDate(today) }),
-    headline: owes(cents, person, self),
-    amount: cents === 0 ? null : absMoney(cents),
-    scope: only ? t('people.statement.pdf.inCycle', { cycle: only.label }) : null,
+    greeting: name
+      ? t('people.statement.pdf.greeting', { name })
+      : t('people.statement.pdf.greetingNoName'),
+    intro: cents === 0 ? t('people.statement.pdf.allSettled', { intro }) : intro,
+    balance:
+      cents === 0
+        ? null
+        : {
+            label: t(`people.statement.pdf.${only ? 'balanceInCycle' : 'balance'}`),
+            note: fromTo(cents, person, self),
+            amount: absMoney(cents),
+          },
+    singleCycle: only !== undefined,
     overview: rows.length > 1 ? rows : [],
     cycles: cycles.map((c) =>
       toCycle(

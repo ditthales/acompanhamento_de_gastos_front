@@ -119,11 +119,12 @@ describe('conteúdo do extrato em PDF (FE-137)', () => {
       ),
     );
     expect(document).toMatchObject({
-      title: 'Extrato de Mãe e Ana',
-      issued: 'Extrato de 25/12/2026',
-      headline: 'Mãe deve a Ana',
-      amount: 'R$ 120,00',
-      scope: null,
+      title: 'Contas de Mãe e Ana',
+      issued: 'Atualizado em 25/12/2026',
+      greeting: 'Oi, Mãe!',
+      intro: 'Este é o resumo das suas contas com Ana.',
+      balance: { label: 'Total a acertar', note: 'De Mãe para Ana', amount: 'R$ 120,00' },
+      singleCycle: false,
       overview: [],
     });
     expect(document.cycles).toEqual([
@@ -131,8 +132,8 @@ describe('conteúdo do extrato em PDF (FE-137)', () => {
         label: 'dez-26-jan-27',
         sections: [
           {
-            title: 'Mãe paga a Ana',
-            continued: 'Mãe paga a Ana (continuação)',
+            title: 'De Mãe para Ana',
+            continued: 'De Mãe para Ana (continuação)',
             rows: [
               { label: 'Geladeira, 3 de 12', note: 'Parte de R$ 300,00', amount: 'R$ 150,00' },
               { label: 'Mercado', note: 'Parte de R$ 100,00, 05/12', amount: 'R$ 50,00' },
@@ -140,8 +141,8 @@ describe('conteúdo do extrato em PDF (FE-137)', () => {
             total: 'R$ 200,00',
           },
           {
-            title: 'Ana paga a Mãe',
-            continued: 'Ana paga a Mãe (continuação)',
+            title: 'De Ana para Mãe',
+            continued: 'De Ana para Mãe (continuação)',
             rows: [
               {
                 label: 'Farmácia',
@@ -160,12 +161,12 @@ describe('conteúdo do extrato em PDF (FE-137)', () => {
           },
         ],
         reckoning: [
-          { label: 'Mãe paga a Ana', amount: 'R$ 200,00' },
-          { label: 'Ana paga a Mãe', amount: '-R$ 50,00' },
+          { label: 'De Mãe para Ana', amount: 'R$ 200,00' },
+          { label: 'De Ana para Mãe', amount: '-R$ 50,00' },
           { label: 'Mãe já pagou', amount: '-R$ 30,00' },
         ],
         agreement: null,
-        result: { label: 'Mãe deve a Ana', amount: 'R$ 120,00' },
+        result: { label: 'A acertar', note: 'De Mãe para Ana', amount: 'R$ 120,00' },
       },
     ]);
   });
@@ -231,12 +232,16 @@ describe('conteúdo do extrato em PDF (FE-137)', () => {
         ],
       ),
     );
-    expect(document.headline).toBe('Ana deve a Mãe');
-    expect(document.amount).toBe('R$ 30,00');
+    expect(document.balance).toEqual({
+      label: 'Total a acertar',
+      note: 'De Ana para Mãe',
+      amount: 'R$ 30,00',
+    });
+    expect(JSON.stringify(document)).not.toMatch(/\bdeve\b/i);
     const [first] = document.cycles;
     expect(first!.reckoning).toEqual([
-      { label: 'Ana paga a Mãe', amount: 'R$ 60,00' },
-      { label: 'Mãe paga a Ana', amount: '-R$ 10,00' },
+      { label: 'De Ana para Mãe', amount: 'R$ 60,00' },
+      { label: 'De Mãe para Ana', amount: '-R$ 10,00' },
       { label: 'Ana já pagou', amount: '-R$ 20,00' },
     ]);
     expect(first!.sections[1]!.rows[0]!.note).toBe('10/12');
@@ -268,13 +273,13 @@ describe('conteúdo do extrato em PDF (FE-137)', () => {
       detail({ shares: [share('Passagens', 4000)] }),
     ];
     const document = plain(build(cycles, details));
-    expect(document.amount).toBe('R$ 50,00');
+    expect(document.balance!.amount).toBe('R$ 50,00');
     expect(document.overview).toEqual([
-      { label: 'dez-26-jan-27', note: 'Mãe deve a Ana', amount: 'R$ 57,00' },
+      { label: 'dez-26-jan-27', note: 'De Mãe para Ana', amount: 'R$ 57,00' },
       { label: 'nov-dez-26', note: 'Em dia', amount: 'R$ 0,00' },
     ]);
     expect(document.cycles[0]!.reckoning.map((r) => r.label)).toEqual([
-      'Mãe paga a Ana',
+      'De Mãe para Ana',
       'Saldo de meses anteriores, de nov-dez-26',
       'Saldo de meses anteriores, ainda pode mudar',
     ]);
@@ -282,9 +287,9 @@ describe('conteúdo do extrato em PDF (FE-137)', () => {
     // De um ciclo só: o saldo em destaque é o dele, e o nome do outro ciclo continua.
     const one = plain(build(cycles, details, { cycleId: NOV }));
     expect(one).toMatchObject({
-      headline: 'Mãe e Ana estão em dia',
-      amount: null,
-      scope: 'No ciclo nov-dez-26',
+      intro: 'Este é o resumo das suas contas com Ana no ciclo nov-dez-26. Está tudo em dia!',
+      balance: null,
+      singleCycle: true,
       overview: [],
     });
     expect(one.cycles).toHaveLength(1);
@@ -317,12 +322,12 @@ describe('conteúdo do extrato em PDF (FE-137)', () => {
 
     it('o ciclo vale o combinado, o resto vai para o próximo, e a lista soma o destaque', () => {
       const document = plain(build([jan, dec], details));
-      expect(document.amount).toBe('R$ 5.800,00');
+      expect(document.balance!.amount).toBe('R$ 5.800,00');
       expect(document.overview.map((r) => r.amount)).toEqual(['R$ 4.300,00', 'R$ 1.500,00']);
       expect(document.cycles[0]).toMatchObject({
         agreement: null,
         reckoning: [
-          { label: 'Mãe paga a Ana', amount: 'R$ 800,00' },
+          { label: 'De Mãe para Ana', amount: 'R$ 800,00' },
           {
             label: 'Saldo de meses anteriores, de dez-26-jan-27, ainda pode mudar',
             amount: 'R$ 3.500,00',
@@ -332,20 +337,20 @@ describe('conteúdo do extrato em PDF (FE-137)', () => {
       });
       expect(document.cycles[1]).toMatchObject({
         reckoning: [
-          { label: 'Mãe paga a Ana', amount: 'R$ 5.000,00' },
+          { label: 'De Mãe para Ana', amount: 'R$ 5.000,00' },
           { label: 'Fica para jan-27-fev-27', amount: '-R$ 3.500,00' },
         ],
         agreement: { label: 'Combinado para este ciclo', amount: 'R$ 1.500,00 de R$ 5.000,00' },
-        result: { label: 'Mãe deve a Ana', amount: 'R$ 1.500,00' },
+        result: { label: 'A acertar', note: 'De Mãe para Ana', amount: 'R$ 1.500,00' },
       });
-      expect(JSON.stringify(document)).not.toMatch(/você|te deve|te paga/i);
+      expect(JSON.stringify(document)).not.toMatch(/você|\bdeve\b|te paga/i);
     });
 
     it('o PDF de um ciclo destaca o combinado', () => {
       const document = plain(build([jan, dec], details, { cycleId: DEC }));
       expect(document).toMatchObject({
-        headline: 'Mãe deve a Ana',
-        amount: 'R$ 1.500,00',
+        intro: 'Este é o resumo das suas contas com Ana no ciclo dez-26-jan-27.',
+        balance: { label: 'Total a acertar neste ciclo', amount: 'R$ 1.500,00' },
         overview: [],
       });
       expect(document.cycles[0]!.reckoning.at(-1)!.label).toBe('Fica para jan-27-fev-27');
@@ -362,7 +367,7 @@ describe('conteúdo do extrato em PDF (FE-137)', () => {
       expect(document.overview.reduce((sum, r) => sum + cents(r.amount), 0)).toBe(580000);
 
       const alone = plain(build([dec], [details[1]!]));
-      expect(alone.amount).toBe('R$ 5.000,00');
+      expect(alone.balance!.amount).toBe('R$ 5.000,00');
       expect(alone.overview.map((r) => r.amount)).toEqual(['R$ 1.500,00', 'R$ 3.500,00']);
     });
 
@@ -393,7 +398,7 @@ describe('conteúdo do extrato em PDF (FE-137)', () => {
     expect(document.cycles[0]).toMatchObject({
       sections: [],
       reckoning: [{ label: 'Saldo de meses anteriores, ainda pode mudar', amount: 'R$ 400,00' }],
-      result: { label: 'Mãe deve a Ana', amount: 'R$ 400,00' },
+      result: { label: 'A acertar', note: 'De Mãe para Ana', amount: 'R$ 400,00' },
     });
   });
 
@@ -406,7 +411,7 @@ describe('conteúdo do extrato em PDF (FE-137)', () => {
     );
     expect(text).not.toContain('só para mim');
     expect(text).not.toContain(mockId('account', 3));
-    expect(text).not.toMatch(/você|te deve|te paga/i);
+    expect(text).not.toMatch(/você|\bdeve\b|te paga/i);
   });
 
   it('tira o que a fonte não desenha, e nenhum item fica sem nome', () => {
@@ -415,7 +420,8 @@ describe('conteúdo do extrato em PDF (FE-137)', () => {
       [detail({ shares: [share('Pizza 🍕 à noite', 1000), share('🎉🎉', 1000)] })],
       { name: 'Mãe ❤️' },
     );
-    expect(document.headline).toBe('Mãe deve a Ana');
+    expect(document.greeting).toBe('Oi, Mãe!');
+    expect(build([], [], { name: '❤️' }).greeting).toBe('Oi!');
     expect(document.cycles[0]!.sections[0]!.rows.map((r) => r.label)).toEqual([
       'Pizza à noite',
       'Lançamento',
