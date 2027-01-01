@@ -231,6 +231,10 @@ Alias `@/` aponta para `src/`.
   cache da tela, e confere as somas: se alguém mexeu no ciclo no meio, busca de novo, e na segunda vez desiste. Papel
   errado ou incompleto é pior que nenhum. `cycle-pdf/document.ts` decide o que o papel diz, com poucos blocos
   genéricos, sem saber de desenho. Visto por outro membro do espaço, "eu" vira o nome do dono dos números.
+- **D-058 · O PDF da pessoa é um resumo, não uma cobrança (FE-181).** O topo dizia "Mãe deve a Ana" com o valor em
+  letra gigante, e isso constrange quem recebe. Agora abre com um cumprimento, e o total vem depois, em tamanho de
+  texto. "Deve" não aparece em lugar nenhum: a direção é sempre "De Mãe para Ana", nos dois sentidos. Muda a forma
+  de falar da D-027; o que entra no arquivo é o mesmo. As telas do app e o PDF do ciclo (D-056) não mudam.
 - **A folha do ciclo em PDF (FE-178).** `cycle-pdf/render.ts` desenha em A4 retrato, com 20 mm dos dois lados para os
   furos da pasta e 15 mm em cima e embaixo. Tudo se lê em preto e branco e sem fundo cheio. O contorno do quadro da
   situação (grosso no fechado, simples no atual e no reaberto, tracejado no planejado) se repete no alto de todas as
@@ -490,9 +494,10 @@ Alias `@/` aponta para `src/`.
   no resto (`deliverFile`, em `src/lib/share-file.ts`), do extrato inteiro ou de um ciclo. É montado no
   aparelho: `statement-pdf/document.ts` decide o que entra (testável sem abrir PDF) e `render.ts` desenha
   com [jsPDF](https://github.com/parallax/jsPDF) e a Hanken Grotesk embutida, num `import()` que só baixa no
-  primeiro uso. Quem lê é a outra pessoa: "Mãe deve a Ana", nunca "te deve", e sem as notas nem as
+  primeiro uso. Quem lê é a outra pessoa: começa com "Oi, Mãe!", diz "De Mãe para Ana" e nunca "deve"
+  (FE-181, D-058), e vai sem as notas nem as
   contas dos acertos. Usa os mesmos valores por ciclo da tela, e o resto de um combinado no último ciclo
-  vira uma linha na lista de ciclos, que sempre soma o destaque (FE-163). O símbolo do cabeçalho é
+  vira uma linha na lista de ciclos, que sempre soma o total (FE-163). O símbolo do cabeçalho é
   `src/assets/simbolo-pdf.png`, gerado do ícone por `npm run pwa:assets`. A folha do iPhone só abre logo depois de um toque; se o preparo demorar, o diálogo
   "O PDF está pronto" pede outro.
 - **Registrar acerto** (`?dialog=acerto&person=…&cycle=…&direction=…&amount=…`, FE-071, `features/settlements/`):
