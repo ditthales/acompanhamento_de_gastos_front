@@ -56,19 +56,20 @@ mensagem lista todos os problemas.
 
 ## Scripts
 
-| Script               | O que faz                                                             |
-| -------------------- | --------------------------------------------------------------------- |
-| `npm run dev`        | Servidor de desenvolvimento                                           |
-| `npm run build`      | Typecheck + build de produção em `dist/`                              |
-| `npm run preview`    | Serve o `dist/`                                                       |
-| `npm run lint`       | ESLint + Prettier                                                     |
-| `npm run format`     | Formata tudo com Prettier                                             |
-| `npm run typecheck`  | `tsc -b --noEmit`                                                     |
-| `npm test`           | Vitest (`npm test -- --run` roda uma vez, como no CI)                 |
-| `npm run test:watch` | Vitest em modo watch                                                  |
-| `npm run e2e`        | Teste de ponta a ponta contra a API real (ver abaixo)                 |
-| `npm run pwa:assets` | Refaz as imagens do app instalado (ver "App na tela inicial")         |
-| `npm run api:types`  | Gera `src/api/types.ts` a partir do `openapi.json` (não editar à mão) |
+| Script                  | O que faz                                                             |
+| ----------------------- | --------------------------------------------------------------------- |
+| `npm run dev`           | Servidor de desenvolvimento                                           |
+| `npm run build`         | Typecheck + build de produção em `dist/`                              |
+| `npm run preview`       | Serve o `dist/`                                                       |
+| `npm run lint`          | ESLint + Prettier                                                     |
+| `npm run format`        | Formata tudo com Prettier                                             |
+| `npm run typecheck`     | `tsc -b --noEmit`                                                     |
+| `npm test`              | Vitest (`npm test -- --run` roda uma vez, como no CI)                 |
+| `npm run test:affected` | Só os testes do que mudou em relação à `origin/dev`, como no CI       |
+| `npm run test:watch`    | Vitest em modo watch                                                  |
+| `npm run e2e`           | Teste de ponta a ponta contra a API real (ver abaixo)                 |
+| `npm run pwa:assets`    | Refaz as imagens do app instalado (ver "App na tela inicial")         |
+| `npm run api:types`     | Gera `src/api/types.ts` a partir do `openapi.json` (não editar à mão) |
 
 ## Teste de ponta a ponta
 
@@ -96,6 +97,15 @@ app fica atrás do proxy com a configuração de produção (o `Caddyfile` e o `
 backend, com certificado de teste), e `E2E_BASE_URL` aponta para ele. Assim o teste também confere
 rotas, sessão e a Content-Security-Policy em todas as telas. Quando falha, guarda vídeo, imagem e os
 logs da API e do proxy por 7 dias.
+
+No PR para a `dev`, roda o que a mudança alcança (FE-186): numa tela comum, só o `fluxo-principal`, nos dois
+tamanhos; em login, notificação, uso sem internet ou instalação, também o teste daquele assunto; só em
+documentação ou testes, nada. Em `src/app/`, `src/api/`, `e2e/`, dependências ou configuração, tudo. A tabela é
+a `E2E_SPECS`, em `scripts/ci/affected.ts`, e um teste cobra que todo arquivo de `e2e/` esteja nela. O PR da
+`dev` para a `main` roda todos.
+
+Se o mesmo app já passou com o mesmo backend nos últimos 7 dias, o e2e é pulado, e o CI também (D-059). Para testar
+assim mesmo: Actions > E2E (ou CI) > Run workflow, com `force` marcado.
 
 ## Produção
 
@@ -151,7 +161,7 @@ src/
   features/<área>/{components,hooks,pages,__tests__}
   components/     # componentes base (MoneyInput, CategoryChip…)
   lib/            # money.ts, dates.ts, expression.ts
-  i18n/pt-BR.ts   # todos os textos da interface, lidos com t('chave')
+  i18n/           # todos os textos da interface, um arquivo por módulo, lidos com t('chave')
   test/           # setup do Vitest, handlers do MSW, fábricas de dados
 ```
 
@@ -235,6 +245,20 @@ Alias `@/` aponta para `src/`.
   letra gigante, e isso constrange quem recebe. Agora abre com um cumprimento, e o total vem depois, em tamanho de
   texto. "Deve" não aparece em lugar nenhum: a direção é sempre "De Mãe para Ana", nos dois sentidos. Muda a forma
   de falar da D-027; o que entra no arquivo é o mesmo. As telas do app e o PDF do ciclo (D-056) não mudam.
+- **D-059 · O mesmo conteúdo não é testado duas vezes (FE-182).** O CI rodava igual no PR para a `dev`, no PR para a
+  `main` e antes do deploy. Quando tudo passa, ele guarda por 7 dias a prova `ci-full-<tree>`; o tree é o resumo que o
+  Git faz de todos os arquivos. Com prova, os testes são pulados e o CI termina verde, o que libera o deploy. A prova do
+  e2e leva também o tree do backend. Arquivo diferente, falha na consulta ou prova de um fork fazem rodar tudo. Código:
+  `scripts/ci/find-proof.sh`. É a mesma regra do backend (BE-218).
+- **O CI em partes (FE-183).** Lint, tipos e build rodam num job (`quality`), e os testes, em três máquinas ao mesmo
+  tempo (`test`, com `vitest --shard`). O CI só fica verde com todos verdes. Um arquivo de teste não se divide entre as
+  máquinas: se um passar de uns 30 segundos, divida o arquivo ou troque a espera de tempo real.
+- **Testes por módulo (FE-185, parte da D-059).** No PR para a `dev`, rodam os testes dos módulos alterados, os dos
+  módulos que usam um arquivo alterado e, sempre, os de `src/app/__tests__`, que abrem o app inteiro. Lint, tipos e
+  build são sempre inteiros. Mudança em `src/app/`, em `pt-BR/common.ts`, na base dos testes (`src/test/`, menos
+  `handlers/`), nas dependências, na configuração ou num arquivo que a regra não conhece roda tudo. O PR da `dev` para a
+  `main` roda tudo. Regra em `scripts/ci/affected.ts`, e o resumo da execução diz o que rodou e por quê. Arquivo novo em
+  `src/test/handlers/` com nome diferente do módulo entra em `HANDLER_MODULES`.
 - **A folha do ciclo em PDF (FE-178).** `cycle-pdf/render.ts` desenha em A4 retrato, com 20 mm dos dois lados para os
   furos da pasta e 15 mm em cima e embaixo. Tudo se lê em preto e branco e sem fundo cheio. O contorno do quadro da
   situação (grosso no fechado, simples no atual e no reaberto, tracejado no planejado) se repete no alto de todas as
@@ -815,8 +839,10 @@ Alias `@/` aponta para `src/`.
   `src/app/prevent-zoom.ts` (pinça no Safari). Quem precisa ampliar usa o zoom do sistema. No
   computador nada muda. No celular, os avisos (`Toaster`) ficam acima da barra de navegação, para
   não bloquear o menu.
-- **Textos** só em `src/i18n/pt-BR.ts`, com o helper `t('chave')` tipado (chave errada não
-  compila). `t(chave, { nome })` troca os `{nome}` do texto. Sem biblioteca de i18n no MVP.
+- **Textos** só em `src/i18n/`, com o helper `t('chave')` tipado (chave errada não compila).
+  `t(chave, { nome })` troca os `{nome}` do texto. Sem biblioteca de i18n no MVP. Os de uma tela ficam em
+  `pt-BR/<módulo>.ts`, com o nome da pasta em `src/features/`; o que é de todos, em `pt-BR/common.ts`
+  (FE-184). Módulo novo entra também no `pt-BR.ts`, que só junta os arquivos.
 - **`fetch` direto é proibido** fora de `src/api/` (regra `no-restricted-globals` do ESLint):
   toda chamada passa pelo cliente HTTP (FE-002).
 - **Cliente HTTP** (`src/api/client.ts`): `api.get/post/patch/put/delete`. Manda o Bearer da
@@ -877,7 +903,7 @@ Alias `@/` aponta para `src/`.
 - **Erros** (`src/api/errors.ts`): toda falha vira `ApiError { status, code, message, details,
 requestId, retryAfter }`. `errorMessage(e)` traduz pelo `details[0].issue`, depois pelo
   `code`, depois usa o `message` do servidor; `applyFieldErrors(e, setError)` liga os erros por
-  campo ao formulário. As tabelas de mensagens ficam em `apiErrors` no `pt-BR.ts`.
+  campo ao formulário. As tabelas de mensagens ficam em `apiErrors` em `pt-BR/common.ts`.
 - **Cache** (`src/api/keys.ts`): toda chave do workspace começa por `['ws', ws]`.
   `invalidateCycle(qc, ws, cycleId)` invalida tudo do ciclo, as listas de lançamentos e, nos
   outros ciclos, resumo, checklist, faturas e saldos por pessoa, porque a dívida e o resto da

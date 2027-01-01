@@ -64,20 +64,35 @@ function openApp(path = '/') {
   const hub = createChannelHub();
   const store = createSessionStore({ createChannel: () => hub.channel() });
   stores.push(store);
-  const view = render(<App sessionStore={store} queryClient={createQueryClient()} />);
-  return { store, user: userEvent.setup(), ...view };
+  const client = createQueryClient();
+  const view = render(<App sessionStore={store} queryClient={client} />);
+  return { store, client, user: userEvent.setup(), ...view };
 }
 async function summaryText() {
   const region = await screen.findByRole('region', { name: 'Resumo do mês' });
   await waitFor(() => expect(region).toHaveTextContent(/Saldo projetado.*\d/));
   return region.textContent;
 }
-/** Vê o painel com internet, espera gravar e fecha o app. Devolve o resumo que estava na tela. */
-async function visitOnline() {
+/** Como trocar de app no celular: o que falta gravar é gravado na hora. */
+function hideApp() {
+  const hidden = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
+  act(() => void document.dispatchEvent(new Event('visibilitychange')));
+  hidden.mockRestore();
+}
+/**
+ * Vê o painel com internet, espera gravar e fecha o app. Devolve o resumo que estava na tela. Com `wait`,
+ * a gravação é a que o app faz sozinho enquanto está aberto, no tempo real dela.
+ */
+async function visitOnline({ wait = false } = {}) {
   const app = openApp(CYCLE);
   const text = await summaryText();
-  await pause(2_300);
-  expect(await saved()).toHaveLength(2);
+  if (wait) {
+    await pause(2_300);
+  } else {
+    await waitFor(() => expect(app.client.isFetching()).toBe(0));
+    hideApp();
+  }
+  await waitFor(async () => expect(await saved()).toHaveLength(2));
   app.unmount();
   app.store.stop();
   return text;
@@ -85,7 +100,7 @@ async function visitOnline() {
 
 describe('Consultar sem conexão (FE-156)', () => {
   it('fechar e abrir sem internet mostra os mesmos números, com a hora, só para consultar', async () => {
-    const before = await visitOnline();
+    const before = await visitOnline({ wait: true });
     goOffline();
     openApp();
     expect(await summaryText()).toBe(before);

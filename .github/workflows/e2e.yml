@@ -1,31 +1,89 @@
 name: E2E
 
 # Teste de ponta a ponta (FE-105): o build do app contra a API e o banco de verdade, atrás do proxy com a
-# configuração de produção (FE-110).
+# configuração de produção (FE-110). O mesmo app com o mesmo backend não é testado duas vezes (FE-182).
 on:
   pull_request:
     branches: [dev, main]
+  workflow_dispatch:
+    inputs:
+      force:
+        description: Testar tudo, mesmo que este conteúdo já tenha passado
+        type: boolean
+        default: true
 
 concurrency:
-  group: e2e-${{ github.ref }}
+  group: e2e-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 
 permissions:
   contents: read
 
 jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      backend: ${{ steps.name.outputs.backend }}
+      proof: ${{ steps.name.outputs.proof }}
+      proven: ${{ steps.find.outputs.proven }}
+      specs: ${{ steps.affected.outputs.e2e }}
+    steps:
+      # Num PR, HEAD é o merge com a base, e HEAD^1, a base.
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      # O PR do marco (para a main) roda contra a main do backend; os outros, contra a dev.
+      - uses: actions/checkout@v4
+        with:
+          repository: ditthales/acompanhamento_de_gastos_back
+          ref: ${{ (github.base_ref || github.ref_name) == 'main' && 'main' || 'dev' }}
+          path: backend
+          persist-credentials: false
+      # A prova leva o conteúdo dos dois: com outro backend, testa de novo.
+      - id: name
+        run: |
+          echo "backend=$(git -C backend rev-parse HEAD)" >>"$GITHUB_OUTPUT"
+          echo "proof=e2e-full-$(git rev-parse 'HEAD^{tree}')-$(git -C backend rev-parse 'HEAD^{tree}')" >>"$GITHUB_OUTPUT"
+      - name: Procurar a prova deste conteúdo
+        id: find
+        run: scripts/ci/find-proof.sh '${{ steps.name.outputs.proof }}'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FORCE: ${{ inputs.force || false }}
+
+      # Só o PR para a dev testa menos (FE-186). O da dev para a main testa tudo.
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - name: Escolher o que testar
+        id: affected
+        run: |
+          files=
+          if [[ $GITHUB_EVENT_NAME == pull_request && $GITHUB_BASE_REF == dev ]]; then
+            files=$(git diff --name-only --no-renames HEAD^1 HEAD)
+          fi
+          result=$(node scripts/ci/affected.ts <<<"$files")
+          tee -a "$GITHUB_OUTPUT" <<<"$result"
+
   e2e:
+    needs: check
+    if: needs.check.outputs.proven != 'true' && needs.check.outputs.specs != 'none'
     runs-on: ubuntu-latest
     timeout-minutes: 10
 
     steps:
       - uses: actions/checkout@v4
 
-      # O PR do marco (para a main) roda contra a main do backend; os outros, contra a dev.
+      # O mesmo commit que dá nome à prova, mesmo que a branch ande no meio.
       - uses: actions/checkout@v4
         with:
           repository: ditthales/acompanhamento_de_gastos_back
-          ref: ${{ github.base_ref == 'main' && 'main' || 'dev' }}
+          ref: ${{ needs.check.outputs.backend }}
           path: backend
           persist-credentials: false
 
@@ -69,7 +127,8 @@ jobs:
           cache-dependency-path: package-lock.json
 
       - run: npm ci
-      - run: npx playwright install --with-deps chromium
+      # Só o navegador sem janela, que é o que os testes usam. A máquina do GitHub já tem as bibliotecas dele.
+      - run: npx playwright install --only-shell chromium
       # Publica como no servidor (FE-110): o mesmo Caddyfile e o mesmo publish-front.sh, com
       # certificado próprio. Rotas, cache, cabeçalhos e CSP são os de produção.
       - name: Publicar o app atrás do proxy
@@ -87,8 +146,14 @@ jobs:
       - name: Apontar os endereços de produção para esta máquina
         run: echo '127.0.0.1 api.tudoacertado.com.br app.tudoacertado.com.br' | sudo tee -a /etc/hosts
 
-      - run: npm run e2e
+      # Sem nenhum arquivo, o Playwright roda todos.
+      - name: Testar
+        run: |
+          [[ $SPECS ]] || exit 1
+          if [[ $SPECS == all ]]; then SPECS=; fi
+          npm run e2e -- $SPECS
         env:
+          SPECS: ${{ needs.check.outputs.specs }}
           E2E_BASE_URL: https://app.tudoacertado.com.br
           APP_VERSION: ${{ github.sha }}
 
@@ -110,3 +175,20 @@ jobs:
             proxy.log
           retention-days: 7
           if-no-files-found: ignore
+
+  # Só quando o E2E inteiro passou: se um job falhou, foi cancelado ou foi pulado, este também é pulado.
+  proof:
+    needs: [check, e2e]
+    if: needs.check.outputs.specs == 'all'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: echo "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" >proof.txt
+      # Artefato, e não cache: o cache de um PR não aparece em outro PR nem na main.
+      # Vale 7 dias, porque a máquina do GitHub e as imagens mudam.
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ needs.check.outputs.proof }}
+          path: proof.txt
+          retention-days: 7
+          overwrite: true

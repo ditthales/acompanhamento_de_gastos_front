@@ -1,19 +1,74 @@
 name: CI
 
 # Cada mudança roda uma vez, no PR, para não gastar a cota de minutos repetindo o mesmo código (FE-116).
+# Conteúdo que já passou inteiro não é testado de novo (FE-182): o job `proof` guarda a prova, e o `check` a procura.
 on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
+    inputs:
+      force:
+        description: Testar tudo, mesmo que este conteúdo já tenha passado
+        type: boolean
+        default: true
 
+# O evento entra no nome para uma execução à mão não cancelar a da main, que libera o deploy.
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 
+permissions:
+  contents: read
+
 jobs:
-  test:
+  check:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      proof: ${{ steps.name.outputs.proof }}
+      proven: ${{ steps.find.outputs.proven }}
+      tests: ${{ steps.affected.outputs.tests }}
+      shards: ${{ steps.affected.outputs.shards }}
+    steps:
+      # Num PR, é o resultado do merge com a base: o mesmo conteúdo que os testes veem. O commit anterior,
+      # HEAD^1, é a base.
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - id: name
+        run: echo "proof=ci-full-$(git rev-parse 'HEAD^{tree}')" >>"$GITHUB_OUTPUT"
+      - name: Procurar a prova deste conteúdo
+        id: find
+        run: scripts/ci/find-proof.sh '${{ steps.name.outputs.proof }}'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FORCE: ${{ inputs.force || false }}
+
+      # Só o PR para a dev testa menos. O da dev para a main testa tudo, e sem ele nada chega à produção.
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - name: Escolher o que testar
+        id: affected
+        run: |
+          files=
+          if [[ $GITHUB_EVENT_NAME == pull_request && $GITHUB_BASE_REF == dev ]]; then
+            files=$(git diff --name-only --no-renames HEAD^1 HEAD)
+          fi
+          result=$(node scripts/ci/affected.ts <<<"$files")
+          tee -a "$GITHUB_OUTPUT" <<<"$result"
+
+  # Os testes rodam ao mesmo tempo, em outras máquinas (FE-183).
+  quality:
+    needs: check
+    if: needs.check.outputs.proven != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
 
     steps:
       - uses: actions/checkout@v4
@@ -33,9 +88,51 @@ jobs:
           npm run api:types
           git diff --exit-code -- src/api/types.ts
 
-      - run: npm test -- --run
       - run: npm run build
         env:
           VITE_API_URL: https://api.exemplo.com
       - name: Build sem a API simulada
         run: test ! -e dist/mockServiceWorker.js
+
+  # Três partes, ou uma quando são poucos arquivos (FE-185). Uma que falha não cancela as outras.
+  test:
+    needs: check
+    if: needs.check.outputs.proven != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ${{ fromJSON(needs.check.outputs.shards) }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - run: npm ci
+      # Sem filtros, todos os testes.
+      - run: npm test -- --run --shard="$SHARD" $TESTS
+        env:
+          SHARD: ${{ matrix.shard }}/${{ strategy.job-total }}
+          TESTS: ${{ needs.check.outputs.tests }}
+
+  # Só quando a suíte inteira passou: se um job falhou, foi cancelado ou foi pulado, este também é pulado.
+  proof:
+    needs: [check, quality, test]
+    if: needs.check.outputs.tests == ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: echo "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" >proof.txt
+      # Artefato, e não cache: o cache de um PR não aparece em outro PR nem na main.
+      # Vale 7 dias, porque a máquina do GitHub e as imagens mudam.
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ needs.check.outputs.proof }}
+          path: proof.txt
+          retention-days: 7
+          overwrite: true

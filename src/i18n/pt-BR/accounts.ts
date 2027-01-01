@@ -1,0 +1,88 @@
+export const accounts = {
+  /** `/cadastros/contas` (FE-020). */
+  accounts: {
+    title: 'Contas e cartões',
+    description:
+      'Os cartões, contas e credores que eram os blocos da planilha. A ordem aqui é a dos blocos na tela de lançamentos.',
+    new: 'Nova conta',
+    newTitle: 'Nova conta',
+    editTitle: 'Editar {name}',
+    created: '{name} criada.',
+    saved: '{name} salva.',
+    loadError: 'Não foi possível carregar as contas.',
+    empty: {
+      title: 'Nenhuma conta ainda',
+      body: 'Cadastre os cartões e contas que você usa. Cada cartão ganha uma fatura por ciclo.',
+    },
+    groups: {
+      cards: 'Cartões de crédito',
+      accounts: 'Contas',
+      loans: 'Empréstimos',
+      other: 'Outros',
+    },
+    kinds: {
+      credit_card: 'Cartão de crédito',
+      checking: 'Conta corrente',
+      cash: 'Dinheiro',
+      loan: 'Empréstimo',
+      other: 'Outro',
+    },
+    loan: {
+      title: 'Parcelas do empréstimo',
+      body: 'A parcela de cada ciclo entra nas suas despesas, até a última.',
+      fill: 'Informar as parcelas agora',
+      next: 'Próxima parcela a pagar',
+      nextHint: 'O número da parcela que você paga no ciclo {cycle}. Se é a primeira, 1.',
+      nextHintNoCycle: 'O número da parcela que você paga no ciclo de {month}. Se é a primeira, 1.',
+      without: 'Sem as parcelas, este empréstimo não entra nas despesas.',
+      missing: 'Sem parcelas: não entra nas despesas',
+      fillAction: 'Informar parcelas',
+      fillFor: 'Informar parcelas de {name}',
+      current: 'Parcela {current} de {count}, {amount} por mês',
+      monthly: '{amount} por mês em parcelas',
+      planFailed: 'A conta foi salva, mas as parcelas não. {reason} Tente salvar de novo.',
+    },
+    cardDays: 'Fecha dia {closing}, vence dia {due}',
+    dueOnly: 'Vence dia {due}',
+    limitLabel: 'Limite',
+    fields: {
+      name: 'Nome',
+      kind: 'Tipo',
+      institution: 'Instituição',
+      institutionHint: 'Banco ou loja que emite. Opcional.',
+      closingDay: 'Dia de fechamento',
+      closingDayHint:
+        'Opcional, mas sem ele compras feitas depois do fechamento não vão sozinhas para a fatura seguinte.',
+      dueDay: 'Dia de vencimento',
+      dueDayLoanHint: 'Dia em que vencem as parcelas do empréstimo.',
+      limit: 'Limite',
+      color: 'Cor',
+      colorHint: 'Escolha na paleta ou digite #RRGGBB.',
+    },
+    order: {
+      handle: 'Mover {name}',
+      searching: 'Limpe a busca para reordenar.',
+      saved: 'Ordem salva.',
+      error: 'Não foi possível salvar a nova ordem. A lista voltou como estava.',
+      instructions:
+        'Para mover, aperte espaço, use as setas para cima e para baixo e aperte espaço de novo para soltar. Esc cancela.',
+      picked: '{name} selecionada. Posição {position} de {total}.',
+      moved: '{name} na posição {position} de {total}.',
+      dropped: '{name} solta na posição {position} de {total}.',
+      cancelled: 'Movimento cancelado. {name} voltou ao lugar.',
+    },
+    kindChangeBlocked:
+      'Esta conta já tem lançamentos, então não pode virar cartão nem deixar de ser cartão. Crie uma conta nova e arquive esta.',
+    kindIncomeBlocked:
+      'Esta conta recebe uma receita recorrente, então não pode virar cartão. Troque a conta da receita em Itens recorrentes.',
+    blocked: {
+      title: 'Não dá para arquivar {name}',
+      body: 'Ainda há coisas futuras que dependem desta conta. Termine, cancele ou troque a conta delas e tente de novo.',
+      plans: 'Parcelamentos em andamento',
+      recurring: 'Itens recorrentes ativos',
+      unknownPlan: 'Parcelamento {id}',
+      unknownRecurring: 'Item recorrente {id}',
+      loading: 'Buscando os nomes…',
+    },
+  },
+} as const;
