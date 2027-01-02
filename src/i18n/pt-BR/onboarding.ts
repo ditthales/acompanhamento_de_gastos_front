@@ -59,6 +59,7 @@ export const onboarding = {
       countOne: '1 item',
       detail: '{type} de {amount}',
       detailDay: '{type} de {amount}, dia {day}',
+      detailInterval: '{type} de {amount}, {interval}',
       totals: 'Por mês: {income} de receitas e {expense} de despesas.',
       suggestions: {
         salary: 'Salário',
