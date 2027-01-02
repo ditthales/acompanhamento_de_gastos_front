@@ -68,7 +68,12 @@ export function useUpdateRecurring() {
   return useMutation({
     mutationFn: ({ id, body }: { id: string; body: UpdateRecurringBody }) =>
       api.patch<UpdatedRecurringTemplate>(templatePath(ws, id), body),
-    onSuccess: (result) => invalidateRecurring(qc, ws, result.updated_transactions),
+    onSuccess: (result) =>
+      invalidateRecurring(
+        qc,
+        ws,
+        result.updated_transactions + result.generated_transactions + result.removed_transactions,
+      ),
   });
 }
 

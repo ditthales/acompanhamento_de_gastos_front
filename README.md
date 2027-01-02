@@ -257,6 +257,11 @@ Alias `@/` aponta para `src/`.
   Thales precisava desmarcar toda vez. Agora "Já pago" começa desmarcado, com ou sem vencimento, e o app manda sempre
   `settled` por extenso: o padrão da API (BE-071) continua sendo pago quando não há vencimento. Cartão e despesa paga por
   outra pessoa não mudam.
+- **Recorrente com intervalo livre (FE-188; D-061 do backend).** "Repete" começa em "Todo mês", que não muda nada e não
+  manda o intervalo. As opções prontas são 3 meses, 6 meses e ano; "Personalizado" aceita de 1 a 999 dias, semanas,
+  meses ou anos. Fora do mensal, a data da próxima renovação fica no lugar do dia e do "Começa em", e "A cada 1 mês"
+  vale como mensal. Na edição, a data mostrada é a próxima (`next_on`), e só vai no corpo se algo do calendário mudar;
+  mudar marca sozinho "Atualizar também os lançamentos pendentes". Código: `features/recurring/lib/interval.ts`.
 - **Testes por módulo (FE-185, parte da D-059).** No PR para a `dev`, rodam os testes dos módulos alterados, os dos
   módulos que usam um arquivo alterado e, sempre, os de `src/app/__tests__`, que abrem o app inteiro. Lint, tipos e
   build são sempre inteiros. Mudança em `src/app/`, em `pt-BR/common.ts`, na base dos testes (`src/test/`, menos

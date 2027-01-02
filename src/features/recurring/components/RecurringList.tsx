@@ -16,9 +16,10 @@ import type { Person } from '@/features/people/types';
 import { manualSharesText } from '@/features/split-rules/lib/split-editor';
 import type { SplitRule } from '@/features/split-rules/types';
 import { t } from '@/i18n/pt-BR';
-import { formatMonth } from '@/lib/dates';
+import { formatDate, formatMonth } from '@/lib/dates';
 import { formatMoney } from '@/lib/money';
 import { recurringPhase, type RecurringPhase } from '../schemas';
+import { intervalText, isMonthly } from '../lib/interval';
 import type { RecurringTemplate } from '../types';
 import classes from './RecurringList.module.css';
 
@@ -35,6 +36,8 @@ export interface RecurringSectionProps {
   items: RecurringTemplate[];
   /** Soma mensal dos ativos (`totals` de BE-090). */
   totalCents: number;
+  /** Média por mês do que não é mensal (FE-188). */
+  nonMonthlyCents: number;
   /** Mês de hoje (dia 1), para "Encerrado" e "Começa em". */
   currentMonth: string;
   lookups: RecurringLookups;
@@ -65,11 +68,27 @@ function phaseBadge(phase: RecurringPhase, template: RecurringTemplate) {
   );
 }
 
+/** O dia da folha: o do mês ou, fora do mensal, o da próxima renovação. */
+const leafDay = (template: RecurringTemplate) =>
+  isMonthly(template)
+    ? template.day_of_month
+    : template.next_on && Number(template.next_on.slice(8, 10));
+
 function period(template: RecurringTemplate) {
+  if (!isMonthly(template)) {
+    return [
+      intervalText(template),
+      template.next_on && t('recurring.next', { date: formatDate(template.next_on) }),
+      template.ends_on_month &&
+        t('recurring.until', { month: formatMonth(template.ends_on_month) }),
+    ].filter(Boolean);
+  }
   const start = formatMonth(template.starts_on_month);
-  return template.ends_on_month
-    ? t('recurring.range', { start, end: formatMonth(template.ends_on_month) })
-    : t('recurring.since', { month: start });
+  return [
+    template.ends_on_month
+      ? t('recurring.range', { start, end: formatMonth(template.ends_on_month) })
+      : t('recurring.since', { month: start }),
+  ];
 }
 
 /**
@@ -80,6 +99,7 @@ export function RecurringSection({
   type,
   items,
   totalCents,
+  nonMonthlyCents,
   currentMonth,
   lookups,
   canEdit,
@@ -100,6 +120,11 @@ export function RecurringSection({
           {t('recurring.perMonth', { amount: formatMoney(totalCents) })}
         </span>
       </div>
+      {nonMonthlyCents > 0 && (
+        <Text size="sm" c="dimmed" className={classes.average}>
+          {t('recurring.nonMonthly', { amount: formatMoney(nonMonthlyCents) })}
+        </Text>
+      )}
 
       {items.length === 0 ? (
         <Text size="sm" c="dimmed" className={classes.empty}>
@@ -118,6 +143,7 @@ export function RecurringSection({
               ? lookups.people.get(item.counterparty_person_id)
               : undefined;
             const rule = item.split_rule_id ? lookups.rules.get(item.split_rule_id) : undefined;
+            const day = leafDay(item);
             return (
               <li
                 key={item.id}
@@ -129,16 +155,12 @@ export function RecurringSection({
               >
                 <span
                   className={classes.leaf}
-                  data-empty={item.day_of_month === null || undefined}
-                  title={
-                    item.day_of_month === null
-                      ? t('recurring.noDay')
-                      : t('recurring.day', { day: item.day_of_month })
-                  }
+                  data-empty={day === null || undefined}
+                  title={day === null ? t('recurring.noDay') : t('recurring.day', { day })}
                 >
                   <span className={classes.leafDay}>
                     <VisuallyHidden>{t('recurring.dayShort')} </VisuallyHidden>
-                    {item.day_of_month ?? '—'}
+                    {day ?? '—'}
                   </span>
                 </span>
 
@@ -161,7 +183,9 @@ export function RecurringSection({
                     )}
                     {rule && <span>{rule.name}</span>}
                     {item.shares.length > 0 && <span>{manualSharesText(item.shares)}</span>}
-                    <span>{period(item)}</span>
+                    {period(item).map((text) => (
+                      <span key={text}>{text}</span>
+                    ))}
                   </div>
                 </Stack>
 

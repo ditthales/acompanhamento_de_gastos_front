@@ -5,6 +5,7 @@ import {
   Checkbox,
   Group,
   Input,
+  NativeSelect,
   SegmentedControl,
   SimpleGrid,
   Stack,
@@ -32,6 +33,7 @@ import {
   type SplitState,
 } from '@/features/split-rules/lib/split-editor';
 import { t } from '@/i18n/pt-BR';
+import { INTERVAL_UNITS, REPEATS } from '../lib/interval';
 import { useCreateRecurring, useUpdateRecurring } from '../hooks/useRecurring';
 import {
   changesTransactions,
@@ -58,7 +60,13 @@ export const recurringErrors: ErrorMessageOverrides = {
 const FIELD_OF: Record<string, keyof RecurringFormValues> = {
   starts_on_month: 'starts_on',
   ends_on_month: 'ends_on',
+  interval_count: 'every',
+  interval_unit: 'unit',
+  anchor_on: 'next_on',
 };
+
+/** Campos do formulário que mudam as datas das renovações (FE-188). */
+const SCHEDULE_FIELDS = ['repeat', 'every', 'unit', 'next_on'] as const;
 
 /** Campos do formulário que mudam o lançamento gerado (pedem "Atualizar pendentes"). */
 const TRANSACTION_FIELDS = [
@@ -69,6 +77,7 @@ const TRANSACTION_FIELDS = [
   'account_id',
   'category_id',
   'counterparty_person_id',
+  ...SCHEDULE_FIELDS,
 ] as const;
 
 export interface RecurringFormProps {
@@ -92,7 +101,8 @@ export interface RecurringFormProps {
  * Formulário de item recorrente (FE-024), com a divisão do lançamento (FE-128). Receita não se
  * divide. Criar oferece "Lançar
  * também no ciclo atual e nos planejados" (marcado); editar oferece "Atualizar também os
- * lançamentos pendentes" quando muda algo que vai para o lançamento.
+ * lançamentos pendentes" quando muda algo que vai para o lançamento. "Repete" (FE-188) troca o dia e o mês
+ * de início pela data da próxima renovação.
  */
 export function RecurringForm({
   template,
@@ -131,7 +141,8 @@ export function RecurringForm({
       ...(compact ? { apply: false } : {}),
     },
   });
-  const [type, amount] = useWatch({ control, name: ['type', 'amount_cents'] });
+  const [type, amount, repeat] = useWatch({ control, name: ['type', 'amount_cents', 'repeat'] });
+  const isMonthly = repeat === 'monthly';
   const isIncome = type === 'income';
   // Receita não se divide; voltar para Despesa traz a divisão que estava escolhida.
   const chosenSplit = isIncome ? MINE : split;
@@ -163,6 +174,14 @@ export function RecurringForm({
     }
   };
 
+  /**
+   * Mudar as datas só faz sentido junto com os ciclos já planejados: marca "Atualizar também os lançamentos
+   * pendentes", que continua podendo ser desmarcado.
+   */
+  const onScheduleChange = () => {
+    if (editing && !SCHEDULE_FIELDS.some((key) => dirtyFields[key])) setValue('apply', true);
+  };
+
   /** No primeiro acesso a lista logo acima já mostra o que foi salvo: sem aviso. */
   const notify = (message: string) => {
     if (!compact) toast.success(message);
@@ -183,12 +202,14 @@ export function RecurringForm({
             body: { ...changes, ...(applyToPending ? { apply_to_pending: true } : {}) },
           });
           notify(
-            result.updated_transactions > 0
-              ? t('recurring.savedWithTransactions', {
-                  name: values.description,
-                  count: result.updated_transactions,
-                })
-              : t('recurring.saved', { name: values.description }),
+            result.generated_transactions + result.removed_transactions > 0
+              ? t('recurring.savedWithRenewals', { name: values.description })
+              : result.updated_transactions > 0
+                ? t('recurring.savedWithTransactions', {
+                    name: values.description,
+                    count: result.updated_transactions,
+                  })
+                : t('recurring.saved', { name: values.description }),
           );
         }
       } else {
@@ -257,13 +278,40 @@ export function RecurringForm({
           {...register('description')}
         />
 
+        <NativeSelect
+          label={t('recurring.fields.repeat')}
+          data={REPEATS.map((value) => ({ value, label: t(`recurring.fields.repeats.${value}`) }))}
+          {...register('repeat', { onChange: onScheduleChange })}
+        />
+        {repeat === 'custom' && (
+          <SimpleGrid cols={2} spacing="md">
+            <TextInput
+              label={t('recurring.fields.every')}
+              required
+              inputMode="numeric"
+              maxLength={3}
+              autoComplete="off"
+              error={errors.every?.message}
+              {...register('every', { onChange: onScheduleChange })}
+            />
+            <NativeSelect
+              label={t('recurring.fields.unit')}
+              data={INTERVAL_UNITS.map((value) => ({
+                value,
+                label: t(`recurring.fields.units.${value}`),
+              }))}
+              {...register('unit', { onChange: onScheduleChange })}
+            />
+          </SimpleGrid>
+        )}
+
         <SimpleGrid cols={{ base: 1, xs: 2 }} spacing="md" style={{ alignItems: 'end' }}>
           <Controller
             control={control}
             name="amount_cents"
             render={({ field }) => (
               <MoneyInput
-                label={t('recurring.fields.amount')}
+                label={t(isMonthly ? 'recurring.fields.amount' : 'recurring.fields.amountEach')}
                 required
                 value={field.value}
                 onChange={field.onChange}
@@ -273,15 +321,26 @@ export function RecurringForm({
               />
             )}
           />
-          <TextInput
-            label={t('recurring.fields.day')}
-            description={t(`recurring.fields.dayHint.${type}`)}
-            inputMode="numeric"
-            maxLength={2}
-            autoComplete="off"
-            error={errors.day_of_month?.message}
-            {...register('day_of_month')}
-          />
+          {isMonthly ? (
+            <TextInput
+              label={t('recurring.fields.day')}
+              description={t(`recurring.fields.dayHint.${type}`)}
+              inputMode="numeric"
+              maxLength={2}
+              autoComplete="off"
+              error={errors.day_of_month?.message}
+              {...register('day_of_month')}
+            />
+          ) : (
+            <TextInput
+              type="date"
+              label={t(`recurring.fields.nextOn.${type}`)}
+              description={t('recurring.fields.nextOnHint')}
+              required
+              error={errors.next_on?.message}
+              {...register('next_on', { onChange: onScheduleChange })}
+            />
+          )}
         </SimpleGrid>
 
         <Controller
@@ -338,14 +397,16 @@ export function RecurringForm({
         )}
 
         {!compact && (
-          <SimpleGrid cols={2} spacing="md" style={{ alignItems: 'end' }}>
-            <TextInput
-              type="month"
-              label={t('recurring.fields.startsOn')}
-              required
-              error={errors.starts_on?.message}
-              {...register('starts_on')}
-            />
+          <SimpleGrid cols={isMonthly ? 2 : 1} spacing="md" style={{ alignItems: 'end' }}>
+            {isMonthly && (
+              <TextInput
+                type="month"
+                label={t('recurring.fields.startsOn')}
+                required
+                error={errors.starts_on?.message}
+                {...register('starts_on')}
+              />
+            )}
             <TextInput
               type="month"
               label={t('recurring.fields.endsOn')}

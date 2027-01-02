@@ -1,6 +1,15 @@
 import { z } from '@/lib/zod';
 import { t } from '@/i18n/pt-BR';
 import type { SplitBody } from '@/features/split-rules/lib/split-editor';
+import {
+  INTERVAL_UNITS,
+  intervalOf,
+  isMonthly,
+  isMonthlyInterval,
+  repeatOf,
+  REPEATS,
+  type IntervalUnit,
+} from './lib/interval';
 import type { RecurringTemplate } from './types';
 
 /**
@@ -22,6 +31,9 @@ const fields = {
     .array(z.strictObject({ person_id: z.uuid(), amount_cents: z.number().int().positive() }))
     .optional(),
   day_of_month: z.number().int().min(1).max(31).nullable().optional(),
+  interval_unit: z.enum(INTERVAL_UNITS).optional(),
+  interval_count: z.number().int().min(1).max(999).optional(),
+  anchor_on: z.iso.date().nullable().optional(),
   starts_on_month: month,
   ends_on_month: month.nullable().optional(),
 };
@@ -45,6 +57,7 @@ export const createRecurringSchema = z
   .strictObject({
     id: z.uuid().optional(),
     ...fields,
+    starts_on_month: fields.starts_on_month.optional(),
     apply_to_open_cycles: z.boolean().optional(),
   })
   .superRefine(endsAfterStart);
@@ -86,6 +99,12 @@ export const recurringFormSchema = z
       .string()
       .trim()
       .refine((v) => v === '' || (/^\d+$/.test(v) && +v >= 1 && +v <= 31), t('validation.day')),
+    repeat: z.enum(REPEATS),
+    /** Só no "Personalizado". */
+    every: z.string().trim(),
+    unit: z.enum(INTERVAL_UNITS),
+    /** Fora do mensal, no lugar do dia e do "Começa em". */
+    next_on: z.string(),
     account_id: z.string().nullable(),
     category_id: z.string().nullable(),
     counterparty_person_id: z.string().nullable(),
@@ -96,7 +115,16 @@ export const recurringFormSchema = z
     apply: z.boolean(),
   })
   .superRefine((v, ctx) => {
-    if (v.ends_on && v.starts_on && v.ends_on < v.starts_on) {
+    const issue = (path: 'every' | 'next_on', message: string) =>
+      ctx.addIssue({ code: 'custom', path: [path], message });
+    if (v.repeat === 'custom' && !(/^\d{1,3}$/.test(v.every) && +v.every >= 1)) {
+      issue('every', t('recurring.validation.every'));
+    }
+    if (v.repeat !== 'monthly' && !z.iso.date().safeParse(v.next_on).success) {
+      issue('next_on', t('recurring.validation.nextOn'));
+    }
+    const first = v.repeat === 'monthly' ? v.starts_on : v.next_on.slice(0, 7);
+    if (v.ends_on && first && v.ends_on < first) {
       ctx.addIssue({
         code: 'custom',
         path: ['ends_on'],
@@ -111,6 +139,20 @@ export type RecurringFormData = z.output<typeof recurringFormSchema>;
 const toMonthInput = (iso: string | null) => (iso ? iso.slice(0, 7) : '');
 const fromMonthInput = (value: string) => (value === '' ? null : `${value}-01`);
 
+/** "Repete" e os campos dele. O mensal deixa pronto "a cada 2 meses" para quem abrir o personalizado. */
+function repeatDefaults(template: RecurringTemplate | null | undefined) {
+  if (!template || isMonthly(template)) {
+    return { repeat: 'monthly' as const, every: '2', unit: 'month' as const, next_on: '' };
+  }
+  return {
+    repeat: repeatOf(template),
+    every: String(template.interval_count),
+    unit: template.interval_unit,
+    // Encerrado não tem próxima: a âncora mostra de onde ele era contado.
+    next_on: template.next_on ?? template.anchor_on ?? '',
+  };
+}
+
 export function recurringFormDefaults(
   template: RecurringTemplate | null | undefined,
   currentMonth: string,
@@ -120,6 +162,7 @@ export function recurringFormDefaults(
     description: template?.description ?? '',
     amount_cents: template?.amount_cents ?? null,
     day_of_month: template?.day_of_month ? String(template.day_of_month) : '',
+    ...repeatDefaults(template),
     account_id: template?.account_id ?? null,
     category_id: template?.category_id ?? null,
     counterparty_person_id: template?.counterparty_person_id ?? null,
@@ -140,12 +183,36 @@ export interface RecurringFields {
   type: 'expense' | 'income';
   description: string;
   amount_cents: number;
-  day_of_month: number | null;
   account_id: string | null;
   category_id: string | null;
   counterparty_person_id: string | null;
-  starts_on_month: string;
+  /** No mensal. */
+  day_of_month?: number | null;
+  starts_on_month?: string;
+  /** Fora dele (FE-188), ou ao voltar a ele. */
+  interval_unit?: IntervalUnit;
+  interval_count?: number;
+  anchor_on?: string;
   ends_on_month: string | null;
+}
+
+/**
+ * O que "Repete" manda (FE-188). Mensal: dia e primeiro mês, sem intervalo, que é o padrão da API. "A cada 1
+ * mês" também é mensal, com o dia e o mês da data escolhida.
+ */
+function scheduleFields(v: RecurringFormData): Partial<RecurringFields> {
+  const interval = intervalOf(v.repeat, v.every, v.unit);
+  if (!isMonthlyInterval(interval)) return { ...interval, anchor_on: v.next_on };
+  if (v.repeat === 'custom') {
+    return {
+      day_of_month: Number(v.next_on.slice(8, 10)),
+      starts_on_month: fromMonthInput(v.next_on.slice(0, 7))!,
+    };
+  }
+  return {
+    day_of_month: v.day_of_month === '' ? null : Number(v.day_of_month),
+    starts_on_month: fromMonthInput(v.starts_on)!,
+  };
 }
 
 /** Formulário → campos da API. A divisão fica no `SplitState`, fora daqui (FE-128). */
@@ -154,14 +221,19 @@ export function toRecurringFields(v: RecurringFormData): RecurringFields {
     type: v.type,
     description: v.description,
     amount_cents: v.amount_cents,
-    day_of_month: v.day_of_month === '' ? null : Number(v.day_of_month),
+    ...scheduleFields(v),
     account_id: v.account_id,
     category_id: v.category_id,
     counterparty_person_id: v.counterparty_person_id,
-    starts_on_month: fromMonthInput(v.starts_on)!,
     ends_on_month: fromMonthInput(v.ends_on),
   };
 }
+
+/** O calendário de um modelo não mudou? A data do formulário é a próxima, e não a âncora. */
+const sameSchedule = (template: RecurringTemplate, next: RecurringFields) =>
+  next.interval_unit === template.interval_unit &&
+  next.interval_count === template.interval_count &&
+  next.anchor_on === (template.next_on ?? template.anchor_on);
 
 /**
  * Só o que mudou em relação ao modelo (corpo do `PATCH`, sem `apply_to_pending`). `split` já vem só
@@ -173,6 +245,13 @@ export function recurringChanges(
   split: SplitBody = {},
 ): RecurringChanges {
   const next = toRecurringFields(v);
+  if (next.anchor_on !== undefined && sameSchedule(template, next)) {
+    delete next.interval_unit;
+    delete next.interval_count;
+    delete next.anchor_on;
+  } else if (next.anchor_on === undefined && !isMonthly(template)) {
+    Object.assign(next, { interval_unit: 'month', interval_count: 1 });
+  }
   const body: Partial<Record<keyof RecurringFields, unknown>> = {};
   for (const key of Object.keys(next) as (keyof RecurringFields)[]) {
     if (next[key] !== (template[key] ?? null)) body[key] = next[key];
@@ -189,6 +268,9 @@ const TRANSACTION_FIELDS: (keyof RecurringChanges)[] = [
   'description',
   'amount_cents',
   'day_of_month',
+  'interval_unit',
+  'interval_count',
+  'anchor_on',
   'account_id',
   'category_id',
   'counterparty_person_id',
@@ -209,6 +291,8 @@ export type RecurringPhase = 'active' | 'ended' | 'upcoming' | 'archived';
 export function recurringPhase(template: RecurringTemplate, currentMonth: string): RecurringPhase {
   if (template.archived_at !== null) return 'archived';
   if (template.is_active_now) return 'active';
+  // Fora do mensal, inativo é só quando não há mais renovação (FE-188).
+  if (!isMonthly(template)) return 'ended';
   if (template.ends_on_month !== null && template.ends_on_month < currentMonth) return 'ended';
   if (template.starts_on_month > currentMonth) return 'upcoming';
   return 'active';

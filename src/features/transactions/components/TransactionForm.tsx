@@ -287,7 +287,8 @@ export function TransactionForm({
   const openRecurring = () => {
     const values = form.getValues();
     const month = cycles.find((c) => c.id === values.cycle_id)?.reference_month;
-    const day = (values.due_date || values.occurred_on).slice(8, 10);
+    const date = values.due_date || values.occurred_on;
+    const day = date.slice(8, 10);
     onRecurring?.({
       values: {
         type: values.type,
@@ -298,6 +299,8 @@ export function TransactionForm({
         // No cartão não há "Para quem": quem se paga é a fatura.
         counterparty_person_id: isIncome || !isCard ? values.counterparty_person_id : null,
         day_of_month: day === '' ? '' : String(Number(day)),
+        // Vale se, no recorrente, a repetição não for mensal (FE-188).
+        next_on: date,
         ...(month ? { starts_on: month.slice(0, 7) } : {}),
       },
       split: isIncome ? MINE : split,

@@ -378,6 +378,173 @@ describe('Itens recorrentes (FE-024)', () => {
   });
 });
 
+describe('De quanto em quanto tempo se repete (FE-188)', () => {
+  const REPEAT = { name: 'Repete' };
+  const DOMAIN = {
+    id: mockId('recurring', 70),
+    description: 'Domínio',
+    amount_cents: 12000,
+    day_of_month: null,
+    interval_unit: 'year' as const,
+    interval_count: 1,
+    anchor_on: '2040-03-10',
+    starts_on_month: '2040-03-01',
+  };
+  const fill = async (user: ReturnType<typeof userEvent.setup>, form: HTMLElement) => {
+    await user.type(within(form).getByRole('textbox', { name: /Descrição/ }), 'Domínio');
+    await user.type(within(form).getByRole('textbox', { name: /^Valor/ }), '120');
+  };
+  const save = (user: ReturnType<typeof userEvent.setup>, form: HTMLElement) =>
+    user.click(within(form).getByRole('button', { name: 'Salvar' }));
+
+  it('começa em "Todo mês" e, sem mexer, não manda o intervalo', async () => {
+    const calls = spyWrites();
+    const { user } = await renderRecurring();
+    const form = await openNew(user);
+    expect(within(form).getByRole('combobox', REPEAT)).toHaveDisplayValue('Todo mês');
+    expect(within(form).queryByLabelText(/Próxima renovação/)).toBeNull();
+    await fill(user, form);
+    await save(user, form);
+    await waitFor(() => expect(calls[0]?.body).toMatchObject({ day_of_month: null }));
+    for (const key of ['interval_unit', 'interval_count', 'anchor_on']) {
+      expect(calls[0]!.body).not.toHaveProperty(key);
+    }
+  });
+
+  it.each([
+    ['A cada 3 meses', 'month', 3],
+    ['A cada 6 meses', 'month', 6],
+    ['Todo ano', 'year', 1],
+  ])('%s troca o dia pela próxima renovação', async (label, unit, count) => {
+    const calls = spyWrites();
+    const { user } = await renderRecurring();
+    const form = await openNew(user);
+    await fill(user, form);
+    await user.selectOptions(within(form).getByRole('combobox', REPEAT), label);
+    expect(within(form).queryByRole('textbox', { name: /^Dia/ })).toBeNull();
+    expect(within(form).queryByLabelText(/Começa em/)).toBeNull();
+    await user.type(within(form).getByLabelText(/Próxima renovação/), '2040-03-10');
+    await save(user, form);
+
+    await waitFor(() =>
+      expect(calls[0]?.body).toMatchObject({
+        interval_unit: unit,
+        interval_count: count,
+        anchor_on: '2040-03-10',
+      }),
+    );
+    expect(calls[0]!.body).not.toHaveProperty('starts_on_month');
+    await waitFor(() => expect(row('Domínio')).toHaveTextContent(`${label}Próxima: 10/03/2040`));
+  });
+
+  it('personalizado: de 2 em 2 anos, lançado no ciclo planejado que contém a data', async () => {
+    const calls = spyWrites();
+    const { user } = await renderRecurring();
+    const form = await openNew(user);
+    await fill(user, form);
+    await user.selectOptions(within(form).getByRole('combobox', REPEAT), 'Personalizado');
+    const every = within(form).getByRole('textbox', { name: /A cada/ });
+    await user.clear(every);
+    await user.type(every, '0');
+    await save(user, form);
+    expect(await within(form).findByText('Use um número de 1 a 999.')).toBeVisible();
+    expect(within(form).getByText('Informe a data.')).toBeVisible();
+    expect(calls).toHaveLength(0);
+
+    await user.clear(every);
+    await user.type(every, '2');
+    await user.selectOptions(within(form).getByRole('combobox', { name: 'Período' }), 'anos');
+    const planned = db.cycles.find((c) => c.status === 'planned')!;
+    await user.type(within(form).getByLabelText(/Próxima renovação/), planned.end_date);
+    await save(user, form);
+    await waitFor(() =>
+      expect(calls[0]?.body).toMatchObject({ interval_unit: 'year', interval_count: 2 }),
+    );
+    expect(await screen.findByText(/Domínio cadastrado. 1 lançamento/)).toBeVisible();
+    expect(db.transactions.filter((tx) => tx.description === 'Domínio')).toEqual([
+      expect.objectContaining({ cycle_id: planned.id, due_date: planned.end_date }),
+    ]);
+  });
+
+  it('"A cada 1 mês" vale como mensal, com o dia e o mês da data', async () => {
+    const calls = spyWrites();
+    const { user } = await renderRecurring();
+    const form = await openNew(user);
+    await fill(user, form);
+    await user.selectOptions(within(form).getByRole('combobox', REPEAT), 'Personalizado');
+    const every = within(form).getByRole('textbox', { name: /A cada/ });
+    await user.clear(every);
+    await user.type(every, '1');
+    await user.type(within(form).getByLabelText(/Próxima renovação/), '2040-03-10');
+    await save(user, form);
+    await waitFor(() =>
+      expect(calls[0]?.body).toMatchObject({ day_of_month: 10, starts_on_month: '2040-03-01' }),
+    );
+    expect(calls[0]!.body).not.toHaveProperty('interval_unit');
+  });
+
+  it('editar: só a mudança vai no corpo, e mudar a data marca os pendentes', async () => {
+    addTemplate(DOMAIN);
+    const calls = spyWrites();
+    const { user } = await renderRecurring();
+    const edit = async () => {
+      await user.click(screen.getByRole('button', { name: 'Editar Domínio' }));
+      return screen.findByRole('form', { name: 'Editar Domínio' });
+    };
+    let form = await edit();
+    expect(within(form).getByRole('combobox', REPEAT)).toHaveDisplayValue('Todo ano');
+    expect(within(form).getByLabelText(/Próxima renovação/)).toHaveValue('2040-03-10');
+    const amount = within(form).getByRole('textbox', { name: /Valor de cada vez/ });
+    await user.clear(amount);
+    await user.type(amount, '130');
+    await save(user, form);
+    await waitFor(() => expect(calls[0]?.body).toEqual({ amount_cents: 13000 }));
+    await waitFor(() => expect(screen.queryByRole('form')).not.toBeInTheDocument());
+
+    form = await edit();
+    const next = within(form).getByLabelText(/Próxima renovação/);
+    await user.clear(next);
+    await user.type(next, '2040-04-15');
+    expect(within(form).getByRole('checkbox', { name: /lançamentos pendentes/ })).toBeChecked();
+    await save(user, form);
+    await waitFor(() =>
+      expect(calls[1]?.body).toEqual({
+        anchor_on: '2040-04-15',
+        apply_to_pending: true,
+      }),
+    );
+    await waitFor(() => expect(screen.queryByRole('form')).not.toBeInTheDocument());
+
+    form = await edit();
+    await user.selectOptions(within(form).getByRole('combobox', REPEAT), 'Todo mês');
+    await save(user, form);
+    // De 1 ano para 1 mês: a quantidade não mudou, então só a unidade vai.
+    await waitFor(() => expect(calls[2]?.body).toMatchObject({ interval_unit: 'month' }));
+    expect(calls[2]!.body).not.toHaveProperty('anchor_on');
+  });
+
+  it('a média do que não é mensal fica fora do total do mês; encerrado esmaece', async () => {
+    addTemplate(DOMAIN);
+    addTemplate({
+      ...DOMAIN,
+      id: mockId('recurring', 71),
+      description: 'Revista',
+      anchor_on: '2020-03-10',
+      starts_on_month: '2020-03-01',
+      ends_on_month: '2022-03-01',
+    });
+    const { container } = await renderRecurring();
+    const expenses = section('Despesas');
+    expect(within(expenses).getByText('R$ 650,00 por mês')).toBeVisible();
+    expect(
+      within(expenses).getByText('mais R$ 10,00 por mês, em média, do que não é mensal'),
+    ).toBeVisible();
+    expect(within(row('Revista')).getByText('Encerrado')).toBeVisible();
+    expect(within(row('Domínio')).queryByText('Encerrado')).toBeNull();
+    expect(await axe(container)).toHaveNoViolations();
+  });
+});
+
 describe('Aberto pelo checklist, com `?editar=<id>` (FE-169)', () => {
   const CONDO = mockId('recurring', 1);
   // Com o formulário aberto, a lista atrás dele fica fora da árvore de acessibilidade.

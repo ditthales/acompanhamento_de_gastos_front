@@ -1712,7 +1712,7 @@
         "properties": {
           "due_reminders": {
             "type": "boolean",
-            "description": "Lembretes de vencimento. Só chegam a quem ligou algum aparelho."
+            "description": "Lembretes de vencimento e de renovação. Só chegam a quem ligou algum aparelho."
           },
           "hour": {
             "type": "integer",
@@ -10860,6 +10860,25 @@
             ],
             "description": "Dia de vencimento ou de recebimento (1 a 31)."
           },
+          "interval_unit": {
+            "type": "string",
+            "enum": ["day", "week", "month", "year"],
+            "description": "Unidade do intervalo entre uma vez e outra."
+          },
+          "interval_count": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "De quantas em quantas unidades. Mensal: `1` e `month`."
+          },
+          "anchor_on": {
+            "description": "Uma renovação, de onde as outras são contadas. `null` no mensal.",
+            "type": ["string", "null"]
+          },
+          "next_on": {
+            "description": "A próxima renovação, de hoje em diante. `null` no mensal, arquivado ou encerrado.",
+            "type": ["string", "null"]
+          },
           "starts_on_month": {
             "type": "string",
             "description": "Primeiro mês (dia 1)."
@@ -10882,7 +10901,7 @@
           },
           "is_active_now": {
             "type": "boolean",
-            "description": "Não arquivado e o mês do ciclo aberto (ou o mês corrente) está entre o início e o fim."
+            "description": "Não arquivado e o mês do ciclo aberto (ou o mês corrente) está entre o início e o fim. Fora do mensal: não arquivado e ainda com renovação pela frente."
           }
         },
         "required": [
@@ -10896,12 +10915,16 @@
           "split_rule_id",
           "shares",
           "day_of_month",
+          "interval_unit",
+          "interval_count",
+          "anchor_on",
+          "next_on",
           "starts_on_month",
           "ends_on_month",
           "archived_at",
           "is_active_now"
         ],
-        "description": "Modelo recorrente: vira um lançamento em cada ciclo novo.",
+        "description": "Modelo recorrente: vira um lançamento em cada ciclo ou, se não é mensal, em cada renovação.",
         "examples": [
           {
             "id": "90000000-0000-4000-8000-000000000001",
@@ -10914,6 +10937,10 @@
             "split_rule_id": null,
             "shares": [],
             "day_of_month": 10,
+            "interval_unit": "month",
+            "interval_count": 1,
+            "anchor_on": null,
+            "next_on": null,
             "starts_on_month": "2026-01-01",
             "ends_on_month": null,
             "archived_at": null,
@@ -10954,16 +10981,33 @@
                 "type": "integer",
                 "minimum": -9007199254740991,
                 "maximum": 9007199254740991,
-                "description": "Soma mensal das receitas ativas agora."
+                "description": "Soma das receitas mensais ativas agora."
               },
               "expense_cents": {
                 "type": "integer",
                 "minimum": -9007199254740991,
                 "maximum": 9007199254740991,
-                "description": "Soma mensal das despesas ativas agora."
+                "description": "Soma das despesas mensais ativas agora."
+              },
+              "non_monthly_income_cents": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991,
+                "description": "Média por mês das receitas que não são mensais."
+              },
+              "non_monthly_expense_cents": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991,
+                "description": "Média por mês das despesas que não são mensais."
               }
             },
-            "required": ["income_cents", "expense_cents"],
+            "required": [
+              "income_cents",
+              "expense_cents",
+              "non_monthly_income_cents",
+              "non_monthly_expense_cents"
+            ],
             "description": "Somas dos modelos com `is_active_now`, por tipo, qualquer que seja o filtro `type` ou `include_archived`."
           }
         },
@@ -10974,7 +11018,9 @@
             "items": [],
             "totals": {
               "income_cents": 1450000,
-              "expense_cents": 382000
+              "expense_cents": 382000,
+              "non_monthly_income_cents": 0,
+              "non_monthly_expense_cents": 317
             }
           }
         ]
@@ -11074,7 +11120,7 @@
             }
           },
           "day_of_month": {
-            "description": "Dia de vencimento ou de recebimento. Mês curto usa o último dia.",
+            "description": "Dia de vencimento ou de recebimento. Mês curto usa o último dia. Só no mensal: fora dele é ignorado.",
             "anyOf": [
               {
                 "type": "integer",
@@ -11085,6 +11131,21 @@
                 "type": "null"
               }
             ]
+          },
+          "interval_unit": {
+            "type": "string",
+            "enum": ["day", "week", "month", "year"],
+            "description": "Unidade do intervalo (`day`, `week`, `month`, `year`)."
+          },
+          "interval_count": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 999,
+            "description": "De quantas em quantas unidades. Ex.: `2` e `year`, de 2 em 2 anos."
+          },
+          "anchor_on": {
+            "description": "Data de uma renovação, em geral a próxima. Obrigatória fora do mensal, e as outras são contadas dela.",
+            "type": ["string", "null"]
           },
           "starts_on_month": {
             "type": "string",
@@ -11101,7 +11162,7 @@
           },
           "apply_to_pending": {
             "default": false,
-            "description": "Padrão `false`: a mudança vale só para os próximos ciclos. `true`: corrige também os lançamentos deste modelo ainda pendentes em ciclos não fechados (os pagos não mudam).",
+            "description": "Padrão `false`: a mudança vale só para os próximos ciclos. `true`: corrige também os lançamentos deste modelo ainda pendentes em ciclos não fechados (os pagos não mudam). Fora do mensal, também refaz as renovações de hoje em diante.",
             "type": "boolean"
           }
         },
@@ -11139,10 +11200,148 @@
             "minimum": -9007199254740991,
             "maximum": 9007199254740991,
             "description": "Lançamentos pendentes corrigidos agora (0 sem `apply_to_pending`)."
+          },
+          "generated_transactions": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Renovações criadas porque o calendário ou a conta mudou."
+          },
+          "removed_transactions": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Lançamentos pendentes apagados porque saíram do calendário."
           }
         },
-        "required": ["template", "updated_transactions"],
+        "required": [
+          "template",
+          "updated_transactions",
+          "generated_transactions",
+          "removed_transactions"
+        ],
         "description": "O modelo editado e quantos lançamentos pendentes foram corrigidos."
+      },
+      "RecurringRenewalsInput": {
+        "type": "object",
+        "properties": {
+          "today": {
+            "type": "string",
+            "description": "Hoje, no fuso de quem pede."
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "template_id": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                },
+                "description": {
+                  "type": "string"
+                },
+                "amount_cents": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991,
+                  "description": "Valor cheio; o ajustado no ciclo, se houver."
+                },
+                "account_id": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "interval_unit": {
+                  "type": "string",
+                  "enum": ["day", "week", "month", "year"]
+                },
+                "interval_count": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "renews_on": {
+                  "type": "string",
+                  "description": "Quando renova; a data ajustada no ciclo, se houver."
+                },
+                "notice_days": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991,
+                  "description": "Com quantos dias de antecedência começa a aparecer."
+                },
+                "cycle_id": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "O ciclo dela; `null` se ainda não foi criado."
+                },
+                "transaction_id": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "template_id",
+                "description",
+                "amount_cents",
+                "account_id",
+                "interval_unit",
+                "interval_count",
+                "renews_on",
+                "notice_days",
+                "cycle_id",
+                "transaction_id"
+              ]
+            },
+            "description": "Em ordem de data: no máximo uma por recorrente."
+          }
+        },
+        "required": ["today", "items"],
+        "description": "Despesas recorrentes não mensais perto de renovar.",
+        "examples": [
+          {
+            "today": "2027-02-10",
+            "items": [
+              {
+                "template_id": "90000000-0000-4000-8000-000000000002",
+                "description": "Domínio",
+                "amount_cents": 7600,
+                "account_id": null,
+                "interval_unit": "year",
+                "interval_count": 2,
+                "renews_on": "2027-03-10",
+                "notice_days": 30,
+                "cycle_id": null,
+                "transaction_id": null
+              }
+            ]
+          }
+        ]
       },
       "SplitRuleParticipantInput": {
         "type": "object",
@@ -13632,7 +13831,7 @@
         "properties": {
           "due_reminders": {
             "type": "boolean",
-            "description": "Lembretes de vencimento. Só chegam a quem ligou algum aparelho."
+            "description": "Lembretes de vencimento e de renovação. Só chegam a quem ligou algum aparelho."
           },
           "hour": {
             "type": "integer",
@@ -22913,6 +23112,25 @@
             ],
             "description": "Dia de vencimento ou de recebimento (1 a 31)."
           },
+          "interval_unit": {
+            "type": "string",
+            "enum": ["day", "week", "month", "year"],
+            "description": "Unidade do intervalo entre uma vez e outra."
+          },
+          "interval_count": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "De quantas em quantas unidades. Mensal: `1` e `month`."
+          },
+          "anchor_on": {
+            "description": "Uma renovação, de onde as outras são contadas. `null` no mensal.",
+            "type": ["string", "null"]
+          },
+          "next_on": {
+            "description": "A próxima renovação, de hoje em diante. `null` no mensal, arquivado ou encerrado.",
+            "type": ["string", "null"]
+          },
           "starts_on_month": {
             "type": "string",
             "description": "Primeiro mês (dia 1)."
@@ -22935,7 +23153,7 @@
           },
           "is_active_now": {
             "type": "boolean",
-            "description": "Não arquivado e o mês do ciclo aberto (ou o mês corrente) está entre o início e o fim."
+            "description": "Não arquivado e o mês do ciclo aberto (ou o mês corrente) está entre o início e o fim. Fora do mensal: não arquivado e ainda com renovação pela frente."
           }
         },
         "required": [
@@ -22949,13 +23167,17 @@
           "split_rule_id",
           "shares",
           "day_of_month",
+          "interval_unit",
+          "interval_count",
+          "anchor_on",
+          "next_on",
           "starts_on_month",
           "ends_on_month",
           "archived_at",
           "is_active_now"
         ],
         "additionalProperties": false,
-        "description": "Modelo recorrente: vira um lançamento em cada ciclo novo.",
+        "description": "Modelo recorrente: vira um lançamento em cada ciclo ou, se não é mensal, em cada renovação.",
         "examples": [
           {
             "id": "90000000-0000-4000-8000-000000000001",
@@ -22968,6 +23190,10 @@
             "split_rule_id": null,
             "shares": [],
             "day_of_month": 10,
+            "interval_unit": "month",
+            "interval_count": 1,
+            "anchor_on": null,
+            "next_on": null,
             "starts_on_month": "2026-01-01",
             "ends_on_month": null,
             "archived_at": null,
@@ -23009,16 +23235,33 @@
                 "type": "integer",
                 "minimum": -9007199254740991,
                 "maximum": 9007199254740991,
-                "description": "Soma mensal das receitas ativas agora."
+                "description": "Soma das receitas mensais ativas agora."
               },
               "expense_cents": {
                 "type": "integer",
                 "minimum": -9007199254740991,
                 "maximum": 9007199254740991,
-                "description": "Soma mensal das despesas ativas agora."
+                "description": "Soma das despesas mensais ativas agora."
+              },
+              "non_monthly_income_cents": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991,
+                "description": "Média por mês das receitas que não são mensais."
+              },
+              "non_monthly_expense_cents": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991,
+                "description": "Média por mês das despesas que não são mensais."
               }
             },
-            "required": ["income_cents", "expense_cents"],
+            "required": [
+              "income_cents",
+              "expense_cents",
+              "non_monthly_income_cents",
+              "non_monthly_expense_cents"
+            ],
             "additionalProperties": false,
             "description": "Somas dos modelos com `is_active_now`, por tipo, qualquer que seja o filtro `type` ou `include_archived`."
           }
@@ -23031,7 +23274,9 @@
             "items": [],
             "totals": {
               "income_cents": 1450000,
-              "expense_cents": 382000
+              "expense_cents": 382000,
+              "non_monthly_income_cents": 0,
+              "non_monthly_expense_cents": 317
             }
           }
         ]
@@ -23131,7 +23376,7 @@
             }
           },
           "day_of_month": {
-            "description": "Dia de vencimento ou de recebimento. Mês curto usa o último dia.",
+            "description": "Dia de vencimento ou de recebimento. Mês curto usa o último dia. Só no mensal: fora dele é ignorado.",
             "anyOf": [
               {
                 "type": "integer",
@@ -23142,6 +23387,21 @@
                 "type": "null"
               }
             ]
+          },
+          "interval_unit": {
+            "type": "string",
+            "enum": ["day", "week", "month", "year"],
+            "description": "Unidade do intervalo (`day`, `week`, `month`, `year`)."
+          },
+          "interval_count": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 999,
+            "description": "De quantas em quantas unidades. Ex.: `2` e `year`, de 2 em 2 anos."
+          },
+          "anchor_on": {
+            "description": "Data de uma renovação, em geral a próxima. Obrigatória fora do mensal, e as outras são contadas dela.",
+            "type": ["string", "null"]
           },
           "starts_on_month": {
             "type": "string",
@@ -23158,7 +23418,7 @@
           },
           "apply_to_pending": {
             "default": false,
-            "description": "Padrão `false`: a mudança vale só para os próximos ciclos. `true`: corrige também os lançamentos deste modelo ainda pendentes em ciclos não fechados (os pagos não mudam).",
+            "description": "Padrão `false`: a mudança vale só para os próximos ciclos. `true`: corrige também os lançamentos deste modelo ainda pendentes em ciclos não fechados (os pagos não mudam). Fora do mensal, também refaz as renovações de hoje em diante.",
             "type": "boolean"
           }
         },
@@ -23197,11 +23457,151 @@
             "minimum": -9007199254740991,
             "maximum": 9007199254740991,
             "description": "Lançamentos pendentes corrigidos agora (0 sem `apply_to_pending`)."
+          },
+          "generated_transactions": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Renovações criadas porque o calendário ou a conta mudou."
+          },
+          "removed_transactions": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Lançamentos pendentes apagados porque saíram do calendário."
           }
         },
-        "required": ["template", "updated_transactions"],
+        "required": [
+          "template",
+          "updated_transactions",
+          "generated_transactions",
+          "removed_transactions"
+        ],
         "additionalProperties": false,
         "description": "O modelo editado e quantos lançamentos pendentes foram corrigidos."
+      },
+      "RecurringRenewals": {
+        "type": "object",
+        "properties": {
+          "today": {
+            "type": "string",
+            "description": "Hoje, no fuso de quem pede."
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "template_id": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                },
+                "description": {
+                  "type": "string"
+                },
+                "amount_cents": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991,
+                  "description": "Valor cheio; o ajustado no ciclo, se houver."
+                },
+                "account_id": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "interval_unit": {
+                  "type": "string",
+                  "enum": ["day", "week", "month", "year"]
+                },
+                "interval_count": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "renews_on": {
+                  "type": "string",
+                  "description": "Quando renova; a data ajustada no ciclo, se houver."
+                },
+                "notice_days": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991,
+                  "description": "Com quantos dias de antecedência começa a aparecer."
+                },
+                "cycle_id": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "O ciclo dela; `null` se ainda não foi criado."
+                },
+                "transaction_id": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "template_id",
+                "description",
+                "amount_cents",
+                "account_id",
+                "interval_unit",
+                "interval_count",
+                "renews_on",
+                "notice_days",
+                "cycle_id",
+                "transaction_id"
+              ],
+              "additionalProperties": false
+            },
+            "description": "Em ordem de data: no máximo uma por recorrente."
+          }
+        },
+        "required": ["today", "items"],
+        "additionalProperties": false,
+        "description": "Despesas recorrentes não mensais perto de renovar.",
+        "examples": [
+          {
+            "today": "2027-02-10",
+            "items": [
+              {
+                "template_id": "90000000-0000-4000-8000-000000000002",
+                "description": "Domínio",
+                "amount_cents": 7600,
+                "account_id": null,
+                "interval_unit": "year",
+                "interval_count": 2,
+                "renews_on": "2027-03-10",
+                "notice_days": 30,
+                "cycle_id": null,
+                "transaction_id": null
+              }
+            ]
+          }
+        ]
       },
       "SplitRuleParticipant": {
         "type": "object",
@@ -25373,7 +25773,7 @@
                 "properties": {
                   "due_reminders": {
                     "type": "boolean",
-                    "description": "Lembretes de vencimento. Só chegam a quem ligou algum aparelho."
+                    "description": "Lembretes de vencimento e de renovação. Só chegam a quem ligou algum aparelho."
                   },
                   "hour": {
                     "type": "integer",
@@ -35404,7 +35804,7 @@
       "get": {
         "summary": "Listar modelos recorrentes",
         "tags": ["recurring"],
-        "description": "Os modelos recorrentes: receitas primeiro, depois por `day_of_month` (sem dia no fim) e descrição. Arquivados só com `include_archived=true`; `type` filtra por despesa ou receita. `is_active_now`: não arquivado e o mês do ciclo aberto (ou o corrente) está no intervalo. `totals` soma por tipo os ativos agora, qualquer que seja o filtro (útil no onboarding).",
+        "description": "Os modelos recorrentes: receitas primeiro, depois por `day_of_month` (sem dia no fim) e descrição. Arquivados só com `include_archived=true`; `type` filtra por despesa ou receita. `is_active_now`: não arquivado e o mês do ciclo aberto (ou o corrente) está no intervalo. `totals` soma por tipo os ativos agora, qualquer que seja o filtro (útil no onboarding); os que não são mensais entram à parte, pela média por mês.",
         "parameters": [
           {
             "schema": {
@@ -35493,7 +35893,7 @@
       "post": {
         "summary": "Criar modelo recorrente",
         "tags": ["recurring"],
-        "description": "Salário, mesada, condomínio, assinatura: o que se repete todo ciclo. Com `apply_to_open_cycles` (padrão `true`), já cria o lançamento nos ciclos abertos e planejados cujo mês está entre `starts_on_month` e `ends_on_month` (`generated_transactions`); os próximos ciclos recebem o item ao serem criados. O lançamento nasce pendente, com vencimento no `day_of_month` (sem vencimento no cartão). Referências como em `POST {ws}/transactions`. `ends_on_month` antes do início dá `400`. Erros de negócio em `422 BUSINESS_RULE`: `income_cannot_be_split`, `archived_reference`, `category_scope_mismatch`, `income_on_credit_card` (receita não fica em cartão) e os da divisão manual (`shares`), como no lançamento.",
+        "description": "Salário, mesada, condomínio, assinatura: o que se repete todo ciclo. Com `apply_to_open_cycles` (padrão `true`), já cria o lançamento nos ciclos abertos e planejados cujo mês está entre `starts_on_month` e `ends_on_month` (`generated_transactions`); os próximos ciclos recebem o item ao serem criados. O lançamento nasce pendente, com vencimento no `day_of_month` (sem vencimento no cartão). `interval_unit` e `interval_count` mudam o intervalo (padrão: 1 mês). Fora do mensal, cada renovação, contada de `anchor_on`, vira um lançamento no ciclo que contém a data ou, no cartão, no ciclo cuja fatura a cobra. Referências como em `POST {ws}/transactions`. `ends_on_month` antes do início dá `400`. Erros de negócio em `422 BUSINESS_RULE`: `income_cannot_be_split`, `archived_reference`, `category_scope_mismatch`, `income_on_credit_card` (receita não fica em cartão) e os da divisão manual (`shares`), como no lançamento.",
         "requestBody": {
           "required": true,
           "content": {
@@ -35599,7 +35999,7 @@
                     }
                   },
                   "day_of_month": {
-                    "description": "Dia de vencimento ou de recebimento. Mês curto usa o último dia.",
+                    "description": "Dia de vencimento ou de recebimento. Mês curto usa o último dia. Só no mensal: fora dele é ignorado.",
                     "anyOf": [
                       {
                         "type": "integer",
@@ -35611,9 +36011,26 @@
                       }
                     ]
                   },
-                  "starts_on_month": {
+                  "interval_unit": {
+                    "default": "month",
                     "type": "string",
-                    "description": "Primeiro mês (dia 1)."
+                    "enum": ["day", "week", "month", "year"],
+                    "description": "Unidade do intervalo (`day`, `week`, `month`, `year`)."
+                  },
+                  "interval_count": {
+                    "default": 1,
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 999,
+                    "description": "De quantas em quantas unidades. Ex.: `2` e `year`, de 2 em 2 anos."
+                  },
+                  "anchor_on": {
+                    "description": "Data de uma renovação, em geral a próxima. Obrigatória fora do mensal, e as outras são contadas dela.",
+                    "type": ["string", "null"]
+                  },
+                  "starts_on_month": {
+                    "description": "Primeiro mês (dia 1). Obrigatório no mensal; fora dele, é o de `anchor_on`.",
+                    "type": "string"
                   },
                   "ends_on_month": {
                     "description": "Último mês (dia 1), igual ou depois do início. Ex.: seguro de 12 meses.",
@@ -35621,21 +36038,35 @@
                   },
                   "apply_to_open_cycles": {
                     "default": true,
-                    "description": "Padrão `true`: já cria o lançamento nos ciclos abertos e planejados cujo mês está no intervalo.",
+                    "description": "Padrão `true`: já cria o lançamento nos ciclos abertos e planejados cujo mês está no intervalo ou, se não é mensal, que recebem uma renovação.",
                     "type": "boolean"
                   }
                 },
-                "required": ["type", "description", "amount_cents", "starts_on_month"],
+                "required": ["type", "description", "amount_cents"],
                 "additionalProperties": false
               },
-              "example": {
-                "type": "income",
-                "description": "Salário",
-                "amount_cents": 900000,
-                "account_id": "c2000000-0000-4000-8000-000000000003",
-                "category_id": "d3000000-0000-4000-8000-000000000013",
-                "day_of_month": 5,
-                "starts_on_month": "2026-12-01"
+              "examples": {
+                "example1": {
+                  "value": {
+                    "type": "income",
+                    "description": "Salário",
+                    "amount_cents": 900000,
+                    "account_id": "c2000000-0000-4000-8000-000000000003",
+                    "category_id": "d3000000-0000-4000-8000-000000000013",
+                    "day_of_month": 5,
+                    "starts_on_month": "2026-12-01"
+                  }
+                },
+                "example2": {
+                  "value": {
+                    "type": "expense",
+                    "description": "Domínio",
+                    "amount_cents": 7600,
+                    "interval_unit": "year",
+                    "interval_count": 2,
+                    "anchor_on": "2027-03-10"
+                  }
+                }
               }
             }
           }
@@ -35736,11 +36167,72 @@
         }
       }
     },
+    "/v1/workspaces/{workspaceId}/recurring-templates/renewals": {
+      "get": {
+        "summary": "Renovações próximas",
+        "tags": ["recurring"],
+        "description": "As despesas recorrentes que não são mensais e estão perto de renovar: a antecedência é um quarto do intervalo, no máximo 30 dias (anual e semestral, 30; trimestral, 22; semanal, 1). Intervalo menor que 4 dias não entra. A renovação paga ou apagada sai da lista.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "workspaceId",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecurringRenewals"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/workspaces/{workspaceId}/recurring-templates/{id}": {
       "patch": {
         "summary": "Editar modelo recorrente",
         "tags": ["recurring"],
-        "description": "O condomínio subiu, o salário mudou: edita-se o modelo. Só os campos enviados mudam. Por padrão a mudança vale só para os próximos ciclos. Com `apply_to_pending: true`, também reescreve os lançamentos deste modelo ainda pendentes em ciclos não fechados (descrição, valor, referências, vencimento e partes); os pagos não mudam (`updated_transactions`). `archived: false` desarquiva. Validações como na criação, sobre o resultado: `ends_on_month` antes do início dá `400`; erros de negócio em `422 BUSINESS_RULE`: `income_cannot_be_split`, `archived_reference` (só nas referências alteradas), `category_scope_mismatch`, `income_on_credit_card` e `shares_exceed_amount` (valor novo menor que as partes: reenvie `shares`).",
+        "description": "O condomínio subiu, o salário mudou: edita-se o modelo. Só os campos enviados mudam. Por padrão a mudança vale só para os próximos ciclos. Com `apply_to_pending: true`, também reescreve os lançamentos deste modelo ainda pendentes em ciclos não fechados (descrição, valor, referências, vencimento e partes); os pagos não mudam (`updated_transactions`). Mudar o intervalo ou a data refaz as renovações pendentes de hoje em diante (`generated_transactions` e `removed_transactions`). `archived: false` desarquiva. Validações como na criação, sobre o resultado: `ends_on_month` antes do início dá `400`; erros de negócio em `422 BUSINESS_RULE`: `income_cannot_be_split`, `archived_reference` (só nas referências alteradas), `category_scope_mismatch`, `income_on_credit_card` e `shares_exceed_amount` (valor novo menor que as partes: reenvie `shares`).",
         "requestBody": {
           "required": true,
           "content": {
