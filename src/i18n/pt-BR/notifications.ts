@@ -2,7 +2,8 @@ export const notifications = {
   /** Lembretes de vencimento neste aparelho (FE-158). */
   notifications: {
     title: 'Notificações',
-    description: 'Um aviso quando algo vence, mesmo com o app fechado.',
+    description:
+      'Um aviso quando algo vence ou uma assinatura vai renovar, mesmo com o app fechado.',
     thisDevice: 'Receber neste aparelho',
     thisDeviceOf: 'Avisar neste aparelho sobre a conta de {name}',
     test: 'Mandar um teste',
@@ -18,7 +19,7 @@ export const notifications = {
         'Estão bloqueadas no navegador. Para ligar, toque no ícone ao lado do endereço desta página e permita as notificações.',
     },
     everywhere: 'Em todos os seus aparelhos',
-    dueReminders: 'Lembretes de vencimento',
+    dueReminders: 'Lembretes de vencimento e renovação',
     hour: 'Horário',
     when: 'Avisar',
     days: {

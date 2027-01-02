@@ -15,6 +15,7 @@ import { Checklist } from '../components/Checklist';
 import { DueNotice } from '../components/DueNotice';
 import { InstallInvite } from '../components/InstallInvite';
 import { PeopleReceivables } from '../components/PeopleReceivables';
+import { RenewalsNotice } from '../components/RenewalsNotice';
 import { SummaryCards } from '../components/SummaryCards';
 import classes from './CycleDashboardPage.module.css';
 
@@ -62,6 +63,7 @@ export function CycleDashboardPage() {
 
       <WaitingNotice to={`/ciclos/${encodeURIComponent(cycleId)}/lancamentos`} />
       <DueNotice cycleId={cycleId} />
+      {cycle.status !== 'closed' && <RenewalsNotice />}
 
       <section aria-labelledby="summary-title">
         <Title order={2} size="h4" id="summary-title" mb="sm">

@@ -262,6 +262,11 @@ Alias `@/` aponta para `src/`.
   meses ou anos. Fora do mensal, a data da próxima renovação fica no lugar do dia e do "Começa em", e "A cada 1 mês"
   vale como mensal. Na edição, a data mostrada é a próxima (`next_on`), e só vai no corpo se algo do calendário mudar;
   mudar marca sozinho "Atualizar também os lançamentos pendentes". Código: `features/recurring/lib/interval.ts`.
+- **Aviso de renovação (FE-189; D-062 do backend).** Despesa recorrente que não é mensal aparece no painel do ciclo, abaixo
+  do que vence, quando está perto de renovar. Quem decide a antecedência é a API (um quarto do intervalo, no máximo 30
+  dias); o app só conta os dias que faltam. O aviso não pode ser dispensado: some quando a renovação passa, é paga ou é
+  apagada. Ciclo fechado não mostra. A chave `keys.renewals` fica entre os ciclos, como a de `due-items`, para pagar ou
+  apagar um lançamento atualizar o aviso. Código: `features/recurring/hooks/useRenewals.ts`.
 - **Testes por módulo (FE-185, parte da D-059).** No PR para a `dev`, rodam os testes dos módulos alterados, os dos
   módulos que usam um arquivo alterado e, sempre, os de `src/app/__tests__`, que abrem o app inteiro. Lint, tipos e
   build são sempre inteiros. Mudança em `src/app/`, em `pt-BR/common.ts`, na base dos testes (`src/test/`, menos

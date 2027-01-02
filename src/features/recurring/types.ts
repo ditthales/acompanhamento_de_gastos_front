@@ -12,6 +12,10 @@ export type RecurringTemplate = Schemas['RecurringTemplate'];
 /** `GET {ws}/recurring-templates` (BE-090): modelos e as somas mensais dos ativos. */
 export type RecurringTemplateList = Schemas['RecurringTemplateList'];
 
+/** `GET {ws}/recurring-templates/renewals` (BE-223): as despesas não mensais perto de renovar. */
+export type RenewalList = Schemas['RecurringRenewals'];
+export type Renewal = RenewalList['items'][number];
+
 /** Resposta de `POST {ws}/recurring-templates` (BE-091). */
 export type CreatedRecurringTemplate = Schemas['CreateRecurringTemplateResult'];
 
