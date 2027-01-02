@@ -32,6 +32,11 @@ export const recurring = {
       },
     },
     next: 'Próxima: {date}',
+    renews: {
+      today: 'Renova hoje',
+      tomorrow: 'Renova amanhã',
+      days: 'Renova em {count} dias',
+    },
     until: 'Até {month}',
     sectionEmpty: {
       income: 'Nenhuma receita recorrente. Ex.: salário, mesada.',

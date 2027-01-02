@@ -19,6 +19,7 @@ import { normalizeSearch } from '@/lib/text';
 import { RecurringForm, recurringErrors } from '../components/RecurringForm';
 import { RecurringSection, type RecurringLookups } from '../components/RecurringList';
 import { useArchiveRecurring, useRecurringList, useUpdateRecurring } from '../hooks/useRecurring';
+import { useRenewals } from '../hooks/useRenewals';
 import type { RecurringTemplate } from '../types';
 
 type Panel = { mode: 'new' } | { mode: 'edit'; template: RecurringTemplate } | null;
@@ -43,6 +44,8 @@ export function RecurringPage() {
   const categories = useCategories().data;
   const people = usePeople().data;
   const rules = useSplitRuleList().data;
+  const renewals = useRenewals();
+  const renewsIn = new Map(renewals.map((r) => [r.template_id, r.days]));
   const lookups = useMemo<RecurringLookups>(
     () => ({
       accounts: byId(accounts),
@@ -164,6 +167,7 @@ export function RecurringPage() {
             }
             currentMonth={currentMonth}
             lookups={lookups}
+            renewsIn={renewsIn}
             canEdit={canEdit}
             busyId={restoringId}
             highlightedId={openedFromUrl}

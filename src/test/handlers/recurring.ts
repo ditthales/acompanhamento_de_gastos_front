@@ -5,7 +5,11 @@ import {
   updateRecurringSchema,
   type CreateRecurringBody,
 } from '@/features/recurring/schemas';
-import type { RecurringTemplate, RecurringTemplateList } from '@/features/recurring/types';
+import type {
+  RecurringTemplate,
+  RecurringTemplateList,
+  RenewalList,
+} from '@/features/recurring/types';
 import { addDays, addMonths, dayInCycle, todayIn } from '@/lib/dates';
 import { db, inWorkspace, unscoped, type Scoped } from '../db';
 import { makeTransaction } from '../factories';
@@ -234,6 +238,43 @@ export const recurringHandlers: RequestHandler[] = [
       },
     };
     return HttpResponse.json(body);
+  }),
+
+  /** As renovações próximas (BE-223). A antecedência é um quarto do intervalo, no máximo 30 dias (D-062). */
+  http.get(wsUrl('/recurring-templates/renewals'), ({ request, params }) => {
+    const auth = access(request, params.ws);
+    if ('error' in auth) return auth.error;
+    const today = todayIn(auth.user.timezone);
+    const items = inWorkspace(db.recurring, auth.ws).flatMap((r): RenewalList['items'] => {
+      if (r.type !== 'expense' || !r.anchor_on || r.archived_at !== null) return [];
+      const unitDays = { day: 1, week: 7, month: 365.25 / 12, year: 365.25 }[r.interval_unit];
+      const notice = Math.min(30, Math.floor((unitDays * r.interval_count) / 4));
+      if (notice === 0) return [];
+      const launched = db.transactions.filter((tx) => tx.recurring_template_id === r.id);
+      const on = renewals(r, today, addDays(today, notice)).find(
+        (date) => !launched.some((tx) => tx.occurred_on === date && tx.is_settled),
+      );
+      if (!on) return [];
+      const tx = launched.find((item) => item.occurred_on === on);
+      return [
+        {
+          template_id: r.id,
+          description: r.description,
+          amount_cents: tx?.amount_cents ?? r.amount_cents,
+          account_id: r.account_id,
+          interval_unit: r.interval_unit,
+          interval_count: r.interval_count,
+          renews_on: on,
+          notice_days: notice,
+          cycle_id: tx?.cycle_id ?? null,
+          transaction_id: tx?.id ?? null,
+        },
+      ];
+    });
+    return HttpResponse.json({
+      today,
+      items: items.sort((a, b) => a.renews_on.localeCompare(b.renews_on)),
+    } satisfies RenewalList);
   }),
 
   http.post(wsUrl('/recurring-templates'), async ({ request, params }) => {

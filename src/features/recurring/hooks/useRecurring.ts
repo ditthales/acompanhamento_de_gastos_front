@@ -19,13 +19,14 @@ const templatePath = (ws: string, id: string) =>
   `${wsPath(ws)}/recurring-templates/${encodeURIComponent(id)}`;
 
 /**
- * Toda escrita invalida os modelos (a tela e os bloqueios de arquivar conta). Quando gerou ou
+ * Toda escrita invalida os modelos (a tela e os bloqueios de arquivar conta) e as renovações próximas. Quando gerou ou
  * corrigiu lançamentos (`count > 0`), invalida também os ciclos (resumo, checklist, gráficos) e
  * as listas de lançamentos, e as pessoas (saldos), porque um modelo dividido gera partes.
  */
 async function invalidateRecurring(qc: QueryClient, ws: string, count: number) {
   await Promise.all([
     qc.invalidateQueries({ queryKey: keys.recurring(ws) }),
+    qc.invalidateQueries({ queryKey: keys.renewals(ws) }),
     ...(count > 0
       ? [
           qc.invalidateQueries({ queryKey: keys.cycles(ws) }),

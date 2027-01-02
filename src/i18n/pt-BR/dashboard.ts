@@ -96,6 +96,7 @@ export const dashboard = {
       elsewhere: '{text} em {place}',
       label: 'O que vence',
     },
+    renewals: 'Renovações próximas',
     checklist: {
       title: 'Checklist',
       dueOnly: 'Só o que vence hoje ou está atrasado',

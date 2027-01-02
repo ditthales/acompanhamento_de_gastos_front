@@ -38,6 +38,7 @@ const DECISIONS: Record<keyof typeof keys, Decision> = {
   cycleBudgets: [keys.cycleBudgets('w', 'c'), true],
   generalSpending: [keys.generalSpending('w', 'c'), true],
   dueItems: [keys.dueItems('w'), true],
+  renewals: [keys.renewals('w'), true],
   comparison: [keys.comparison('w', {}), true],
   budgetsAll: [keys.budgetsAll('w'), true],
   budgets: [keys.budgets('w', null), true],

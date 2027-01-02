@@ -19,6 +19,7 @@ import { t } from '@/i18n/pt-BR';
 import { formatDate, formatMonth } from '@/lib/dates';
 import { formatMoney } from '@/lib/money';
 import { recurringPhase, type RecurringPhase } from '../schemas';
+import { renewsInText } from '../hooks/useRenewals';
 import { intervalText, isMonthly } from '../lib/interval';
 import type { RecurringTemplate } from '../types';
 import classes from './RecurringList.module.css';
@@ -41,6 +42,8 @@ export interface RecurringSectionProps {
   /** Mês de hoje (dia 1), para "Encerrado" e "Começa em". */
   currentMonth: string;
   lookups: RecurringLookups;
+  /** Dias até renovar, dos que estão perto (FE-189). */
+  renewsIn: Map<string, number>;
   canEdit: boolean;
   busyId: string | null;
   /** O item aberto pelo checklist: a linha fica destacada e à vista (FE-169). */
@@ -102,6 +105,7 @@ export function RecurringSection({
   nonMonthlyCents,
   currentMonth,
   lookups,
+  renewsIn,
   canEdit,
   busyId,
   highlightedId = null,
@@ -144,6 +148,7 @@ export function RecurringSection({
               : undefined;
             const rule = item.split_rule_id ? lookups.rules.get(item.split_rule_id) : undefined;
             const day = leafDay(item);
+            const days = renewsIn.get(item.id);
             return (
               <li
                 key={item.id}
@@ -186,6 +191,11 @@ export function RecurringSection({
                     {period(item).map((text) => (
                       <span key={text}>{text}</span>
                     ))}
+                    {days !== undefined && phase !== 'archived' && (
+                      <Badge size="sm" variant="light" color="orange" radius="sm" tt="none">
+                        {renewsInText(days)}
+                      </Badge>
+                    )}
                   </div>
                 </Stack>
 
