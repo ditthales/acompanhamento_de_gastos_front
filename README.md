@@ -253,6 +253,20 @@ Alias `@/` aponta para `src/`.
 - **O CI em partes (FE-183).** Lint, tipos e build rodam num job (`quality`), e os testes, em três máquinas ao mesmo
   tempo (`test`, com `vitest --shard`). O CI só fica verde com todos verdes. Um arquivo de teste não se divide entre as
   máquinas: se um passar de uns 30 segundos, divida o arquivo ou troque a espera de tempo real.
+- **D-060 · Lançamento novo começa como não pago (FE-187).** Sem vencimento, a despesa ou a receita nascia paga, e o
+  Thales precisava desmarcar toda vez. Agora "Já pago" começa desmarcado, com ou sem vencimento, e o app manda sempre
+  `settled` por extenso: o padrão da API (BE-071) continua sendo pago quando não há vencimento. Cartão e despesa paga por
+  outra pessoa não mudam.
+- **Recorrente com intervalo livre (FE-188; D-061 do backend).** "Repete" começa em "Todo mês", que não muda nada e não
+  manda o intervalo. As opções prontas são 3 meses, 6 meses e ano; "Personalizado" aceita de 1 a 999 dias, semanas,
+  meses ou anos. Fora do mensal, a data da próxima renovação fica no lugar do dia e do "Começa em", e "A cada 1 mês"
+  vale como mensal. Na edição, a data mostrada é a próxima (`next_on`), e só vai no corpo se algo do calendário mudar;
+  mudar marca sozinho "Atualizar também os lançamentos pendentes". Código: `features/recurring/lib/interval.ts`.
+- **Aviso de renovação (FE-189; D-062 do backend).** Despesa recorrente que não é mensal aparece no painel do ciclo, abaixo
+  do que vence, quando está perto de renovar. Quem decide a antecedência é a API (um quarto do intervalo, no máximo 30
+  dias); o app só conta os dias que faltam. O aviso não pode ser dispensado: some quando a renovação passa, é paga ou é
+  apagada. Ciclo fechado não mostra. A chave `keys.renewals` fica entre os ciclos, como a de `due-items`, para pagar ou
+  apagar um lançamento atualizar o aviso. Código: `features/recurring/hooks/useRenewals.ts`.
 - **Testes por módulo (FE-185, parte da D-059).** No PR para a `dev`, rodam os testes dos módulos alterados, os dos
   módulos que usam um arquivo alterado e, sempre, os de `src/app/__tests__`, que abrem o app inteiro. Lint, tipos e
   build são sempre inteiros. Mudança em `src/app/`, em `pt-BR/common.ts`, na base dos testes (`src/test/`, menos
@@ -719,7 +733,7 @@ Alias `@/` aponta para `src/`.
   (`useCycleSuggestion`, 300 ms) até o usuário escolher outro, com o motivo quando a compra passa
   do fechamento do cartão e "Criar ciclo" (`?dialog=novo-ciclo&mes=…`) quando não há ciclo.
   "Salvar e lançar outro" (Ctrl/Cmd + Enter) mantém data, conta, categoria, ciclo e divisão
-  (FE-170, com o editor aberto) e limpa o resto. Cartão esconde "Já pago"; receita esconde "Dividir" e "É estorno".
+  (FE-170, com o editor aberto) e limpa o resto. "Já pago" começa desmarcado (FE-187, D-060). Cartão esconde "Já pago"; receita esconde "Dividir" e "É estorno".
   O `id` do corpo é gerado uma vez por rascunho (reenvio não duplica). A última conta fica em
   `readPreference('last-account:<userId>')`, que o logout apaga.
 - **Quem pagou** (FE-081, em "Mais opções" do mesmo formulário): em despesa sem parcela nem

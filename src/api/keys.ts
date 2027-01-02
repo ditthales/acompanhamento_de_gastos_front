@@ -57,6 +57,11 @@ export const keys = {
    * porque pagar em um ciclo muda a conta inteira.
    */
   dueItems: (ws: string) => ['ws', ws, 'cycles', 'all', 'due-items'] as const,
+  /**
+   * Os recorrentes não mensais perto de renovar (BE-223). Fica entre os ciclos, como `dueItems`, porque pagar ou
+   * apagar o lançamento também muda a lista.
+   */
+  renewals: (ws: string) => ['ws', ws, 'cycles', 'all', 'renewals'] as const,
   /** Vários ciclos lado a lado (BE-161). O `invalidateCycle` alcança pela posição do nome. */
   comparison: (ws: string, p: object) => ['ws', ws, 'cycles', 'reports', 'comparison', p] as const,
   budgetsAll: (ws: string) => ['ws', ws, 'budgets'] as const,
@@ -116,6 +121,7 @@ const CARRIED_VIEWS: unknown[] = [
   'people-balances',
   'comparison',
   'due-items',
+  'renewals',
 ];
 
 /**

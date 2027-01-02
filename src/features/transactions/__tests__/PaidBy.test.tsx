@@ -92,7 +92,7 @@ describe('Quem pagou a despesa (FE-081)', () => {
     await choosePayer(user, dialog, 'Parceira');
     expect(account(dialog)).not.toBeInTheDocument();
     expect(within(dialog).queryByRole('checkbox', { name: 'Já pago' })).not.toBeInTheDocument();
-    expect(within(dialog).queryByText('Será marcado como pago.')).not.toBeInTheDocument();
+    expect(within(dialog).queryByText('Será salvo como não pago.')).not.toBeInTheDocument();
 
     await choosePayer(user, dialog, 'Ana (eu)');
     expect(account(dialog)).toHaveValue('Conta corrente');

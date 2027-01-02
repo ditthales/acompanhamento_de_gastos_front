@@ -19,6 +19,7 @@ import { normalizeSearch } from '@/lib/text';
 import { RecurringForm, recurringErrors } from '../components/RecurringForm';
 import { RecurringSection, type RecurringLookups } from '../components/RecurringList';
 import { useArchiveRecurring, useRecurringList, useUpdateRecurring } from '../hooks/useRecurring';
+import { useRenewals } from '../hooks/useRenewals';
 import type { RecurringTemplate } from '../types';
 
 type Panel = { mode: 'new' } | { mode: 'edit'; template: RecurringTemplate } | null;
@@ -27,7 +28,7 @@ const byId = <T extends { id: string }>(items: T[] | undefined) =>
   new Map((items ?? []).map((item) => [item.id, item]));
 
 /**
- * `/cadastros/recorrentes` (FE-024): o que se repete todo ciclo, em duas seções (Receitas e
+ * `/cadastros/recorrentes` (FE-024): o que se repete, em duas seções (Receitas e
  * Despesas) com a soma mensal de cada. A ordem é a da API (BE-090): receitas primeiro, depois
  * pelo dia. `?editar=<id>` abre o item no formulário e destaca a linha (o link do checklist, FE-169).
  */
@@ -43,6 +44,8 @@ export function RecurringPage() {
   const categories = useCategories().data;
   const people = usePeople().data;
   const rules = useSplitRuleList().data;
+  const renewals = useRenewals();
+  const renewsIn = new Map(renewals.map((r) => [r.template_id, r.days]));
   const lookups = useMemo<RecurringLookups>(
     () => ({
       accounts: byId(accounts),
@@ -159,8 +162,12 @@ export function RecurringPage() {
             type={type}
             items={shown.filter((r) => r.type === type)}
             totalCents={type === 'income' ? totals.income_cents : totals.expense_cents}
+            nonMonthlyCents={
+              type === 'income' ? totals.non_monthly_income_cents : totals.non_monthly_expense_cents
+            }
             currentMonth={currentMonth}
             lookups={lookups}
+            renewsIn={renewsIn}
             canEdit={canEdit}
             busyId={restoringId}
             highlightedId={openedFromUrl}

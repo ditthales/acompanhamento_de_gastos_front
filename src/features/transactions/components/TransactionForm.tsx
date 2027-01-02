@@ -190,7 +190,7 @@ export function TransactionForm({
         refund: false,
         cycle_id: defaultCycleId ?? '',
         due_date: '',
-        settled: null,
+        settled: false,
         counterparty_person_id: prefill?.counterparty_person_id ?? null,
         paid_by_person_id: null,
         notes: prefill?.notes ?? '',
@@ -198,22 +198,19 @@ export function TransactionForm({
   });
   const { control, register, setValue, setError, setFocus, reset, formState } = form;
   const errors = formState.errors;
-  const [type, date, chosenAccountId, amount, refund, dueDate, settled, cycleId, paidBy] = useWatch(
-    {
-      control,
-      name: [
-        'type',
-        'occurred_on',
-        'account_id',
-        'amount_cents',
-        'refund',
-        'due_date',
-        'settled',
-        'cycle_id',
-        'paid_by_person_id',
-      ],
-    },
-  );
+  const [type, date, chosenAccountId, amount, refund, settled, cycleId, paidBy] = useWatch({
+    control,
+    name: [
+      'type',
+      'occurred_on',
+      'account_id',
+      'amount_cents',
+      'refund',
+      'settled',
+      'cycle_id',
+      'paid_by_person_id',
+    ],
+  });
 
   const [split, setSplit] = useState<SplitState>(initialSplit);
   const [splitOpen, setSplitOpen] = useState(initialSplit.mode !== 'mine');
@@ -290,7 +287,8 @@ export function TransactionForm({
   const openRecurring = () => {
     const values = form.getValues();
     const month = cycles.find((c) => c.id === values.cycle_id)?.reference_month;
-    const day = (values.due_date || values.occurred_on).slice(8, 10);
+    const date = values.due_date || values.occurred_on;
+    const day = date.slice(8, 10);
     onRecurring?.({
       values: {
         type: values.type,
@@ -301,6 +299,8 @@ export function TransactionForm({
         // No cartão não há "Para quem": quem se paga é a fatura.
         counterparty_person_id: isIncome || !isCard ? values.counterparty_person_id : null,
         day_of_month: day === '' ? '' : String(Number(day)),
+        // Vale se, no recorrente, a repetição não for mensal (FE-188).
+        next_on: date,
         ...(month ? { starts_on: month.slice(0, 7) } : {}),
       },
       split: isIncome ? MINE : split,
@@ -469,7 +469,7 @@ export function TransactionForm({
         amount_cents: null,
         refund: false,
         due_date: '',
-        settled: null,
+        settled: false,
         counterparty_person_id: null,
         paid_by_person_id: null,
         notes: '',
@@ -652,9 +652,9 @@ export function TransactionForm({
             thirdParties(split, ruleOf(split), payer.id).length === 0 && (
               <DebtSentence name={payer.name} myCents={amount === null ? null : myCents} />
             )}
-          {!editing && !payer && !isCard && !dueDate && settled === null && (
+          {!editing && !payer && !isCard && !settled && (
             <Text size="sm" c="dimmed">
-              {t('transactions.form.autoSettled')}
+              {t(isIncome ? 'transactions.form.unsettledIncome' : 'transactions.form.unsettled')}
             </Text>
           )}
 
@@ -752,7 +752,7 @@ export function TransactionForm({
                     label={t(
                       isIncome ? 'transactions.form.settledIncome' : 'transactions.form.settled',
                     )}
-                    checked={settled ?? (tx ? tx.is_settled : !dueDate)}
+                    checked={settled ?? tx?.is_settled ?? false}
                     onChange={(event) => setValue('settled', event.currentTarget.checked)}
                   />
                 )}

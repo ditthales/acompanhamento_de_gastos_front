@@ -4,6 +4,7 @@ import { useSession } from '@/features/auth/session';
 import { useCategories } from '@/features/categories/api';
 import { RecurringForm } from '@/features/recurring/components/RecurringForm';
 import { useRecurringList } from '@/features/recurring/hooks/useRecurring';
+import { intervalText, isMonthly } from '@/features/recurring/lib/interval';
 import type { RecurringFormValues } from '@/features/recurring/schemas';
 import type { RecurringTemplate } from '@/features/recurring/types';
 import { t } from '@/i18n/pt-BR';
@@ -17,6 +18,12 @@ function detail(item: RecurringTemplate): string {
     type: t(`recurring.fields.types.${item.type}`),
     amount: formatMoney(item.amount_cents),
   };
+  if (!isMonthly(item)) {
+    return t('onboarding.recurring.detailInterval', {
+      ...vars,
+      interval: intervalText(item).toLowerCase(),
+    });
+  }
   return item.day_of_month === null
     ? t('onboarding.recurring.detail', vars)
     : t('onboarding.recurring.detailDay', { ...vars, day: item.day_of_month });

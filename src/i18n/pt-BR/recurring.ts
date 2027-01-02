@@ -3,7 +3,7 @@ export const recurring = {
   recurring: {
     title: 'Itens recorrentes',
     description:
-      'O que se repete todo ciclo: salário, mesada, condomínio, assinaturas. Cada item vira um lançamento sozinho em cada ciclo novo, sem redigitar ao duplicar a aba.',
+      'O que se repete: salário, mesada, condomínio, assinaturas. Os mensais viram um lançamento em cada ciclo; os outros, no ciclo em que renovam.',
     new: 'Novo item',
     newTitle: 'Novo item recorrente',
     editTitle: 'Editar {name}',
@@ -13,11 +13,31 @@ export const recurring = {
       '{name} cadastrado. {count} lançamento(s) criado(s) nos ciclos abertos ou planejados.',
     saved: '{name} salvo.',
     savedWithTransactions: '{name} salvo. {count} lançamento(s) pendente(s) atualizado(s).',
+    savedWithRenewals:
+      '{name} salvo. As próximas renovações foram refeitas no ciclo atual e nos planejados.',
     sections: {
       income: 'Receitas',
       expense: 'Despesas',
     },
     perMonth: '{amount} por mês',
+    nonMonthly: 'mais {amount} por mês, em média, do que não é mensal',
+    /** De quanto em quanto tempo se repete (FE-188). */
+    interval: {
+      one: { day: 'Todo dia', week: 'Toda semana', month: 'Todo mês', year: 'Todo ano' },
+      many: {
+        day: 'A cada {count} dias',
+        week: 'A cada {count} semanas',
+        month: 'A cada {count} meses',
+        year: 'A cada {count} anos',
+      },
+    },
+    next: 'Próxima: {date}',
+    renews: {
+      today: 'Renova hoje',
+      tomorrow: 'Renova amanhã',
+      days: 'Renova em {count} dias',
+    },
+    until: 'Até {month}',
     sectionEmpty: {
       income: 'Nenhuma receita recorrente. Ex.: salário, mesada.',
       expense: 'Nenhuma despesa recorrente. Ex.: condomínio, aluguel, assinaturas.',
@@ -50,6 +70,20 @@ export const recurring = {
         income: 'Ex.: Salário',
       },
       amount: 'Valor por ciclo',
+      amountEach: 'Valor de cada vez',
+      repeat: 'Repete',
+      repeats: {
+        monthly: 'Todo mês',
+        quarterly: 'A cada 3 meses',
+        semiannual: 'A cada 6 meses',
+        annual: 'Todo ano',
+        custom: 'Personalizado',
+      },
+      every: 'A cada',
+      unit: 'Período',
+      units: { day: 'dias', week: 'semanas', month: 'meses', year: 'anos' },
+      nextOn: { expense: 'Próxima renovação', income: 'Próximo recebimento' },
+      nextOnHint: 'As outras são contadas desta data.',
       day: 'Dia',
       dayHint: {
         expense: 'Vencimento, de 1 a 31.',
@@ -75,6 +109,8 @@ export const recurring = {
     },
     validation: {
       amount: 'Informe um valor maior que zero.',
+      every: 'Use um número de 1 a 999.',
+      nextOn: 'Informe a data.',
       month: 'Informe o mês.',
       endsBeforeStart: 'O fim não pode ser antes do início.',
     },

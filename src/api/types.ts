@@ -1503,7 +1503,7 @@ export interface paths {
            *     }
            */
           'application/json': {
-            /** @description Lembretes de vencimento. Só chegam a quem ligou algum aparelho. */
+            /** @description Lembretes de vencimento e de renovação. Só chegam a quem ligou algum aparelho. */
             due_reminders?: boolean;
             /** @description Hora do aviso, no fuso da pessoa. */
             hour?: number;
@@ -10010,7 +10010,7 @@ export interface paths {
     };
     /**
      * Listar modelos recorrentes
-     * @description Os modelos recorrentes: receitas primeiro, depois por `day_of_month` (sem dia no fim) e descrição. Arquivados só com `include_archived=true`; `type` filtra por despesa ou receita. `is_active_now`: não arquivado e o mês do ciclo aberto (ou o corrente) está no intervalo. `totals` soma por tipo os ativos agora, qualquer que seja o filtro (útil no onboarding).
+     * @description Os modelos recorrentes: receitas primeiro, depois por `day_of_month` (sem dia no fim) e descrição. Arquivados só com `include_archived=true`; `type` filtra por despesa ou receita. `is_active_now`: não arquivado e o mês do ciclo aberto (ou o corrente) está no intervalo. `totals` soma por tipo os ativos agora, qualquer que seja o filtro (útil no onboarding); os que não são mensais entram à parte, pela média por mês.
      */
     get: {
       parameters: {
@@ -10078,7 +10078,7 @@ export interface paths {
     put?: never;
     /**
      * Criar modelo recorrente
-     * @description Salário, mesada, condomínio, assinatura: o que se repete todo ciclo. Com `apply_to_open_cycles` (padrão `true`), já cria o lançamento nos ciclos abertos e planejados cujo mês está entre `starts_on_month` e `ends_on_month` (`generated_transactions`); os próximos ciclos recebem o item ao serem criados. O lançamento nasce pendente, com vencimento no `day_of_month` (sem vencimento no cartão). Referências como em `POST {ws}/transactions`. `ends_on_month` antes do início dá `400`. Erros de negócio em `422 BUSINESS_RULE`: `income_cannot_be_split`, `archived_reference`, `category_scope_mismatch`, `income_on_credit_card` (receita não fica em cartão) e os da divisão manual (`shares`), como no lançamento.
+     * @description Salário, mesada, condomínio, assinatura: o que se repete todo ciclo. Com `apply_to_open_cycles` (padrão `true`), já cria o lançamento nos ciclos abertos e planejados cujo mês está entre `starts_on_month` e `ends_on_month` (`generated_transactions`); os próximos ciclos recebem o item ao serem criados. O lançamento nasce pendente, com vencimento no `day_of_month` (sem vencimento no cartão). `interval_unit` e `interval_count` mudam o intervalo (padrão: 1 mês). Fora do mensal, cada renovação, contada de `anchor_on`, vira um lançamento no ciclo que contém a data ou, no cartão, no ciclo cuja fatura a cobra. Referências como em `POST {ws}/transactions`. `ends_on_month` antes do início dá `400`. Erros de negócio em `422 BUSINESS_RULE`: `income_cannot_be_split`, `archived_reference`, `category_scope_mismatch`, `income_on_credit_card` (receita não fica em cartão) e os da divisão manual (`shares`), como no lançamento.
      */
     post: {
       parameters: {
@@ -10091,17 +10091,6 @@ export interface paths {
       };
       requestBody: {
         content: {
-          /**
-           * @example {
-           *       "type": "income",
-           *       "description": "Salário",
-           *       "amount_cents": 900000,
-           *       "account_id": "c2000000-0000-4000-8000-000000000003",
-           *       "category_id": "d3000000-0000-4000-8000-000000000013",
-           *       "day_of_month": 5,
-           *       "starts_on_month": "2026-12-01"
-           *     }
-           */
           'application/json': {
             /**
              * Format: uuid
@@ -10131,14 +10120,27 @@ export interface paths {
               /** @description Parte da pessoa, com o mesmo sinal do valor do lançamento. */
               amount_cents: number;
             }[];
-            /** @description Dia de vencimento ou de recebimento. Mês curto usa o último dia. */
+            /** @description Dia de vencimento ou de recebimento. Mês curto usa o último dia. Só no mensal: fora dele é ignorado. */
             day_of_month?: number | null;
-            /** @description Primeiro mês (dia 1). */
-            starts_on_month: string;
+            /**
+             * @description Unidade do intervalo (`day`, `week`, `month`, `year`).
+             * @default month
+             * @enum {string}
+             */
+            interval_unit?: 'day' | 'week' | 'month' | 'year';
+            /**
+             * @description De quantas em quantas unidades. Ex.: `2` e `year`, de 2 em 2 anos.
+             * @default 1
+             */
+            interval_count?: number;
+            /** @description Data de uma renovação, em geral a próxima. Obrigatória fora do mensal, e as outras são contadas dela. */
+            anchor_on?: string | null;
+            /** @description Primeiro mês (dia 1). Obrigatório no mensal; fora dele, é o de `anchor_on`. */
+            starts_on_month?: string;
             /** @description Último mês (dia 1), igual ou depois do início. Ex.: seguro de 12 meses. */
             ends_on_month?: string | null;
             /**
-             * @description Padrão `true`: já cria o lançamento nos ciclos abertos e planejados cujo mês está no intervalo.
+             * @description Padrão `true`: já cria o lançamento nos ciclos abertos e planejados cujo mês está no intervalo ou, se não é mensal, que recebem uma renovação.
              * @default true
              */
             apply_to_open_cycles?: boolean;
@@ -10220,6 +10222,74 @@ export interface paths {
         };
       };
     };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/workspaces/{workspaceId}/recurring-templates/renewals': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Renovações próximas
+     * @description As despesas recorrentes que não são mensais e estão perto de renovar: a antecedência é um quarto do intervalo, no máximo 30 dias (anual e semestral, 30; trimestral, 22; semanal, 1). Intervalo menor que 4 dias não entra. A renovação paga ou apagada sai da lista.
+     */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          workspaceId: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Default Response */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['RecurringRenewals'];
+          };
+        };
+        /** @description Default Response */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Default Response */
+        429: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
     delete?: never;
     options?: never;
     head?: never;
@@ -10310,7 +10380,7 @@ export interface paths {
     head?: never;
     /**
      * Editar modelo recorrente
-     * @description O condomínio subiu, o salário mudou: edita-se o modelo. Só os campos enviados mudam. Por padrão a mudança vale só para os próximos ciclos. Com `apply_to_pending: true`, também reescreve os lançamentos deste modelo ainda pendentes em ciclos não fechados (descrição, valor, referências, vencimento e partes); os pagos não mudam (`updated_transactions`). `archived: false` desarquiva. Validações como na criação, sobre o resultado: `ends_on_month` antes do início dá `400`; erros de negócio em `422 BUSINESS_RULE`: `income_cannot_be_split`, `archived_reference` (só nas referências alteradas), `category_scope_mismatch`, `income_on_credit_card` e `shares_exceed_amount` (valor novo menor que as partes: reenvie `shares`).
+     * @description O condomínio subiu, o salário mudou: edita-se o modelo. Só os campos enviados mudam. Por padrão a mudança vale só para os próximos ciclos. Com `apply_to_pending: true`, também reescreve os lançamentos deste modelo ainda pendentes em ciclos não fechados (descrição, valor, referências, vencimento e partes); os pagos não mudam (`updated_transactions`). Mudar o intervalo ou a data refaz as renovações pendentes de hoje em diante (`generated_transactions` e `removed_transactions`). `archived: false` desarquiva. Validações como na criação, sobre o resultado: `ends_on_month` antes do início dá `400`; erros de negócio em `422 BUSINESS_RULE`: `income_cannot_be_split`, `archived_reference` (só nas referências alteradas), `category_scope_mismatch`, `income_on_credit_card` e `shares_exceed_amount` (valor novo menor que as partes: reenvie `shares`).
      */
     patch: {
       parameters: {
@@ -14282,7 +14352,7 @@ export interface components {
      *     }
      */
     NotificationPreferencesInput: {
-      /** @description Lembretes de vencimento. Só chegam a quem ligou algum aparelho. */
+      /** @description Lembretes de vencimento e de renovação. Só chegam a quem ligou algum aparelho. */
       due_reminders: boolean;
       /** @description Hora do aviso, no fuso da pessoa. */
       hour: number;
@@ -18288,7 +18358,7 @@ export interface components {
       userVerification: 'required';
     };
     /**
-     * @description Modelo recorrente: vira um lançamento em cada ciclo novo.
+     * @description Modelo recorrente: vira um lançamento em cada ciclo ou, se não é mensal, em cada renovação.
      * @example {
      *       "id": "90000000-0000-4000-8000-000000000001",
      *       "type": "expense",
@@ -18300,6 +18370,10 @@ export interface components {
      *       "split_rule_id": null,
      *       "shares": [],
      *       "day_of_month": 10,
+     *       "interval_unit": "month",
+     *       "interval_count": 1,
+     *       "anchor_on": null,
+     *       "next_on": null,
      *       "starts_on_month": "2026-01-01",
      *       "ends_on_month": null,
      *       "archived_at": null,
@@ -18326,12 +18400,23 @@ export interface components {
       shares: components['schemas']['ShareInput'][];
       /** @description Dia de vencimento ou de recebimento (1 a 31). */
       day_of_month: number | null;
+      /**
+       * @description Unidade do intervalo entre uma vez e outra.
+       * @enum {string}
+       */
+      interval_unit: 'day' | 'week' | 'month' | 'year';
+      /** @description De quantas em quantas unidades. Mensal: `1` e `month`. */
+      interval_count: number;
+      /** @description Uma renovação, de onde as outras são contadas. `null` no mensal. */
+      anchor_on: string | null;
+      /** @description A próxima renovação, de hoje em diante. `null` no mensal, arquivado ou encerrado. */
+      next_on: string | null;
       /** @description Primeiro mês (dia 1). */
       starts_on_month: string;
       /** @description Último mês (dia 1); `null` = sem fim. */
       ends_on_month: string | null;
       archived_at: string | null;
-      /** @description Não arquivado e o mês do ciclo aberto (ou o mês corrente) está entre o início e o fim. */
+      /** @description Não arquivado e o mês do ciclo aberto (ou o mês corrente) está entre o início e o fim. Fora do mensal: não arquivado e ainda com renovação pela frente. */
       is_active_now: boolean;
     };
     /** @description O modelo criado e quantos lançamentos ele já gerou. */
@@ -18346,7 +18431,9 @@ export interface components {
      *       "items": [],
      *       "totals": {
      *         "income_cents": 1450000,
-     *         "expense_cents": 382000
+     *         "expense_cents": 382000,
+     *         "non_monthly_income_cents": 0,
+     *         "non_monthly_expense_cents": 317
      *       }
      *     }
      */
@@ -18355,10 +18442,14 @@ export interface components {
       items: components['schemas']['RecurringTemplateInput'][];
       /** @description Somas dos modelos com `is_active_now`, por tipo, qualquer que seja o filtro `type` ou `include_archived`. */
       totals: {
-        /** @description Soma mensal das receitas ativas agora. */
+        /** @description Soma das receitas mensais ativas agora. */
         income_cents: number;
-        /** @description Soma mensal das despesas ativas agora. */
+        /** @description Soma das despesas mensais ativas agora. */
         expense_cents: number;
+        /** @description Média por mês das receitas que não são mensais. */
+        non_monthly_income_cents: number;
+        /** @description Média por mês das despesas que não são mensais. */
+        non_monthly_expense_cents: number;
       };
     };
     /**
@@ -18406,8 +18497,17 @@ export interface components {
         /** @description Parte da pessoa, com o mesmo sinal do valor do lançamento. */
         amount_cents: number;
       }[];
-      /** @description Dia de vencimento ou de recebimento. Mês curto usa o último dia. */
+      /** @description Dia de vencimento ou de recebimento. Mês curto usa o último dia. Só no mensal: fora dele é ignorado. */
       day_of_month?: number | null;
+      /**
+       * @description Unidade do intervalo (`day`, `week`, `month`, `year`).
+       * @enum {string}
+       */
+      interval_unit?: 'day' | 'week' | 'month' | 'year';
+      /** @description De quantas em quantas unidades. Ex.: `2` e `year`, de 2 em 2 anos. */
+      interval_count?: number;
+      /** @description Data de uma renovação, em geral a próxima. Obrigatória fora do mensal, e as outras são contadas dela. */
+      anchor_on?: string | null;
       /** @description Primeiro mês (dia 1). */
       starts_on_month?: string;
       /** @description Último mês (dia 1), igual ou depois do início. Ex.: seguro de 12 meses. */
@@ -18418,7 +18518,7 @@ export interface components {
        */
       archived?: false;
       /**
-       * @description Padrão `false`: a mudança vale só para os próximos ciclos. `true`: corrige também os lançamentos deste modelo ainda pendentes em ciclos não fechados (os pagos não mudam).
+       * @description Padrão `false`: a mudança vale só para os próximos ciclos. `true`: corrige também os lançamentos deste modelo ainda pendentes em ciclos não fechados (os pagos não mudam). Fora do mensal, também refaz as renovações de hoje em diante.
        * @default false
        */
       apply_to_pending: boolean;
@@ -18428,6 +18528,53 @@ export interface components {
       template: components['schemas']['RecurringTemplateInput'];
       /** @description Lançamentos pendentes corrigidos agora (0 sem `apply_to_pending`). */
       updated_transactions: number;
+      /** @description Renovações criadas porque o calendário ou a conta mudou. */
+      generated_transactions: number;
+      /** @description Lançamentos pendentes apagados porque saíram do calendário. */
+      removed_transactions: number;
+    };
+    /**
+     * @description Despesas recorrentes não mensais perto de renovar.
+     * @example {
+     *       "today": "2027-02-10",
+     *       "items": [
+     *         {
+     *           "template_id": "90000000-0000-4000-8000-000000000002",
+     *           "description": "Domínio",
+     *           "amount_cents": 7600,
+     *           "account_id": null,
+     *           "interval_unit": "year",
+     *           "interval_count": 2,
+     *           "renews_on": "2027-03-10",
+     *           "notice_days": 30,
+     *           "cycle_id": null,
+     *           "transaction_id": null
+     *         }
+     *       ]
+     *     }
+     */
+    RecurringRenewalsInput: {
+      /** @description Hoje, no fuso de quem pede. */
+      today: string;
+      /** @description Em ordem de data: no máximo uma por recorrente. */
+      items: {
+        /** Format: uuid */
+        template_id: string;
+        description: string;
+        /** @description Valor cheio; o ajustado no ciclo, se houver. */
+        amount_cents: number;
+        account_id: string | null;
+        /** @enum {string} */
+        interval_unit: 'day' | 'week' | 'month' | 'year';
+        interval_count: number;
+        /** @description Quando renova; a data ajustada no ciclo, se houver. */
+        renews_on: string;
+        /** @description Com quantos dias de antecedência começa a aparecer. */
+        notice_days: number;
+        /** @description O ciclo dela; `null` se ainda não foi criado. */
+        cycle_id: string | null;
+        transaction_id: string | null;
+      }[];
     };
     /** @description Participante de uma regra de divisão. */
     SplitRuleParticipantInput: {
@@ -19738,7 +19885,7 @@ export interface components {
      *     }
      */
     NotificationPreferences: {
-      /** @description Lembretes de vencimento. Só chegam a quem ligou algum aparelho. */
+      /** @description Lembretes de vencimento e de renovação. Só chegam a quem ligou algum aparelho. */
       due_reminders: boolean;
       /** @description Hora do aviso, no fuso da pessoa. */
       hour: number;
@@ -23747,7 +23894,7 @@ export interface components {
       userVerification: 'required';
     };
     /**
-     * @description Modelo recorrente: vira um lançamento em cada ciclo novo.
+     * @description Modelo recorrente: vira um lançamento em cada ciclo ou, se não é mensal, em cada renovação.
      * @example {
      *       "id": "90000000-0000-4000-8000-000000000001",
      *       "type": "expense",
@@ -23759,6 +23906,10 @@ export interface components {
      *       "split_rule_id": null,
      *       "shares": [],
      *       "day_of_month": 10,
+     *       "interval_unit": "month",
+     *       "interval_count": 1,
+     *       "anchor_on": null,
+     *       "next_on": null,
      *       "starts_on_month": "2026-01-01",
      *       "ends_on_month": null,
      *       "archived_at": null,
@@ -23785,12 +23936,23 @@ export interface components {
       shares: components['schemas']['Share'][];
       /** @description Dia de vencimento ou de recebimento (1 a 31). */
       day_of_month: number | null;
+      /**
+       * @description Unidade do intervalo entre uma vez e outra.
+       * @enum {string}
+       */
+      interval_unit: 'day' | 'week' | 'month' | 'year';
+      /** @description De quantas em quantas unidades. Mensal: `1` e `month`. */
+      interval_count: number;
+      /** @description Uma renovação, de onde as outras são contadas. `null` no mensal. */
+      anchor_on: string | null;
+      /** @description A próxima renovação, de hoje em diante. `null` no mensal, arquivado ou encerrado. */
+      next_on: string | null;
       /** @description Primeiro mês (dia 1). */
       starts_on_month: string;
       /** @description Último mês (dia 1); `null` = sem fim. */
       ends_on_month: string | null;
       archived_at: string | null;
-      /** @description Não arquivado e o mês do ciclo aberto (ou o mês corrente) está entre o início e o fim. */
+      /** @description Não arquivado e o mês do ciclo aberto (ou o mês corrente) está entre o início e o fim. Fora do mensal: não arquivado e ainda com renovação pela frente. */
       is_active_now: boolean;
     };
     /** @description O modelo criado e quantos lançamentos ele já gerou. */
@@ -23805,7 +23967,9 @@ export interface components {
      *       "items": [],
      *       "totals": {
      *         "income_cents": 1450000,
-     *         "expense_cents": 382000
+     *         "expense_cents": 382000,
+     *         "non_monthly_income_cents": 0,
+     *         "non_monthly_expense_cents": 317
      *       }
      *     }
      */
@@ -23814,10 +23978,14 @@ export interface components {
       items: components['schemas']['RecurringTemplate'][];
       /** @description Somas dos modelos com `is_active_now`, por tipo, qualquer que seja o filtro `type` ou `include_archived`. */
       totals: {
-        /** @description Soma mensal das receitas ativas agora. */
+        /** @description Soma das receitas mensais ativas agora. */
         income_cents: number;
-        /** @description Soma mensal das despesas ativas agora. */
+        /** @description Soma das despesas mensais ativas agora. */
         expense_cents: number;
+        /** @description Média por mês das receitas que não são mensais. */
+        non_monthly_income_cents: number;
+        /** @description Média por mês das despesas que não são mensais. */
+        non_monthly_expense_cents: number;
       };
     };
     /**
@@ -23865,8 +24033,17 @@ export interface components {
         /** @description Parte da pessoa, com o mesmo sinal do valor do lançamento. */
         amount_cents: number;
       }[];
-      /** @description Dia de vencimento ou de recebimento. Mês curto usa o último dia. */
+      /** @description Dia de vencimento ou de recebimento. Mês curto usa o último dia. Só no mensal: fora dele é ignorado. */
       day_of_month?: number | null;
+      /**
+       * @description Unidade do intervalo (`day`, `week`, `month`, `year`).
+       * @enum {string}
+       */
+      interval_unit?: 'day' | 'week' | 'month' | 'year';
+      /** @description De quantas em quantas unidades. Ex.: `2` e `year`, de 2 em 2 anos. */
+      interval_count?: number;
+      /** @description Data de uma renovação, em geral a próxima. Obrigatória fora do mensal, e as outras são contadas dela. */
+      anchor_on?: string | null;
       /** @description Primeiro mês (dia 1). */
       starts_on_month?: string;
       /** @description Último mês (dia 1), igual ou depois do início. Ex.: seguro de 12 meses. */
@@ -23877,7 +24054,7 @@ export interface components {
        */
       archived?: false;
       /**
-       * @description Padrão `false`: a mudança vale só para os próximos ciclos. `true`: corrige também os lançamentos deste modelo ainda pendentes em ciclos não fechados (os pagos não mudam).
+       * @description Padrão `false`: a mudança vale só para os próximos ciclos. `true`: corrige também os lançamentos deste modelo ainda pendentes em ciclos não fechados (os pagos não mudam). Fora do mensal, também refaz as renovações de hoje em diante.
        * @default false
        */
       apply_to_pending: boolean;
@@ -23887,6 +24064,53 @@ export interface components {
       template: components['schemas']['RecurringTemplate'];
       /** @description Lançamentos pendentes corrigidos agora (0 sem `apply_to_pending`). */
       updated_transactions: number;
+      /** @description Renovações criadas porque o calendário ou a conta mudou. */
+      generated_transactions: number;
+      /** @description Lançamentos pendentes apagados porque saíram do calendário. */
+      removed_transactions: number;
+    };
+    /**
+     * @description Despesas recorrentes não mensais perto de renovar.
+     * @example {
+     *       "today": "2027-02-10",
+     *       "items": [
+     *         {
+     *           "template_id": "90000000-0000-4000-8000-000000000002",
+     *           "description": "Domínio",
+     *           "amount_cents": 7600,
+     *           "account_id": null,
+     *           "interval_unit": "year",
+     *           "interval_count": 2,
+     *           "renews_on": "2027-03-10",
+     *           "notice_days": 30,
+     *           "cycle_id": null,
+     *           "transaction_id": null
+     *         }
+     *       ]
+     *     }
+     */
+    RecurringRenewals: {
+      /** @description Hoje, no fuso de quem pede. */
+      today: string;
+      /** @description Em ordem de data: no máximo uma por recorrente. */
+      items: {
+        /** Format: uuid */
+        template_id: string;
+        description: string;
+        /** @description Valor cheio; o ajustado no ciclo, se houver. */
+        amount_cents: number;
+        account_id: string | null;
+        /** @enum {string} */
+        interval_unit: 'day' | 'week' | 'month' | 'year';
+        interval_count: number;
+        /** @description Quando renova; a data ajustada no ciclo, se houver. */
+        renews_on: string;
+        /** @description Com quantos dias de antecedência começa a aparecer. */
+        notice_days: number;
+        /** @description O ciclo dela; `null` se ainda não foi criado. */
+        cycle_id: string | null;
+        transaction_id: string | null;
+      }[];
     };
     /** @description Participante de uma regra de divisão. */
     SplitRuleParticipant: {
