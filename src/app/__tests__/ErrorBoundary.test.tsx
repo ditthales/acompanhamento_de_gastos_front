@@ -194,7 +194,8 @@ describe('arquivo de versão antiga (FE-104)', () => {
     expect(reload).not.toHaveBeenCalled();
     online.mockReturnValue(true);
     act(() => void window.dispatchEvent(new Event('online')));
-    expect(reload).toHaveBeenCalledOnce();
+    // O texto aparece antes de o React começar a ouvir a conexão; ao começar, ele confere o estado de novo.
+    await waitFor(() => expect(reload).toHaveBeenCalledOnce());
   });
 
   it.each([
